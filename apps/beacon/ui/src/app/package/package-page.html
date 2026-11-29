@@ -27,8 +27,7 @@
       <h2 class="mb-2 font-medium">Release</h2>
       <form
         class="flex flex-wrap items-center gap-4 text-sm"
-        (tngValidSubmit)="requests.next({ kind: 'release', package: d.name, bump: $event.bump, notes: !$event.fast })"
-        [tngValidSubmitShape]="{ bump: 'string', fast: 'boolean' }"
+        (tngValidSubmit)="releases.next($event)"
       >
         @for (b of ['patch', 'minor', 'major']; track b) {
           <label class="flex items-center gap-1" [class.text-danger]="b === 'major'">
@@ -39,6 +38,13 @@
           <input type="checkbox" name="fast" [ngModel]="true" /> fast-release
         </label>
         <button type="submit" class="rounded-md border border-neutral-300 px-3 py-1 dark:border-neutral-700">Preview release</button>
+        <span ngModelGroup="deploy" class="contents">
+          @for (t of d.actions.deploy; track t) {
+            <label class="flex items-center gap-1" title="Deploy the released version on {{ t }} once it is published">
+              <input type="checkbox" [name]="t" [ngModel]="false" /> deploy on {{ t }}
+            </label>
+          }
+        </span>
       </form>
     </section>
   }

@@ -16,7 +16,7 @@ type StepFile struct {
 	Release string `yaml:"release,omitempty"` // the package released
 	Bump    string `yaml:"bump,omitempty"`    // major | minor | patch
 	Version string `yaml:"version,omitempty"` // release: an exact version; deploy: the version (default: the plan's or the latest)
-	Until   string `yaml:"until,omitempty"`   // tagged | built | published | deployed (default: the end of the chain)
+	Until   string `yaml:"until,omitempty"`   // tagged | built | published | deployed (default: the last stage before deployed)
 	Batch   *bool  `yaml:"batch,omitempty"`   // false: not fired together with the repo's other releases
 
 	UpdateDeps *UpdateDepsFile `yaml:"update-deps,omitempty"`

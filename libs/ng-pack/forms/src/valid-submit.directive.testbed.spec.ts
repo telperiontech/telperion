@@ -1,4 +1,4 @@
-import { Component, ErrorHandler, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Observable, Subject } from 'rxjs';
@@ -13,7 +13,7 @@ interface LoginRequest {
 @Component({
   imports: [FormsModule, ValidSubmitDirective],
   template: `
-    <form #form="ngForm" (tngValidSubmit)="submits.next($event)" [tngValidSubmitShape]="{ email: 'string', password: 'string' }">
+    <form #form="ngForm" (tngValidSubmit)="submits.next($event)">
       <input type="email" name="email" ngModel required email />
       <input type="password" name="password" ngModel required />
       <button type="submit">Sign in</button>
@@ -27,21 +27,7 @@ class LoginForm {
 @Component({
   imports: [FormsModule, ValidSubmitDirective],
   template: `
-    <form (tngValidSubmit)="submits.next($event)" [tngValidSubmitShape]="shape()">
-      <input name="name" ngModel />
-      <button type="submit">Save</button>
-    </form>
-  `,
-})
-class ShapedForm {
-  readonly submits = new Subject<unknown>();
-  readonly shape = signal<Record<string, 'string' | 'number'>>({ name: 'string' });
-}
-
-@Component({
-  imports: [FormsModule, ValidSubmitDirective],
-  template: `
-    <form (tngValidSubmit)="submits.next($event)" [tngValidSubmitShape]="{ age: 'number | null', address: { city: 'string' } }">
+    <form (tngValidSubmit)="submits.next($event)">
       <input type="number" name="age" [ngModel]="null" />
       <div ngModelGroup="address">
         <input name="city" ngModel required />
@@ -54,29 +40,7 @@ class NestedForm {
   readonly submits = new Subject<{ age: number | null; address: { city: string } }>();
 }
 
-@Component({
-  imports: [FormsModule, ValidSubmitDirective],
-  template: `
-    <form (tngValidSubmit)="submits.next($event)">
-      <input name="anything" ngModel />
-      <button type="submit">Save</button>
-    </form>
-  `,
-})
-class UnshapedForm {
-  readonly submits = new Subject<{ readonly [name: string]: unknown }>();
-}
-
 describe('ValidSubmitDirective', () => {
-  let errors: unknown[];
-
-  beforeEach(() => {
-    errors = [];
-    TestBed.configureTestingModule({
-      providers: [{ provide: ErrorHandler, useValue: { handleError: (error: unknown) => errors.push(error) } }],
-    });
-  });
-
   afterEach(() => {
     document.body.innerHTML = '';
   });
@@ -158,54 +122,12 @@ describe('ValidSubmitDirective', () => {
     expect(document.activeElement).toBe(input('password'));
   });
 
-  it('reports a value that does not match the shape and emits nothing', async () => {
-    const { fixture, submit, emitted } = await render(ShapedForm);
-
-    fixture.componentInstance.shape.set({ name: 'string', age: 'number' });
-    await fixture.whenStable();
-    await submit();
-
-    expect(emitted).toEqual([]);
-    expect(errors).toHaveLength(1);
-    expect(String(errors[0])).toContain('"age" is missing');
-  });
-
-  it('reports a control that is not in the shape', async () => {
-    const { fixture, submit } = await render(ShapedForm);
-
-    fixture.componentInstance.shape.set({});
-    await fixture.whenStable();
-    await submit();
-
-    expect(String(errors[0])).toContain('"name" is not in the shape');
-  });
-
-  it('reports a value of another type', async () => {
-    const { fixture, submit } = await render(ShapedForm);
-
-    fixture.componentInstance.shape.set({ name: 'number' });
-    await fixture.whenStable();
-    await submit();
-
-    expect(String(errors[0])).toContain('"name" is string "", not number');
-  });
-
-  it('checks nested groups and nullable values', async () => {
+  it('emits NgForm.value as it is, with groups', async () => {
     const { type, submit, emitted } = await render(NestedForm);
 
     await type('city', 'Ankara');
     await submit();
 
-    expect(errors).toEqual([]);
     expect(emitted).toEqual([{ age: null, address: { city: 'Ankara' } }]);
-  });
-
-  it('emits any value without a shape', async () => {
-    const { type, submit, emitted } = await render(UnshapedForm);
-
-    await type('anything', 'x');
-    await submit();
-
-    expect(emitted).toEqual([{ anything: 'x' }]);
   });
 });

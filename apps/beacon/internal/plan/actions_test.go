@@ -2,6 +2,8 @@ package plan
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -136,6 +138,75 @@ func TestDeploy(t *testing.T) {
 	h.pass()
 	if s := h.step(id); s.State != model.StepDone {
 		t.Errorf("step = %+v", s)
+	}
+}
+
+func TestReleaseWithoutDeployStopsBeforeDeployed(t *testing.T) {
+	h := newHarness(t)
+	p, err := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "web", Bump: "minor", Deploy: map[string]bool{"main": false}})
+	if err != nil || len(p.Errors) > 0 || len(p.Steps) != 1 {
+		t.Fatalf("preview = %+v %v", p, err)
+	}
+	if s := p.Steps[0]; s.Until != model.Published {
+		t.Errorf("until = %s, want published (nothing deploys it)", s.Until)
+	}
+}
+
+func TestReleaseThenDeploy(t *testing.T) {
+	h := newHarness(t)
+	req := Request{Kind: model.StepRelease, Package: "web", Bump: "minor", Deploy: map[string]bool{"main": true}}
+	p, err := h.r.Preview(h.ctx, req)
+	if err != nil || len(p.Errors) > 0 || len(p.Steps) != 2 {
+		t.Fatalf("preview = %+v %v", p, err)
+	}
+	rel, dep := p.Steps[0], p.Steps[1]
+	if rel.Until != model.Published || dep.Type != model.StepDeploy || dep.Key != "web@main" || dep.Target != "main" ||
+		dep.Version != rel.Version || !slices.Equal(dep.Needs, []string{"web"}) || dep.State != model.StepWaiting {
+		t.Fatalf("steps = %+v / %+v", rel.Step, dep.Step)
+	}
+	if want := "release web " + rel.Version + " (minor), then deploy on main"; p.Title != want {
+		t.Errorf("title = %q, want %q", p.Title, want)
+	}
+	if len(p.Warnings) > 0 {
+		t.Errorf("warnings = %v", p.Warnings)
+	}
+	if p, _ := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "web", Bump: "minor", Deploy: map[string]bool{"nowhere": true}}); len(p.Errors) == 0 {
+		t.Error("a deploy to an unknown target has no error")
+	}
+
+	id := h.start(req)
+	h.pass()
+	if len(h.plat.fired) != 1 || len(h.plat.deployed) != 0 {
+		t.Fatalf("fired %d, deployed %d before the release is published", len(h.plat.fired), len(h.plat.deployed))
+	}
+	h.now = h.now.Add(time.Minute)
+	h.chain("web", rel.Version)
+	h.plat.status = model.Pending
+	for range 3 {
+		h.pass()
+	}
+	run := h.run(id)
+	if s := run.Step("web"); s.State != model.StepDone {
+		t.Fatalf("release = %+v", *s)
+	}
+	if s := run.Step("web@main"); s.State != model.StepRunning || s.Version != rel.Version || len(h.plat.deployed) != 1 {
+		t.Fatalf("deploy = %+v, deployed %d", *s, len(h.plat.deployed))
+	}
+}
+
+func TestReleaseUntilDeployedWithoutADeployWarns(t *testing.T) {
+	h := newHarness(t)
+	plan := model.Plan{Steps: []model.PlanStep{{Key: "web", Type: model.StepRelease, Package: "web", Bump: "minor", Until: model.Deployed}}}
+	p, err := h.r.Preview(h.ctx, Request{Plan: &plan})
+	if err != nil || len(p.Errors) > 0 {
+		t.Fatalf("preview = %+v %v", p, err)
+	}
+	if !slices.ContainsFunc(p.Warnings, func(w string) bool { return strings.Contains(w, "no step of the plan deploys it") }) {
+		t.Errorf("warnings = %v", p.Warnings)
+	}
+	plan.Steps = append(plan.Steps, model.PlanStep{Key: "live", Type: model.StepDeploy, Package: "web", Target: "main", Needs: []string{"web"}})
+	if p, _ := h.r.Preview(h.ctx, Request{Plan: &plan}); slices.ContainsFunc(p.Warnings, func(w string) bool { return strings.Contains(w, "no step of the plan deploys it") }) {
+		t.Errorf("warned with a deploy step: %v", p.Warnings)
 	}
 }
 

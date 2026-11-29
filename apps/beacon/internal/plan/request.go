@@ -2,6 +2,7 @@ package plan
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
@@ -19,6 +20,9 @@ type Request struct {
 	// Notes: the preview shows the release notes of its release steps, to
 	// be edited (not a fast release: their notes are written when they fire).
 	Notes bool `json:"notes,omitempty"`
+	// Deploy: release, the targets to deploy the released version on once
+	// it is published (the ticked ones of the release form, by target).
+	Deploy map[string]bool `json:"deploy,omitempty"`
 
 	Recipe string      `json:"recipe,omitempty"` // a recipe of the catalog
 	Plan   *model.Plan `json:"plan,omitempty"`   // an ad-hoc plan from the plan builder
@@ -46,12 +50,31 @@ func (r Request) plan(c catalog.Catalog) (model.Plan, string, error) {
 	}
 	key := r.Package
 	if r.Kind == model.StepDeploy {
-		key += "@" + r.Target
+		key = deployKey(r.Package, r.Target)
 	}
-	return model.Plan{Steps: []model.PlanStep{{
+	steps := []model.PlanStep{{
 		Key: key, Type: r.Kind, Package: r.Package, Bump: r.Bump, Version: r.Version, Target: r.Target,
-	}}}, "", nil
+	}}
+	if r.Kind != model.StepRelease {
+		return model.Plan{Steps: steps}, "", nil
+	}
+	targets := make([]string, 0, len(r.Deploy))
+	for t, on := range r.Deploy {
+		if on {
+			targets = append(targets, t)
+		}
+	}
+	slices.Sort(targets) // a stable plan, and so a stable fingerprint
+	for _, t := range targets {
+		steps = append(steps, model.PlanStep{
+			Key: deployKey(r.Package, t), Type: model.StepDeploy, Package: r.Package, Target: t, Needs: []string{key},
+		})
+	}
+	return model.Plan{Steps: steps}, "", nil
 }
+
+// deployKey is the step key of a deploy action: package@target.
+func deployKey(pkg, target string) string { return pkg + "@" + target }
 
 // planTitle names a multi-step run: the recipe, or the packages it touches.
 func planTitle(p model.Plan) string {

@@ -154,7 +154,7 @@ export const ValidSubmit: Story = {
   render: () => ({
     props: { submitted: [] as unknown[] },
     template: `
-      <form (tngValidSubmit)="submitted = [...submitted, $event]" [tngValidSubmitShape]="{ email: 'string', password: 'string' }" class="flex flex-col gap-4 max-w-sm">
+      <form (tngValidSubmit)="submitted = [...submitted, $event]" class="flex flex-col gap-4 max-w-sm">
         <tui-field label="Email">
           <input type="email" name="email" ngModel autocomplete="username" required email />
         </tui-field>

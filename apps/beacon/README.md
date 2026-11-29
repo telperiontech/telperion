@@ -6,7 +6,8 @@ buttons to release, deploy and re-run. See the [design](DESIGN.md) and the [road
 
 **Status: Phase 3 (release plans).** Beacon observes tags, CI runs, registries and deployments
 and shows the gaps between them, live. A release, a deploy or a re-run of a failed build is a button
-with a preview, and Beacon follows it to the end of the chain. Plans chain releases, dependency
+with a preview, and Beacon follows it through the chain; a release can deploy the new version on
+the package's targets in the same click. Plans chain releases, dependency
 updates and deploys (`needs:`), from recipes in the config file or built in the UI.
 
 ## Quick start

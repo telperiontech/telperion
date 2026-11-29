@@ -142,6 +142,11 @@ func testCatalog() catalog.Catalog {
 			Artifact: &catalog.Artifact{NPM: &catalog.NPM{Name: "@acme/" + name, Registry: "https://registry.example.com"}},
 		}
 	}
+	// web is released and then deployed on main.
+	web := func(p catalog.Package) catalog.Package {
+		p.Deploy = []catalog.Deploy{{Target: "main", Coolify: &catalog.CoolifyApp{App: "app-2"}}}
+		return p
+	}
 	return catalog.Catalog{
 		Targets:  []catalog.Target{{Name: "main", Limit: 1, Coolify: &catalog.Coolify{URL: "https://coolify.example.com"}}},
 		Projects: []catalog.Project{{Name: "acme", Repo: repo}},
@@ -152,6 +157,7 @@ func testCatalog() catalog.Catalog {
 				Deploy: []catalog.Deploy{{Target: "main", Coolify: &catalog.CoolifyApp{App: "app-1"}}},
 			},
 			npmPkg("app"),
+			web(npmPkg("web")),
 		},
 	}
 }

@@ -13,7 +13,7 @@ interface LoginRequest {
 @Component({
   imports: [FieldModule],
   template: `
-    <form #form="ngForm" (tngValidSubmit)="submits.next($event)" [tngValidSubmitShape]="{ email: 'string', password: 'string' }">
+    <form #form="ngForm" (tngValidSubmit)="submits.next($event)">
       <tui-field label="Email" hint="Your work address">
         <input type="email" name="email" ngModel autocomplete="username" required email />
       </tui-field>

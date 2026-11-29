@@ -52,7 +52,7 @@ submit; on an invalid submit it marks every control as touched, so each `<tui-fi
 and focuses the first invalid control:
 
 ```html
-<form (tngValidSubmit)="submits.next($event)" [tngValidSubmitShape]="{ email: 'string', password: 'string' }">
+<form (tngValidSubmit)="submits.next($event)">
   <tui-field label="Email">
     <input type="email" name="email" ngModel autocomplete="username" required email />
   </tui-field>

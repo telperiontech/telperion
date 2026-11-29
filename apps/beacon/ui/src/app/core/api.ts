@@ -160,6 +160,8 @@ export interface ActionRequest {
   target?: string;
   /** Release: preview the release notes, to edit them (not a fast release). */
   notes?: boolean;
+  /** Release: the targets to deploy the released version on once it is published, by target (true = deploy). */
+  deploy?: Record<string, boolean>;
   recipe?: string;
   plan?: Plan;
 }

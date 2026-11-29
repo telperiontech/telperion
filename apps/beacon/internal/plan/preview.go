@@ -101,7 +101,15 @@ func (pl *planner) run(ctx context.Context, req Request) Preview {
 	}
 	out.Plan, out.Recipe, out.FailFast = &p, recipe, p.FailFast
 	if req.action() {
-		pl.action(ctx, p.Steps[0])
+		// A release action may be followed by deploys of its version; they
+		// are previewed only when the release can run.
+		for _, ps := range p.Steps {
+			if len(out.Errors) > 0 {
+				break
+			}
+			pl.action(ctx, ps)
+		}
+		out.Title = actionsTitle(out.Steps)
 		return pl.finish()
 	}
 	out.Title = planTitle(p)
@@ -131,9 +139,6 @@ func (pl *planner) action(ctx context.Context, ps model.PlanStep) {
 		pl.rerun(p, ps)
 	default:
 		pl.fail("unknown action %q (release, deploy or rerun)", ps.Type)
-	}
-	if len(pl.preview.Steps) == 1 {
-		pl.preview.Title = actionTitle(pl.preview.Steps[0].Step)
 	}
 }
 

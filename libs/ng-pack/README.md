@@ -289,7 +289,6 @@ Helpers that keep template-driven form logic in the template.
 
 - ✅ `(tngValidSubmit)` — emits `NgForm.value` only on a valid submit, so templates stop repeating `form.valid && …`
 - 👆 Invalid submits mark every control as touched (fields show their errors) and focus the first invalid control
-- 🧾 `[tngValidSubmitShape]` — types the emitted value (no `any`) and checks it at runtime against the registered controls
 - 🌊 Built on `outputFromObservable`: the output is a stream derived from `NgForm.ngSubmit`
 
 #### Quick Start
@@ -303,7 +302,7 @@ import { Subject } from 'rxjs';
 @Component({
   imports: [FormsModule, ValidSubmitDirective],
   template: `
-    <form (tngValidSubmit)="submits.next($event)" [tngValidSubmitShape]="{ email: 'string', password: 'string' }">
+    <form (tngValidSubmit)="submits.next($event)">
       <input type="email" name="email" ngModel required email />
       <input type="password" name="password" ngModel required />
       <button type="submit">Sign in</button>

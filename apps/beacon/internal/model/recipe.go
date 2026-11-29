@@ -19,8 +19,8 @@ type PlanStep struct {
 	Package string   `json:"package"`
 	Needs   []string `json:"needs,omitempty"`
 
-	// release: a bump, or an exact version; done at Until (default: the end
-	// of the package's chain).
+	// release: a bump, or an exact version; done at Until (default: the last
+	// stage of the package's chain before deployed; deploy steps deploy).
 	Bump    string `json:"bump,omitempty"`
 	Version string `json:"version,omitempty"` // also deploy: the version (default: the plan's or the latest)
 	Until   Stage  `json:"until,omitempty"`

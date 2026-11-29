@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
@@ -59,6 +60,10 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 	until := ps.Until
 	if until == "" {
 		until = lastStage(p)
+	}
+	if until == model.Deployed && !pl.deploysInPlan(p.Name) {
+		pl.warn("%s: it waits until %s is deployed, but no step of the plan deploys it (add a deploy step, or set until: %s)",
+			ps.Key, p.Name, lastStage(p))
 	}
 	tag := m.Tag(version)
 	_, exists := refs.Tag(tag)
@@ -119,6 +124,16 @@ func (pl *planner) notes(ctx context.Context, p catalog.Package, ps model.PlanSt
 			sp.Notes, sp.notesBasis = text, []string{hex.EncodeToString(sum[:])}
 		}
 	}
+}
+
+// deploysInPlan reports whether a deploy step of the plan deploys the package.
+func (pl *planner) deploysInPlan(pkg string) bool {
+	if pl.preview.Plan == nil {
+		return false
+	}
+	return slices.ContainsFunc(pl.preview.Plan.Steps, func(s model.PlanStep) bool {
+		return s.Type == model.StepDeploy && s.Package == pkg
+	})
 }
 
 // updatedInPlan reports whether an update-deps step before this one writes to
@@ -239,7 +254,24 @@ func (pl *planner) rerun(p catalog.Package, ps model.PlanStep) {
 	pl.add(ps, sp)
 }
 
-// actionTitle names a one-click action's run.
+// actionsTitle names a one-click action's run: the action, and the targets a
+// release is then deployed on ("" when nothing could be previewed).
+func actionsTitle(steps []StepPreview) string {
+	if len(steps) == 0 {
+		return ""
+	}
+	t := actionTitle(steps[0].Step)
+	var targets []string
+	for _, s := range steps[1:] {
+		targets = append(targets, s.Target)
+	}
+	if len(targets) > 0 {
+		t += ", then deploy on " + strings.Join(targets, ", ")
+	}
+	return t
+}
+
+// actionTitle names one action.
 func actionTitle(s model.Step) string {
 	switch s.Type {
 	case model.StepRelease:

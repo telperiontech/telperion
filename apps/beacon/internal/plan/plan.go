@@ -15,6 +15,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
@@ -85,7 +86,11 @@ func (e Env) publish(n observe.Notice) {
 // lock names.
 func packageLock(pkg string) string  { return "package:" + pkg }
 func repoLock(r catalog.Repo) string { return "repo:" + r.URL }
+
+// lastStage is the last stage a release or a re-run reaches by itself (the
+// default until): deploys are made by deploy steps, so it is the stage
+// before deployed.
 func lastStage(p catalog.Package) model.Stage {
-	chain := p.Chain()
+	chain := slices.DeleteFunc(p.Chain(), func(s model.Stage) bool { return s == model.Deployed })
 	return chain[len(chain)-1]
 }

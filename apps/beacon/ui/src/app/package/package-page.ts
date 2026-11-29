@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { FieldModule } from '@telperion/ng-ui/form/field';
-import { Subject, map, merge } from 'rxjs';
+import { Subject, map, merge, withLatestFrom } from 'rxjs';
 
 import { ActionPreview } from '../actions/action-preview';
 import { ActionRequest, PackageDetail, VersionCells } from '../core/api';
@@ -13,6 +13,13 @@ import { Live } from '../core/live';
 import { AgePipe } from '../shared/age.pipe';
 import { StagePipeline } from '../shared/stage-pipeline';
 import { StateBadge } from '../shared/state-badge';
+
+/** The release form's value: the bump, the fast-release tick and a deploy tick per target. */
+interface ReleaseForm {
+  bump: string;
+  fast: boolean;
+  deploy: Record<string, boolean>;
+}
 
 /**
  * One package: every version with its chain (newest first), the actions its adapters support
@@ -31,6 +38,11 @@ export class PackagePage {
     const published = !d.chain.includes('published') || v.cells.published?.state === 'ok';
     const running = new Set(v.cells.deployed?.targets?.filter(t => t.state === 'ok').map(t => t.target));
     return published ? d.actions.deploy.filter(t => !running.has(t)) : [];
+  }
+
+  /** The release action a release form value asks for. */
+  private static releaseRequest(form: ReleaseForm, pkg: string): ActionRequest {
+    return { kind: 'release', package: pkg, bump: form.bump, notes: !form.fast, deploy: form.deploy };
   }
 
   /** The route's :name. */
@@ -53,12 +65,19 @@ export class PackagePage {
     return new Map(d?.versions.map(v => [v.version, PackagePage.deployTargets(d, v)]) ?? []);
   });
 
-  /** Actions asked for (a release form, a deploy or re-run button); null closes the preview. */
+  /** The release form's value on each valid submit. */
+  protected readonly releases = new Subject<ReleaseForm>();
+
+  /** Actions asked for (a deploy or re-run button); null closes the preview. */
   protected readonly requests = new Subject<ActionRequest | null>();
 
-  /** The action being previewed; closed when another package opens. */
+  /** The action being previewed (a release form or a button); closed when another package opens. */
   protected readonly request = toSignal(
-    merge(this.requests, toObservable(this.name).pipe(map(() => null))),
+    merge(
+      this.requests,
+      this.releases.pipe(withLatestFrom(toObservable(this.name)), map(([form, pkg]) => PackagePage.releaseRequest(form, pkg))),
+      toObservable(this.name).pipe(map(() => null)),
+    ),
     { initialValue: null },
   );
 }
