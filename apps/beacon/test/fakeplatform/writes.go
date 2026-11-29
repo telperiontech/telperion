@@ -189,8 +189,12 @@ func routeCoolifyDeploys(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /coolify/api/v1/applications/{uuid}", func(rw http.ResponseWriter, r *http.Request) {
 		writeJSON(rw, r, map[string]string{"uuid": r.PathValue("uuid")})
 	})
-	mux.HandleFunc("GET /coolify/api/v1/deploy", func(rw http.ResponseWriter, r *http.Request) {
-		writeJSON(rw, r, map[string]any{"deployments": []map[string]string{{"deployment_uuid": "dep-" + r.URL.Query().Get("uuid")}}})
+	mux.HandleFunc("POST /coolify/api/v1/deploy", func(rw http.ResponseWriter, r *http.Request) {
+		var body struct {
+			UUID string `json:"uuid"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		writeJSON(rw, r, map[string]any{"deployments": []map[string]string{{"deployment_uuid": "dep-" + body.UUID}}})
 	})
 	mux.HandleFunc("GET /coolify/api/v1/deployments/{id}", func(rw http.ResponseWriter, r *http.Request) {
 		status := "in_progress"

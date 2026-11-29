@@ -36,8 +36,9 @@ func (rt Runtime) Deploy(ctx context.Context, _ string, d catalog.Deploy, versio
 			DeploymentUUID string `json:"deployment_uuid"`
 		} `json:"deployments"`
 	}
-	q := url.Values{"uuid": {d.Coolify.App}, "force": {"false"}}
-	if err := rt.call(ctx, d, http.MethodGet, "/deploy?"+q.Encode(), nil, &res); err != nil {
+	// POST: Coolify answers GET /deploy with 405 since v4.5.
+	body := map[string]any{"uuid": d.Coolify.App, "force": false}
+	if err := rt.call(ctx, d, http.MethodPost, "/deploy", body, &res); err != nil {
 		return adapter.DeployRef{}, err
 	}
 	if len(res.Deployments) == 0 || res.Deployments[0].DeploymentUUID == "" {

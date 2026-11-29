@@ -44,8 +44,14 @@ func TestDeploy(t *testing.T) {
 			tag = body["docker_registry_image_tag"]
 			_, _ = w.Write([]byte(`{"uuid": "app-1"}`))
 		case "GET /api/v1/deploy":
-			if r.URL.Query().Get("uuid") != "app-1" {
-				http.Error(w, "no uuid", http.StatusBadRequest)
+			http.Error(w, `{"message":"This endpoint has changed to a POST request."}`, http.StatusMethodNotAllowed)
+		case "POST /api/v1/deploy":
+			var body struct {
+				UUID  string `json:"uuid"`
+				Force *bool  `json:"force"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.UUID != "app-1" || body.Force == nil || *body.Force {
+				http.Error(w, "want uuid app-1 and force false", http.StatusBadRequest)
 				return
 			}
 			_, _ = w.Write([]byte(`{"deployments": [{"deployment_uuid": "dep-9"}]}`))

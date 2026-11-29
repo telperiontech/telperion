@@ -3,7 +3,7 @@
 // image tag, start a deployment, follow its status.
 //
 // To verify against the Coolify version in use: the endpoints and field names
-// (docker_registry_image_tag, status "running:healthy", /deploy?uuid=,
+// (docker_registry_image_tag, status "running:healthy", POST /deploy,
 // /deployments/{uuid}) follow the v4 API documentation and have not been
 // checked against a live instance yet.
 package coolify
