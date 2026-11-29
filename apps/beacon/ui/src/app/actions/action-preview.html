@@ -105,26 +105,28 @@
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <input type="hidden" name="fingerprint" [ngModel]="p.fingerprint" />
         @if (p.major) {
-          <label class="flex items-center gap-2 text-sm text-danger">
+          <tui-check-field class="text-sm text-danger" [label]="'I want the major version change' + majors(p)">
             <input type="checkbox" name="major" ngModel required />
-            I want the major version change{{ majors(p) }}
-          </label>
+          </tui-check-field>
         } @else {
           <input type="hidden" name="major" [ngModel]="false" />
         }
-        <button
-          type="submit"
-          class="rounded-md bg-primary px-4 py-1.5 font-medium text-white disabled:opacity-50"
-          [disabled]="p.errors.length > 0 || outcome().status === 'busy'"
-        >
-          Start
-        </button>
-        <button type="button" class="text-sm text-neutral-500 hover:underline" (click)="closed.emit()">Close</button>
+        <span class="ml-auto flex gap-2">
+          <tp-button variant="ghost" color="contrast" (click)="closed.emit()">Close</tp-button>
+          <tp-button
+            type="submit"
+            [color]="p.major ? 'danger' : 'primary'"
+            [disabled]="p.errors.length > 0 || outcome().status === 'busy'"
+          >
+            <tp-icon aria-hidden="true" class="text-base!">play_arrow</tp-icon>
+            Start
+          </tp-button>
+        </span>
       </div>
     </form>
   } @else if (fetched.error()) {
     <p class="text-sm text-danger" role="alert">The preview could not be computed.</p>
-    <button type="button" class="mt-2 text-sm text-neutral-500 hover:underline" (click)="closed.emit()">Close</button>
+    <tp-button variant="ghost" color="contrast" class="mt-2" (click)="closed.emit()">Close</tp-button>
   } @else {
     <p class="text-sm text-neutral-500">Computing the preview…</p>
   }

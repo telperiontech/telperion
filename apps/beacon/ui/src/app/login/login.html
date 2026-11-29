@@ -4,13 +4,7 @@
     <tui-field label="Admin password">
       <input type="password" name="password" ngModel required autocomplete="current-password" />
     </tui-field>
-    <button
-      type="submit"
-      class="rounded-md bg-primary px-4 py-2 font-medium text-white disabled:opacity-50"
-      [disabled]="state() === 'busy'"
-    >
-      Log in
-    </button>
+    <tp-button type="submit" color="primary" [disabled]="state() === 'busy'">Log in</tp-button>
     @if (state() === 'wrong') {
       <p class="text-sm text-danger" role="alert">Wrong password.</p>
     } @else if (state() === 'error') {

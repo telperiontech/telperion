@@ -100,18 +100,23 @@
         <input type="text" name="needs" [ngModel]="row.step.needs?.join(', ') ?? ''" />
       </tui-field>
       <div class="flex items-end justify-end sm:col-span-3">
-        <button type="button" class="text-sm text-danger hover:underline" (click)="removes.next(row.id)">Remove step</button>
+        <tp-button variant="ghost" color="danger" (click)="removes.next(row.id)">
+          <tp-icon aria-hidden="true" class="text-base!">delete</tp-icon>
+          Remove step
+        </tp-button>
       </div>
     </fieldset>
   }
 
   <div class="flex flex-wrap gap-3">
-    <button type="button" class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700" (click)="adds.next()">
+    <tp-button variant="outline" color="contrast" (click)="adds.next()">
+      <tp-icon aria-hidden="true" class="text-base!">add</tp-icon>
       Add a step
-    </button>
-    <button type="submit" class="rounded-md bg-primary px-4 py-1.5 font-medium text-white" [disabled]="draft().rows.length === 0">
+    </tp-button>
+    <tp-button type="submit" color="primary" [disabled]="draft().rows.length === 0">
+      <tp-icon aria-hidden="true" class="text-base!">preview</tp-icon>
       Preview
-    </button>
+    </tp-button>
   </div>
 </form>
 
@@ -120,23 +125,20 @@
     <bcn-action-preview [request]="r" (closed)="closes.next()" />
 
     <div class="flex flex-wrap items-center gap-3 text-sm">
-      <button
-        type="button"
-        class="rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-50 dark:border-neutral-700"
+      <tp-button
+        variant="outline"
+        color="contrast"
         [disabled]="!r.plan.name || saved().status === 'busy'"
         [title]="r.plan.name ? '' : 'Give the plan a name first'"
         (click)="saves.next()"
       >
+        <tp-icon aria-hidden="true" class="text-base!">bookmark_add</tp-icon>
         Save as a recipe
-      </button>
-      <button
-        type="button"
-        class="rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-50 dark:border-neutral-700"
-        [disabled]="exported().status === 'busy'"
-        (click)="exports.next()"
-      >
+      </tp-button>
+      <tp-button variant="outline" color="contrast" [disabled]="exported().status === 'busy'" (click)="exports.next()">
+        <tp-icon aria-hidden="true" class="text-base!">code</tp-icon>
         Show as YAML
-      </button>
+      </tp-button>
     </div>
 
     @if (saved(); as s) {

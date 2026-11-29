@@ -1,7 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import '@telperion/elements/button';
+import '@telperion/elements/icon';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { Subject, catchError, exhaustMap, filter, map, merge, of, share, startWith } from 'rxjs';
 
@@ -23,7 +25,7 @@ type DeleteState = { name: string; error: string } | null;
   template: `
     <header class="mb-4 flex items-center gap-3">
       <h1 class="text-xl font-semibold">Plans</h1>
-      <a routerLink="/plans/new" class="ml-auto rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white">New plan</a>
+      <a routerLink="/plans/new" class="ml-auto inline-flex items-center gap-1.5 rounded-md px-[1em] py-[0.5em] text-sm font-medium bg-primary text-white hover:bg-primary-600"><tp-icon aria-hidden="true" class="text-base!">add</tp-icon>New plan</a>
     </header>
 
     @if (request(); as r) {
@@ -44,14 +46,17 @@ type DeleteState = { name: string; error: string } | null;
               {{ p.steps.length }} steps · {{ p.managed ? 'from the config file' : 'saved in Beacon' }}{{ p.failFast ? ' · fail-fast' : '' }}
             </span>
             <span class="ml-auto flex gap-2 text-sm">
-              <button type="button" class="rounded-md bg-primary px-3 py-1 font-medium text-white" (click)="requests.next({ recipe: p.name })">
+              <tp-button color="primary" (click)="requests.next({ recipe: p.name })">
+                <tp-icon aria-hidden="true" class="text-base!">preview</tp-icon>
                 Preview and run
-              </button>
+              </tp-button>
               <a [routerLink]="['/plans/new']" [queryParams]="{ recipe: p.name }"
-                class="rounded-md border border-neutral-300 px-3 py-1 dark:border-neutral-700">Copy into the builder</a>
+                class="inline-flex items-center gap-1.5 rounded-md px-[1em] py-[0.5em] text-sm font-medium border border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"><tp-icon aria-hidden="true" class="text-base!">content_copy</tp-icon>Copy into the builder</a>
               @if (!p.managed) {
-                <button type="button" class="rounded-md border border-neutral-300 px-3 py-1 text-danger dark:border-neutral-700"
-                  (click)="deletes.next(p.name!)">Delete</button>
+                <tp-button variant="outline" color="danger" (click)="deletes.next(p.name!)">
+                  <tp-icon aria-hidden="true" class="text-base!">delete</tp-icon>
+                  Delete
+                </tp-button>
               }
             </span>
           </div>
@@ -64,6 +69,7 @@ type DeleteState = { name: string; error: string } | null;
       }
     </ul>
   `,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlansPage {

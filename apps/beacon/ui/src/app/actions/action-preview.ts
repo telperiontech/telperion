@@ -1,7 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input, output } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import '@telperion/elements/button';
+import '@telperion/elements/icon';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { FieldModule } from '@telperion/ng-ui/form/field';
 import { Subject, catchError, exhaustMap, map, merge, of, startWith, tap } from 'rxjs';
@@ -32,6 +34,7 @@ interface Confirmation {
   selector: 'bcn-action-preview',
   imports: [FieldModule, PlanGraph],
   templateUrl: './action-preview.html',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionPreview {

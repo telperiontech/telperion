@@ -158,7 +158,7 @@ export interface ActionRequest {
   bump?: string; // major | minor | patch
   version?: string;
   target?: string;
-  /** Release: preview the release notes, to edit them (not a fast release). */
+  /** Release: preview the release notes, to review and edit them before it starts. */
   notes?: boolean;
   /** Release: the targets to deploy the released version on once it is published, by target (true = deploy). */
   deploy?: Record<string, boolean>;

@@ -10,27 +10,23 @@
     <span class="ml-auto flex gap-2">
       @if (r.plan) {
         <a [routerLink]="['/plans/new']" [queryParams]="{ run: r.id }"
-          class="rounded-md border border-neutral-300 px-3 py-1 text-sm dark:border-neutral-700">Edit as a new plan</a>
+          class="inline-flex items-center gap-1.5 rounded-md px-[1em] py-[0.5em] text-sm font-medium border border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"><tp-icon aria-hidden="true" class="text-base!">edit</tp-icon>Edit as a new plan</a>
       }
       @if (r.state === 'running') {
-        <button
-          type="button"
-          class="rounded-md border border-neutral-300 px-3 py-1 text-sm disabled:opacity-50 dark:border-neutral-700"
-          [disabled]="cancelling() === 'busy'"
-          (click)="cancels.next()"
-        >
+        <tp-button variant="outline" color="danger" [disabled]="cancelling() === 'busy'" (click)="cancels.next()">
+          <tp-icon aria-hidden="true" class="text-base!">stop_circle</tp-icon>
           Cancel run
-        </button>
+        </tp-button>
       } @else if (r.state === 'failed' || r.state === 'cancelled') {
-        <button
-          type="button"
-          class="rounded-md bg-primary px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+        <tp-button
+          color="primary"
           title="Done steps stay done; failed, skipped and cancelled ones start again with the same versions"
           [disabled]="resuming() === 'busy'"
           (click)="resumes.next()"
         >
+          <tp-icon aria-hidden="true" class="text-base!">play_arrow</tp-icon>
           Resume
-        </button>
+        </tp-button>
       }
     </span>
   </header>

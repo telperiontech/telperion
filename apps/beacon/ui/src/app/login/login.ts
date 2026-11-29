@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import '@telperion/elements/button';
 import { FieldModule } from '@telperion/ng-ui/form/field';
 import { Subject, catchError, exhaustMap, map, of, startWith, tap } from 'rxjs';
 
@@ -12,6 +13,7 @@ type LoginState = 'idle' | 'busy' | 'wrong' | 'error';
   selector: 'bcn-login',
   imports: [FieldModule],
   templateUrl: './login.html',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {

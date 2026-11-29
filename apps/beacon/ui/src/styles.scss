@@ -10,6 +10,26 @@
 
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
+// @telperion/elements' shade-mixer palette (<tp-button>) on Beacon's tokens. Unlayered, so it wins
+// over the elements' own defaults; "contrast" is the text colour of each scheme.
+:root {
+  --tp-color-white: var(--color-white);
+  --tp-color-black: var(--color-black);
+  --tp-color-contrast: var(--color-neutral-800);
+  --tp-color-primary: var(--color-primary);
+  --tp-color-secondary: var(--color-secondary);
+  --tp-color-tertiary: var(--color-tertiary);
+  --tp-color-quaternary: var(--color-quaternary);
+  --tp-color-success: var(--color-success);
+  --tp-color-danger: var(--color-danger);
+  --tp-color-warning: var(--color-warning);
+  --tp-color-neutral: var(--color-neutral);
+
+  @media (prefers-color-scheme: dark) {
+    --tp-color-contrast: var(--color-neutral-150);
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
@@ -17,5 +37,18 @@
 
   body {
     @apply bg-neutral-50 font-sans text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
+  }
+}
+
+// Beacon's button shape on top of <tp-button>'s own styles (layer base): a label with an optional
+// leading <tp-icon>. Its padding is in em, so a text-xs button is a compact one. The outline of a
+// "contrast" button is a quiet border, as a secondary action.
+@layer components {
+  tp-button {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium whitespace-nowrap;
+
+    &[variant="outline"][color="contrast"] {
+      @apply border-neutral-300 dark:border-neutral-700;
+    }
   }
 }

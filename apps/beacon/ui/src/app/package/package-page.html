@@ -23,28 +23,47 @@
   }
 
   @if (d.actions.release) {
-    <section class="mb-6">
-      <h2 class="mb-2 font-medium">Release</h2>
-      <form
-        class="flex flex-wrap items-center gap-4 text-sm"
-        (tngValidSubmit)="releases.next($event)"
-      >
-        @for (b of ['patch', 'minor', 'major']; track b) {
-          <label class="flex items-center gap-1" [class.text-danger]="b === 'major'">
-            <input type="radio" name="bump" [value]="b" ngModel required /> {{ b }}
-          </label>
-        }
-        <label class="flex items-center gap-1" title="Release without previewing the release notes; they are written when it fires">
-          <input type="checkbox" name="fast" [ngModel]="true" /> fast-release
-        </label>
-        <button type="submit" class="rounded-md border border-neutral-300 px-3 py-1 dark:border-neutral-700">Preview release</button>
-        <span ngModelGroup="deploy" class="contents">
-          @for (t of d.actions.deploy; track t) {
-            <label class="flex items-center gap-1" title="Deploy the released version on {{ t }} once it is published">
-              <input type="checkbox" [name]="t" [ngModel]="false" /> deploy on {{ t }}
-            </label>
+    <section class="mb-6 rounded-lg border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+      <form (tngValidSubmit)="releases.next($event)">
+        <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+          <h2 class="font-semibold">New release</h2>
+          @if (d.unreleased?.commits === 0) {
+            <span class="text-sm text-warning">Nothing new since the last release: it would carry no changes.</span>
           }
-        </span>
+        </header>
+
+        <div class="flex flex-wrap items-start gap-x-10 gap-y-2 px-4 pt-4">
+          <tui-choice-field label="Bump" hint="major is a breaking change">
+            <label><input type="radio" name="bump" value="patch" ngModel required />patch</label>
+            <label><input type="radio" name="bump" value="minor" ngModel required />minor</label>
+            <label class="text-danger has-checked:bg-danger has-checked:text-white">
+              <input type="radio" name="bump" value="major" ngModel required />major
+            </label>
+          </tui-choice-field>
+
+          <tui-check-group class="text-sm" label="Release notes" hint="Otherwise they are written when it fires">
+            <tui-check-field label="Review them before it starts">
+              <input type="checkbox" name="notes" [ngModel]="false" />
+            </tui-check-field>
+          </tui-check-group>
+
+          @if (d.actions.deploy.length > 0) {
+            <tui-check-group class="text-sm" label="Deploy" hint="Once the version is published" ngModelGroup="deploy">
+              @for (t of d.actions.deploy; track t) {
+                <tui-check-field [label]="t">
+                  <input type="checkbox" [name]="t" [ngModel]="false" />
+                </tui-check-field>
+              }
+            </tui-check-group>
+          }
+        </div>
+
+        <footer class="flex justify-end border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">
+          <tp-button type="submit" color="primary">
+            <tp-icon aria-hidden="true" class="text-base!">preview</tp-icon>
+            Preview release
+          </tp-button>
+        </footer>
       </form>
     </section>
   }
@@ -62,16 +81,22 @@
     } @else {
       <ul class="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-800">
         @for (v of d.versions; track v.version) {
-          <li class="flex flex-wrap items-center gap-4 py-2" [class.text-danger]="gapVersions().has(v.version)">
-            <span class="w-32 font-mono">{{ v.version }}</span>
+          <li class="flex flex-wrap items-center gap-4 py-2">
+            <span class="w-32 font-mono" [class.text-danger]="gapVersions().has(v.version)">{{ v.version }}</span>
             <bcn-stage-pipeline [chain]="d.chain" [version]="v" />
             @if (d.actions.rerun && v.cells.built?.state === 'failed') {
-              <button type="button" class="text-xs hover:underline"
-                (click)="requests.next({ kind: 'rerun', package: d.name, version: v.version })">re-run build</button>
+              <tp-button variant="ghost" color="danger" class="text-xs"
+                (click)="requests.next({ kind: 'rerun', package: d.name, version: v.version })">
+                <tp-icon aria-hidden="true" class="text-sm!">replay</tp-icon>
+                re-run build
+              </tp-button>
             }
             @for (t of deployable().get(v.version) ?? []; track t) {
-              <button type="button" class="text-xs hover:underline"
-                (click)="requests.next({ kind: 'deploy', package: d.name, version: v.version, target: t })">deploy on {{ t }}</button>
+              <tp-button variant="ghost" color="primary" class="text-xs"
+                (click)="requests.next({ kind: 'deploy', package: d.name, version: v.version, target: t })">
+                <tp-icon aria-hidden="true" class="text-sm!">rocket_launch</tp-icon>
+                deploy on {{ t }}
+              </tp-button>
             }
             <span class="ml-auto text-xs text-neutral-500" [title]="v.firstSeen | date: 'medium'">
               seen {{ v.firstSeen | age: now() }} ago

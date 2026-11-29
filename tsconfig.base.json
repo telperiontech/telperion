@@ -31,6 +31,7 @@
       "@telperion/dom-utils": ["libs/dom-utils/src/index.ts"],
       "@telperion/dom-utils/*": ["libs/dom-utils/src/*"],
       "@telperion/elements": ["libs/elements/src/index.ts"],
+      "@telperion/elements/button": ["libs/elements/src/button/index.ts"],
       "@telperion/elements/drag-drop": ["libs/elements/src/drag-drop/index.ts"],
       "@telperion/elements/popover": ["libs/elements/src/popover/index.ts"],
       "@telperion/elements/portal": ["libs/elements/src/portal/index.ts"],

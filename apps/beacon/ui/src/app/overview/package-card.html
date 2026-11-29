@@ -32,9 +32,7 @@
       </span>
       @if (gaps().length > 1) {
         <span class="shrink-0">
-          <button type="button" class="rounded border border-neutral-300 px-1 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
-            +{{ gaps().length - 1 }}
-          </button>
+          <tp-button variant="outline" color="contrast" class="px-1.5! py-0! text-xs">+{{ gaps().length - 1 }}</tp-button>
           <tp-popover
             trigger="hover"
             position="start to start / top to bottom"

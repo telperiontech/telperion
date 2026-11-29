@@ -43,8 +43,9 @@ GitHub cannot filter generated notes or a compare page by path, so Beacon writes
 
 ### C: edit the notes in the preview
 
-- The release form has a `fast-release` checkbox, ticked by default. A fast release previews no
-  notes: they are written when the step fires. Without it the request asks for the notes
+- The release form has a "Review the release notes before it starts" checkbox, unticked by
+  default. Unticked (a fast release), the preview shows no notes: they are written when the step
+  fires. Ticked, the request asks for the notes
   (`notes: true`), and the preview of a release step carries the notes it would release: with
   `notes: package` the ones Beacon writes, with `notes: generate` the ones GitHub generates from the
   package's previous tag (`generate-notes`, which creates nothing). Recipes and plans release fast.

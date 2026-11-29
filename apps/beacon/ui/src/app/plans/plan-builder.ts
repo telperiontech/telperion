@@ -1,7 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import '@telperion/elements/button';
+import '@telperion/elements/icon';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { FieldModule } from '@telperion/ng-ui/form/field';
 import { Observable, Subject, catchError, exhaustMap, map, merge, of, scan, startWith, switchMap, tap } from 'rxjs';
@@ -54,6 +56,7 @@ type Outcome<T> = { status: 'idle' } | { status: 'busy' } | { status: 'ok'; valu
   host: { class: 'mx-auto block max-w-5xl' },
   imports: [FieldModule, RouterLink, ActionPreview],
   templateUrl: './plan-builder.html',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanBuilder {

@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input, numberAttribute } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input, numberAttribute } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import '@telperion/elements/button';
+import '@telperion/elements/icon';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { Subject, catchError, exhaustMap, map, of, startWith } from 'rxjs';
 
@@ -25,6 +27,7 @@ type RequestState = 'idle' | 'busy' | 'failed';
   host: { class: 'mx-auto block max-w-5xl' },
   imports: [RouterLink, DatePipe, AgePipe, StateBadge, PlanGraph],
   templateUrl: './run-page.html',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RunPage {

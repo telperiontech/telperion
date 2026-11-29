@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '@telperion/elements/button';
 import '@telperion/elements/icon';
 import '@telperion/elements/popover';
 

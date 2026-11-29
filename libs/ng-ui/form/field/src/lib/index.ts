@@ -2,6 +2,8 @@ export * from "./field.module";
 export * from "./base-field.component";
 export * from "./field.component";
 export * from "./check-field.component";
+export * from "./check-group.component";
+export * from "./choice-field.component";
 export * from "./info.component";
 export * from "./field.service";
 export * from "./focus-watchers";

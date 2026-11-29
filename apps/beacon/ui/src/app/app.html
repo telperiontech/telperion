@@ -11,7 +11,7 @@
       <a routerLink="/status" routerLinkActive="font-medium underline">Polling</a>
       <a routerLink="/audit" routerLinkActive="font-medium underline">Audit</a>
     </nav>
-    <button type="button" class="ml-auto text-sm text-neutral-500 hover:underline" (click)="logouts.next()">Log out</button>
+    <tp-button variant="ghost" color="neutral" class="ml-auto" (click)="logouts.next()">Log out</tp-button>
   }
 </header>
 <main class="mx-auto max-w-7xl p-6">

@@ -17,7 +17,7 @@ its injection tokens and directives. npm 7+ and pnpm install it automatically wh
 | ------------------------------- | ---------------------------------------- |
 | `@telperion/ng-ui`              | Library version constant                 |
 | `@telperion/ng-ui/form`         | (placeholder for future form-level APIs) |
-| `@telperion/ng-ui/form/field`   | `FieldComponent`, `FieldModule` (also exports `FormsModule` and `ValidSubmitDirective` from `@telperion/ng-pack/forms`) |
+| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule` and `ValidSubmitDirective` from `@telperion/ng-pack/forms`) |
 
 ## Usage
 

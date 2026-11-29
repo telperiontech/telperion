@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import '@telperion/elements/button';
+import '@telperion/elements/icon';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { FieldModule } from '@telperion/ng-ui/form/field';
 import { Subject, map, merge, withLatestFrom } from 'rxjs';
@@ -14,11 +16,11 @@ import { AgePipe } from '../shared/age.pipe';
 import { StagePipeline } from '../shared/stage-pipeline';
 import { StateBadge } from '../shared/state-badge';
 
-/** The release form's value: the bump, the fast-release tick and a deploy tick per target. */
+/** The release form's value: the bump, whether to review the notes first and a deploy tick per target. */
 interface ReleaseForm {
   bump: string;
-  fast: boolean;
-  deploy: Record<string, boolean>;
+  notes: boolean;
+  deploy?: Record<string, boolean>;
 }
 
 /**
@@ -30,6 +32,7 @@ interface ReleaseForm {
   host: { class: 'mx-auto block max-w-5xl' },
   imports: [RouterLink, DatePipe, FieldModule, StagePipeline, AgePipe, StateBadge, ActionPreview],
   templateUrl: './package-page.html',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackagePage {
@@ -42,7 +45,7 @@ export class PackagePage {
 
   /** The release action a release form value asks for. */
   private static releaseRequest(form: ReleaseForm, pkg: string): ActionRequest {
-    return { kind: 'release', package: pkg, bump: form.bump, notes: !form.fast, deploy: form.deploy };
+    return { kind: 'release', package: pkg, bump: form.bump, notes: form.notes, deploy: form.deploy };
   }
 
   /** The route's :name. */
