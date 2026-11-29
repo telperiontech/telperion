@@ -1,6 +1,6 @@
 # Telperion Technology Open Source Libraries
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![GitHub](https://img.shields.io/github/stars/telperiontech/telperion?style=social)](https://github.com/telperiontech/telperion)
 [![Twitter Follow](https://img.shields.io/twitter/follow/telperion?style=social)](https://twitter.com/telperion)
 
@@ -83,7 +83,8 @@ Collection of custom web components built with Lit. Features a Material Symbols 
 
 **Highlights**: Material Symbols icons, Variable-font axes, Router components, Client-side routing, URLPattern matching, Signal-based reactivity, Drag & drop, Web Components, Drop zone validation, Details accordion, Summary markers, Popover API, CSS Anchor Positioning, Form-associated selectbox, Multi-select, Form-associated button, Cross-framework compatibility
 
-#### [@thalesrc/paintlet](https://www.npmjs.com/package/@thalesrc/paintlet)
+#### [@telperion/paintlet](https://www.npmjs.com/package/@telperion/paintlet)
+[![npm](https://img.shields.io/npm/v/@telperion/paintlet.svg)](https://www.npmjs.com/package/@telperion/paintlet)
 
 Pre-built CSS Paint API (Houdini) worklets for modern web development. Create stunning visual effects like ripples, rain animations, and organic gradients using the CSS Paint API.
 
@@ -124,9 +125,10 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 **Highlights**: Angular signals, Reactive storage, Cookie storage, SSE client, Interceptors, Real-time streaming, Nested property access, Template forms, Event modifiers, HTTP utilities, Type-safe
 
-#### [@thalesrc/react-utils](libs/react-utils)
+#### [@telperion/react-utils](libs/react-utils)
+[![npm](https://img.shields.io/npm/v/@telperion/react-utils.svg)](https://www.npmjs.com/package/@telperion/react-utils)
 
-React-specific utility hooks and components for modern React development. Simplifies common React patterns and state management.
+React-specific utility hooks and components for modern React development. Simplifies common React patterns and state management. Formerly published as `@thalesrc/react-utils`.
 
 **Highlights**: Custom hooks, React utilities, State management helpers
 
@@ -178,15 +180,15 @@ Node.js-specific utility functions for server-side development, file system oper
 
 ### Infrastructure & DevOps
 
-#### [@thalesrc/auto-proxy](https://github.com/thalesrc/thalesrc/pkgs/container/auto-proxy)
-[![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-auto--proxy-blue)](https://github.com/thalesrc/thalesrc/pkgs/container/auto-proxy)
+#### [auto-proxy](apps/auto-proxy)
+[![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-auto--proxy-blue)](https://github.com/telperiontech/telperion/pkgs/container/auto-proxy)
 
 Docker-aware nginx reverse proxy with automatic SSL and service discovery. Perfect for development environments with support for HTTP/HTTPS, gRPC, databases (PostgreSQL, MySQL, Redis, MongoDB), automatic SSL certificates, and Docker container discovery.
 
 **Highlights**: Automatic SSL, gRPC support, Database proxying, Docker integration, Development-optimized
 
-#### [@thalesrc/docker-frp](https://github.com/thalesrc/thalesrc/pkgs/container/docker-frp)
-[![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-docker--frp-blue)](https://github.com/thalesrc/thalesrc/pkgs/container/docker-frp)
+#### [docker-frp](apps/docker-frp)
+[![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-docker--frp-blue)](https://github.com/telperiontech/telperion/pkgs/container/docker-frp)
 
 Comprehensive Docker container for Fast Reverse Proxy (FRP) with both server and client modes. Features web-based admin UI, multiple proxy types (TCP, UDP, HTTP, HTTPS), and easy configuration.
 
@@ -209,7 +211,7 @@ Install individual packages as needed:
 
 ```bash
 # JavaScript utilities
-npm install @thalesrc/js-utils
+npm install @telperion/js-utils
 
 # TypeScript types
 npm install @telperion/extra-ts-types
@@ -224,14 +226,14 @@ npm install -D @telperion/nx-utils
 npm install @telperion/messenger
 
 # Paint API worklets
-npm install @thalesrc/paintlet
+npm install @telperion/paintlet
 ```
 
 ### Usage Examples
 
 **JavaScript Utilities:**
 ```typescript
-import { compact, uniquify, debounce } from '@thalesrc/js-utils';
+import { compact, uniquify, debounce } from '@telperion/js-utils';
 
 const arr = [1, 2, 2, 3, null, undefined, 4];
 compact(arr);    // [1, 2, 2, 3, 4]
@@ -289,19 +291,23 @@ client.fetchData('user').subscribe(data => console.log(data));
 This project is built with [Nx](https://nx.dev), a powerful build system for monorepos.
 
 ```
-thalesrc/
+telperion/
 ├── libs/
 │   ├── js-utils/              # JavaScript utilities
 │   ├── ts-utils/              # TypeScript utilities
 │   ├── extra-ts-types/        # TypeScript types
 │   ├── dom-utils/             # DOM utilities
+│   ├── elements/              # Web components
 │   ├── paintlet/              # CSS Paint API worklets
+│   ├── ng-pack/               # Angular utilities
+│   ├── ng-ui/                 # Angular UI building blocks
 │   ├── react-utils/           # React utilities
 │   ├── rx-utils/              # RxJS utilities
 │   ├── reactive-storage/      # Reactive storage
 │   ├── messenger/             # Messaging library
 │   ├── node-utils/            # Node.js utilities
-│   └── nx-utils/              # Nx executors
+│   ├── nx-utils/              # Nx executors
+│   └── go-kit/                # Shared Go packages
 ├── apps/
 │   ├── auto-proxy/            # Auto proxy Docker image
 │   ├── beacon/                # Release lifecycle panel (Go)
@@ -345,16 +351,19 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 
 ## 📖 Documentation
 
-- [Website](https://thalesrc.com)
-- [Documentation](https://open-source.thalesrc.com)
-- [API Reference](https://open-source.thalesrc.com/api)
-- [Examples](https://github.com/thalesrc/thalesrc/tree/main/examples)
+- [Website](https://telperion.tr)
+- [Documentation](https://open-source.telperion.tr)
 
 ---
 
 ## 📄 License
 
-All packages in this repository are licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Each package carries its own `LICENSE` file, which takes precedence. Packages without one fall under the root [LICENSE](LICENSE) (MIT).
+
+| License | Packages |
+| --- | --- |
+| [MIT](LICENSE) | All libraries in `libs/` except `go-kit`, plus `apps/auto-proxy` and `apps/osw` |
+| [Apache-2.0](apps/frp-gate/LICENSE) | `apps/beacon`, `apps/docker-frp`, `apps/frp-gate`, `libs/go-kit` |
 
 ---
 
@@ -364,8 +373,7 @@ All packages in this repository are licensed under the MIT License - see the [LI
 
 - Website: [alisah.in](https://alisah.in)
 - Email: alisahinozcelik@gmail.com
-- GitHub: [@thalesrc](https://github.com/thalesrc)
-- Twitter: [@thalesrc](https://twitter.com/thalesrc)
+- GitHub: [@alisahinozcelik](https://github.com/alisahinozcelik)
 
 ---
 
@@ -374,7 +382,7 @@ All packages in this repository are licensed under the MIT License - see the [LI
 If you find these libraries helpful, please consider:
 
 - ⭐ Starring the repository
-- 🐛 Reporting bugs or suggesting features via [issues](https://github.com/thalesrc/thalesrc/issues)
+- 🐛 Reporting bugs or suggesting features via [issues](https://github.com/telperiontech/telperion/issues)
 - 💰 [Supporting on Patreon](https://www.patreon.com/alisahin)
 - 📢 Sharing with your network
 
@@ -382,11 +390,11 @@ If you find these libraries helpful, please consider:
 
 ## 🔗 Links
 
-- [GitHub Repository](https://github.com/thalesrc/thalesrc)
-- [npm Organization](https://www.npmjs.com/org/thalesrc)
-- [GitHub Packages](https://github.com/orgs/thalesrc/packages)
-- [Issues](https://github.com/thalesrc/thalesrc/issues)
-- [Discussions](https://github.com/thalesrc/thalesrc/discussions)
+- [GitHub Repository](https://github.com/telperiontech/telperion)
+- [npm Organization](https://www.npmjs.com/org/telperion)
+- [GitHub Packages](https://github.com/orgs/telperiontech/packages)
+- [Issues](https://github.com/telperiontech/telperion/issues)
+- [Discussions](https://github.com/telperiontech/telperion/discussions)
 
 ---
 

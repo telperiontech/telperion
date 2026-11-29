@@ -1,5 +1,5 @@
 import { Controller, ControllerProps, useForm, useFormContext } from "react-hook-form";
-import { useUniqueId } from "@thalesrc/react-utils/hooks/unique-id.hook";
+import { useUniqueId } from "@telperion/react-utils/hooks/unique-id.hook";
 
 type Rules = ControllerProps['rules'];
 type PredefinedRules = 'email' | 'required';

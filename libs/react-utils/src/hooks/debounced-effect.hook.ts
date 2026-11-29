@@ -1,6 +1,6 @@
 import { useEffect, DependencyList, EffectCallback } from "react";
-import { debounceWithKey } from "@thalesrc/js-utils/function/debounce";
-import { useConstant } from "@thalesrc/react-utils/hooks/constant.hook";
+import { debounceWithKey } from "@telperion/js-utils/function/debounce";
+import { useConstant } from "@telperion/react-utils/hooks/constant.hook";
 
 /**
  * Hook that runs an effect debounced.

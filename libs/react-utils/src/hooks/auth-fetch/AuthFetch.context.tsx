@@ -1,6 +1,6 @@
 import { createContext, PropsWithChildren, useMemo } from "react";
 import { PartialSome } from "@telperion/extra-ts-types";
-import { useExistingPromiseCall } from "@thalesrc/react-utils/hooks/existing-promise-call.hook";
+import { useExistingPromiseCall } from "@telperion/react-utils/hooks/existing-promise-call.hook";
 
 /**
  * The context type of the auth fetch provider.

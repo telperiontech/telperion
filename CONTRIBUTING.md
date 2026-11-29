@@ -1,6 +1,6 @@
-# Contributing to Thalesrc
+# Contributing to Telperion
 
-Thank you for your interest in contributing to Thalesrc! This document provides guidelines and instructions for contributing to this monorepo.
+Thank you for your interest in contributing to Telperion! This document provides guidelines and instructions for contributing to this monorepo.
 
 ## Table of Contents
 
@@ -35,8 +35,8 @@ Before you begin, ensure you have the following installed:
 1. **Fork and clone the repository:**
 
    ```bash
-   git clone https://github.com/YOUR_USERNAME/thalesrc.git
-   cd thalesrc
+   git clone https://github.com/YOUR_USERNAME/telperion.git
+   cd telperion
    ```
 
 2. **Install dependencies:**
@@ -69,7 +69,7 @@ This project is built with [Nx](https://nx.dev), a powerful build system for mon
 # ✅ Correct
 pnpm nx test js-utils
 pnpm nx build elements
-pnpm nx run hermes:test:browser
+pnpm nx run messenger:test/iframe
 
 # ❌ Incorrect
 nx test js-utils
@@ -107,16 +107,16 @@ pnpm nx storybook <library-name>
 ## Project Structure
 
 ```
-thalesrc/
+telperion/
 ├── libs/                      # All library packages
 │   ├── js-utils/              # JavaScript utilities
 │   ├── ts-utils/              # TypeScript utilities
-│   ├── hermes/                # Cross-context messaging
+│   ├── messenger/             # Cross-context messaging
 │   ├── elements/              # Web components (router, drag-drop)
 │   ├── react-utils/           # React utilities
 │   ├── rx-utils/              # RxJS utilities
 │   └── ...                    # Other libraries
-├── apps/                      # Applications (if any)
+├── apps/                      # Applications (Docker images, Go services, osw web apps)
 ├── .github/                   # GitHub workflows and configurations
 │   └── instructions/          # Development guidelines
 ├── docs/                      # Documentation
@@ -147,9 +147,9 @@ libs/library-name/
 
 ### Finding What to Work On
 
-- Browse the [Issues](https://github.com/thalesrc/thalesrc/issues) page
+- Browse the [Issues](https://github.com/telperiontech/telperion/issues) page
 - Look for issues labeled `good first issue` or `help wanted`
-- Check the [Discussions](https://github.com/thalesrc/thalesrc/discussions) for ideas
+- Check the [Discussions](https://github.com/telperiontech/telperion/discussions) for ideas
 - Propose new features or improvements
 
 ### Development Workflow
@@ -234,7 +234,7 @@ pnpm nx test js-utils --watch
 pnpm nx test js-utils --coverage
 
 # Run browser tests (for libraries that support it)
-pnpm nx run hermes:test:browser
+pnpm nx run messenger:test/iframe
 ```
 
 ### Test Types
@@ -309,13 +309,13 @@ We follow conventional commit messages for consistency:
 
 ### Scope
 
-The scope should be the name of the affected library (e.g., `js-utils`, `hermes`, `elements`).
+The scope should be the name of the affected library (e.g., `js-utils`, `messenger`, `elements`).
 
 ### Examples
 
 ```bash
 feat(js-utils): add new array utility function
-fix(hermes): resolve iframe message handling issue
+fix(messenger): resolve iframe message handling issue
 docs(elements): update drag-drop usage examples in README
 test(rx-utils): add tests for toAsyncIterable
 refactor(elements): simplify router implementation
@@ -424,15 +424,15 @@ We follow [Semantic Versioning](https://semver.org/):
 
 ### Resources
 
-- **Documentation**: [https://open-source.thalesrc.com](https://open-source.thalesrc.com)
-- **Issues**: [GitHub Issues](https://github.com/thalesrc/thalesrc/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/thalesrc/thalesrc/discussions)
-- **Website**: [https://thalesrc.com](https://thalesrc.com)
+- **Documentation**: [https://open-source.telperion.tr](https://open-source.telperion.tr)
+- **Issues**: [GitHub Issues](https://github.com/telperiontech/telperion/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/telperiontech/telperion/discussions)
+- **Website**: [https://telperion.tr](https://telperion.tr)
 
 ### Communication
 
-- **Questions**: Use [GitHub Discussions](https://github.com/thalesrc/thalesrc/discussions)
-- **Bug Reports**: Use [GitHub Issues](https://github.com/thalesrc/thalesrc/issues)
+- **Questions**: Use [GitHub Discussions](https://github.com/telperiontech/telperion/discussions)
+- **Bug Reports**: Use [GitHub Issues](https://github.com/telperiontech/telperion/issues)
 - **Email**: alisahinozcelik@gmail.com
 
 ### Additional Guidelines
@@ -445,8 +445,8 @@ For more detailed guidelines, see:
 
 ## Thank You!
 
-Your contributions make this project better! We appreciate your time and effort in helping improve Thalesrc. 🎉
+Your contributions make this project better! We appreciate your time and effort in helping improve Telperion. 🎉
 
 ---
 
-**Made with ❤️ by [Thalesrc](https://github.com/thalesrc)**
+**Made with ❤️ by [Telperion](https://github.com/telperiontech)**

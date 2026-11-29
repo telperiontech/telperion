@@ -361,4 +361,4 @@ A `Signal<Result>` extended with request state and a manual reload trigger.
 
 ## License
 
-This library is part of the Telperion monorepo.
+[MIT](https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/LICENSE) © Telperion Technology

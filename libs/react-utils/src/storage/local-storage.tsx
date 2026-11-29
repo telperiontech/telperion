@@ -1,8 +1,8 @@
 import { createContext, PropsWithChildren } from "react";
-import { ReactiveWebLocalStorage } from "@thalesrc/reactive-storage/reactive-web-local-storage";
-import type { ReactiveWebStorage } from "@thalesrc/reactive-storage/reactive-web-storage";
-import { useConstant } from "@thalesrc/react-utils/hooks/constant.hook";
-import { useStorage } from "@thalesrc/react-utils/storage/storage.hook";
+import { ReactiveWebLocalStorage } from "@telperion/reactive-storage/reactive-web-local-storage";
+import type { ReactiveWebStorage } from "@telperion/reactive-storage/reactive-web-storage";
+import { useConstant } from "@telperion/react-utils/hooks/constant.hook";
+import { useStorage } from "@telperion/react-utils/storage/storage.hook";
 
 import { StorageContextProps } from "./storage.type";
 

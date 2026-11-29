@@ -1,5 +1,5 @@
-import { uniqueId } from "@thalesrc/js-utils/unique-id";
-import { useConstant } from "@thalesrc/react-utils/hooks/constant.hook";
+import { uniqueId } from "@telperion/js-utils/unique-id";
+import { useConstant } from "@telperion/react-utils/hooks/constant.hook";
 
 export function useUniqueId(): number;
 export function useUniqueId(prefix: string): string;

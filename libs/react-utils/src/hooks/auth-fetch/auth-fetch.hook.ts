@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useCallback, useContext, useMemo } from "react";
-import { useFetch, QueryType, BodyType, RequestType, ParamType } from "@thalesrc/react-utils/hooks/fetch/fetch.hook";
-import { tryCatch } from "@thalesrc/js-utils/promise/try-catch";
-import { AuthFetchContext } from "@thalesrc/react-utils/hooks/auth-fetch/AuthFetch.context";
+import { useFetch, QueryType, BodyType, RequestType, ParamType } from "@telperion/react-utils/hooks/fetch/fetch.hook";
+import { tryCatch } from "@telperion/js-utils/promise/try-catch";
+import { AuthFetchContext } from "@telperion/react-utils/hooks/auth-fetch/AuthFetch.context";
 
 /**
  * A custom hook for making HTTP requests with bearer token. It automatically refreshes the token if it is expired.

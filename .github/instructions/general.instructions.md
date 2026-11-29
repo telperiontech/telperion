@@ -2,7 +2,7 @@
 applyTo: '**'
 ---
 
-# General Coding Guidelines for Thalesrc Monorepo
+# General Coding Guidelines for Telperion Monorepo
 
 ## Repository Structure
 - This is a pnpm monorepo managed by Nx

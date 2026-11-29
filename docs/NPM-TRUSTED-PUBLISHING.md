@@ -41,9 +41,9 @@ Not yet confirmed:
 | @telperion/reactive-storage | reactive-storage.publish.yml | tag | v4 | missing |
 | @telperion/rx-utils | rx-utils.publish.yml | tag | v4 | missing |
 | @telperion/node-utils (formerly @thalesrc/node-utils) | node-utils.publish.yml | tag | v6 | telperiontech/telperion |
-| @telperion/nx-utils (formerly @thalesrc/nx-utils) | nx-utils.publish.yml | tag | v4 | missing |
-| @thalesrc/react-utils | react-utils.publish.yml | repository_dispatch | v4 | missing |
-| @telperion/ts-utils | ts-utils.publish.yml | repository_dispatch | v4 | missing |
+| @telperion/nx-utils (formerly @thalesrc/nx-utils) | nx-utils.publish.yml | tag | v4 | telperiontech/telperion |
+| @telperion/react-utils (formerly @thalesrc/react-utils) | react-utils.publish.yml | tag | v4 | telperiontech/telperion |
+| @telperion/ts-utils | ts-utils.publish.yml | tag | v4 | missing |
 
 Not affected: `docker-frp`, `frp-gate`, `osw-home`, `osw-shell` and `auto-proxy` do not publish to npm.
 
@@ -51,7 +51,7 @@ Not affected: `docker-frp`, `frp-gate`, `osw-home`, `osw-shell` and `auto-proxy`
 
 Keep one workflow per package, so each package trusts its own workflow file. Try the change on one package before touching the rest.
 
-- [ ] Set `repository.url` to `https://github.com/telperiontech/telperion.git` in every published package.json (8 are missing it). Check that the `fill-package-json` step keeps it in the built output.
+- [ ] Set `repository.url` to `https://github.com/telperiontech/telperion.git` in every published package.json (5 are missing it). Check that the `fill-package-json` step keeps it in the built output.
 - [ ] In each workflow, add `permissions: { id-token: write, contents: read }` to the publish job.
 - [ ] Move all workflows to `actions/setup-node@v6` with `node-version-file: 'package.json'`. Raise the root `engines.node` from `^22.13` to `^22.14`.
 - [ ] Add a step `npm install -g npm@latest` before publishing, so npm is 11.10.0 or later.
@@ -65,9 +65,8 @@ Keep one workflow per package, so each package trusts its own workflow file. Try
 ## Open questions and risks
 
 - When exactly does npm turn off granular tokens? Finish the pilot before that date.
-- Do the 2 `repository_dispatch` workflows (`react-utils`, `ts-utils`) work with OIDC as they are, or should they move to tag triggers like the others?
-- Should the remaining `@thalesrc/*` packages stay under that scope, or be republished as `@telperion/*` (as `node-utils` and `nx-utils` were)? Trust is set per package, so this changes the list.
-- `@telperion/node-utils` and `@telperion/nx-utils` are new npm packages: their first publish may need a token (see the next question).
+- All packages now publish under `@telperion/*`. The old `@thalesrc/*` packages (`node-utils`, `nx-utils`, `react-utils`) could be marked deprecated on npm with a pointer to the new name.
+- `@telperion/node-utils`, `@telperion/nx-utils` and `@telperion/react-utils` are new npm packages: their first publish may need a token (see the next question).
 - Can a new package's first publish use OIDC, or does it need one manual publish with a token?
 - Should the 14 workflows be merged into one release workflow? Bulk `npm trust` makes this possible, but it is a bigger change than this migration needs.
 

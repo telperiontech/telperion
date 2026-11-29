@@ -89,3 +89,7 @@ pnpm nx run ng-ui:lint
 ```
 
 See also: [./form/README.md](./form/README.md), [./form/field/README.md](./form/field/README.md).
+
+## License
+
+[MIT](https://github.com/telperiontech/telperion/blob/main/libs/ng-ui/LICENSE) © Telperion Technology

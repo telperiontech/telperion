@@ -814,4 +814,4 @@ See [TESTING-GUIDE.md](./docs/TESTING-GUIDE.md) for details on adding new submod
 
 ## License
 
-MIT © [Telperion](https://github.com/telperiontech)
+MIT © [Telperion Technology](https://github.com/telperiontech)

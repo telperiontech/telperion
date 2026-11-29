@@ -19,9 +19,6 @@ export default defineConfig({
       // Map @telperion/messenger imports to the source files (new package name)
       '@telperion/messenger/worker': resolve(__dirname, '../../src/worker'),
       '@telperion/messenger': resolve(__dirname, '../../src'),
-      // Backward compatibility - map old @thalesrc/hermes imports to messenger source
-      '@thalesrc/hermes/worker': resolve(__dirname, '../../src/worker'),
-      '@thalesrc/hermes': resolve(__dirname, '../../src'),
       '@telperion/js-utils': resolve(__dirname, '../../../js-utils/src'),
     },
   },

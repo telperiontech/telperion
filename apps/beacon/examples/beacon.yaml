@@ -41,7 +41,7 @@ projects:
       node-utils: { path: libs/node-utils, artifact: { npm: "@telperion/node-utils" } }
       nx-utils: { path: libs/nx-utils, artifact: { npm: "@telperion/nx-utils" } }
       paintlet: { path: libs/paintlet, artifact: { npm: "@telperion/paintlet" } }
-      react-utils: { path: libs/react-utils, artifact: { npm: "@thalesrc/react-utils" } }
+      react-utils: { path: libs/react-utils, artifact: { npm: "@telperion/react-utils" } }
       reactive-storage: { path: libs/reactive-storage, artifact: { npm: "@telperion/reactive-storage" } }
       rx-utils: { path: libs/rx-utils, artifact: { npm: "@telperion/rx-utils" } }
       ts-utils: { path: libs/ts-utils, artifact: { npm: "@telperion/ts-utils" } }

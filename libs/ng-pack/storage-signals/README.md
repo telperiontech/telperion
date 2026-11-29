@@ -495,4 +495,4 @@ user.set({ id: 1, name: 'Alice' }); // ✓ OK
 
 ## License
 
-This library is part of the Telperion monorepo.
+[MIT](https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/LICENSE) © Telperion Technology

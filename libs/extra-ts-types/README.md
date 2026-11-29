@@ -189,4 +189,4 @@ This package is part of the [Telperion](https://github.com/telperiontech) monore
 
 ## License
 
-MIT © [Telperion](https://github.com/telperiontech)
+MIT © [Telperion Technology](https://github.com/telperiontech)

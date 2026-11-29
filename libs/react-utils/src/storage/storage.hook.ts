@@ -1,6 +1,6 @@
-import type { ReactiveWebStorage } from "@thalesrc/reactive-storage/reactive-web-storage";
+import type { ReactiveWebStorage } from "@telperion/reactive-storage/reactive-web-storage";
 import { Context, useCallback, useContext, useMemo, useState } from "react";
-import { useSubscribe } from "@thalesrc/react-utils/hooks/subscribe.hook";
+import { useSubscribe } from "@telperion/react-utils/hooks/subscribe.hook";
 
 export function useStorage<T>(context: Context<ReactiveWebStorage>, storeName: string, key: string, defaultValue?: T) {
   const store = useContext(context);

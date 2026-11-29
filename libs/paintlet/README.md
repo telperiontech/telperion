@@ -273,4 +273,4 @@ This library is part of the [Telperion](https://github.com/telperiontech/telperi
 
 ## License
 
-MIT Â© [Telperion](https://github.com/telperiontech)
+MIT © [Telperion Technology](https://github.com/telperiontech)

@@ -1,8 +1,8 @@
 import { DetailedHTMLProps, FormHTMLAttributes, forwardRef, PropsWithChildren, Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { DefaultValues, FormProvider, useForm, useWatch } from 'react-hook-form';
-import { noop } from '@thalesrc/js-utils/function/noop';
-import { usePrevious } from '@thalesrc/react-utils';
-import { difference } from '@thalesrc/js-utils/array/difference';
+import { noop } from '@telperion/js-utils/function/noop';
+import { usePrevious } from '@telperion/react-utils/hooks/previous.hook';
+import { difference } from '@telperion/js-utils/array/difference';
 
 type FormAttributes = Omit<DetailedHTMLProps<FormHTMLAttributes<HTMLFormElement>, HTMLFormElement>, 'onChange' | 'onSubmit'>;
 

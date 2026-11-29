@@ -108,7 +108,7 @@ export const libraries: Library[] = [
 		docsPath: '/paintlet',
 	},
 	{
-		name: '@thalesrc/react-utils',
+		name: '@telperion/react-utils',
 		packageName: 'react-utils',
 		tagline: 'React hooks and components',
 		description: 'Reusable, well-tested hooks and utility components for production React apps.',
@@ -163,14 +163,14 @@ export const libraries: Library[] = [
 		image: 'telperiontech/auto-proxy',
 	},
 	{
-		name: '@thalesrc/docker-frp',
+		name: '@telperion/docker-frp',
 		packageName: 'docker-frp',
 		tagline: 'Fast Reverse Proxy container',
 		description: 'Server and client modes, with a web GUI for configuration, TLS and built-in health checks.',
 		ecosystem: 'docker',
 		icon: 'lan',
 		type: 'docker',
-		image: 'thalesrc/docker-frp',
+		image: 'telperiontech/docker-frp',
 	},
 	{
 		name: '@telperion/frp-gate',

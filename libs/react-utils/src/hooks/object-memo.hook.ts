@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { usePrevious } from "@thalesrc/react-utils/hooks/previous.hook";
+import { usePrevious } from "@telperion/react-utils/hooks/previous.hook";
 
 /**
  * Hook that memoizes an object.

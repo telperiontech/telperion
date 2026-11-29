@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BodyType, ParamType, QueryType, RequestType, useFetch } from "@thalesrc/react-utils/hooks/fetch/fetch.hook";
-import { noop } from "@thalesrc/js-utils/function/noop";
+import { BodyType, ParamType, QueryType, RequestType, useFetch } from "@telperion/react-utils/hooks/fetch/fetch.hook";
+import { noop } from "@telperion/js-utils/function/noop";
 
 /**
  * A custom hook for making HTTP requests with fetch and automatically fetching data.

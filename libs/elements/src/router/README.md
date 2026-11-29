@@ -699,4 +699,4 @@ link?.addEventListener('click', (e) => { /* ... */ });
 
 ## License
 
-MIT © [Thalesrc](https://github.com/thalesrc)
+MIT © [Telperion Technology](https://github.com/telperiontech)

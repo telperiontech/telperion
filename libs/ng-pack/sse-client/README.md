@@ -753,4 +753,4 @@ This familiar pattern makes it easy for Angular developers to adopt SSE for real
 
 ## License
 
-This library is part of the Telperion monorepo.
+[MIT](https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/LICENSE) © Telperion Technology
