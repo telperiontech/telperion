@@ -35,3 +35,18 @@ func TestCheck(t *testing.T) {
 		t.Errorf("invalid address = %d", code)
 	}
 }
+
+func TestURL(t *testing.T) {
+	for addr, want := range map[string]string{
+		":7600":          "http://127.0.0.1:7600/healthz",
+		"0.0.0.0:7600":   "http://127.0.0.1:7600/healthz",
+		"[::]:7600":      "http://127.0.0.1:7600/healthz",
+		"10.0.0.5:7600":  "http://10.0.0.5:7600/healthz",
+		"[::1]:7600":     "http://[::1]:7600/healthz",
+		"localhost:7600": "http://localhost:7600/healthz",
+	} {
+		if got, err := URL(addr); err != nil || got != want {
+			t.Errorf("URL(%q) = %q, %v; want %q", addr, got, err, want)
+		}
+	}
+}

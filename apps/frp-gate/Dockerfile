@@ -1,15 +1,25 @@
 # frp-gate: multi-tenant gateway for frp (server plugin + Caddy TLS ask + admin UI)
+#
+# The context is apps/frp-gate. go.mod replaces go-kit with ../../libs/go-kit, which
+# comes from the repo root, passed as the named build context "workspace":
+#
+#   docker build --build-context workspace=../.. .                          (in apps/frp-gate)
+#   docker build --build-context workspace=. --target test apps/frp-gate   (repo root)
 
 FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS src
-WORKDIR /src
+# The module sits at its repo path, so the replace finds go-kit.
+WORKDIR /src/apps/frp-gate
+# hadolint ignore=DL3022
+COPY --from=workspace libs/go-kit /src/libs/go-kit
 COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 
-# Unit tests: docker build --target test .
+# Unit tests of frp-gate and go-kit: docker build --build-context workspace=../.. --target test .
 FROM src AS test
-RUN go vet ./... && go test ./...
+RUN go vet ./... && go test ./... \
+    && go vet -C /src/libs/go-kit ./... && go test -C /src/libs/go-kit ./...
 
 FROM src AS build
 ARG TARGETOS

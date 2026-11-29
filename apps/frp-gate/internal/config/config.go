@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"strings"
 	"time"
+
+	"github.com/telperiontech/telperion/libs/go-kit/envx"
 )
 
 // Config is the runtime configuration.
@@ -34,15 +34,10 @@ type Config struct {
 
 // Load reads the configuration. getenv is os.Getenv outside tests.
 func Load(getenv func(string) string) (Config, error) {
-	env := func(k, def string) string {
-		if v := strings.TrimSpace(getenv(k)); v != "" {
-			return v
-		}
-		return def
-	}
+	env := func(k, def string) string { return envx.Or(getenv, k, def) }
 	c := Config{
 		DBPath:             DBPath(getenv),
-		InternalAddr:       env("FRP_GATE_INTERNAL_ADDR", ":7600"),
+		InternalAddr:       InternalAddr(getenv),
 		AdminAddr:          env("FRP_GATE_ADMIN_ADDR", ":7601"),
 		AskMode:            env("FRP_GATE_ASK_MODE", "claimed"),
 		PluginAddr:         env("FRP_GATE_PLUGIN_ADDR", "frp-gate:7600"),
@@ -52,7 +47,7 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	var errs []error
 	var err error
-	if c.AdminPassword, err = secret(getenv, "FRP_GATE_ADMIN_PASSWORD"); err != nil {
+	if c.AdminPassword, err = envx.Secret(getenv, "FRP_GATE_ADMIN_PASSWORD"); err != nil {
 		errs = append(errs, err)
 	} else if len(c.AdminPassword) < 12 {
 		errs = append(errs, errors.New("FRP_GATE_ADMIN_PASSWORD (or _FILE) must be set, at least 12 characters"))
@@ -75,30 +70,21 @@ func Load(getenv func(string) string) (Config, error) {
 	return c, errors.Join(errs...)
 }
 
-// secret reads NAME or the file named by NAME_FILE (Docker secrets).
-func secret(getenv func(string) string, name string) (string, error) {
-	if path := strings.TrimSpace(getenv(name + "_FILE")); path != "" {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return "", fmt.Errorf("%s_FILE: %w", name, err)
-		}
-		return strings.TrimSpace(string(b)), nil
-	}
-	return strings.TrimSpace(getenv(name)), nil
-}
-
 // DBPath is FRP_GATE_DB or its default. The CLI commands (apply, export,
 // backup) need only this, not the admin password.
 func DBPath(getenv func(string) string) string {
-	if v := strings.TrimSpace(getenv("FRP_GATE_DB")); v != "" {
-		return v
-	}
-	return "/data/frp-gate.db"
+	return envx.Or(getenv, "FRP_GATE_DB", "/data/frp-gate.db")
+}
+
+// InternalAddr is FRP_GATE_INTERNAL_ADDR or its default. The healthcheck
+// command needs only this.
+func InternalAddr(getenv func(string) string) string {
+	return envx.Or(getenv, "FRP_GATE_INTERNAL_ADDR", ":7600")
 }
 
 // InstanceKey reads FRP_GATE_INSTANCE_KEY (or _FILE); "" when unset.
 func InstanceKey(getenv func(string) string) (string, error) {
-	k, err := secret(getenv, "FRP_GATE_INSTANCE_KEY")
+	k, err := envx.Secret(getenv, "FRP_GATE_INSTANCE_KEY")
 	if err != nil {
 		return "", err
 	}
@@ -110,8 +96,5 @@ func InstanceKey(getenv func(string) string) (string, error) {
 
 // InstanceName is FRP_GATE_INSTANCE_NAME or "default".
 func InstanceName(getenv func(string) string) string {
-	if v := strings.TrimSpace(getenv("FRP_GATE_INSTANCE_NAME")); v != "" {
-		return v
-	}
-	return "default"
+	return envx.Or(getenv, "FRP_GATE_INSTANCE_NAME", "default")
 }

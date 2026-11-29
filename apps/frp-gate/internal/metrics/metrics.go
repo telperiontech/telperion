@@ -1,5 +1,5 @@
 // Package metrics counts frp-gate's decisions and serves them in the
-// Prometheus text format, without a client library.
+// Prometheus text format (go-kit promtext), without a client library.
 //
 // Label values are bounded: op is one of frps' plugin ops, result is
 // allow/reject, reason is a fixed code from policy.Decision.Code, and client
@@ -8,12 +8,13 @@ package metrics
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"net/http"
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/telperiontech/telperion/libs/go-kit/promtext"
 )
 
 // Metrics holds the counters. A nil *Metrics ignores every call.
@@ -78,25 +79,25 @@ func (m *Metrics) Handler(sessions SessionCounts) http.Handler {
 			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		w.Header().Set("Content-Type", promtext.ContentType)
 		m.Write(w, counts)
 	})
 }
 
 // Write prints all metrics in the Prometheus text format.
 func (m *Metrics) Write(w io.Writer, sessions map[string]int) {
-	header(w, "frp_gate_build_info", "gauge", "frp-gate version.")
-	fmt.Fprintf(w, "frp_gate_build_info{version=%s} 1\n", quote(m.version))
+	promtext.Header(w, "frp_gate_build_info", "gauge", "frp-gate version.")
+	promtext.Sample(w, "frp_gate_build_info", 1, "version", m.version)
 
-	header(w, "frp_gate_sessions_connected", "gauge",
+	promtext.Header(w, "frp_gate_sessions_connected", "gauge",
 		"Connected frpc sessions per client (a heartbeat within FRP_GATE_SESSION_TIMEOUT).")
 	for _, c := range sortedKeys(sessions) {
-		fmt.Fprintf(w, "frp_gate_sessions_connected{client=%s} %d\n", quote(c), sessions[c])
+		promtext.Sample(w, "frp_gate_sessions_connected", float64(sessions[c]), "client", c)
 	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	header(w, "frp_gate_plugin_ops_total", "counter", "frps plugin operations by op, result and reason code.")
+	promtext.Header(w, "frp_gate_plugin_ops_total", "counter", "frps plugin operations by op, result and reason code.")
 	pk := make([][3]string, 0, len(m.plugin))
 	for k := range m.plugin {
 		pk = append(pk, k)
@@ -105,27 +106,19 @@ func (m *Metrics) Write(w io.Writer, sessions map[string]int) {
 		return strings.Compare(strings.Join(a[:], "\x00"), strings.Join(b[:], "\x00"))
 	})
 	for _, k := range pk {
-		fmt.Fprintf(w, "frp_gate_plugin_ops_total{op=%s,result=%s,reason=%s} %d\n", quote(k[0]), quote(k[1]), quote(k[2]), m.plugin[k])
+		promtext.Sample(w, "frp_gate_plugin_ops_total", float64(m.plugin[k]), "op", k[0], "result", k[1], "reason", k[2])
 	}
 
-	header(w, "frp_gate_tls_ask_total", "counter", "Caddy on-demand TLS asks by result and reason code.")
+	promtext.Header(w, "frp_gate_tls_ask_total", "counter", "Caddy on-demand TLS asks by result and reason code.")
 	ak := make([][2]string, 0, len(m.ask))
 	for k := range m.ask {
 		ak = append(ak, k)
 	}
 	slices.SortFunc(ak, func(a, b [2]string) int { return strings.Compare(a[0]+"\x00"+a[1], b[0]+"\x00"+b[1]) })
 	for _, k := range ak {
-		fmt.Fprintf(w, "frp_gate_tls_ask_total{result=%s,reason=%s} %d\n", quote(k[0]), quote(k[1]), m.ask[k])
+		promtext.Sample(w, "frp_gate_tls_ask_total", float64(m.ask[k]), "result", k[0], "reason", k[1])
 	}
 }
-
-func header(w io.Writer, name, kind, help string) {
-	fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s %s\n", name, help, name, kind)
-}
-
-var escaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`)
-
-func quote(s string) string { return `"` + escaper.Replace(s) + `"` }
 
 func sortedKeys(m map[string]int) []string {
 	keys := make([]string, 0, len(m))

@@ -1,8 +1,9 @@
-// Package audit carries who performs an admin action through a context, so
-// the code that makes the change can record it in the audit log.
+// Package audit names the sources of frp-gate's admin actions. Who acts is
+// carried through the context by go-kit's audit package, re-exported here so
+// callers need one import.
 package audit
 
-import "context"
+import kit "github.com/telperiontech/telperion/libs/go-kit/audit"
 
 // Sources of admin actions.
 const (
@@ -14,22 +15,11 @@ const (
 
 // Actor is who performs an action: a source and a description such as the
 // remote address or the config file path. Never a secret.
-type Actor struct {
-	Source string
-	Who    string
-}
+type Actor = kit.Actor
 
-type key struct{}
-
-// WithActor returns a context carrying the actor.
-func WithActor(ctx context.Context, a Actor) context.Context {
-	return context.WithValue(ctx, key{}, a)
-}
-
-// From returns the actor of a context ("unknown" if none was set).
-func From(ctx context.Context) Actor {
-	if a, ok := ctx.Value(key{}).(Actor); ok {
-		return a
-	}
-	return Actor{Source: "unknown"}
-}
+var (
+	// WithActor returns a context carrying the actor.
+	WithActor = kit.WithActor
+	// From returns the actor of a context (Source "unknown" if none was set).
+	From = kit.From
+)

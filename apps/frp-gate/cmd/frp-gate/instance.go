@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/admin"
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/audit"
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/config"
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/store"
+	"github.com/telperiontech/telperion/libs/go-kit/envx"
 )
 
 // ensureInstance returns the step that applies FRP_GATE_INSTANCE_KEY (nil if
@@ -21,7 +21,7 @@ func ensureInstance(ctx context.Context, getenv func(string) string, log *slog.L
 		return nil, err
 	}
 	name := config.InstanceName(getenv)
-	addr := strings.TrimSpace(getenv("FRP_GATE_INSTANCE_SERVER_ADDR"))
+	addr := envx.Or(getenv, "FRP_GATE_INSTANCE_SERVER_ADDR", "")
 	actx := audit.WithActor(ctx, audit.Actor{Source: audit.SourceStart, Who: "FRP_GATE_INSTANCE_KEY"})
 	return func(tx *store.Store) error {
 		svc := &admin.Service{Store: tx, Log: log}

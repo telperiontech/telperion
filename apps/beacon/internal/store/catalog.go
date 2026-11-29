@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
+	"github.com/telperiontech/telperion/libs/go-kit/sqlitex"
 )
 
 const (
@@ -57,7 +58,7 @@ func (s *Store) setting(ctx context.Context, key string, out any) (bool, error) 
 	return true, json.Unmarshal(b, out)
 }
 
-func loadSpecs[T any](ctx context.Context, q querier, query string) ([]T, error) {
+func loadSpecs[T any](ctx context.Context, q sqlitex.Querier, query string) ([]T, error) {
 	rows, err := q.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err

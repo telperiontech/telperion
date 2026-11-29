@@ -1,30 +1,13 @@
 package main
 
 import (
-	"net"
-	"net/http"
 	"os"
-	"time"
+
+	"github.com/telperiontech/telperion/apps/frp-gate/internal/config"
+	"github.com/telperiontech/telperion/libs/go-kit/health"
 )
 
 // healthcheck is used by the image's HEALTHCHECK (no curl in distroless).
 func healthcheck() int {
-	addr := os.Getenv("FRP_GATE_INTERNAL_ADDR")
-	if addr == "" {
-		addr = ":7600"
-	}
-	_, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return 1
-	}
-	c := http.Client{Timeout: 3 * time.Second}
-	resp, err := c.Get("http://127.0.0.1:" + port + "/healthz")
-	if err != nil {
-		return 1
-	}
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return 1
-	}
-	return 0
+	return health.Check(config.InternalAddr(os.Getenv))
 }

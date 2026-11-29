@@ -5,9 +5,7 @@ package store
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"errors"
 	"io"
 	"path/filepath"
 	"time"
@@ -15,18 +13,11 @@ import (
 	"github.com/telperiontech/telperion/libs/go-kit/sqlitex"
 )
 
-// querier is what *sql.DB and *sql.Tx have in common.
-type querier interface {
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
-
 // Store wraps the database. All methods are safe for concurrent use. Inside
 // WithTx, a Store runs every query in that transaction.
 type Store struct {
 	db   *sql.DB
-	q    querier
+	q    sqlitex.Querier // db, or the transaction of WithTx
 	now  func() time.Time
 	path string
 }
@@ -78,22 +69,7 @@ func (s *Store) WithTx(ctx context.Context, fn func(tx *Store) error) error {
 // Secret returns a random value stored under key, creating it on first use
 // (the session signing key, so sessions survive restarts).
 func (s *Store) Secret(ctx context.Context, key string, size int) ([]byte, error) {
-	var v []byte
-	err := s.q.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", key).Scan(&v)
-	if err == nil {
-		return v, nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return nil, err
-	}
-	v = make([]byte, size)
-	if _, err := rand.Read(v); err != nil {
-		return nil, err
-	}
-	if _, err := s.q.ExecContext(ctx, "INSERT INTO settings (key, value) VALUES (?, ?)", key, v); err != nil {
-		return nil, err
-	}
-	return v, nil
+	return sqlitex.Secret(ctx, s.q, key, size)
 }
 
 func (s *Store) unix() int64 { return s.now().Unix() }

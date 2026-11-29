@@ -453,7 +453,7 @@ ticked for it. Host grants count only in those zones, and port grants belong to 
 Go is not needed locally: builds and tests run in Docker.
 
 ```bash
-pnpm nx run frp-gate:test                          # go vet + unit tests (docker build --target test)
+pnpm nx run frp-gate:test                          # go vet + unit tests of frp-gate and go-kit (Docker)
 pnpm nx run frp-gate:test-integration              # real frps + frpc + frp-gate (frp 0.72.0)
 pnpm nx run frp-gate:test-integration:frp-0.65     # same against frp 0.65.0
 pnpm nx run frp-gate:build                         # image telperiontech/frp-gate:latest
@@ -469,7 +469,10 @@ that the client works again after the rebuild.
 Layout: `cmd/frp-gate` (main and CLI commands), `internal/pattern` (host patterns),
 `internal/policy` (all decisions), `internal/frpplugin` (frps plugin protocol, frp's own types),
 `internal/ask`, `internal/admin` (UI, API), `internal/declare` (config file: validate, apply, export),
-`internal/metrics`, `internal/audit`, `internal/store` (SQLite), `test/integration`.
+`internal/metrics`, `internal/audit`, `internal/store` (SQLite), `test/integration`. Shared
+pieces (environment, HTTP servers, health check, admin sessions, SQLite, Prometheus text, the audit
+actor) come from [go-kit](../../libs/go-kit), which the Docker build reads from the repo root (the
+`workspace` build context).
 
 ### Release
 

@@ -34,7 +34,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Run unit tests
-        run: docker build --target test --progress plain apps/frp-gate
+        run: docker build --build-context workspace=. --target test --progress plain apps/frp-gate
 
   # Real frps + frpc (docker-frp built from this commit) + frp-gate: the frp
   # version docker-frp ships, then the oldest one still supported.
@@ -121,6 +121,8 @@ jobs:
         with:
           context: apps/frp-gate
           file: apps/frp-gate/Dockerfile
+          build-contexts: |
+            workspace=.
           target: runtime
           push: true
           build-args: |

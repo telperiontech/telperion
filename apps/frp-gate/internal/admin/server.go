@@ -26,7 +26,7 @@ type Options struct {
 // Server is the admin HTTP handler.
 type Server struct {
 	svc            *Service
-	auth           *auth
+	auth           auth
 	pages          pages
 	log            *slog.Logger
 	pluginAddr     string
@@ -36,7 +36,7 @@ type Server struct {
 
 // New builds the admin handler.
 func New(ctx context.Context, o Options) (*Server, error) {
-	secret, err := o.Store.Secret(ctx, "admin_session_key", 32)
+	key, err := o.Store.Secret(ctx, "admin_session_key", 32)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func New(ctx context.Context, o Options) (*Server, error) {
 	}
 	s := &Server{
 		svc:            &Service{Store: o.Store, Log: o.Log},
-		auth:           &auth{password: o.Password, secret: secret, now: time.Now},
+		auth:           newAuth(o.Password, key),
 		pages:          pg,
 		log:            o.Log,
 		pluginAddr:     o.PluginAddr,
@@ -114,19 +114,18 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	if !s.auth.checkPassword(r.PostFormValue("password")) {
+	// A wrong password waits a second (go-kit session), which slows down guessing.
+	if !s.auth.ui.Login(w, r, r.PostFormValue("password")) {
 		s.log.Warn("admin login failed", "remote", r.RemoteAddr)
-		time.Sleep(time.Second) // slows down guessing
 		s.render(w, r, "login", pageData{Title: "Log in", Err: "Wrong password.", Status: http.StatusUnauthorized})
 		return
 	}
-	s.auth.issue(w, r)
 	s.svc.record(audit.WithActor(r.Context(), actorOf(audit.SourceUI, r)), "admin.login", "", "")
 	http.Redirect(w, r, "/status", http.StatusSeeOther)
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
-	s.auth.clear(w, r)
+	s.auth.ui.Logout(w, r)
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 

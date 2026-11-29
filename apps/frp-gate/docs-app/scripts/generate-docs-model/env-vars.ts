@@ -13,8 +13,8 @@ const NO_DEFAULT = new Set(['(none)', '(empty)', '(required)', '']);
 
 /**
  * Every `FRP_GATE_*` variable `internal/config` reads, with its default as the code has it:
- * `env("NAME", "default")`, `secret(getenv, "NAME")` (also reads `NAME_FILE`), or a helper
- * that reads `getenv("NAME")` and otherwise returns a literal.
+ * go-kit's `envx.Or(getenv, "NAME", "default")` (also through Load's shorthand
+ * `env("NAME", "default")`) or `envx.Secret(getenv, "NAME")` (also reads `NAME_FILE`).
  */
 function readGoVars(config: GoPackage): GoVar[] {
 	const vars = new Map<string, GoVar>();
@@ -24,20 +24,12 @@ function readGoVars(config: GoPackage): GoVar[] {
 		vars.set(name, { ...current, ...fields });
 	};
 
-	for (const [, name, value] of config.source.matchAll(/\benv\("(FRP_GATE_\w+)",\s*"([^"]*)"\)/g)) {
+	for (const [, name, value] of config.source.matchAll(/(?:\benv\(|\benvx\.Or\(getenv,\s*)"(FRP_GATE_\w+)",\s*"([^"]*)"\)/g)) {
 		add(name, { default: value || undefined });
 	}
 
-	for (const [, name] of config.source.matchAll(/\bsecret\(getenv,\s*"(FRP_GATE_\w+)"\)/g)) {
+	for (const [, name] of config.source.matchAll(/\benvx\.Secret\(getenv,\s*"(FRP_GATE_\w+)"\)/g)) {
 		add(name, { fileVariant: true });
-	}
-
-	// Helpers such as DBPath: `if v := getenv("FRP_GATE_DB"); v != "" { return v }; return "/data/frp-gate.db"`
-	for (const [, body] of config.source.matchAll(/^func \w+\(getenv func\(string\) string\) string \{([\s\S]*?)^\}/gm)) {
-		const name = body.match(/getenv\("(FRP_GATE_\w+)"\)/)?.[1];
-		const fallback = [...body.matchAll(/return "([^"]*)"/g)].pop()?.[1];
-
-		if (name) add(name, { default: fallback || undefined });
 	}
 
 	for (const name of vars.keys()) {

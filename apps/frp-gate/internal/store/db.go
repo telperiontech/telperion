@@ -6,10 +6,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
+	"path/filepath"
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go driver, no cgo
+	"github.com/telperiontech/telperion/libs/go-kit/sqlitex"
 )
 
 var (
@@ -21,44 +23,23 @@ var (
 	ErrInUse = errors.New("still in use")
 )
 
-// querier is what *sql.DB and *sql.Tx have in common.
-type querier interface {
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
-
 // Store wraps the database. All methods are safe for concurrent use.
 // Inside WithTx, a Store runs every query in that transaction.
 type Store struct {
-	db  *sql.DB
-	q   querier // db, or the transaction of WithTx
-	now func() time.Time
+	db   *sql.DB
+	q    sqlitex.Querier // db, or the transaction of WithTx
+	now  func() time.Time
+	path string
 }
 
 // Open opens (creating if needed) the database at path and migrates it.
 // Use ":memory:" for tests.
 func Open(path string) (*Store, error) {
-	// _txlock=immediate: a transaction takes the write lock when it starts, so
-	// a second process (frp-gate apply) waits for busy_timeout instead of
-	// failing when it upgrades a read transaction.
-	dsn := "file:" + path + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
-	if path != ":memory:" {
-		dsn += "&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)"
-	}
-	db, err := sql.Open("sqlite", dsn)
+	db, err := sqlitex.Open(context.Background(), path, migrations, sqlitex.Options{})
 	if err != nil {
 		return nil, err
 	}
-	// One connection: writes are tiny and this avoids SQLITE_BUSY between
-	// connections (and keeps a ":memory:" database alive).
-	db.SetMaxOpenConns(1)
-	s := &Store{db: db, q: db, now: time.Now}
-	if err := s.migrate(context.Background()); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate: %w", err)
-	}
-	return s, nil
+	return &Store{db: db, q: db, now: time.Now, path: path}, nil
 }
 
 // SetClock replaces the time source (tests).
@@ -81,18 +62,18 @@ func (s *Store) WithTx(ctx context.Context, fn func(tx *Store) error) error {
 	if err != nil {
 		return err
 	}
-	if err := fn(&Store{db: s.db, q: tx, now: s.now}); err != nil {
+	if err := fn(&Store{db: s.db, q: tx, now: s.now, path: s.path}); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
 	return tx.Commit()
 }
 
-// Backup writes a consistent copy of the database to path (VACUUM INTO). It
-// works while frp-gate runs; path must not exist yet.
-func (s *Store) Backup(ctx context.Context, path string) error {
-	_, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path)
-	return err
+// Backup writes a consistent copy of the database to dest (VACUUM INTO) while
+// frp-gate runs; dest must not exist yet. "-" writes the copy to stdout
+// through a temporary file next to the database.
+func (s *Store) Backup(ctx context.Context, dest string, stdout io.Writer) error {
+	return sqlitex.Backup(ctx, s.db, dest, filepath.Dir(s.path), stdout)
 }
 
 // managedTables are the tables whose rows can be owned by the config file.

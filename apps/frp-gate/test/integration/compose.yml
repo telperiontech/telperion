@@ -11,6 +11,8 @@ services:
   frp-gate:
     build:
       context: ../..
+      additional_contexts:
+        workspace: ../../../..
     image: frp-gate-it/frp-gate
     environment:
       FRP_GATE_ADMIN_PASSWORD: ${FRP_GATE_ADMIN_PASSWORD:?}

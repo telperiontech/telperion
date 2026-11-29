@@ -3,7 +3,7 @@
   "name": "go-kit",
   "projectType": "library",
   "tags": ["go", "library"],
-  "metadata": { "description": "Shared Go packages of the repo's self-hosted services (Beacon; frp-gate later). Used through a go.mod replace, not published." },
+  "metadata": { "description": "Shared Go packages of the repo's self-hosted services (Beacon, frp-gate). Used through a go.mod replace, not published." },
   "targets": {
     "test": {
       "executor": "nx:run-commands",

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -20,6 +19,8 @@ import (
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/metrics"
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/policy"
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/store"
+	"github.com/telperiontech/telperion/libs/go-kit/health"
+	"github.com/telperiontech/telperion/libs/go-kit/httpserver"
 )
 
 // auditKeep is how many audit log entries the prune loop keeps.
@@ -55,13 +56,7 @@ func serve() error {
 	internal.Handle("POST /frps/{key}", &frpplugin.Handler{Store: st, Policy: pol, Log: log, Metrics: met})
 	internal.Handle("GET /tls/ask", &ask.Handler{Decider: pol, Log: log, Metrics: met})
 	internal.Handle("GET /metrics", met.Handler(sessionCounts(st, cfg.SessionTimeout)))
-	internal.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		if err := st.Ping(r.Context()); err != nil {
-			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = w.Write([]byte("ok\n"))
-	})
+	internal.Handle("GET /healthz", health.Handler(st.Ping))
 
 	adm, err := admin.New(ctx, admin.Options{
 		Store: st, Password: cfg.AdminPassword, PluginAddr: cfg.PluginAddr,
@@ -71,29 +66,13 @@ func serve() error {
 		return err
 	}
 
-	servers := []*http.Server{newServer(cfg.InternalAddr, internal), newServer(cfg.AdminAddr, adm)}
-	errc := make(chan error, len(servers))
-	for _, s := range servers {
-		go func() {
-			if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-				errc <- fmt.Errorf("listen %s: %w", s.Addr, err)
-			}
-		}()
-	}
 	log.Info("frp-gate started", "version", version, "internal", cfg.InternalAddr, "admin", cfg.AdminAddr,
 		"db", cfg.DBPath, "ask_mode", cfg.AskMode, "config", cfg.ConfigFile)
 
 	go pruneLoop(ctx, st, cfg, log)
 
-	select {
-	case <-ctx.Done():
-	case err = <-errc:
-	}
-	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	for _, s := range servers {
-		_ = s.Shutdown(shutdown)
-	}
+	err = httpserver.Run(ctx, 10*time.Second,
+		httpserver.New(cfg.InternalAddr, internal), httpserver.New(cfg.AdminAddr, adm))
 	log.Info("frp-gate stopped")
 	return err
 }
@@ -156,14 +135,6 @@ func sessionCounts(st *store.Store, timeout time.Duration) metrics.SessionCounts
 			}
 		}
 		return out, nil
-	}
-}
-
-func newServer(addr string, h http.Handler) *http.Server {
-	return &http.Server{
-		Addr: addr, Handler: h,
-		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute,
 	}
 }
 

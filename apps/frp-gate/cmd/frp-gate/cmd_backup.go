@@ -2,11 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
-	"io"
-	"io/fs"
 	"os"
-	"path/filepath"
 
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/config"
 	"github.com/telperiontech/telperion/apps/frp-gate/internal/store"
@@ -22,41 +18,12 @@ func backupCmd(args []string) int {
 	if len(args) != 1 {
 		return fail("usage: frp-gate backup FILE|-")
 	}
-	dbPath := config.DBPath(os.Getenv)
-	st, err := store.Open(dbPath)
+	st, err := store.Open(config.DBPath(os.Getenv))
 	if err != nil {
 		return fail("backup: open database: %v", err)
 	}
 	defer st.Close()
-	ctx := context.Background()
-
-	if args[0] != "-" {
-		if _, err := os.Stat(args[0]); !errors.Is(err, fs.ErrNotExist) {
-			return fail("backup: %s already exists; choose a new file", args[0])
-		}
-		if err := st.Backup(ctx, args[0]); err != nil {
-			return fail("backup: %v", err)
-		}
-		return 0
-	}
-
-	tmp, err := os.CreateTemp(filepath.Dir(dbPath), ".frp-gate-backup-*.db")
-	if err != nil {
-		return fail("backup: %v", err)
-	}
-	name := tmp.Name()
-	tmp.Close()
-	os.Remove(name) // VACUUM INTO needs a file that does not exist
-	defer os.Remove(name)
-	if err := st.Backup(ctx, name); err != nil {
-		return fail("backup: %v", err)
-	}
-	f, err := os.Open(name)
-	if err != nil {
-		return fail("backup: %v", err)
-	}
-	defer f.Close()
-	if _, err := io.Copy(os.Stdout, f); err != nil {
+	if err := st.Backup(context.Background(), args[0], os.Stdout); err != nil {
 		return fail("backup: %v", err)
 	}
 	return 0

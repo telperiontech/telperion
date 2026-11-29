@@ -76,10 +76,10 @@ func TestBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "copy.db")
-	if err := st.Backup(ctx, out); err != nil {
+	if err := st.Backup(ctx, out, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Backup(ctx, out); err == nil {
+	if err := st.Backup(ctx, out, nil); err == nil {
 		t.Error("backup overwrote an existing file")
 	}
 	b, _ := os.ReadFile(out)
