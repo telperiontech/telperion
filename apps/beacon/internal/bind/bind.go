@@ -42,9 +42,11 @@ type Set struct {
 	oci       adapter.Artifact
 	httpCheck adapter.Runtime
 	release   githubrelease.Trigger
+	releases  githubrelease.Releases
 	dispatch  githubdispatch.Trigger
 	hook      webhook.Trigger
 	files     githubcontents.Committer
+	commits   adapter.CommitLister // nil without a GitHub App, like Changes
 }
 
 // New builds the adapters. Without a GitHub App in the catalog, GitHub is
@@ -70,12 +72,14 @@ func New(c catalog.Catalog, client *platform.Client) (*Set, error) {
 		oci:       &oci.Artifact{Client: client},
 		httpCheck: httpcheck.Runtime{Client: client},
 		release:   githubrelease.Trigger{API: api},
+		releases:  githubrelease.Releases{API: api},
 		dispatch:  githubdispatch.Trigger{API: api},
 		hook:      webhook.Trigger{Client: client},
 		files:     githubcontents.Committer{API: api},
 	}
 	if c.GitHub != nil {
-		s.Changes = githubcompare.Changes{API: api, WebURL: webURL}
+		cmp := githubcompare.Changes{API: api, WebURL: webURL}
+		s.Changes, s.commits = cmp, cmp
 	}
 	return s, nil
 }
@@ -117,6 +121,21 @@ func (s *Set) Committer(p catalog.Package) (adapter.Committer, bool) {
 		return nil, false
 	}
 	return s.files, true
+}
+
+// CommitLister lists the commits of the package's releases (release notes):
+// GitHub repos, with the GitHub App.
+func (s *Set) CommitLister(p catalog.Package) (adapter.CommitLister, bool) {
+	if p.Repo.GitHub == "" || s.commits == nil {
+		return nil, false
+	}
+	return s.commits, true
+}
+
+// ReleaseLister reads the releases of the package's repo (changelogs): GitHub
+// repos, with the App or anonymously.
+func (s *Set) ReleaseLister(p catalog.Package) (adapter.ReleaseLister, bool) {
+	return s.releases, p.Repo.GitHub != ""
 }
 
 // Deployer deploys the package to a target, if the target's runtime can.

@@ -38,17 +38,17 @@ func TestFire(t *testing.T) {
 	}))
 	defer srv.Close()
 	pkg := catalog.Package{Name: "app", Repo: catalog.Repo{GitHub: "acme/app"}, Release: &catalog.Release{
-		GitHubDispatch: &catalog.GitHubDispatch{Workflow: "release.yml", Inputs: map[string]string{"what": "{package}@{version}", "bump": "{bump}"}},
+		GitHubDispatch: &catalog.GitHubDispatch{Workflow: "release.yml", Inputs: map[string]string{"what": "{package}@{version}", "bump": "{bump}", "body": "{notes}"}},
 	}}
-	req := adapter.ReleaseRequest{Package: pkg, Version: "2.0.0", Tag: "app-v2.0.0", Bump: "major", Branch: "main"}
+	req := adapter.ReleaseRequest{Package: pkg, Version: "2.0.0", Tag: "app-v2.0.0", Bump: "major", Branch: "main", Notes: "- a change\n"}
 	trig := Trigger{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
 	if _, err := trig.Fire(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
-	if body.Ref != "main" || body.Inputs["what"] != "app@2.0.0" || body.Inputs["bump"] != "major" {
+	if body.Ref != "main" || body.Inputs["what"] != "app@2.0.0" || body.Inputs["bump"] != "major" || body.Inputs["body"] != "- a change\n" {
 		t.Errorf("dispatch = %+v", body)
 	}
-	if d := trig.Describe(req); d != "dispatch release.yml on main with bump=major, what=app@2.0.0" {
+	if d := trig.Describe(req); d != "dispatch release.yml on main with body=(the release notes), bump=major, what=app@2.0.0" {
 		t.Errorf("Describe = %q", d)
 	}
 }

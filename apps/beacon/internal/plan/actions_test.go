@@ -33,6 +33,9 @@ func TestReleaseRunsToTheEndOfTheChain(t *testing.T) {
 	if s := h.step(id); s.State != model.StepRunning || s.Commit != head || len(h.plat.fired) != 1 {
 		t.Fatalf("after firing: %+v, fired %d", s, len(h.plat.fired))
 	}
+	if prev := h.plat.fired[0].PreviousTag; prev != "lib-v1.0.0" {
+		t.Errorf("previous tag = %q, want the package's own latest tag", prev)
+	}
 	h.pass()
 	if len(h.plat.fired) != 1 {
 		t.Fatal("fired twice")

@@ -26,6 +26,9 @@ func (fakePlatform) Deployer(catalog.Package, string) (adapter.Deployer, catalog
 	return nil, catalog.Deploy{}, false
 }
 func (fakePlatform) Committer(catalog.Package) (adapter.Committer, bool) { return nil, false }
+func (fakePlatform) CommitLister(catalog.Package) (adapter.CommitLister, bool) {
+	return nil, false
+}
 
 // fakeRunner cancels by marking the run; the real runner is tested in plan.
 type fakeRunner struct{ st *store.Store }

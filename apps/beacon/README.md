@@ -115,8 +115,11 @@ recipes:                    # saved plans, see Plans below
   older than the newest one that completed its chain are not reported.
 - **Release triggers** (`release:`, project default, package override, `none` to turn it off):
   `github-release` (a GitHub release, or with `tag_only: true` only the tag, at the branch head;
-  `notes: generate | none`), `github-dispatch` (`workflow: release.yml`, `inputs:` with
-  `{package}`, `{version}`, `{tag}`, `{bump}`; default `package` and `version`) and `webhook`
+  `notes: generate | package | none`: `generate` has GitHub write them since the package's previous
+  tag, `package` has Beacon list the commits in the package's `path`, grouped by Conventional
+  Commits type), `github-dispatch` (`workflow: release.yml`, `inputs:` with `{package}`,
+  `{version}`, `{tag}`, `{bump}`, `{notes}` (the notes Beacon writes); default `package` and
+  `version`) and `webhook`
   (`url`, `secret_env`/`secret_file`; see [Actions](#actions)).
 - `path` is the package's folder: the unreleased-changes count only includes commits that touch
   it. Without it every commit on the branch counts.
@@ -219,8 +222,10 @@ the admin password):
 | `GET /api/overview` | Packages with their newest version, gaps, unreleased changes, possible actions and active run; stuck gaps first |
 | `GET /api/packages/{name}` | Every version with its chain, recent events and runs |
 | `GET /api/packages/{name}/events?before=&limit=` | Older events |
+| `GET /api/packages/{name}/changelog` | The package's changelog compiled from its GitHub releases, newest version first: `{"package", "entries": [{"version", "tag", "url", "date", "prerelease", "body", "bodyHtml"}], "note"}`; `502` when the releases cannot be read |
+| `GET /api/packages/{name}/changelog.md` | The same changelog as one Markdown document |
 | `POST /api/actions/preview` | `{"kind": "release", "package", "bump"}` (or `"version"`), `{"kind": "deploy", "package", "version", "target"}`, `{"kind": "rerun", "package", "version"}`, `{"recipe": name}` or `{"plan": {"failFast", "steps": [{"key", "type", "package", "needs", ...}]}}` → the preview; writes nothing |
-| `POST /api/actions` | The same request plus `"confirm": {"fingerprint", "major"}` from the preview → `201 {"run": id}`; `409` (moved), `422` (errors) or `428` (major not ticked) with the current preview |
+| `POST /api/actions` | The same request plus `"confirm": {"fingerprint", "major", "notes"}` from the preview (`notes`: release notes by step key, kept where they differ from the preview's) → `201 {"run": id}`; `409` (moved), `422` (errors) or `428` (major not ticked) with the current preview |
 | `GET /api/runs?before=&limit=`, `GET /api/runs/{id}` | Plan runs and their steps |
 | `POST /api/runs/{id}/cancel` | Cancels a running run |
 | `POST /api/runs/{id}/resume` | Runs a failed or cancelled run again from where it stopped |

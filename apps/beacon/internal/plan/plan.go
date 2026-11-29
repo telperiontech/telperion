@@ -32,6 +32,8 @@ type Platform interface {
 	Rerunner(p catalog.Package) (adapter.Rerunner, bool)
 	Deployer(p catalog.Package, target string) (adapter.Deployer, catalog.Deploy, bool)
 	Committer(p catalog.Package) (adapter.Committer, bool)
+	// CommitLister lists a release's commits, for the notes Beacon writes.
+	CommitLister(p catalog.Package) (adapter.CommitLister, bool)
 }
 
 // Env is the planner's and runner's world.

@@ -14,6 +14,12 @@ export const routes: Routes = [
     title: 'Package · Beacon',
   },
   {
+    path: 'packages/:name/changelog',
+    canActivate: [authGuard],
+    loadComponent: () => import('./package/changelog-page').then(m => m.ChangelogPage),
+    title: 'Changelog · Beacon',
+  },
+  {
     path: 'plans',
     canActivate: [authGuard],
     loadComponent: () => import('./plans/plans-page').then(m => m.PlansPage),

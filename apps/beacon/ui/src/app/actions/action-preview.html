@@ -11,107 +11,116 @@
       </div>
     }
 
-    <ul class="mb-3 flex flex-col gap-2 text-sm">
-      @for (s of p.steps; track s.key) {
-        <li class="rounded-md bg-neutral-50 p-3 dark:bg-neutral-800">
-          @if (p.steps.length > 1) {
-            <p class="mb-1 font-mono text-xs text-neutral-500">{{ s.key }}</p>
-          }
-          <p class="font-medium">{{ s.action }}</p>
-          @if (s.version) {
-            <p class="mt-1 font-mono">
-              @if (s.from) {
-                {{ s.from }} →
+    <form (tngValidSubmit)="confirms.next($event)" [tngValidSubmitShape]="confirmationShape()">
+      <ul class="mb-3 flex flex-col gap-2 text-sm" ngModelGroup="notes">
+        @for (s of p.steps; track s.key) {
+          <li class="rounded-md bg-neutral-50 p-3 dark:bg-neutral-800">
+            @if (p.steps.length > 1) {
+              <p class="mb-1 font-mono text-xs text-neutral-500">{{ s.key }}</p>
+            }
+            <p class="font-medium">{{ s.action }}</p>
+            @if (s.version) {
+              <p class="mt-1 font-mono">
+                @if (s.from) {
+                  {{ s.from }} →
+                }
+                <span [class.text-danger]="s.major" [class.font-semibold]="s.major">{{ s.version }}</span>
+                @if (s.major) {
+                  <span class="ml-2 rounded bg-danger/15 px-1.5 text-xs text-danger">major</span>
+                }
+              </p>
+            }
+            @if (s.deps?.length) {
+              <ul class="mt-1 font-mono text-xs">
+                @for (d of s.deps; track d.package) {
+                  <li>
+                    {{ d.name }}:
+                    @if (d.to && d.from !== d.to) {
+                      {{ d.from }} → <span class="font-semibold">{{ d.to }}</span>
+                    } @else if (d.to) {
+                      {{ d.to }} (unchanged)
+                    } @else {
+                      <span class="text-neutral-500">left as it is</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs text-neutral-500">
+              @if (s.needs?.length) {
+                <dt>after</dt><dd class="font-mono">{{ s.needs?.join(', ') }}</dd>
               }
-              <span [class.text-danger]="s.major" [class.font-semibold]="s.major">{{ s.version }}</span>
-              @if (s.major) {
-                <span class="ml-2 rounded bg-danger/15 px-1.5 text-xs text-danger">major</span>
+              @if (s.tag) {
+                <dt>tag</dt><dd class="font-mono">{{ s.tag }}</dd>
               }
-            </p>
-          }
-          @if (s.deps?.length) {
-            <ul class="mt-1 font-mono text-xs">
-              @for (d of s.deps; track d.package) {
-                <li>
-                  {{ d.name }}:
-                  @if (d.to && d.from !== d.to) {
-                    {{ d.from }} → <span class="font-semibold">{{ d.to }}</span>
-                  } @else if (d.to) {
-                    {{ d.to }} (unchanged)
-                  } @else {
-                    <span class="text-neutral-500">left as it is</span>
-                  }
-                </li>
+              @if (s.commit) {
+                <dt>commit</dt><dd class="font-mono">{{ s.commit.slice(0, 7) }} on {{ s.branch }}</dd>
+              } @else if (s.type === 'release' && s.branch) {
+                <dt>commit</dt><dd>the head of {{ s.branch }} when it fires</dd>
               }
-            </ul>
-          }
-          <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs text-neutral-500">
-            @if (s.needs?.length) {
-              <dt>after</dt><dd class="font-mono">{{ s.needs?.join(', ') }}</dd>
+              @if (s.file) {
+                <dt>file</dt><dd class="font-mono">{{ s.file }} on {{ s.branch }} ({{ s.via === 'pr' ? 'pull request, the plan waits for its merge' : 'commit' }})</dd>
+              }
+              @if (s.adopted) {
+                <dt>adopted</dt><dd>its result exists already; nothing is written</dd>
+              }
+              @if (s.target) {
+                <dt>target</dt><dd>{{ s.target }}</dd>
+              }
+              @if (s.unreleased !== undefined) {
+                <dt>changes</dt><dd>{{ s.unreleased }} commits since the last release</dd>
+              }
+              @if (s.until) {
+                <dt>done when</dt><dd>{{ s.until }}</dd>
+              }
+            </dl>
+            @for (w of s.waits ?? []; track w) {
+              <p class="mt-1 text-xs text-warning">Waits: {{ w }}</p>
             }
-            @if (s.tag) {
-              <dt>tag</dt><dd class="font-mono">{{ s.tag }}</dd>
+            @if (s.notes !== undefined) {
+              <tui-field
+                class="mt-2"
+                label="Release notes"
+                [hint]="s.needs?.length
+                  ? 'As of now. Left as they are, they are written again when the step fires, with what the steps before it commit.'
+                  : 'Markdown. Left as they are, they are written again when the step fires.'"
+              >
+                <textarea class="min-h-48 font-mono text-xs" [name]="s.key" [ngModel]="s.notes" required></textarea>
+              </tui-field>
             }
-            @if (s.commit) {
-              <dt>commit</dt><dd class="font-mono">{{ s.commit.slice(0, 7) }} on {{ s.branch }}</dd>
-            } @else if (s.type === 'release' && s.branch) {
-              <dt>commit</dt><dd>the head of {{ s.branch }} when it fires</dd>
-            }
-            @if (s.file) {
-              <dt>file</dt><dd class="font-mono">{{ s.file }} on {{ s.branch }} ({{ s.via === 'pr' ? 'pull request, the plan waits for its merge' : 'commit' }})</dd>
-            }
-            @if (s.adopted) {
-              <dt>adopted</dt><dd>its result exists already; nothing is written</dd>
-            }
-            @if (s.target) {
-              <dt>target</dt><dd>{{ s.target }}</dd>
-            }
-            @if (s.unreleased !== undefined) {
-              <dt>changes</dt><dd>{{ s.unreleased }} commits since the last release</dd>
-            }
-            @if (s.until) {
-              <dt>done when</dt><dd>{{ s.until }}</dd>
-            }
-          </dl>
-          @for (w of s.waits ?? []; track w) {
-            <p class="mt-1 text-xs text-warning">Waits: {{ w }}</p>
-          }
-        </li>
-      }
-    </ul>
+          </li>
+        }
+      </ul>
 
-    @for (e of p.errors; track e) {
-      <p class="text-sm text-danger" role="alert">{{ e }}</p>
-    }
-    @for (w of p.warnings; track w) {
-      <p class="text-sm text-warning">{{ w }}</p>
-    }
-    @if (failure(); as f) {
-      <p class="mt-2 text-sm text-danger" role="alert">Not started: {{ f }}</p>
-    }
-
-    <form
-      class="mt-3 flex flex-wrap items-center gap-3"
-      (tngValidSubmit)="confirms.next($event)"
-      [tngValidSubmitShape]="{ fingerprint: 'string', major: 'boolean' }"
-    >
-      <input type="hidden" name="fingerprint" [ngModel]="p.fingerprint" />
-      @if (p.major) {
-        <label class="flex items-center gap-2 text-sm text-danger">
-          <input type="checkbox" name="major" ngModel required />
-          I want the major version change{{ majors(p) }}
-        </label>
-      } @else {
-        <input type="hidden" name="major" [ngModel]="false" />
+      @for (e of p.errors; track e) {
+        <p class="text-sm text-danger" role="alert">{{ e }}</p>
       }
-      <button
-        type="submit"
-        class="rounded-md bg-primary px-4 py-1.5 font-medium text-white disabled:opacity-50"
-        [disabled]="p.errors.length > 0 || outcome().status === 'busy'"
-      >
-        Start
-      </button>
-      <button type="button" class="text-sm text-neutral-500 hover:underline" (click)="closed.emit()">Close</button>
+      @for (w of p.warnings; track w) {
+        <p class="text-sm text-warning">{{ w }}</p>
+      }
+      @if (failure(); as f) {
+        <p class="mt-2 text-sm text-danger" role="alert">Not started: {{ f }}</p>
+      }
+
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <input type="hidden" name="fingerprint" [ngModel]="p.fingerprint" />
+        @if (p.major) {
+          <label class="flex items-center gap-2 text-sm text-danger">
+            <input type="checkbox" name="major" ngModel required />
+            I want the major version change{{ majors(p) }}
+          </label>
+        } @else {
+          <input type="hidden" name="major" [ngModel]="false" />
+        }
+        <button
+          type="submit"
+          class="rounded-md bg-primary px-4 py-1.5 font-medium text-white disabled:opacity-50"
+          [disabled]="p.errors.length > 0 || outcome().status === 'busy'"
+        >
+          Start
+        </button>
+        <button type="button" class="text-sm text-neutral-500 hover:underline" (click)="closed.emit()">Close</button>
+      </div>
     </form>
   } @else if (fetched.error()) {
     <p class="text-sm text-danger" role="alert">The preview could not be computed.</p>

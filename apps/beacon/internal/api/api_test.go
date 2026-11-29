@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
+	"github.com/telperiontech/telperion/apps/beacon/internal/changelog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
@@ -52,11 +53,12 @@ func newServer(t *testing.T) (*httptest.Server, *store.Store, *observe.Broker) {
 	auth := &session.Auth{Password: "a long admin password", Key: []byte("k"), Cookie: "beacon_session", AllowBasic: true, Sleep: func(time.Duration) {}}
 	h := New(Options{
 		Views: Views{Store: st, Now: time.Now}, Store: st, Auth: auth, Broker: broker,
-		Status: func() []observe.JobStatus { return nil },
-		UI:     http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ui")) }),
-		Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Plans:  plan.Env{Store: st, Platform: func(catalog.Catalog) (plan.Platform, error) { return fakePlatform{}, nil }},
-		Runner: fakeRunner{st},
+		Status:     func() []observe.JobStatus { return nil },
+		UI:         http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ui")) }),
+		Log:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Plans:      plan.Env{Store: st, Platform: func(catalog.Catalog) (plan.Platform, error) { return fakePlatform{}, nil }},
+		Runner:     fakeRunner{st},
+		Changelogs: changelog.Env{Store: st, Platform: func(catalog.Catalog) (changelog.Platform, error) { return fakeReleases{}, nil }},
 	})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)

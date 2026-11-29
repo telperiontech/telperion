@@ -13,6 +13,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/api"
 	"github.com/telperiontech/telperion/apps/beacon/internal/bind"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
+	"github.com/telperiontech/telperion/apps/beacon/internal/changelog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/declare"
 	"github.com/telperiontech/telperion/apps/beacon/internal/ingest"
 	"github.com/telperiontech/telperion/apps/beacon/internal/metrics"
@@ -72,6 +73,10 @@ func serve() error {
 		return err
 	}
 	views := api.Views{Store: st, Now: time.Now}
+	changelogs := changelog.Env{
+		Store:    st,
+		Platform: func(c catalog.Catalog) (changelog.Platform, error) { return binds.For(c) },
+	}
 
 	ingestMux := http.NewServeMux()
 	ingestMux.Handle("GET /healthz", health.Handler(st.Ping))
@@ -79,7 +84,8 @@ func serve() error {
 	ingestMux.Handle("POST /hooks/github", ingest.GitHub{Store: st, Wake: sched.Wake, Log: log})
 	ingestMux.Handle("POST /cdevents", ingest.CDEvents{Store: st, Ingest: sched.Ingest, Log: log})
 	admin := api.New(api.Options{
-		Views: views, Store: st, Broker: broker, Status: sched.Status, Plans: plans, Runner: runner, UI: web.Handler(), Log: log,
+		Views: views, Store: st, Broker: broker, Status: sched.Status, Plans: plans, Changelogs: changelogs, Runner: runner,
+		UI: web.Handler(), Log: log,
 		Auth: &session.Auth{Password: cfg.AdminPassword, Key: key, Cookie: "beacon_session", AllowBasic: true},
 	})
 

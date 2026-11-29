@@ -31,6 +31,8 @@ type Call struct {
 	// PullRequests: use a token that may also open pull requests (it can
 	// read and write them); implies Write.
 	PullRequests bool
+	// Accept is the media type asked for; default application/vnd.github+json.
+	Accept string
 	// ETagKey makes the request conditional (platform.ErrNotModified when
 	// nothing changed); it scopes the remembered ETag.
 	ETagKey string
@@ -45,6 +47,9 @@ func (a API) Do(ctx context.Context, c Call, out any) error {
 	}
 	h := http.Header{}
 	h.Set("Accept", "application/vnd.github+json")
+	if c.Accept != "" {
+		h.Set("Accept", c.Accept)
+	}
 	h.Set("X-GitHub-Api-Version", "2022-11-28")
 	if tok != "" {
 		h.Set("Authorization", "Bearer "+tok)

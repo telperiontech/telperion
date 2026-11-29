@@ -80,7 +80,7 @@ match any package are ignored.
 
 | Adapter | How | Notes |
 | --- | --- | --- |
-| `github-release` (MVP) | Create a release with a new tag at a given commit (Releases API, `generate_release_notes`); or only the tag (Git refs API) | The `gh release create` equivalent. The tag push starts the existing `*.publish.yml`. Default for this repo. |
+| `github-release` (MVP) | Create a release with a new tag at a given commit (Releases API, notes generated from the package's previous tag, see [release notes](release-notes.md)); or only the tag (Git refs API) | The `gh release create` equivalent. The tag push starts the existing `*.publish.yml`. Default for this repo. |
 | `github-dispatch` (MVP) | `workflow_dispatch` with inputs (e.g. `package`, `version`, `bump`) | For repos whose release is a workflow. A dispatch returns no run id: Beacon finds the run by workflow + `created` time + inputs echoed in `run-name`. |
 | `webhook` (MVP) | `POST` a JSON body (`package`, `version`, `bump`, `tag`, `plan`) to a configured URL, HMAC-signed (`X-Beacon-Signature-256`) | Any system. Its result is observed through the other adapters or reported back by CDEvents. |
 | `gitlab-pipeline`, `jenkins` | Trigger a pipeline / build with parameters | Later. |

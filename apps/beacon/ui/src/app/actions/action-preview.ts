@@ -16,11 +16,19 @@ type Outcome =
   | { status: 'refused'; error: string; preview: Preview } // the state moved, or a check failed
   | { status: 'error'; error: string };
 
-/** What the user confirms: the preview they saw, and the tick for a major version. */
+/** What the user confirms: the preview they saw, the tick for a major version, and the release notes by step key. */
 interface Confirmation {
   fingerprint: string;
   major: boolean;
+  notes: Record<string, string>;
 }
+
+/** The confirmation form's controls: a release notes textarea for each step that has notes, in the `notes` group. */
+type ConfirmationShape = {
+  fingerprint: 'string';
+  major: 'boolean';
+  notes: Record<string, 'string'>;
+};
 
 /**
  * The preview of an action, recipe or ad-hoc plan, and its confirmation. Nothing is written until the user starts it;
@@ -40,6 +48,13 @@ export class ActionPreview {
     }
     const message = err instanceof HttpErrorResponse ? (err.error?.error ?? err.message) : String(err);
     return { status: 'error', error: message };
+  }
+
+  /** The controls the confirmation form of a preview holds. */
+  private static shape(p: Preview): ConfirmationShape {
+    const notes = p.steps.filter(s => s.notes !== undefined).map(s => [s.key, 'string'] as const);
+
+    return { fingerprint: 'string', major: 'boolean', notes: Object.fromEntries(notes) };
   }
 
   /** The major version changes, named for the confirmation: " (lib 1.4.0 → 2.0.0)". */
@@ -94,5 +109,12 @@ export class ActionPreview {
   protected readonly preview = computed(() => {
     const o = this.outcome();
     return o.status === 'refused' ? o.preview : this.fetched();
+  });
+
+  /** The confirmation form's controls, for the preview shown. */
+  protected readonly confirmationShape = computed(() => {
+    const p = this.preview();
+
+    return p ? ActionPreview.shape(p) : undefined;
   });
 }

@@ -22,7 +22,7 @@ func (tokens) WriteToken(context.Context, string) (string, error)       { return
 func (tokens) PullRequestToken(context.Context, string) (string, error) { return "pr", nil }
 
 func TestFire(t *testing.T) {
-	var created map[string]any
+	var created, generated map[string]any
 	existing := map[string]bool{"/repos/acme/libs/git/ref/tags/js-utils-v1.0.0": true}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -32,6 +32,13 @@ func TestFire(t *testing.T) {
 				return
 			}
 			_, _ = w.Write([]byte(`{}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/repos/acme/libs/releases/generate-notes":
+			if r.Header.Get("Authorization") != "Bearer write" {
+				http.Error(w, "generating notes needs a write token", http.StatusForbidden)
+				return
+			}
+			_ = json.NewDecoder(r.Body).Decode(&generated)
+			_, _ = w.Write([]byte(`{"name": "js-utils-v1.1.0", "body": "the notes"}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/repos/acme/libs/releases":
 			if r.Header.Get("Authorization") != "Bearer write" {
 				http.Error(w, "read token used for a write", http.StatusForbidden)
@@ -47,17 +54,64 @@ func TestFire(t *testing.T) {
 	trig := Trigger{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
 	pkg := catalog.Package{Name: "js-utils", Repo: catalog.Repo{GitHub: "acme/libs"},
 		Release: &catalog.Release{GitHubRelease: &catalog.GitHubRelease{Notes: catalog.NotesGenerate}}}
-	req := adapter.ReleaseRequest{Package: pkg, Version: "1.1.0", Tag: "js-utils-v1.1.0", Branch: "main", Commit: "abcdef0123"}
+	req := adapter.ReleaseRequest{Package: pkg, Version: "1.1.0", Tag: "js-utils-v1.1.0", PreviousTag: "js-utils-v1.0.0", Branch: "main", Commit: "abcdef0123"}
 
-	if d := trig.Describe(req); d != "create the GitHub release js-utils-v1.1.0 at abcdef0 on main, with generated release notes" {
+	if d := trig.Describe(req); d != "create the GitHub release js-utils-v1.1.0 at abcdef0 on main, with release notes generated since js-utils-v1.0.0" {
 		t.Errorf("Describe = %q", d)
 	}
 	fired, err := trig.Fire(context.Background(), req)
 	if err != nil || !strings.HasSuffix(fired.URL, "/js-utils-v1.1.0") {
 		t.Fatalf("fired = %+v %v", fired, err)
 	}
-	if created["tag_name"] != "js-utils-v1.1.0" || created["target_commitish"] != "abcdef0123" || created["generate_release_notes"] != true {
+	if generated["tag_name"] != "js-utils-v1.1.0" || generated["target_commitish"] != "abcdef0123" || generated["previous_tag_name"] != "js-utils-v1.0.0" {
+		t.Errorf("generate-notes request = %v", generated)
+	}
+	if created["tag_name"] != "js-utils-v1.1.0" || created["target_commitish"] != "abcdef0123" || created["body"] != "the notes" {
 		t.Errorf("release request = %v", created)
+	}
+	if _, ok := created["generate_release_notes"]; ok {
+		t.Errorf("GitHub would pick the previous release itself: %v", created)
+	}
+
+	// A first release has no previous tag to send.
+	generated = nil
+	first := req
+	first.Version, first.Tag, first.PreviousTag = "0.1.0", "js-utils-v0.1.0", ""
+	if _, err := trig.Fire(context.Background(), first); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := generated["previous_tag_name"]; ok {
+		t.Errorf("first release sent a previous tag: %v", generated)
+	}
+	if d := trig.Describe(first); d != "create the GitHub release js-utils-v0.1.0 at abcdef0 on main, with generated release notes" {
+		t.Errorf("Describe = %q", d)
+	}
+
+	// Without notes, nothing is generated.
+	generated, created = nil, nil
+	none := req
+	none.Package.Release = &catalog.Release{GitHubRelease: &catalog.GitHubRelease{Notes: catalog.NotesNone}}
+	if _, err := trig.Fire(context.Background(), none); err != nil {
+		t.Fatal(err)
+	}
+	if generated != nil || created["body"] != nil {
+		t.Errorf("notes: none generated notes: %v %v", generated, created)
+	}
+
+	// notes: package releases with the notes Beacon wrote.
+	generated, created = nil, nil
+	own := req
+	own.Package.Path = "libs/js-utils"
+	own.Package.Release = &catalog.Release{GitHubRelease: &catalog.GitHubRelease{Notes: catalog.NotesPackage}}
+	own.Notes = "### Features\n\n- a feature\n"
+	if d := trig.Describe(own); d != "create the GitHub release js-utils-v1.1.0 at abcdef0 on main, with release notes of libs/js-utils since js-utils-v1.0.0" {
+		t.Errorf("Describe = %q", d)
+	}
+	if _, err := trig.Fire(context.Background(), own); err != nil {
+		t.Fatal(err)
+	}
+	if generated != nil || created["body"] != own.Notes {
+		t.Errorf("notes: package = generated %v, release %v", generated, created)
 	}
 
 	created = nil

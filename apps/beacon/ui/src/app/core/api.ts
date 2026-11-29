@@ -189,6 +189,8 @@ export interface Step {
   commit?: string;
   needs?: string[];
   noBatch?: boolean;
+  /** Release notes: in a preview, the ones Beacon writes; in a run, the ones edited in the preview. */
+  notes?: string;
   via?: Via;
   file?: string;
   deps?: DepChange[];
@@ -220,6 +222,27 @@ export interface Preview {
   warnings: string[];
   major: boolean;
   fingerprint: string;
+}
+
+/** One version's release in a changelog. */
+export interface ChangelogEntry {
+  version: string;
+  tag: string;
+  url: string;
+  date: string;
+  prerelease?: boolean;
+  /** Markdown. */
+  body: string;
+  /** The body as GitHub renders it. */
+  bodyHtml: string;
+}
+
+/** A package's changelog compiled from its releases, newest version first. */
+export interface Changelog {
+  package: string;
+  entries: ChangelogEntry[];
+  /** Why there are no entries, when the package cannot have any. */
+  note?: string;
 }
 
 export interface Run {

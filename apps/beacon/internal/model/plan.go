@@ -92,6 +92,9 @@ type Step struct {
 	Commit  string   `json:"commit,omitempty"`  // release: the commit tagged; update-deps: the commit made
 	Adopted bool     `json:"adopted,omitempty"` // its result existed already; nothing was fired
 	NoBatch bool     `json:"noBatch,omitempty"` // release: fire alone, not with the repo's other releases
+	// Notes are a release's notes as edited in the preview, used as they are
+	// when it fires; "" when they were not edited (Beacon writes them then).
+	Notes string `json:"notes,omitempty"`
 
 	// update-deps
 	Via  Via         `json:"via,omitempty"`

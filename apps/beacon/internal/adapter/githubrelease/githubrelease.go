@@ -32,6 +32,10 @@ func (t Trigger) Describe(req adapter.ReleaseRequest) string {
 	switch {
 	case cfg.TagOnly:
 		return fmt.Sprintf("create the tag %s %s", req.Tag, at)
+	case cfg.Notes == catalog.NotesPackage:
+		return fmt.Sprintf("create the GitHub release %s %s, with release notes of %s", req.Tag, at, changesOf(req))
+	case cfg.Notes == catalog.NotesGenerate && req.PreviousTag != "":
+		return fmt.Sprintf("create the GitHub release %s %s, with release notes generated since %s", req.Tag, at, req.PreviousTag)
 	case cfg.Notes == catalog.NotesGenerate:
 		return fmt.Sprintf("create the GitHub release %s %s, with generated release notes", req.Tag, at)
 	}
@@ -59,17 +63,54 @@ func (t Trigger) Fire(ctx context.Context, req adapter.ReleaseRequest) (adapter.
 		}, nil)
 		return adapter.Fired{Detail: "created the tag " + req.Tag}, err
 	}
+	body := map[string]any{"tag_name": req.Tag, "target_commitish": req.Commit, "name": req.Tag}
+	switch cfg.Notes {
+	case catalog.NotesPackage:
+		body["body"] = req.Notes
+	case catalog.NotesGenerate:
+		notes, err := t.generateNotes(ctx, req)
+		if err != nil {
+			return adapter.Fired{}, err
+		}
+		body["body"] = notes
+	}
 	var rel struct {
 		HTMLURL string `json:"html_url"`
 	}
-	err = t.API.Do(ctx, githubapi.Call{
-		Method: "POST", Repo: repo, Path: "/releases", Write: true,
-		Body: map[string]any{
-			"tag_name": req.Tag, "target_commitish": req.Commit, "name": req.Tag,
-			"generate_release_notes": cfg.Notes == catalog.NotesGenerate,
-		},
-	}, &rel)
+	err = t.API.Do(ctx, githubapi.Call{Method: "POST", Repo: repo, Path: "/releases", Write: true, Body: body}, &rel)
 	return adapter.Fired{URL: rel.HTMLURL, Detail: "created the release " + req.Tag}, err
+}
+
+// generateNotes has GitHub write the notes from the package's previous tag,
+// not from the repo's previous release (another package's, in a monorepo).
+// It writes nothing.
+func (t Trigger) generateNotes(ctx context.Context, req adapter.ReleaseRequest) (string, error) {
+	in := map[string]string{"tag_name": req.Tag, "target_commitish": req.Commit}
+	if req.PreviousTag != "" {
+		in["previous_tag_name"] = req.PreviousTag
+	}
+	var out struct {
+		Body string `json:"body"`
+	}
+	err := t.API.Do(ctx, githubapi.Call{
+		Method: "POST", Repo: req.Package.Repo.GitHub, Path: "/releases/generate-notes", Write: true, Body: in,
+	}, &out)
+	if err != nil {
+		return "", fmt.Errorf("generating the release notes: %w", err)
+	}
+	return out.Body, nil
+}
+
+// changesOf names the changes Beacon's notes list, for Describe.
+func changesOf(req adapter.ReleaseRequest) string {
+	where := "the repo"
+	if p := req.Package.Path; p != "" {
+		where = p
+	}
+	if req.PreviousTag == "" {
+		return where
+	}
+	return where + " since " + req.PreviousTag
 }
 
 func settings(req adapter.ReleaseRequest) catalog.GitHubRelease {

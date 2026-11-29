@@ -1,6 +1,7 @@
 // Package githubcompare counts a package's unreleased changes: the commits on
 // its branch since its latest tag (compare API), and, when the package has a
-// path, only those that touch it (commits API with path, intersected).
+// path, only those that touch it (commits API with path, intersected). It
+// lists a release's commits the same way, for its notes.
 package githubcompare
 
 import (

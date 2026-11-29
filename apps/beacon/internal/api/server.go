@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/changelog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
@@ -25,9 +26,11 @@ type Options struct {
 	Broker *observe.Broker
 	Status func() []observe.JobStatus
 	Plans  plan.Env
-	Runner Runner
-	UI     http.Handler
-	Log    *slog.Logger
+	// Changelogs compiles packages' changelogs from their releases.
+	Changelogs changelog.Env
+	Runner     Runner
+	UI         http.Handler
+	Log        *slog.Logger
 }
 
 type server struct{ Options }
@@ -39,6 +42,8 @@ func New(o Options) http.Handler {
 	api.HandleFunc("GET /api/overview", s.overview)
 	api.HandleFunc("GET /api/packages/{name}", s.pkg)
 	api.HandleFunc("GET /api/packages/{name}/events", s.packageEvents)
+	api.HandleFunc("GET /api/packages/{name}/changelog", s.changelog)
+	api.HandleFunc("GET /api/packages/{name}/changelog.md", s.changelogMarkdown)
 	api.HandleFunc("GET /api/audit", s.audit)
 	api.HandleFunc("GET /api/status", s.status)
 	api.HandleFunc("GET /api/events", s.stream)

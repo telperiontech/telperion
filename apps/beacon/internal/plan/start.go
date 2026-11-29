@@ -14,6 +14,9 @@ import (
 type Confirm struct {
 	Fingerprint string `json:"fingerprint"`
 	Major       bool   `json:"major"` // the separate tick for the major version changes
+	// Notes are the release notes as the user left them in the preview, by
+	// step key; the ones they changed are released as they are.
+	Notes map[string]string `json:"notes,omitempty"`
 }
 
 // Start computes the preview again and, if it is what the user confirmed,
@@ -41,6 +44,7 @@ func (e Env) Start(ctx context.Context, req Request, c Confirm, kick func()) (in
 		st := s.Step
 		if st.Type == model.StepRelease {
 			st.Commit = "" // read again when the step fires, under the repo lock
+			st.Notes = editedNotes(s, c.Notes)
 		}
 		run.Steps = append(run.Steps, st)
 		pkgs = append(pkgs, st.Package)

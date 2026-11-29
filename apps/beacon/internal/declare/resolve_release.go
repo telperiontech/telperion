@@ -44,8 +44,8 @@ func (r *resolver) release(p string, f *ReleaseFile, pkg string, repo catalog.Re
 	}
 	if g := f.GitHubRelease; g != nil {
 		notes := or(g.Notes, catalog.NotesGenerate)
-		if notes != catalog.NotesGenerate && notes != catalog.NotesNone {
-			r.fail(p+".github-release.notes", "must be generate or none")
+		if notes != catalog.NotesGenerate && notes != catalog.NotesPackage && notes != catalog.NotesNone {
+			r.fail(p+".github-release.notes", "must be generate, package or none")
 		}
 		return &catalog.Release{GitHubRelease: &catalog.GitHubRelease{Notes: notes, TagOnly: g.TagOnly}}
 	}
@@ -60,8 +60,8 @@ func (r *resolver) release(p string, f *ReleaseFile, pkg string, repo catalog.Re
 	}
 	for k, v := range inputs {
 		for _, ph := range placeholder.FindAllString(v, -1) {
-			if ph != "{package}" && ph != "{version}" && ph != "{tag}" && ph != "{bump}" {
-				r.fail(p+".github-dispatch.inputs."+k, "unknown placeholder %s (use {package}, {version}, {tag}, {bump})", ph)
+			if ph != "{package}" && ph != "{version}" && ph != "{tag}" && ph != "{bump}" && ph != catalog.NotesPlaceholder {
+				r.fail(p+".github-dispatch.inputs."+k, "unknown placeholder %s (use {package}, {version}, {tag}, {bump}, {notes})", ph)
 			}
 		}
 	}

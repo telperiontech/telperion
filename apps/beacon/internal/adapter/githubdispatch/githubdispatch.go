@@ -14,6 +14,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
+	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 )
 
 // Trigger implements adapter.Trigger.
@@ -26,6 +27,7 @@ var _ adapter.Trigger = Trigger{}
 // Describe says what Fire does.
 func (t Trigger) Describe(req adapter.ReleaseRequest) string {
 	d := req.Package.Release.GitHubDispatch
+	req.Notes = "(the release notes)" // too long to show; the preview shows them
 	in := Inputs(req)
 	parts := make([]string, 0, len(in))
 	for _, k := range slices.Sorted(maps.Keys(in)) {
@@ -55,10 +57,11 @@ func (t Trigger) Fire(ctx context.Context, req adapter.ReleaseRequest) (adapter.
 	return adapter.Fired{Detail: "dispatched " + wf + " on " + req.Branch}, err
 }
 
-// Inputs are the configured inputs with {package}, {version}, {tag} and
-// {bump} filled in.
+// Inputs are the configured inputs with {package}, {version}, {tag}, {bump}
+// and {notes} filled in.
 func Inputs(req adapter.ReleaseRequest) map[string]string {
-	r := strings.NewReplacer("{package}", req.Package.Name, "{version}", req.Version, "{tag}", req.Tag, "{bump}", req.Bump)
+	r := strings.NewReplacer("{package}", req.Package.Name, "{version}", req.Version, "{tag}", req.Tag, "{bump}", req.Bump,
+		catalog.NotesPlaceholder, req.Notes)
 	out := map[string]string{}
 	for k, v := range req.Package.Release.GitHubDispatch.Inputs {
 		out[k] = r.Replace(v)

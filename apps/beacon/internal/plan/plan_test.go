@@ -28,6 +28,8 @@ type fakePlatform struct {
 	commits  int
 	prs      []adapter.FileChange
 	prState  adapter.PRState
+	ranges   []string         // from...to of the listed release commits
+	listed   []adapter.Commit // what they list; nil: one feature commit
 }
 
 func (f *fakePlatform) Refs(context.Context, catalog.Repo) (adapter.Refs, error) { return f.refs, nil }
@@ -47,6 +49,22 @@ func (f *fakePlatform) Deployer(p catalog.Package, target string) (adapter.Deplo
 
 func (f *fakePlatform) Committer(p catalog.Package) (adapter.Committer, bool) {
 	return fakeCommitter{f}, p.Repo.GitHub != ""
+}
+
+func (f *fakePlatform) CommitLister(p catalog.Package) (adapter.CommitLister, bool) {
+	return fakeLister{f}, p.Repo.GitHub != ""
+}
+
+// fakeLister answers every range with the platform's listed commits.
+type fakeLister struct{ f *fakePlatform }
+
+func (l fakeLister) Commits(_ context.Context, _ catalog.Package, from, to string) (adapter.CommitRange, error) {
+	l.f.ranges = append(l.f.ranges, from+"..."+to)
+	commits := l.f.listed
+	if commits == nil {
+		commits = []adapter.Commit{{SHA: "f00dfeed", Message: "feat(lib): a feature (#7)"}}
+	}
+	return adapter.CommitRange{Commits: commits, WebURL: "https://github.example.com/acme/libs"}, nil
 }
 
 type fakeTrigger struct{ f *fakePlatform }

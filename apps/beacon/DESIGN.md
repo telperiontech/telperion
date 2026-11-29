@@ -12,6 +12,8 @@ live in sibling files:
 - [design/adapters.md](design/adapters.md): adapter interfaces per layer, the MVP set, CDEvents inbound
 - [design/plans.md](design/plans.md): one-click actions, release plans (DAG), the release mechanism
 - [design/config.md](design/config.md): the YAML config and catalog discovery
+- [design/release-notes.md](design/release-notes.md): release notes of the package's own range and
+  path, the changelog compiled from its releases
 
 ## Goals and limits
 

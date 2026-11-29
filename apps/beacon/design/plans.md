@@ -115,8 +115,9 @@ execution model, only a release chain per package.
 
 Decided: **no Nx Release.** Releases are started from Beacon's UI, which fires the package's
 configured trigger. For this repo that is `github-release`: the equivalent of
-`gh release create js-utils-v4.2.0 --target <sha> --generate-notes`, done through the API with the
-GitHub App's installation token.
+`gh release create js-utils-v4.2.0 --target <sha> --generate-notes --notes-start-tag js-utils-v4.1.0`,
+done through the API with the GitHub App's installation token (see
+[release notes](release-notes.md)).
 
 - **Versions live in tags only**, as today. Source `package.json` files keep `0.0.0`; the publish
   targets fill in the version from the tag (`fill-package-json --packageVersion=$PACKAGE_VERSION`).

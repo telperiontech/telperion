@@ -136,13 +136,26 @@ func (r *Runner) fireRelease(ctx context.Context, w *world, run *model.Run, p ca
 		r.running(w, st)
 		return nil
 	}
+	req := adapter.ReleaseRequest{
+		Package: p, Version: st.Version, Tag: st.Tag, Bump: st.Bump, PreviousTag: previousTag(p, st.From),
+		Branch: st.Branch, Commit: commit, Plan: run.ID,
+	}
+	switch {
+	case st.Notes != "": // edited in the preview
+		req.Notes = st.Notes
+	case p.Release.WritesNotes():
+		rel, err := releaseNotes(ctx, w.plat, p, req)
+		if err != nil {
+			st.Detail = "cannot list the commits for the release notes, retrying: " + err.Error()
+			return nil
+		}
+		req.Notes = rel.Markdown()
+	}
 	st.Commit, st.Fired = commit, w.now
 	if err := r.Store.SaveStep(ctx, run.ID, *st); err != nil {
 		return err
 	}
-	fired, err := trig.Fire(ctx, adapter.ReleaseRequest{
-		Package: p, Version: st.Version, Tag: st.Tag, Bump: st.Bump, Branch: st.Branch, Commit: commit, Plan: run.ID,
-	})
+	fired, err := trig.Fire(ctx, req)
 	if err != nil {
 		r.fail(w, st, "release: "+err.Error())
 		return nil
@@ -171,6 +184,19 @@ func (r *Runner) rerunFailedBuild(ctx context.Context, w *world, p catalog.Packa
 	}
 	st.URL, st.Detail = fired.URL, "the tag "+st.Tag+" exists and its build failed: re-ran the failed jobs"
 	return true
+}
+
+// previousTag is the tag of the version a release starts from ("" for a
+// package's first release).
+func previousTag(p catalog.Package, from string) string {
+	if from == "" {
+		return ""
+	}
+	m, err := catalog.NewTagMatcher(p.Tag, p.Name)
+	if err != nil {
+		return ""
+	}
+	return m.Tag(from)
 }
 
 func short(sha string) string {

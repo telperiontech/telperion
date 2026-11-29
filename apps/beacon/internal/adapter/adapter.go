@@ -80,9 +80,15 @@ type ReleaseRequest struct {
 	Version string
 	Tag     string
 	Bump    string // major | minor | patch; "" for an exact version
-	Branch  string
-	Commit  string
-	Plan    int64 // the plan run, for the receiver's reference
+	// PreviousTag is the package's latest tag before this release ("" for its
+	// first): the start of the range its notes cover.
+	PreviousTag string
+	// Notes are the release notes Beacon wrote, for a trigger configured to
+	// use them ("" otherwise).
+	Notes  string
+	Branch string
+	Commit string
+	Plan   int64 // the plan run, for the receiver's reference
 }
 
 // Fired is what a write started: a link and a short note.

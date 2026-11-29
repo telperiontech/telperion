@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,13 +16,24 @@ import (
 // branches, pull requests) from memory, so a plan can be started against the
 // fake platform. A created tag does not appear in the fake repo (its versions
 // follow the timeline), so a release step ends at its tag timeout; a pull
-// request merges itself after prMerge.
+// request merges itself after prMerge. Created releases are listed (for
+// changelogs), newest first.
 type writes struct {
 	mu       sync.Mutex
 	files    map[string]string // branch + "\x00" + path → content
 	branches map[string]bool
 	pulls    []fakePull
 	commits  int
+	releases []fakeRelease // newest first
+}
+
+type fakeRelease struct {
+	Tag       string    `json:"tag_name"`
+	Name      string    `json:"name"`
+	HTMLURL   string    `json:"html_url"`
+	Published time.Time `json:"published_at"`
+	Body      string    `json:"body"`
+	BodyHTML  string    `json:"body_html"`
 }
 
 type fakePull struct {
@@ -41,10 +53,39 @@ func routeWrites(mux *http.ServeMux, base string) {
 	const repo = "/api/repos/{owner}/{repo}"
 	mux.HandleFunc("POST "+repo+"/releases", func(rw http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Tag string `json:"tag_name"`
+			Tag  string `json:"tag_name"`
+			Body string `json:"body"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		writeJSON(rw, r, map[string]string{"html_url": base + "/releases/" + body.Tag})
+		rel := fakeRelease{
+			Tag: body.Tag, Name: body.Tag, HTMLURL: base + "/releases/" + body.Tag, Published: time.Now().UTC(),
+			Body: body.Body, BodyHTML: "<pre>" + html.EscapeString(body.Body) + "</pre>",
+		}
+		ws.mu.Lock()
+		ws.releases = append([]fakeRelease{rel}, ws.releases...)
+		ws.mu.Unlock()
+		writeJSON(rw, r, map[string]string{"html_url": rel.HTMLURL})
+	})
+	mux.HandleFunc("GET "+repo+"/releases", func(rw http.ResponseWriter, r *http.Request) {
+		ws.mu.Lock()
+		defer ws.mu.Unlock()
+		if r.URL.Query().Get("page") > "1" {
+			writeJSON(rw, r, []fakeRelease{})
+			return
+		}
+		writeJSON(rw, r, ws.releases)
+	})
+	mux.HandleFunc("POST "+repo+"/releases/generate-notes", func(rw http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Tag      string `json:"tag_name"`
+			Previous string `json:"previous_tag_name"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		notes := "**Full Changelog**: " + base + "/commits/" + body.Tag
+		if body.Previous != "" {
+			notes = "**Full Changelog**: " + base + "/compare/" + body.Previous + "..." + body.Tag
+		}
+		writeJSON(rw, r, map[string]string{"name": body.Tag, "body": notes})
 	})
 	mux.HandleFunc("GET "+repo+"/git/ref/{ref...}", func(rw http.ResponseWriter, r *http.Request) {
 		ws.mu.Lock()

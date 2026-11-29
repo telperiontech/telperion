@@ -18,7 +18,7 @@ type ReleaseFile struct {
 // GitHubReleaseFile creates a GitHub release (or only the tag) at the branch
 // head.
 type GitHubReleaseFile struct {
-	Notes   string `yaml:"notes,omitempty"`    // generate (default) | none
+	Notes   string `yaml:"notes,omitempty"`    // generate (default) | package | none
 	TagOnly bool   `yaml:"tag_only,omitempty"` // only the tag, no release
 }
 
