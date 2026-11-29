@@ -192,7 +192,7 @@ Comprehensive Docker container for Fast Reverse Proxy (FRP) with both server and
 
 **Highlights**: FRP server/client, Web admin UI, Multi-protocol, Easy setup, Multi-platform support
 
-#### [frp-gate](libs/frp-gate)
+#### [frp-gate](apps/frp-gate)
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-frp--gate-blue)](https://github.com/telperiontech/telperion/pkgs/container/frp-gate)
 
 Multi-tenant gateway for frp. One frps is shared by many clients, and each client may only claim the host names and ports it was granted. It works as an frps server plugin, answers Caddy's on-demand TLS `ask`, and has a small admin UI and JSON API.
@@ -301,10 +301,13 @@ thalesrc/
 │   ├── reactive-storage/      # Reactive storage
 │   ├── messenger/             # Messaging library
 │   ├── node-utils/            # Node.js utilities
-│   ├── nx-utils/              # Nx executors
+│   └── nx-utils/              # Nx executors
+├── apps/
 │   ├── auto-proxy/            # Auto proxy Docker image
+│   ├── beacon/                # Release lifecycle panel (Go)
 │   ├── docker-frp/            # FRP Docker image
-│   └── frp-gate/              # Multi-tenant frp gateway (Go)
+│   ├── frp-gate/              # Multi-tenant frp gateway (Go)
+│   └── osw/                   # osw web apps (shell, home)
 ├── nx.json
 ├── package.json
 └── tsconfig.base.json

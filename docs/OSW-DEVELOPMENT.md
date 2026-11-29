@@ -96,7 +96,7 @@ Run `nx run osw:status`. It shows frpc's recent errors.
 ## Running your own frp-gate
 
 Without access to an existing frp-gate, run your own on a server with a public IP: frps, frp-gate and
-Caddy, as described in [libs/frp-gate](../libs/frp-gate/README.md). Then:
+Caddy, as described in [apps/frp-gate](../apps/frp-gate/README.md). Then:
 
 1. Point a wildcard DNS record for your zone at the server, for example `*.dev.example.com`.
 2. Add the zone to frp-gate, create a client for each developer, and give them (or a group) the host

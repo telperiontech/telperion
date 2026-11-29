@@ -28,7 +28,7 @@ jobs:
       - name: Lint Dockerfile
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: libs/docker-frp/Dockerfile
+          dockerfile: apps/docker-frp/Dockerfile
           failure-threshold: error
 
       - name: Log in to Container Registry
@@ -44,7 +44,7 @@ jobs:
       # Run comprehensive test suite
       - name: Run test suite
         run: |
-          cd libs/docker-frp
+          cd apps/docker-frp
           chmod +x ./test.sh
           ./test.sh
         env:
@@ -66,23 +66,23 @@ jobs:
             org.opencontainers.image.description=Fast Reverse Proxy (FRP) Docker container with server and client modes, featuring native admin UI
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
             org.opencontainers.image.revision=${{ github.sha }}
           annotations: |
             org.opencontainers.image.title=Telperion Docker FRP
             org.opencontainers.image.description=Fast Reverse Proxy (FRP) Docker container with server and client modes, featuring native admin UI
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Build and push combined Docker image
         uses: docker/build-push-action@v5
         with:
-          context: libs/docker-frp
-          file: libs/docker-frp/Dockerfile
+          context: apps/docker-frp
+          file: apps/docker-frp/Dockerfile
           target: both
           push: true
           build-args: |
@@ -109,23 +109,23 @@ jobs:
             org.opencontainers.image.description=Fast Reverse Proxy (FRP) server-only Docker container with web dashboard
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
             org.opencontainers.image.revision=${{ github.sha }}
           annotations: |
             org.opencontainers.image.title=Telperion Docker FRP Server
             org.opencontainers.image.description=Fast Reverse Proxy (FRP) server-only Docker container with web dashboard
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Build and push server Docker image
         uses: docker/build-push-action@v5
         with:
-          context: libs/docker-frp
-          file: libs/docker-frp/Dockerfile
+          context: apps/docker-frp
+          file: apps/docker-frp/Dockerfile
           target: server
           push: true
           build-args: |
@@ -152,23 +152,23 @@ jobs:
             org.opencontainers.image.description=Fast Reverse Proxy (FRP) client-only Docker container with native admin UI
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
             org.opencontainers.image.revision=${{ github.sha }}
           annotations: |
             org.opencontainers.image.title=Telperion Docker FRP Client
             org.opencontainers.image.description=Fast Reverse Proxy (FRP) client-only Docker container with native admin UI
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/docker-frp
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/docker-frp
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Build and push client Docker image
         uses: docker/build-push-action@v5
         with:
-          context: libs/docker-frp
-          file: libs/docker-frp/Dockerfile
+          context: apps/docker-frp
+          file: apps/docker-frp/Dockerfile
           target: client
           push: true
           build-args: |
@@ -226,7 +226,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "#### Using Docker Compose" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
-          echo "curl -O https://raw.githubusercontent.com/telperiontech/telperion/main/libs/docker-frp/docker-compose.yml" >> $GITHUB_STEP_SUMMARY
+          echo "curl -O https://raw.githubusercontent.com/telperiontech/telperion/main/apps/docker-frp/docker-compose.yml" >> $GITHUB_STEP_SUMMARY
           echo "docker-compose up -d" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -235,6 +235,6 @@ jobs:
           echo "- **Client Admin UI:** http://localhost:7400 (the user and password you set)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 📚 Documentation:" >> $GITHUB_STEP_SUMMARY
-          echo "Full documentation available at: [libs/docker-frp/README.md](https://github.com/telperiontech/telperion/tree/main/libs/docker-frp)" >> $GITHUB_STEP_SUMMARY
+          echo "Full documentation available at: [apps/docker-frp/README.md](https://github.com/telperiontech/telperion/tree/main/apps/docker-frp)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "All Docker images have been successfully published to GitHub Container Registry! 🎉" >> $GITHUB_STEP_SUMMARY

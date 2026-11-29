@@ -46,13 +46,13 @@ projects:
       rx-utils: { path: libs/rx-utils, artifact: { npm: "@telperion/rx-utils" } }
       ts-utils: { path: libs/ts-utils, artifact: { npm: "@telperion/ts-utils" } }
       auto-proxy:
-        path: libs/auto-proxy
+        path: apps/auto-proxy
         artifact: { oci: { image: ghcr.io/telperiontech/auto-proxy, platforms: [linux/amd64, linux/arm64] } }
       docker-frp:
-        path: libs/docker-frp
+        path: apps/docker-frp
         artifact: { oci: { image: ghcr.io/telperiontech/docker-frp, platforms: [linux/amd64, linux/arm64] } }
       frp-gate:
-        path: libs/frp-gate
+        path: apps/frp-gate
         artifact: { oci: { image: ghcr.io/telperiontech/frp-gate, platforms: [linux/amd64, linux/arm64] } }
         # deploy:
         #   - coolify-main: { app: "<coolify application uuid>" }

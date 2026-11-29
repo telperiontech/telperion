@@ -1,0 +1,59 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "docker-frp",
+  "projectType": "application",
+  "tags": [
+    "docker",
+    "frp",
+    "reverse-proxy",
+    "tunnel",
+    "nat",
+    "firewall",
+    "server",
+    "client",
+    "web-gui"
+  ],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -t telperiontech/docker-frp:latest .",
+        "cwd": "apps/docker-frp"
+      },
+      "configurations": {
+        "server": {
+          "command": "docker build --build-arg BUILD_MODE=server -t telperiontech/docker-frp:server .",
+          "cwd": "apps/docker-frp"
+        },
+        "client": {
+          "command": "docker build --build-arg BUILD_MODE=client -t telperiontech/docker-frp:client .",
+          "cwd": "apps/docker-frp"
+        }
+      }
+    },
+    "build-all": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "nx run docker-frp:build:server",
+          "nx run docker-frp:build:client"
+        ],
+        "parallel": false
+      }
+    },
+    "run-server": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker run --rm -p 7000:7000 -p 7500:7500 -e MODE=server -e DASHBOARD_PASSWORD=local-dev-password telperiontech/docker-frp:server",
+        "cwd": "apps/docker-frp"
+      }
+    },
+    "run-client": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker run --rm -p 7400:7400 -e MODE=client -e SERVER_ADDR=host.docker.internal -e ADMIN_PASSWORD=local-dev-password telperiontech/docker-frp:client",
+        "cwd": "apps/docker-frp"
+      }
+    }
+  }
+}

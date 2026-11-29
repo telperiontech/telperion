@@ -43,16 +43,16 @@ jobs:
             org.opencontainers.image.description=Docker-aware nginx reverse proxy with automatic SSL and service discovery
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/auto-proxy
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/auto-proxy
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/auto-proxy
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/auto-proxy
             org.opencontainers.image.revision=${{ github.sha }}
           annotations: |
             org.opencontainers.image.title=Telperion Auto Proxy
             org.opencontainers.image.description=Docker-aware nginx reverse proxy with automatic SSL and service discovery
             org.opencontainers.image.vendor=Telperion
             org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/auto-proxy
-            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/libs/auto-proxy
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/auto-proxy
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/auto-proxy
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Set up Docker Buildx
@@ -61,8 +61,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
-          context: libs/auto-proxy
-          file: libs/auto-proxy/Dockerfile
+          context: apps/auto-proxy
+          file: apps/auto-proxy/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -79,7 +79,7 @@ projects:
       js-utils: { path: libs/js-utils, artifact: { npm: "@telperion/js-utils" } }
       docs: { ci: none, release: none }
       frp-gate:
-        path: libs/frp-gate
+        path: apps/frp-gate
         artifact: { oci: { image: ghcr.io/telperiontech/frp-gate, platforms: [linux/amd64, linux/arm64] } }
         deploy:
           - coolify-main: { app: "<application uuid>" }
