@@ -132,6 +132,15 @@ func (s *Set) CommitLister(p catalog.Package) (adapter.CommitLister, bool) {
 	return s.commits, true
 }
 
+// ChangeLister counts the package's unreleased commits: GitHub repos, with
+// the GitHub App.
+func (s *Set) ChangeLister(p catalog.Package) (adapter.ChangeLister, bool) {
+	if p.Repo.GitHub == "" || s.Changes == nil {
+		return nil, false
+	}
+	return s.Changes, true
+}
+
 // ReleaseLister reads the releases of the package's repo (changelogs): GitHub
 // repos, with the App or anonymously.
 func (s *Set) ReleaseLister(p catalog.Package) (adapter.ReleaseLister, bool) {

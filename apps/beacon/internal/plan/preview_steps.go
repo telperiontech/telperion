@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
+	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/semver"
 )
 
@@ -90,7 +92,7 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 			pl.warn("%s: %s is not newer than the latest release %s", ps.Key, version, latest)
 		}
 	}
-	if n, ok := pl.unreleased[p.Name]; ok && n.Tag == latestTag {
+	if n, ok := pl.countUnreleased(ctx, p, ps, latestTag, branch); ok && n.Tag == latestTag {
 		sp.Unreleased = &n.Commits
 		if n.Commits == 0 && !exists && !pl.updatedInPlan(p.Name) {
 			pl.warn("%s: %s has no changes since %s", ps.Key, p.Name, latestTag)
@@ -124,6 +126,25 @@ func (pl *planner) notes(ctx context.Context, p catalog.Package, ps model.PlanSt
 			sp.Notes, sp.notesBasis = text, []string{hex.EncodeToString(sum[:])}
 		}
 	}
+}
+
+// countUnreleased counts the package's commits since its latest tag now, so the
+// preview agrees with the branch head it read (the stored count is polled and
+// may be minutes old). The stored count stays when the compare did not change
+// or cannot be read; a new one is stored when the preview is done.
+func (pl *planner) countUnreleased(ctx context.Context, p catalog.Package, ps model.PlanStep, tag, branch string) (model.Unreleased, bool) {
+	if cl, ok := pl.plat.ChangeLister(p); ok {
+		u, err := cl.Unreleased(ctx, p, tag, branch)
+		switch {
+		case err == nil:
+			pl.unreleased[p.Name] = u
+			pl.counted = append(pl.counted, u)
+		case !errors.Is(err, platform.ErrNotModified):
+			pl.warn("%s: cannot count the unreleased commits of %s (the count shown may be old): %v", ps.Key, p.Name, err)
+		}
+	}
+	n, ok := pl.unreleased[p.Name]
+	return n, ok
 }
 
 // deploysInPlan reports whether a deploy step of the plan deploys the package.

@@ -35,6 +35,8 @@ type Platform interface {
 	Committer(p catalog.Package) (adapter.Committer, bool)
 	// CommitLister lists a release's commits, for the notes Beacon writes.
 	CommitLister(p catalog.Package) (adapter.CommitLister, bool)
+	// ChangeLister counts the unreleased commits a release preview shows.
+	ChangeLister(p catalog.Package) (adapter.ChangeLister, bool)
 }
 
 // Env is the planner's and runner's world.

@@ -29,6 +29,9 @@ func (fakePlatform) Committer(catalog.Package) (adapter.Committer, bool) { retur
 func (fakePlatform) CommitLister(catalog.Package) (adapter.CommitLister, bool) {
 	return nil, false
 }
+func (fakePlatform) ChangeLister(catalog.Package) (adapter.ChangeLister, bool) {
+	return nil, false
+}
 
 // fakeRunner cancels by marking the run; the real runner is tested in plan.
 type fakeRunner struct{ st *store.Store }

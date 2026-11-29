@@ -19,19 +19,21 @@ const head = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 // fakePlatform records writes and answers reads from its fields.
 type fakePlatform struct {
-	refs      adapter.Refs
-	fired     []adapter.ReleaseRequest
-	deployed  []string
-	reruns    []string
-	status    model.State
-	files     map[string]string // path → content on main
-	commits   int
-	prs       []adapter.FileChange
-	prState   adapter.PRState
-	ranges    []string         // from...to of the listed release commits
-	listed    []adapter.Commit // what they list; nil: one feature commit
-	generated int              // host notes previewed
-	prMerged  string           // appended to the host notes: a pull request merged since
+	refs       adapter.Refs
+	fired      []adapter.ReleaseRequest
+	deployed   []string
+	reruns     []string
+	status     model.State
+	files      map[string]string // path → content on main
+	commits    int
+	prs        []adapter.FileChange
+	prState    adapter.PRState
+	ranges     []string         // from...to of the listed release commits
+	listed     []adapter.Commit // what they list; nil: one feature commit
+	generated  int              // host notes previewed
+	prMerged   string           // appended to the host notes: a pull request merged since
+	changes    map[string]int   // unreleased commits by package; nil: no change lister
+	changesErr error            // what counting them answers instead
 }
 
 func (f *fakePlatform) Refs(context.Context, catalog.Repo) (adapter.Refs, error) { return f.refs, nil }
@@ -55,6 +57,17 @@ func (f *fakePlatform) Committer(p catalog.Package) (adapter.Committer, bool) {
 
 func (f *fakePlatform) CommitLister(p catalog.Package) (adapter.CommitLister, bool) {
 	return fakeLister{f}, p.Repo.GitHub != ""
+}
+
+func (f *fakePlatform) ChangeLister(p catalog.Package) (adapter.ChangeLister, bool) {
+	return fakeChanges{f}, f.changes != nil && p.Repo.GitHub != ""
+}
+
+// fakeChanges counts the platform's unreleased commits of a package.
+type fakeChanges struct{ f *fakePlatform }
+
+func (c fakeChanges) Unreleased(_ context.Context, p catalog.Package, tag, branch string) (model.Unreleased, error) {
+	return model.Unreleased{Package: p.Name, Tag: tag, Branch: branch, Commits: c.f.changes[p.Name]}, c.f.changesErr
 }
 
 // fakeLister answers every range with the platform's listed commits.

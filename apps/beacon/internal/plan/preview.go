@@ -10,6 +10,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
+	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/semver"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
 )
@@ -53,17 +54,29 @@ type planner struct {
 	unreleased map[string]model.Unreleased
 	refs       map[string]adapter.Refs // by repo URL
 	versions   map[string]string       // package → the version a release step of the plan reaches
+	counted    []model.Unreleased      // unreleased counts read now, stored when the preview is done
 	preview    *Preview
 }
 
 // Preview computes what req would do. The error is for a failure to read the
-// world; a request that cannot run has Errors.
+// world; a request that cannot run has Errors. It writes nothing on the
+// platform; the unreleased counts it read are stored, like a poll's.
 func (e Env) Preview(ctx context.Context, req Request) (Preview, error) {
 	pl, err := e.planner(ctx, req)
 	if err != nil {
 		return Preview{}, err
 	}
-	return pl.run(ctx, req), nil
+	p := pl.run(ctx, req)
+	if len(pl.counted) > 0 {
+		changed, err := e.Store.SetUnreleased(ctx, pl.counted)
+		if err != nil {
+			return Preview{}, err
+		}
+		if len(changed) > 0 {
+			e.publish(observe.PackagesNotice(changed))
+		}
+	}
+	return p, nil
 }
 
 func (e Env) planner(ctx context.Context, req Request) (*planner, error) {
