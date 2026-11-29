@@ -50,7 +50,7 @@ describe("simple-icons-sprite", () => {
     const meta = await loadSimpleIcon("facebook");
 
     expect(meta.title).toBe("Facebook");
-    const sprite = document.querySelector("svg[data-tp-simple-icons]");
+    const sprite = document.querySelector("svg[data-tp-icons]");
     expect(sprite).not.toBeNull();
     expect(sprite!.querySelector(`#${getSimpleIconSymbolId("facebook")}`)).not.toBeNull();
   });
@@ -81,7 +81,7 @@ describe("simple-icons-sprite", () => {
     await loadSimpleIcon("facebook");
     await loadSimpleIcon("github");
 
-    const sprite = document.querySelector("svg[data-tp-simple-icons]")!;
+    const sprite = document.querySelector("svg[data-tp-icons]")!;
     expect(sprite.querySelectorAll("symbol")).toHaveLength(2);
   });
 

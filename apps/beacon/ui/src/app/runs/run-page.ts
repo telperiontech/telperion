@@ -22,6 +22,7 @@ type RequestState = 'idle' | 'busy' | 'failed';
  */
 @Component({
   selector: 'bcn-run-page',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [RouterLink, DatePipe, AgePipe, StateBadge, PlanGraph],
   templateUrl: './run-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -12,6 +12,9 @@ import { FieldInfoComponent } from "./info.component";
   template: `
     <label class="flex items-center gap-1 cursor-pointer">
       <ng-content></ng-content>
+      @if (label()) {
+        <span>{{ label() }}</span>
+      }
       @if (isRequired()) {
         <span class="text-secondary">*</span>
       }

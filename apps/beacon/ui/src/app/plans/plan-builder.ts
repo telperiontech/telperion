@@ -51,6 +51,7 @@ type Outcome<T> = { status: 'idle' } | { status: 'busy' } | { status: 'ok'; valu
  */
 @Component({
   selector: 'bcn-plan-builder',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [FieldModule, RouterLink, ActionPreview],
   templateUrl: './plan-builder.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

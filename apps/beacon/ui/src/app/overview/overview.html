@@ -1,29 +1,75 @@
 @if (overview.error() && !overview()) {
   <p class="text-danger" role="alert">The overview could not be loaded.</p>
 } @else if (overview(); as o) {
-  <header class="mb-4 flex items-baseline justify-between">
-    <h1 class="text-xl font-semibold">Packages</h1>
-    <p class="text-sm text-neutral-500">
-      {{ packages().length }} packages,
-      @if (gapCount()) {
-        <span class="font-medium text-danger">{{ gapCount() }} with gaps</span>
-      } @else {
-        no gaps
-      }
-    </p>
+  <header class="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+    <div>
+      <h1 class="text-xl font-semibold">Packages</h1>
+      <p class="text-sm text-neutral-500">
+        {{ packages().length }} packages,
+        @if (gapCount()) {
+          <span class="font-medium text-danger">{{ gapCount() }} with gaps</span>
+        } @else {
+          no gaps
+        }
+      </p>
+    </div>
+    @if (packages().length > 0) {
+      <form
+        #filter="ngForm"
+        role="search"
+        class="ml-auto flex flex-wrap items-end gap-4"
+        (input)="filters.next(filter.value)"
+        (change)="filters.next(filter.value)"
+      >
+        <tui-field label="Filter" class="w-64">
+          <input type="search" name="q" ngModel placeholder="Package or project" autocomplete="off" />
+        </tui-field>
+        <tui-check-field label="Only gaps" class="text-sm">
+          <input type="checkbox" name="gapsOnly" ngModel />
+        </tui-check-field>
+      </form>
+    }
   </header>
+
   @if (packages().length === 0) {
     <section class="mx-auto mt-16 max-w-xl text-center text-neutral-500">
       <h2 class="mb-2 text-lg font-medium text-current">No packages yet</h2>
       <p>Packages come from Beacon's YAML config: set <code>BEACON_CONFIG</code> or run <code>beacon apply -f FILE</code>.</p>
     </section>
+  } @else if (groups().length === 0) {
+    <p class="mt-8 text-center text-neutral-500">No package matches the filter.</p>
+  } @else if (groups().length === 1) {
+    <ng-container *ngTemplateOutlet="grid; context: { $implicit: groups()[0].packages }" />
   } @else {
-    <ul class="grid gap-3">
-      @for (p of packages(); track p.name) {
-        <li><bcn-package-card [pkg]="p" /></li>
+    <div class="flex flex-col gap-4">
+      @for (g of groups(); track g.name) {
+        <details class="group" [open]="isOpen(g.name)" (toggle)="toggled(g.name, $any($event).newState === 'open')">
+          <summary class="mb-2 flex cursor-pointer list-none items-baseline gap-3 select-none [&::-webkit-details-marker]:hidden">
+            <tp-icon aria-hidden="true" class="self-center text-lg! text-neutral-400 transition-transform group-open:rotate-90">chevron_right</tp-icon>
+            <h2 class="font-semibold">{{ g.name }}</h2>
+            <span class="text-sm text-neutral-500">
+              {{ g.packages.length }} {{ g.packages.length === 1 ? 'package' : 'packages' }}
+              @if (g.gaps) {
+                · <span class="font-medium text-danger">{{ g.gaps }} with gaps</span>
+              }
+              @if (g.unreleased) {
+                · <span class="text-warning">{{ g.unreleased }} unreleased</span>
+              }
+            </span>
+          </summary>
+          <ng-container *ngTemplateOutlet="grid; context: { $implicit: g.packages }" />
+        </details>
       }
-    </ul>
+    </div>
   }
 } @else {
   <p class="text-neutral-500">Loading…</p>
 }
+
+<ng-template #grid let-packages>
+  <ul class="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
+    @for (p of packages; track p.name) {
+      <li><bcn-package-card [pkg]="p" /></li>
+    }
+  </ul>
+</ng-template>

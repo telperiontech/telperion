@@ -38,6 +38,7 @@ export interface Links {
   repo?: string;
   ci?: string;
   registry?: string;
+  registryKind?: 'npm' | 'ghcr' | 'dockerhub';
 }
 
 export interface PackageView {

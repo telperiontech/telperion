@@ -25,7 +25,7 @@ import { FieldInfoComponent } from "./info.component";
         }
       </legend>
       <div field-input class="
-        flex bg-white rounded-md border border-neutral outline outline-transparent transition
+        flex bg-white dark:bg-neutral-900 rounded-md border border-neutral outline outline-transparent transition
         group-[.focused]:outline-secondary group-[.focused]:border-secondary
         group-[.invalid]:border-danger group-[.invalid]:text-danger group-[.invalid.focused]:outline-danger
         [:where(&>[class*='ng-'],&>[tui-field-input])]:border-none [:where(&>[class*='ng-'],&>[tui-field-input])]:outline-none

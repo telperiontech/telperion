@@ -1,4 +1,10 @@
 export { IconElement } from "./icon-element";
+export { IconSets, type IconSetDefinition, type IconMeta } from "./icon-sets";
+export {
+  MaterialSymbols,
+  type MaterialSymbolsSource,
+  type MaterialSymbolsVariant,
+} from "./material-symbols-source";
 export {
   loadSimpleIcon,
   setSimpleIconsBaseUrl,

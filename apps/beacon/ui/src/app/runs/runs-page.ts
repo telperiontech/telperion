@@ -12,6 +12,7 @@ import { StateBadge } from '../shared/state-badge';
 /** Every plan run (one-click actions are one-step runs), newest first. Live. */
 @Component({
   selector: 'bcn-runs-page',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [RouterLink, DatePipe, AgePipe, StateBadge],
   template: `
     <h1 class="mb-4 text-xl font-semibold">Runs</h1>

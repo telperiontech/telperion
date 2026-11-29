@@ -7,6 +7,7 @@ import { AuditEntry } from '../core/api';
 /** Who did what: logins, config applies, plan runs and their steps, unmatched CDEvents. */
 @Component({
   selector: 'bcn-audit-page',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [DatePipe],
   template: `
     <h1 class="mb-4 text-xl font-semibold">Audit log</h1>

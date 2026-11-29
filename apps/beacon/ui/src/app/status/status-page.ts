@@ -10,6 +10,7 @@ import { AgePipe } from '../shared/age.pipe';
 /** The observation loop: every poll job, how closely it is watched, and its last error. */
 @Component({
   selector: 'bcn-status-page',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [DatePipe, AgePipe],
   templateUrl: './status-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

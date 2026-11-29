@@ -20,6 +20,7 @@ import { StateBadge } from '../shared/state-badge';
  */
 @Component({
   selector: 'bcn-package-page',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [RouterLink, DatePipe, FieldModule, StagePipeline, AgePipe, StateBadge, ActionPreview],
   templateUrl: './package-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

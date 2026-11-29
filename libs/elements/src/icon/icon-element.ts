@@ -2,26 +2,26 @@ import { LitElement, html } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import {
-  getSimpleIconSymbolId,
-  loadSimpleIcon,
-} from "./simple-icons-sprite";
-import {
-  getTheSvgSymbolId,
-  loadTheSvgIcon,
-} from "./thesvg-sprite";
+import { IconSets } from "./icon-sets";
+import { MaterialSymbols } from "./material-symbols-source";
+// The built-in icon sets register themselves.
+import "./simple-icons-sprite";
+import "./thesvg-sprite";
 
 declare global {
   interface HTMLElementTagNameMap {
     /**
-     * A framework-agnostic icon element. Supports two families:
+     * A framework-agnostic icon element. Families:
      *
      * - `material` (default) &mdash; Material Symbols glyphs via font ligatures.
-     *   Pick icons from https://fonts.google.com/icons.
+     *   Pick icons from https://fonts.google.com/icons. Where the fonts load
+     *   from is set with `MaterialSymbols.setSource()`.
      * - `simple-icons` &mdash; brand icons from https://simpleicons.org via
      *   `<tp-icon family="simple-icons" slug="facebook">`.
      * - `thesvg` &mdash; multi-color brand icons from https://thesvg.org via
      *   `<tp-icon family="thesvg" slug="google" variant="mono">`.
+     * - any set registered with `IconSets.register(name, { resolve })` via
+     *   `<tp-icon family="name" slug="…">`.
      *
      * Renders into the **light DOM** so the host's utility classes are styled by
      * the consumer's Tailwind v4 build.
@@ -94,17 +94,15 @@ export class IconElement extends LitElement {
         --tp-icon-opsz: attr(optical-size type(<number>));
       }
 
-      tp-icon[family="simple-icons"] > svg {
-        width: 1em;
+      tp-icon:not([family="material"]) > svg {
         height: 1em;
+        width: auto;
         fill: currentColor;
         vertical-align: -0.125em;
       }
 
       tp-icon[family="thesvg"] > svg {
-        height: 1em;
-        width: auto;
-        vertical-align: -0.125em;
+        fill: initial;
       }
     `;
     document.head.appendChild(style);
@@ -112,16 +110,18 @@ export class IconElement extends LitElement {
 
   /** Icon family. */
   @property({ reflect: true })
-  family: "material" | "simple-icons" | "thesvg" = "material";
+  family: "material" | "simple-icons" | "thesvg" | (string & {}) = "material";
 
   /**
    * Icon variant. Per-family interpretation:
    * - `material`: `"outlined" | "round" | "sharp"` (default `"outlined"`).
    * - `thesvg`: any theSVG variant slug, e.g. `"default"`, `"mono"`,
    *   `"wordmark"`. Defaults to `"default"` when no `variant` attribute is set.
+   * - registered sets: passed to the set's `resolve`; without a `variant`
+   *   attribute, the set's `defaultVariant`.
    */
   @property({ reflect: true })
-  variant: string = "outlined";
+  variant?: string;
 
   /** Whether the glyph should be filled (FILL axis = 1). */
   @property({ type: Boolean, reflect: true })
@@ -139,20 +139,22 @@ export class IconElement extends LitElement {
   @property({ type: Number, reflect: true, attribute: "optical-size" })
   opticalSize = 24;
 
-  /** Slug for `simple-icons` and `thesvg` families. */
+  /** Icon name for every family but `material` (which uses the text content). */
   @property({ reflect: true })
   slug?: string;
 
-  /** Reflected while a remote icon (Simple Icons / theSVG) is being fetched. */
+  /** Reflected while an icon-set icon is being resolved. */
   @property({ type: Boolean, reflect: true })
   loading = false;
 
-  /** Reflected when the most recent remote-icon fetch failed. */
+  /** Reflected when the most recent icon-set icon failed to load. */
   @property({ type: Boolean, reflect: true })
   errored = false;
 
   #requestToken: symbol | null = null;
   #injected: SVGSVGElement | null = null;
+  /** Whether `aria-label` was set from an icon's `<title>` (not by the consumer). */
+  #autoLabel = false;
 
   protected override createRenderRoot(): HTMLElement {
     return this;
@@ -170,69 +172,68 @@ export class IconElement extends LitElement {
       !changed.has("variant")
     ) return;
 
-    if (this.family === "simple-icons") {
-      if (this.slug) {
-        void this.#renderSimpleIcon(this.slug);
-      } else {
-        this.#clearRemoteIcon();
-      }
-    } else if (this.family === "thesvg") {
-      if (this.slug) {
-        void this.#renderTheSvg(this.slug, this.#theSvgVariant());
-      } else {
-        this.#clearRemoteIcon();
-      }
-    } else if (changed.has("family")) {
+    if (this.family === "material") {
+      MaterialSymbols.request(this.variant ?? "outlined");
+
+      if (changed.has("family")) this.#clearRemoteIcon();
+    } else if (this.slug) {
+      void this.#renderSetIcon(this.family, this.slug);
+    } else {
       this.#clearRemoteIcon();
     }
-  }
-
-  #theSvgVariant(): string {
-    // The `variant` property defaults to `"outlined"` (a Material value).
-    // Only forward it to theSVG if the consumer set the attribute explicitly;
-    // otherwise fall back to theSVG's `"default"` variant.
-    return this.hasAttribute("variant") ? this.variant : "default";
   }
 
   protected override render(): TemplateResult {
     return html``;
   }
 
-  async #renderSimpleIcon(slug: string): Promise<void> {
+  /**
+   * Render `slug` of the icon set `family`: insert the `<use>` reference at
+   * once (it paints as soon as the symbol lands in the sprite), wait for the
+   * set to be registered and the icon to load, then report it.
+   */
+  async #renderSetIcon(family: string, slug: string): Promise<void> {
     const token = (this.#requestToken = Symbol("tp-icon-request"));
-    const consumerLabel = this.hasAttribute("aria-label");
+    const consumerLabel = this.hasAttribute("aria-label") && !this.#autoLabel;
 
     this.loading = true;
     this.errored = false;
-
-    // Insert the <use> reference immediately. If the symbol is already in the
-    // sprite the browser paints without flicker; otherwise it lights up the
-    // moment the symbol lands.
     this.#removeInjected();
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+
+    if (!IconSets.has(family)) {
+      await IconSets.whenDefined(family);
+
+      if (this.#requestToken !== token) return;
+    }
+
+    const variant = this.variant ?? IconSets.defaultVariant(family);    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("aria-hidden", "true");
+
     const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#${getSimpleIconSymbolId(slug)}`);
+    use.setAttribute("href", `#${IconSets.symbolId(family, slug, variant)}`);
     svg.appendChild(use);
     this.appendChild(svg);
     this.#injected = svg;
 
     try {
-      const meta = await loadSimpleIcon(slug);
+      const meta = await IconSets.load(family, slug, variant);
+
       if (this.#requestToken !== token) return;
 
+      // Mirror the symbol's viewBox onto the outer <svg> so it has an
+      // intrinsic aspect ratio: `width: auto` then follows `height: 1em`
+      // instead of the SVG default of 300x150.
+      svg.setAttribute("viewBox", meta.viewBox);
       this.loading = false;
-      if (!consumerLabel) {
+
+      if (meta.title && !consumerLabel) {
         this.setAttribute("aria-label", meta.title);
+        this.#autoLabel = true;
         svg.removeAttribute("aria-hidden");
       }
 
       this.dispatchEvent(
-        new CustomEvent("tp-icon-load", {
-          bubbles: true,
-          composed: true,
-          detail: { slug, title: meta.title },
-        }),
+        new CustomEvent("tp-icon-load", { bubbles: true, composed: true, detail: meta }),
       );
     } catch (error) {
       if (this.#requestToken !== token) return;
@@ -245,60 +246,7 @@ export class IconElement extends LitElement {
         new CustomEvent("tp-icon-error", {
           bubbles: true,
           composed: true,
-          detail: { slug, error },
-        }),
-      );
-    }
-  }
-
-  async #renderTheSvg(slug: string, variant: string): Promise<void> {
-    const token = (this.#requestToken = Symbol("tp-icon-request"));
-
-    this.loading = true;
-    this.errored = false;
-
-    // Insert the <use> reference immediately so the symbol paints without
-    // flicker once it lands in the sprite.
-    this.#removeInjected();
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#${getTheSvgSymbolId(slug, variant)}`);
-    svg.appendChild(use);
-    this.appendChild(svg);
-    this.#injected = svg;
-
-    try {
-      const meta = await loadTheSvgIcon(slug, variant);
-      if (this.#requestToken !== token) return;
-
-      // Mirror the symbol's viewBox onto the outer <svg> so it has an
-      // intrinsic aspect ratio. Without this, `width: auto` from CSS falls
-      // back to the SVG default of 300x150 instead of being derived from
-      // `height: 1em` × the icon's own aspect ratio.
-      svg.setAttribute("viewBox", meta.viewBox);
-
-      this.loading = false;
-
-      this.dispatchEvent(
-        new CustomEvent("tp-icon-load", {
-          bubbles: true,
-          composed: true,
-          detail: { slug, variant, viewBox: meta.viewBox },
-        }),
-      );
-    } catch (error) {
-      if (this.#requestToken !== token) return;
-
-      this.loading = false;
-      this.errored = true;
-      this.#removeInjected();
-
-      this.dispatchEvent(
-        new CustomEvent("tp-icon-error", {
-          bubbles: true,
-          composed: true,
-          detail: { slug, variant, error },
+          detail: { family, slug, variant, error },
         }),
       );
     }
@@ -309,6 +257,9 @@ export class IconElement extends LitElement {
     this.loading = false;
     this.errored = false;
     this.#removeInjected();
+
+    if (this.#autoLabel) this.removeAttribute("aria-label");
+    this.#autoLabel = false;
   }
 
   #removeInjected(): void {

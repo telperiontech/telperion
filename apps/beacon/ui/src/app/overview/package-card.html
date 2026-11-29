@@ -1,52 +1,75 @@
 <article
-  class="rounded-lg border bg-white p-4 dark:bg-neutral-900"
-  [class]="pkg().gaps.length > 0 ? 'border-danger' : 'border-neutral-200 dark:border-neutral-800'"
+  class="relative flex h-full flex-col gap-2 overflow-hidden rounded-lg border border-neutral-200 bg-white py-2.5 pr-3 pl-4 dark:border-neutral-800 dark:bg-neutral-900"
 >
-  <header class="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-    <a [routerLink]="['/packages', pkg().name]" class="font-semibold hover:underline">{{ pkg().name }}</a>
-    <span class="text-sm text-neutral-500">{{ pkg().project }}</span>
+  @if (tone() !== 'none') {
+    <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1" [class]="tone() === 'danger' ? 'bg-danger' : 'bg-warning'"></span>
+  }
+
+  <header class="flex min-w-0 items-center gap-2">
+    <a [routerLink]="['/packages', pkg().name]" class="truncate font-semibold hover:underline">{{ pkg().name }}</a>
     @if (pkg().latest; as latest) {
-      <span class="font-mono text-sm">{{ latest.version }}</span>
+      <span class="shrink-0 font-mono text-xs text-neutral-500">{{ latest.version }}</span>
     }
-    <nav class="ml-auto flex gap-3 text-xs text-neutral-500">
-      @if (pkg().links.repo; as repo) {
-        <a [href]="repo" target="_blank" rel="noopener" class="hover:underline">repo</a>
-      }
-      @if (pkg().links.ci; as ci) {
-        <a [href]="ci" target="_blank" rel="noopener" class="hover:underline">CI</a>
-      }
-      @if (pkg().links.registry; as registry) {
-        <a [href]="registry" target="_blank" rel="noopener" class="hover:underline">registry</a>
+    <nav class="ml-auto flex shrink-0 items-center gap-1.5 text-neutral-400" aria-label="Links">
+      @for (l of links(); track l.href) {
+        <a [href]="l.href" target="_blank" rel="noopener" [title]="l.label" [attr.aria-label]="l.label" class="leading-none hover:text-current">
+          @if (l.family === 'brand') {
+            <tp-icon family="brand" [attr.slug]="l.icon" aria-hidden="true" class="text-sm!"></tp-icon>
+          } @else {
+            <tp-icon aria-hidden="true" class="text-base!">{{ l.icon }}</tp-icon>
+          }
+        </a>
       }
     </nav>
   </header>
 
-  <bcn-stage-pipeline [chain]="pkg().chain" [version]="pkg().latest" />
+  <bcn-stage-pipeline size="sm" [chain]="pkg().chain" [version]="pkg().latest" />
 
-  @if (pkg().unreleased?.commits || pkg().activeRun) {
-    <p class="mt-2 flex flex-wrap gap-3 text-xs">
+  <p class="flex min-h-4 items-center gap-2 text-xs text-neutral-500">
+    @if (gaps()[0]; as g) {
+      <span class="truncate" [class.text-danger]="g.stuck || g.state === 'failed'" [class.text-warning]="!g.stuck && g.state !== 'failed'">
+        {{ gapText(g) }} · {{ g.since | age: now() }}
+      </span>
+      @if (gaps().length > 1) {
+        <span class="shrink-0">
+          <button type="button" class="rounded border border-neutral-300 px-1 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
+            +{{ gaps().length - 1 }}
+          </button>
+          <tp-popover
+            trigger="hover"
+            position="start to start / top to bottom"
+            class="m-1 rounded-md border border-neutral-200 bg-white p-2 text-xs shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
+          >
+            <ul class="flex flex-col gap-1">
+              @for (gap of gaps(); track gap.version + gap.to) {
+                <li [class.text-danger]="gap.stuck || gap.state === 'failed'" [class.text-warning]="!gap.stuck && gap.state !== 'failed'">
+                  {{ gapText(gap) }} · {{ gap.since | age: now() }}
+                </li>
+              }
+            </ul>
+          </tp-popover>
+        </span>
+      }
+    } @else if (pkg().activeRun; as a) {
+      <a [routerLink]="['/runs', a.id]" class="truncate text-warning hover:underline">running: {{ a.title }}</a>
+    } @else if (!pkg().latest) {
+      <span>no release yet</span>
+    }
+
+    <span class="ml-auto flex shrink-0 items-center gap-2">
+      @if (gaps().length > 0 && pkg().activeRun; as a) {
+        <a [routerLink]="['/runs', a.id]" class="inline-flex text-warning" [title]="'running: ' + a.title" [attr.aria-label]="'running: ' + a.title">
+          <tp-icon aria-hidden="true" class="animate-spin text-sm!">progress_activity</tp-icon>
+        </a>
+      }
       @if (pkg().unreleased; as u) {
         @if (u.commits > 0) {
-          <a [href]="u.url" target="_blank" rel="noopener" class="text-warning hover:underline">
-            {{ u.commits }} unreleased {{ u.commits === 1 ? 'commit' : 'commits' }}
+          <a [href]="u.url" target="_blank" rel="noopener" class="inline-flex items-center gap-0.5 text-warning hover:underline"
+             [title]="u.commits + ' unreleased ' + (u.commits === 1 ? 'commit' : 'commits')">
+            <tp-icon aria-hidden="true" class="text-sm!">commit</tp-icon>{{ u.commits }}
           </a>
         }
       }
-      @if (pkg().activeRun; as a) {
-        <a [routerLink]="['/runs', a.id]" class="text-warning hover:underline">running: {{ a.title }}</a>
-      }
-    </p>
-  }
-
-  @if (pkg().gaps.length > 0) {
-    <ul class="mt-3 flex flex-col gap-1 text-sm">
-      @for (g of pkg().gaps; track g.version) {
-        <li [class.text-danger]="g.stuck" [class.text-warning]="!g.stuck">
-          <span class="font-mono">{{ g.version }}</span>
-          {{ g.from }}, {{ g.state === 'failed' ? g.to + ' failed' : 'not ' + g.to }}
-          for {{ g.since | age: now() }}
-        </li>
-      }
-    </ul>
-  }
+    </span>
+  </p>
 </article>

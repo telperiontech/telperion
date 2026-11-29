@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IconElement } from "./icon-element";
+import { IconSets } from "./icon-sets";
+import { MaterialSymbols } from "./material-symbols-source";
 import {
   clearSimpleIconsCache,
   getSimpleIconSymbolId,
@@ -292,5 +294,93 @@ describe("<tp-icon> thesvg family", () => {
     await el.updateComplete;
 
     expect(el.querySelector("svg")).toBeNull();
+  });
+});
+
+const CUSTOM_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16"><title>Logo</title><path d="M0 0h32v16z"/></svg>`;
+
+let customSetCounter = 0;
+
+describe("<tp-icon> registered icon sets", () => {
+  afterEach(() => {
+    IconSets.clear();
+    document.body.innerHTML = "";
+  });
+
+  it("renders an icon of a set registered after the element connected", async () => {
+    const family = `late-${++customSetCounter}`;
+    const el = document.createElement("tp-icon");
+    el.setAttribute("family", family);
+    el.setAttribute("slug", "logo");
+    document.body.appendChild(el);
+    await el.updateComplete;
+    expect(el.loading).toBe(true);
+
+    const loaded = nextLoadEvent(el);
+    IconSets.register(family, { resolve: () => CUSTOM_SVG });
+    const event = await loaded;
+
+    expect(event.detail).toMatchObject({ family, slug: "logo", viewBox: "0 0 32 16", title: "Logo" });
+    expect(el.querySelector("use")?.getAttribute("href")).toBe(`#${IconSets.symbolId(family, "logo")}`);
+    expect(el.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 32 16");
+    expect(el.getAttribute("aria-label")).toBe("Logo");
+    expect(el.loading).toBe(false);
+  });
+
+  it("uses the set's default variant unless the variant attribute is set", async () => {
+    const family = `variants-${++customSetCounter}`;
+    const resolve = vi.fn(() => CUSTOM_SVG);
+    IconSets.register(family, { resolve, defaultVariant: "regular" });
+
+    const el = document.createElement("tp-icon");
+    el.setAttribute("family", family);
+    el.setAttribute("slug", "logo");
+    document.body.appendChild(el);
+    await nextLoadEvent(el);
+
+    el.setAttribute("variant", "bold");
+    await nextLoadEvent(el);
+
+    expect(resolve.mock.calls).toEqual([["logo", "regular"], ["logo", "bold"]]);
+  });
+
+  it("removes the label it set when the family switches to material", async () => {
+    const family = `label-${++customSetCounter}`;
+    IconSets.register(family, { resolve: () => CUSTOM_SVG });
+
+    const el = document.createElement("tp-icon");
+    el.setAttribute("family", family);
+    el.setAttribute("slug", "logo");
+    document.body.appendChild(el);
+    await nextLoadEvent(el);
+
+    el.setAttribute("family", "material");
+    await el.updateComplete;
+
+    expect(el.hasAttribute("aria-label")).toBe(false);
+    expect(el.querySelector("svg")).toBeNull();
+  });
+});
+
+describe("<tp-icon> material family", () => {
+  afterEach(() => {
+    MaterialSymbols.reset();
+    document.body.innerHTML = "";
+  });
+
+  it("asks for the font of its variant", async () => {
+    MaterialSymbols.setSource({ font: variant => `/fonts/${variant}.woff2` });
+
+    const outlined = document.createElement("tp-icon");
+    outlined.textContent = "home";
+    const round = document.createElement("tp-icon");
+    round.setAttribute("variant", "round");
+    round.textContent = "home";
+    document.body.append(outlined, round);
+    await Promise.all([outlined.updateComplete, round.updateComplete]);
+
+    const variants = Array.from(document.head.querySelectorAll("[data-tp-material-symbols]"))
+      .map(n => n.getAttribute("data-tp-material-symbols"));
+    expect(variants.sort()).toEqual(["outlined", "round"]);
   });
 });

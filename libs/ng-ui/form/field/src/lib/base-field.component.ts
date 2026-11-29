@@ -1,5 +1,5 @@
 import { Component, computed, contentChild, effect, input, signal } from "@angular/core";
-import { NgModel, ValidationErrors, Validators } from "@angular/forms";
+import { AbstractControl, FormControl, NgModel, ValidationErrors } from "@angular/forms";
 import { mergeWith } from "rxjs";
 
 import { FocusWatcher } from "./focus-watchers";
@@ -11,8 +11,15 @@ import { FocusWatcher } from "./focus-watchers";
 export abstract class BaseFieldComponent {
   label = input("");
   hint = input("");
+  /**
+   * Whether `control` is required: its validators report `required` for an empty value. Covers
+   * `required` on text inputs and checkboxes alike, and is false for `[required]="false"`.
+   */
+  private static isRequired(control: AbstractControl): boolean {
+    return !!control.validator?.(new FormControl(null))?.["required"];
+  }
+
   child = contentChild(NgModel);
-  childRequired = contentChild(NgModel, { read: Validators.required });
   focusWatcher = contentChild(FocusWatcher);
 
   errors = signal<ValidationErrors | null>(null);
@@ -43,7 +50,7 @@ export abstract class BaseFieldComponent {
         this.errors.set(child.control.errors);
         this.isPristine.set(child.control.pristine);
         this.isTouched.set(child.control.touched);
-        this.isRequired.set(this.childRequired() !== null);
+        this.isRequired.set(BaseFieldComponent.isRequired(child.control));
       });
 
       cleanUp(() => subs?.unsubscribe());

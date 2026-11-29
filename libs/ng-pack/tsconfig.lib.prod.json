@@ -2,7 +2,10 @@
   "extends": "./tsconfig.lib.json",
   "compilerOptions": {
     "declarationMap": false,
-    "paths": {},
+    "paths": {
+      "@telperion/js-utils/*": ["libs/js-utils/src/*"],
+      "@telperion/rx-utils/*": ["libs/rx-utils/src/*"]
+    },
     "rootDir": "."
   },
   "angularCompilerOptions": {

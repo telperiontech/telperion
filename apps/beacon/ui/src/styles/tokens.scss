@@ -1,0 +1,55 @@
+// Beacon's design tokens: the same generator as osw's
+// (apps/osw/kit/tokens/tailwind.config.scss) with Beacon's own colours.
+// Each colour gets a 1..999 scale (1..499 mixed with white, 500 the colour,
+// 501..999 mixed with black), and neutral-1..999 runs from white to black.
+// Tailwind emits only the variables the app uses.
+@use "sass:math";
+@import "tailwindcss" source(none);
+
+@theme {
+  --color-black: #0b0f1a;
+  --color-white: #fafafb;
+  --color-primary: #2563eb;
+  --color-secondary: #10b981;
+  --color-tertiary: #06b6d4;
+  --color-quaternary: #a855f7;
+  --color-success: #10b981;
+  --color-warning: #d97706;
+  --color-danger: #ef4444;
+
+  $colors: (
+    primary,
+    secondary,
+    tertiary,
+    quaternary,
+    success,
+    warning,
+    danger
+  );
+
+  @each $color in $colors {
+    @for $i from 1 through 499 {
+      $percent: math.div($i, 500) * 100%;
+      $lightness: 100% - math.div($i, 500) * 100%;
+      --color-#{$color}-#{$i}: color-mix(in oklab, var(--color-#{$color}) #{$percent}, var(--color-white, #ffffff) #{$lightness});
+    }
+
+    --color-#{$color}-500: var(--color-#{$color});
+
+    @for $i from 501 through 999 {
+      $percent: math.div($i - 500, 500) * 100%;
+      $darkness: 100% - math.div($i - 500, 500) * 100%;
+      --color-#{$color}-#{$i}: color-mix(in oklab, var(--color-#{$color}) #{$darkness}, var(--color-black, #000000) #{$percent});
+    }
+  }
+
+  @for $i from 1 through 999 {
+    --color-neutral-#{$i}: color-mix(in oklab, var(--color-white, #ffffff) #{math.div(1000 - $i, 1000) * 100%}, var(--color-black, #000000) #{math.div($i, 1000) * 100%});
+  }
+
+  --color-neutral: var(--color-neutral-500);
+
+  // Embedded with the app (@fontsource-variable), no font CDN.
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

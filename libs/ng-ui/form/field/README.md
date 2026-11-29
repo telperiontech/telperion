@@ -38,7 +38,22 @@ utility class on the control overrides them without `!important`:
 ```
 
 `tui-check-field` does not style its control: checkboxes and radios keep their
-native size, and the label text next to them needs no padding.
+native size, and the label text next to them needs no padding. Its `label` is
+drawn next to the control; for richer text, leave `label` out and project it:
+
+```html
+<tui-check-field label="Only gaps">
+  <input type="checkbox" name="gapsOnly" ngModel />
+</tui-check-field>
+
+<tui-check-field>
+  <input type="checkbox" name="terms" ngModel required />
+  <span>I accept the <a href="/terms">terms</a></span>
+</tui-check-field>
+```
+
+Both fields show the required `*` only when the control's validators report
+`required` for an empty value (`required`, but not `[required]="false"`).
 
 `tui-field-input` is a plain styling hook, not a directive. Without `ngModel`
 the field still shows the label, hint and focus ring, but it cannot read

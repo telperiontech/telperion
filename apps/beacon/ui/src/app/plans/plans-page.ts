@@ -18,6 +18,7 @@ type DeleteState = { name: string; error: string } | null;
  */
 @Component({
   selector: 'bcn-plans-page',
+  host: { class: 'mx-auto block max-w-5xl' },
   imports: [RouterLink, ActionPreview, PlanGraph],
   template: `
     <header class="mb-4 flex items-center gap-3">

@@ -9,12 +9,11 @@
  * Loaded by the consumer (this file is NOT auto-imported by the element):
  *   import "@telperion/elements/icon/material-symbols.css";
  *
- * Self-host alternative (zero runtime dependency on Google):
- *   1. Download the variable fonts from
- *      https://github.com/google/material-design-icons/tree/master/variablefont
- *   2. Replace the @import lines below with @font-face declarations whose
- *      `font-family` matches `Material Symbols Outlined`, `Material Symbols Rounded`,
- *      and `Material Symbols Sharp` and whose `src` points at your hosted files.
+ * Self-host alternative (zero runtime dependency on Google): skip this file and
+ * point the element at your own font files once at startup:
+ *   import { MaterialSymbols } from "@telperion/elements/icon";
+ *   MaterialSymbols.setSource({ font: variant => `/fonts/material-symbols-${variant}.woff2` });
+ * See the icon README, "Self-hosting the fonts".
  */
 
 @import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200");

@@ -235,9 +235,14 @@ file names.
   `fetcherSignal` for API reads, `storage-signals` for UI preferences (filters, collapsed groups).
 - `@telperion/ng-ui`: form fields (`<tui-field>`) for the template-driven forms (plan builder, bump
   dialog, login).
+- `@telperion/elements`: `<tp-icon>` (Material Symbols and a bundled `brand` icon set from
+  `simple-icons`) and `<tp-popover>`.
+- Styles: Tailwind v4 with Beacon's own tokens (`ui/src/styles/tokens.scss`, the same generator as
+  osw's, Beacon's colours). Fonts (Inter, JetBrains Mono, Material Symbols) are embedded, since the
+  CSP allows only Beacon's own origin.
 - Template-driven forms only; the class receives submitted values as a stream and derives state.
-- **Bundle budget: 250 KB gzipped initial**, enforced in `project.json` budgets. Routes for plans and
-  settings are lazy.
+- **Bundle budget: 1 MB gzipped initial**, enforced by `check-budget`. Routes for plans and settings
+  are lazy.
 - The DAG view is a small SVG component with a layered layout (longest-path layers, steps sorted in
   a layer by name). No graph library.
 

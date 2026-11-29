@@ -58,6 +58,8 @@ type Links struct {
 	Repo     string `json:"repo,omitempty"`
 	CI       string `json:"ci,omitempty"`
 	Registry string `json:"registry,omitempty"`
+	// RegistryKind names the registry Registry points at (npm, ghcr, dockerhub), for its icon.
+	RegistryKind string `json:"registryKind,omitempty"`
 }
 
 // Overview is the main screen: packages with stuck gaps first (oldest first),
@@ -225,11 +227,11 @@ func links(p catalog.Package) Links {
 	if a := p.Artifact; a != nil {
 		switch {
 		case a.NPM != nil && a.NPM.Registry == "https://registry.npmjs.org":
-			l.Registry = "https://www.npmjs.com/package/" + a.NPM.Name
+			l.Registry, l.RegistryKind = "https://www.npmjs.com/package/"+a.NPM.Name, "npm"
 		case a.OCI != nil && a.OCI.Registry == "ghcr.io":
-			l.Registry = "https://ghcr.io/" + a.OCI.Name
+			l.Registry, l.RegistryKind = "https://ghcr.io/"+a.OCI.Name, "ghcr"
 		case a.OCI != nil && a.OCI.Registry == "registry-1.docker.io":
-			l.Registry = "https://hub.docker.com/r/" + strings.TrimPrefix(a.OCI.Name, "library/")
+			l.Registry, l.RegistryKind = "https://hub.docker.com/r/"+strings.TrimPrefix(a.OCI.Name, "library/"), "dockerhub"
 		}
 	}
 	return l

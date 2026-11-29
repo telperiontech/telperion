@@ -69,7 +69,7 @@ describe("thesvg-sprite", () => {
     const meta = await loadTheSvgIcon("google");
 
     expect(meta).toMatchObject({ slug: "google", variant: "default", viewBox: "0 0 48 48" });
-    const sprite = document.querySelector("svg[data-tp-thesvg]");
+    const sprite = document.querySelector("svg[data-tp-icons]");
     expect(sprite).not.toBeNull();
     const symbol = sprite!.querySelector(`#${getTheSvgSymbolId("google", "default")}`);
     expect(symbol).not.toBeNull();
@@ -82,7 +82,7 @@ describe("thesvg-sprite", () => {
     await loadTheSvgIcon("google");
 
     const symbolId = getTheSvgSymbolId("google", "default");
-    const sprite = document.querySelector("svg[data-tp-thesvg]")!;
+    const sprite = document.querySelector("svg[data-tp-icons]")!;
     const symbol = sprite.querySelector(`#${symbolId}`)!;
 
     // Original ids `a` and `g` should now be namespaced.
@@ -118,7 +118,7 @@ describe("thesvg-sprite", () => {
     await loadTheSvgIcon("google", "default");
     await loadTheSvgIcon("google", "mono");
 
-    const sprite = document.querySelector("svg[data-tp-thesvg]")!;
+    const sprite = document.querySelector("svg[data-tp-icons]")!;
     expect(sprite.querySelectorAll("symbol")).toHaveLength(2);
     expect(sprite.querySelector(`#${getTheSvgSymbolId("google", "default")}`)).not.toBeNull();
     expect(sprite.querySelector(`#${getTheSvgSymbolId("google", "mono")}`)).not.toBeNull();
@@ -132,7 +132,7 @@ describe("thesvg-sprite", () => {
     await loadTheSvgIcon("google");
     await loadTheSvgIcon("microsoft");
 
-    const sprite = document.querySelector("svg[data-tp-thesvg]")!;
+    const sprite = document.querySelector("svg[data-tp-icons]")!;
     expect(sprite.querySelector(`#${getTheSvgSymbolId("google", "default")}-a`)).not.toBeNull();
     expect(sprite.querySelector(`#${getTheSvgSymbolId("microsoft", "default")}-a`)).not.toBeNull();
     // Original colliding `id="a"` must no longer be present in either symbol.

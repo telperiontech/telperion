@@ -33,10 +33,15 @@
           {
             "glob": "**/*",
             "input": "apps/beacon/ui/public"
+          },
+          {
+            "glob": "material-symbols-outlined.woff2",
+            "input": "node_modules/material-symbols",
+            "output": "fonts"
           }
         ],
         "styles": [
-          "apps/beacon/ui/src/styles.css"
+          "apps/beacon/ui/src/styles.scss"
         ]
       },
       "configurations": {
@@ -44,8 +49,8 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "700kB",
-              "maximumError": "1mb"
+              "maximumWarning": "2mb",
+              "maximumError": "4mb"
             },
             {
               "type": "anyComponentStyle",
@@ -77,7 +82,7 @@
       ],
       "options": {
         "outputPath": "apps/beacon/internal/web/dist",
-        "maximumError": "250kB"
+        "maximumError": "1MB"
       }
     },
     "serve": {

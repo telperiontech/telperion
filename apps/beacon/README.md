@@ -248,7 +248,7 @@ so plain `docker build apps/beacon` does not work; use the Nx targets:
 | `nx run beacon:run` | Runs it (password `change-me-please`, no config): admin on <http://localhost:10505>, ingest on <http://localhost:10506> |
 | `nx run beacon:rss-check` | The memory check below |
 | `nx serve beacon-ui` | UI dev server on <http://localhost:10504>, `/api` proxied to 10505 |
-| `nx run beacon-ui:check-budget` | Builds the UI and fails above 250 KB gzipped initial |
+| `nx run beacon-ui:check-budget` | Builds the UI and fails above 1 MB gzipped initial |
 
 `nx build beacon-ui` writes to `internal/web/dist` (gitignored), where `go:embed` picks it up, so
 with a local Go toolchain `go run ./cmd/beacon` works after a UI build.

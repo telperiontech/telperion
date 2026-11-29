@@ -14,7 +14,8 @@ A framework-agnostic icon web component backed by [Material Symbols](https://fon
 - **Three variants**: `outlined` (default), `round`, `sharp`
 - **Light-DOM rendering**: Inherits the consumer's font color, size, and utility classes
 - **Auto-rotating font URLs**: Loads fonts via the Google Fonts CSS API, so Google's periodic hash rotations on `fonts.gstatic.com` don't break you
-- **Self-host friendly**: Swap one CSS file to ship the fonts yourself
+- **Self-host friendly**: `MaterialSymbols.setSource()` points the fonts at your own files &mdash; no request leaves your origin
+- **Custom icon sets**: `IconSets.register(name, { resolve })` renders any SVG source (your files, your bundle) through the same element
 
 ## Installation
 
@@ -37,6 +38,8 @@ Two things must happen before icons render:
    ```
 
    This file `@import`s the three variable fonts (Outlined, Rounded, Sharp) from the Google Fonts CSS API.
+
+   Or let the element load them from your own files instead &mdash; see [Self-hosting the fonts](#self-hosting-the-fonts).
 
 > **Why a separate CSS file?** Browsers cache the font files separately from your JS bundle, the API resolves to the latest revisioned `woff2` URL on every request (no stale hashes), and consumers who want to self-host can replace this single file without touching the element.
 
@@ -115,15 +118,15 @@ Renders a single glyph from the Material Symbols font family.
 
 | Attribute       | Type                                                  | Default      | Description |
 | --------------- | ----------------------------------------------------- | ------------ | ----------- |
-| `family`        | `"material" \| "simple-icons" \| "thesvg"`             | `"material"` | Icon family. Reflected. |
-| `variant`       | `string`                                              | `"outlined"` | Per-family variant: Material `"outlined"` / `"round"` / `"sharp"`; theSVG e.g. `"default"`, `"mono"`, `"wordmark"` (defaults to `"default"` when no `variant` attribute is set). Reflected. |
+| `family`        | `"material" \| "simple-icons" \| "thesvg"` or a [registered set](#custom-icon-sets) | `"material"` | Icon family. Reflected. |
+| `variant`       | `string`                                              | &mdash;      | Per-family variant: Material `"outlined"` (when unset) / `"round"` / `"sharp"`; theSVG e.g. `"default"` (when unset), `"mono"`, `"wordmark"`; a registered set's own variants (its `defaultVariant` when unset). Reflected. |
 | `filled`        | boolean                                               | `false`      | Sets the `FILL` axis to `1`. Reflected. |
 | `grade`         | number (-25..200)                                     | `0`          | Material Symbols `GRAD` axis. Reflected. |
 | `weight`        | number (100..700)                                     | `400`        | Material Symbols `wght` axis. Reflected. |
 | `optical-size`  | number (20..48)                                       | `24`         | Material Symbols `opsz` axis. Reflected. Property name: `opticalSize`. |
-| `slug`          | string                                                | &mdash;      | Slug for `simple-icons` and `thesvg` families. Reflected. |
-| `loading`       | boolean                                               | `false`      | Reflected while a remote-icon (Simple Icons / theSVG) fetch is in flight. |
-| `errored`       | boolean                                               | `false`      | Reflected after a failed remote-icon fetch. |
+| `slug`          | string                                                | &mdash;      | Icon name for every family but `material`. Reflected. |
+| `loading`       | boolean                                               | `false`      | Reflected while an icon-set icon (Simple Icons, theSVG, a registered set) is being resolved, including while its set is not registered yet. |
+| `errored`       | boolean                                               | `false`      | Reflected after the icon failed to load. |
 
 #### Slot
 
@@ -149,15 +152,25 @@ The element drives `font-variation-settings` via these CSS variables, so you can
 
 ## Self-hosting the fonts
 
-If you don't want a runtime dependency on `fonts.googleapis.com`:
+If you don't want a runtime dependency on `fonts.googleapis.com` (or your Content-Security-Policy does not allow it), skip `material-symbols.css` and tell the element where the fonts are, once at startup:
 
-1. Download the variable fonts from [google/material-design-icons](https://github.com/google/material-design-icons/tree/master/variablefont).
-2. Skip the import of `@telperion/elements/icon/material-symbols.css` and instead ship your own CSS with three `@font-face` blocks whose `font-family` values are exactly:
-   - `Material Symbols Outlined`
-   - `Material Symbols Rounded`
-   - `Material Symbols Sharp`
+```ts
+import { MaterialSymbols } from "@telperion/elements/icon";
 
-The element references those names directly, so no other code changes are required.
+// Font files: the element writes the @font-face for each variant.
+MaterialSymbols.setSource({ font: variant => `/fonts/material-symbols-${variant}.woff2` });
+
+// Or stylesheets that declare the @font-face themselves: the element adds a <link>.
+MaterialSymbols.setSource({ css: variant => `/fonts/material-symbols-${variant}.css` });
+```
+
+`variant` is `"outlined"`, `"round"` or `"sharp"`. A variant's source is added to `<head>` when the first icon of that variant connects, so a page that only uses outlined icons loads one font. Calling `setSource` again switches the variants already on the page; `setSource(null)` removes what the element added.
+
+The font files come from the [`material-symbols`](https://www.npmjs.com/package/material-symbols) npm package (`node_modules/material-symbols/material-symbols-<outlined|rounded|sharp>.woff2`) or [google/material-design-icons](https://github.com/google/material-design-icons/tree/master/variablefont); copy them into your app's assets.
+
+> The `font` option adds an inline `<style>`, which needs `style-src 'unsafe-inline'` in a Content-Security-Policy. Under a stricter policy, use the `css` option with your own stylesheet.
+
+You can also skip both and ship your own `@font-face` blocks: the element uses the `font-family` names `Material Symbols Outlined`, `Material Symbols Rounded` and `Material Symbols Sharp` (also exported as `MaterialSymbols.FAMILIES`).
 
 ## Simple Icons (brand icons)
 
@@ -173,7 +186,7 @@ Browse slugs at [simpleicons.org](https://simpleicons.org).
 
 ### How it works
 
-The element keeps a single hidden `<svg>` sprite at the bottom of `document.body`. The first time a slug is seen, it fetches `https://cdn.simpleicons.org/<slug>`, extracts the path and the brand title, and appends a new `<symbol id="tp-si-<slug>">` to the sprite. Every `<tp-icon>` for that slug then renders as `<svg><use href="#tp-si-<slug>"/></svg>` &mdash; one DOM node per instance, one HTTP request per slug, ever.
+`simple-icons` is a built-in [icon set](#custom-icon-sets). The element keeps a single hidden `<svg data-tp-icons>` sprite at the bottom of `document.body`. The first time a slug is seen, the set fetches `https://cdn.simpleicons.org/<slug>` and the sanitised SVG is appended as `<symbol id="tp-icon-simple-icons--<slug>">` (see `getSimpleIconSymbolId`). Every `<tp-icon>` for that slug then renders as `<svg><use href="#…"/></svg>` &mdash; one DOM node per instance, one HTTP request per slug, ever.
 
 ### Coloring
 
@@ -188,7 +201,7 @@ Simple Icons SVGs render via `currentColor`, so set `color` on the element (or a
 
 ### Sizing
 
-Injected SVGs are constrained to `1em × 1em` so they behave like glyphs. Set `font-size` on the host (or any ancestor) to scale.
+Injected SVGs are `1em` high and as wide as their `viewBox` (`1em × 1em` for Simple Icons) so they behave like glyphs. Set `font-size` on the host (or any ancestor) to scale.
 
 ### Accessibility
 
@@ -216,8 +229,8 @@ tp-icon[errored]  { display: none; }
 
 | Event             | `detail`                     | When |
 | ----------------- | ---------------------------- | ---- |
-| `tp-icon-load`    | `{ slug, title }`            | Sprite symbol is in place. |
-| `tp-icon-error`   | `{ slug, error }`            | Fetch / parse failed. |
+| `tp-icon-load`    | `{ family, slug, variant, viewBox, title }` | Sprite symbol is in place. |
+| `tp-icon-error`   | `{ family, slug, variant, error }`         | Fetch / parse failed. |
 
 Both events bubble and cross shadow boundaries.
 
@@ -231,7 +244,9 @@ import { setSimpleIconsBaseUrl } from "@telperion/elements/icon";
 setSimpleIconsBaseUrl("/assets/simple-icons");
 ```
 
-The element then issues `GET /assets/simple-icons/<slug>`. The response must be the same single-path, `viewBox="0 0 24 24"` SVG that simpleicons.org serves &mdash; the [`simple-icons`](https://www.npmjs.com/package/simple-icons) npm package ships exactly that under `node_modules/simple-icons/icons/<slug>.svg`.
+The element then issues `GET /assets/simple-icons/<slug>` (no extension). To serve the icons from `.svg` files or bundle them into your app, register your own set instead &mdash; see [Custom icon sets](#custom-icon-sets).
+
+The response must be the same single-path, `viewBox="0 0 24 24"` SVG that simpleicons.org serves &mdash; the [`simple-icons`](https://www.npmjs.com/package/simple-icons) npm package ships exactly that under `node_modules/simple-icons/icons/<slug>.svg`.
 
 ### Preloading
 
@@ -293,8 +308,8 @@ Reuses the Simple Icons reflected attributes (`loading`, `errored`) and CSS even
 
 | Event             | `detail`                              | When |
 | ----------------- | ------------------------------------- | ---- |
-| `tp-icon-load`    | `{ slug, variant, viewBox }`          | Sprite symbol is in place. |
-| `tp-icon-error`   | `{ slug, variant, error }`            | Fetch / parse failed. |
+| `tp-icon-load`    | `{ family, slug, variant, viewBox, title }` | Sprite symbol is in place. |
+| `tp-icon-error`   | `{ family, slug, variant, error }`         | Fetch / parse failed. |
 
 ### Self-hosting the CDN
 
@@ -338,6 +353,56 @@ listLoadedTheSvgVariants("google"); // → ["default", "mono"] (after both have 
 ### Trademark & license
 
 The theSVG markup is released under [CC0-1.0](https://github.com/glincker/thesvg/blob/main/LICENSE), but the **logos themselves remain trademarks of their respective owners**. Make sure your usage complies with each brand's trademark guidelines &mdash; see [glincker/thesvg › TRADEMARK.md](https://github.com/glincker/thesvg/blob/main/TRADEMARK.md) for the project's own notice.
+
+## Custom icon sets
+
+Any SVG source can become a family. Register a set once at startup with a name and a `resolve(slug, variant)` function that returns the icon's SVG markup, synchronously or as a promise:
+
+```ts
+import { IconSets } from "@telperion/elements/icon";
+import { siGithub, siNpm } from "simple-icons";
+
+// From your own files
+IconSets.register("brand", {
+  resolve: slug => fetch(`/icons/brand/${slug}.svg`).then(res => {
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return res.text();
+  }),
+});
+
+// From your bundle: no request at all (here the simple-icons package's exports)
+const logos: Record<string, string> = { github: siGithub.svg, npm: siNpm.svg };
+IconSets.register("logo", { resolve: slug => logos[slug] });
+
+// With variants
+IconSets.register("ui", {
+  defaultVariant: "regular",
+  resolve: (slug, variant) => fetch(`/icons/ui/${variant}/${slug}.svg`).then(res => res.text()),
+});
+```
+
+```html
+<tp-icon family="brand" slug="acme"></tp-icon>
+<tp-icon family="logo" slug="github" style="color: #181717"></tp-icon>
+<tp-icon family="ui" slug="arrow" variant="bold"></tp-icon>
+```
+
+- **Each icon is resolved once.** The result is cached and put into the shared sprite; concurrent requests are deduped. A failed (thrown or rejected) `resolve` is reported as `tp-icon-error` and retried the next time the icon is asked for.
+- **Registration order does not matter.** An element whose set is not registered yet stays `loading` and renders as soon as the set is registered (`IconSets.whenDefined(name)` resolves then too, like `customElements.whenDefined`).
+- **Sanitised.** The markup is parsed as XML; `<script>`, `<foreignObject>`, `<iframe>`, `<object>`, `<embed>`, media elements, `on*` attributes, `javascript:` values and links to anything but the icon itself (or a raster `data:image/…`) are dropped. Internal ids are namespaced per icon, so gradients from different icons don't collide. `<style>` elements are kept and apply to the whole page, as in an inline SVG.
+- **Painting.** The icon is `1em` high, as wide as its `viewBox`, and filled with `currentColor` where the SVG sets no colour of its own (presentation attributes on the source `<svg>` root are kept).
+- **Accessibility.** The SVG's `<title>` becomes the element's `aria-label` unless you set one.
+- **Names.** Set names, slugs and variants are letters, digits, `_`, `.` and single `-` (`/^[a-z0-9_.]+(-[a-z0-9_.]+)*$/i`). `material`, `simple-icons` and `thesvg` are reserved (`IconSets.RESERVED`); registering a name twice throws.
+
+| API | Description |
+| --- | --- |
+| `IconSets.register(name, { resolve, defaultVariant? })` | Register a set. |
+| `IconSets.whenDefined(name)` | Resolves once `name` is registered. |
+| `IconSets.has(name)` | Whether `name` is registered. |
+| `IconSets.load(name, slug, variant?)` | Preload an icon into the sprite; resolves with `{ family, slug, variant, viewBox, title }`. |
+| `IconSets.symbolId(name, slug, variant?)` | The sprite id, for your own `<use href>`. |
+| `IconSets.loaded(name)` | The icons of a set currently in the sprite. |
+| `IconSets.clear(name?)` | Drop cached icons (for tests). |
 
 ## TypeScript
 

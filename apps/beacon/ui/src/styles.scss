@@ -1,0 +1,21 @@
+// Tailwind v4 with Beacon's tokens; @telperion/ng-ui's components and
+// <tp-icon> use its utilities, so their sources are scanned too.
+@use "styles/tokens";
+@use "@fontsource-variable/inter/index.css" as inter;
+@use "@fontsource-variable/jetbrains-mono/index.css" as jetbrains-mono;
+
+@source "./";
+@source "../../../../libs/ng-ui/form";
+@source "../../../../libs/elements/src/icon/icon-element.ts";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-neutral-50 font-sans text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
+  }
+}
