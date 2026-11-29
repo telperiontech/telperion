@@ -2,6 +2,8 @@ package plan
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -75,9 +77,9 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 		req := adapter.ReleaseRequest{Package: p, Version: version, Tag: tag, Bump: sp.Bump, PreviousTag: latestTag, Branch: branch, Commit: commit}
 		sp.Action = trig.Describe(req)
 		sp.Major = semver.Kind(latest, version) == semver.Major
-		if p.Release.WritesNotes() {
+		if pl.preview.Request.Notes {
 			req.Commit = head // a step with needs: the notes as of now
-			pl.notes(ctx, p, ps, req, &sp)
+			pl.notes(ctx, p, ps, trig, req, &sp)
 		}
 		if latest != "" && semver.CompareStrings(version, latest) <= 0 {
 			pl.warn("%s: %s is not newer than the latest release %s", ps.Key, version, latest)
@@ -93,16 +95,30 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 	pl.add(ps, sp)
 }
 
-// notes writes the release notes of a step for the preview. Not being able to
-// list the commits now does not stop the plan: they are listed again when the
-// step fires.
-func (pl *planner) notes(ctx context.Context, p catalog.Package, ps model.PlanStep, req adapter.ReleaseRequest, sp *StepPreview) {
-	rel, err := releaseNotes(ctx, pl.plat, p, req)
-	if err != nil {
-		pl.warn("%s: cannot list the commits for the release notes (they are listed when the step fires): %v", ps.Key, err)
-		return
+// notes writes the release notes of a step for the preview: the ones Beacon
+// writes, or the ones the trigger's host would write. Not being able to now
+// does not stop the plan: the notes are written again when the step fires.
+func (pl *planner) notes(ctx context.Context, p catalog.Package, ps model.PlanStep, trig adapter.Trigger, req adapter.ReleaseRequest, sp *StepPreview) {
+	host, hosted := trig.(adapter.NotesPreviewer)
+	switch {
+	case p.Release.WritesNotes():
+		rel, err := releaseNotes(ctx, pl.plat, p, req)
+		if err != nil {
+			pl.warn("%s: cannot list the commits for the release notes (they are listed when the step fires): %v", ps.Key, err)
+			return
+		}
+		sp.Notes, sp.notesBasis = rel.Markdown(), shas(rel)
+	case hosted:
+		text, ok, err := host.PreviewNotes(ctx, req)
+		if err != nil {
+			pl.warn("%s: cannot generate the release notes (they are generated when the step fires): %v", ps.Key, err)
+			return
+		}
+		if ok {
+			sum := sha256.Sum256([]byte(text))
+			sp.Notes, sp.notesBasis = text, []string{hex.EncodeToString(sum[:])}
+		}
 	}
-	sp.Notes, sp.notesCommits = rel.Markdown(), shas(rel)
 }
 
 // updatedInPlan reports whether an update-deps step before this one writes to

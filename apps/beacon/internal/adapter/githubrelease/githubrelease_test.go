@@ -73,6 +73,29 @@ func TestFire(t *testing.T) {
 		t.Errorf("GitHub would pick the previous release itself: %v", created)
 	}
 
+	// Notes edited in the preview are released as they are.
+	generated, created = nil, nil
+	edited := req
+	edited.Notes = "said better"
+	if _, err := trig.Fire(context.Background(), edited); err != nil {
+		t.Fatal(err)
+	}
+	if generated != nil || created["body"] != "said better" {
+		t.Errorf("edited notes = generated %v, release %v", generated, created)
+	}
+
+	// The preview shows GitHub's notes and creates nothing.
+	generated, created = nil, nil
+	if n, ok, err := trig.PreviewNotes(context.Background(), req); err != nil || !ok || n != "the notes" || created != nil ||
+		generated["previous_tag_name"] != "js-utils-v1.0.0" {
+		t.Errorf("PreviewNotes = %q %v %v; generated %v, created %v", n, ok, err, generated, created)
+	}
+	beacons := req
+	beacons.Package.Release = &catalog.Release{GitHubRelease: &catalog.GitHubRelease{Notes: catalog.NotesPackage}}
+	if _, ok, _ := trig.PreviewNotes(context.Background(), beacons); ok {
+		t.Error("notes: package previewed GitHub's notes")
+	}
+
 	// A first release has no previous tag to send.
 	generated = nil
 	first := req

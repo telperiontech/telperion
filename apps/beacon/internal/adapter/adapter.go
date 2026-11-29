@@ -105,6 +105,13 @@ type Trigger interface {
 	Fire(ctx context.Context, req ReleaseRequest) (Fired, error)
 }
 
+// NotesPreviewer is a trigger whose host writes the release notes (GitHub's
+// generated notes): it shows them for the preview and writes nothing. ok is
+// false when the package's release gets no such notes.
+type NotesPreviewer interface {
+	PreviewNotes(ctx context.Context, req ReleaseRequest) (notes string, ok bool, err error)
+}
+
 // Rerunner re-runs the failed jobs of the CI run a tag started.
 type Rerunner interface {
 	Rerun(ctx context.Context, pkg catalog.Package, tag string) (Fired, error)

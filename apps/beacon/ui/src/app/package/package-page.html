@@ -27,14 +27,17 @@
       <h2 class="mb-2 font-medium">Release</h2>
       <form
         class="flex flex-wrap items-center gap-4 text-sm"
-        (tngValidSubmit)="requests.next({ kind: 'release', package: d.name, bump: $event.bump })"
-        [tngValidSubmitShape]="{ bump: 'string' }"
+        (tngValidSubmit)="requests.next({ kind: 'release', package: d.name, bump: $event.bump, notes: !$event.fast })"
+        [tngValidSubmitShape]="{ bump: 'string', fast: 'boolean' }"
       >
         @for (b of ['patch', 'minor', 'major']; track b) {
           <label class="flex items-center gap-1" [class.text-danger]="b === 'major'">
             <input type="radio" name="bump" [value]="b" ngModel required /> {{ b }}
           </label>
         }
+        <label class="flex items-center gap-1" title="Release without previewing the release notes; they are written when it fires">
+          <input type="checkbox" name="fast" [ngModel]="true" /> fast-release
+        </label>
         <button type="submit" class="rounded-md border border-neutral-300 px-3 py-1 dark:border-neutral-700">Preview release</button>
       </form>
     </section>

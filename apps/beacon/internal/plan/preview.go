@@ -37,9 +37,10 @@ type StepPreview struct {
 	Major      bool     `json:"major,omitempty"`
 	Unreleased *int     `json:"unreleased,omitempty"` // commits since the latest tag
 	Waits      []string `json:"waits,omitempty"`      // locks and limits it would wait for
-	// notesCommits are the commits the release notes list (Step.Notes holds
-	// the notes Beacon wrote): new commits move the fingerprint.
-	notesCommits []string
+	// notesBasis is what the previewed notes (in Step.Notes) were written
+	// from: the commits they list, or a hash of the host's notes. When it
+	// changes, so does the fingerprint.
+	notesBasis []string
 }
 
 // planner reads the world once for a preview.
@@ -279,13 +280,13 @@ func fingerprint(p *Preview) string {
 		Package, Version, Tag, Commit, Target, From string
 		Adopted                                     bool
 		Needs                                       []string
-		NotesCommits                                []string
+		NotesBasis                                  []string
 		Deps                                        []model.DepChange
 		Via                                         model.Via
 	}
 	keys := make([]key, 0, len(p.Steps))
 	for _, s := range p.Steps {
-		keys = append(keys, key{s.Key, s.Type, s.Package, s.Version, s.Tag, s.Commit, s.Target, s.From, s.Adopted, s.Needs, s.notesCommits, s.Deps, s.Via})
+		keys = append(keys, key{s.Key, s.Type, s.Package, s.Version, s.Tag, s.Commit, s.Target, s.From, s.Adopted, s.Needs, s.notesBasis, s.Deps, s.Via})
 	}
 	b, _ := json.Marshal([]any{keys, p.Errors, p.FailFast})
 	sum := sha256.Sum256(b)

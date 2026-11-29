@@ -158,6 +158,8 @@ export interface ActionRequest {
   bump?: string; // major | minor | patch
   version?: string;
   target?: string;
+  /** Release: preview the release notes, to edit them (not a fast release). */
+  notes?: boolean;
   recipe?: string;
   plan?: Plan;
 }

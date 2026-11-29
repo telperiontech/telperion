@@ -23,7 +23,7 @@ func packageNotes(t *testing.T, h *harness) {
 func TestReleaseWritesTheNotesOfThePackage(t *testing.T) {
 	h := newHarness(t)
 	packageNotes(t, h)
-	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"}
+	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true}
 	p, err := h.r.Preview(h.ctx, req)
 	if err != nil || len(p.Errors) > 0 {
 		t.Fatalf("preview = %+v %v", p, err)
@@ -56,7 +56,7 @@ func TestReleaseWritesTheNotesOfThePackage(t *testing.T) {
 func TestEditedNotesAreReleasedAsTheyAre(t *testing.T) {
 	h := newHarness(t)
 	packageNotes(t, h)
-	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"}
+	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true}
 	p, _ := h.r.Preview(h.ctx, req)
 	edited := "### Features\n\n- the feature, said better\n"
 	id, _, err := h.r.Start(h.ctx, req, Confirm{Fingerprint: p.Fingerprint, Notes: map[string]string{"lib": edited, "nope": "x"}}, nil)
@@ -76,7 +76,7 @@ func TestEditedNotesAreReleasedAsTheyAre(t *testing.T) {
 func TestANewCommitMovesTheNotes(t *testing.T) {
 	h := newHarness(t)
 	packageNotes(t, h)
-	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"}
+	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true}
 	p, _ := h.r.Preview(h.ctx, req)
 	h.plat.listed = []adapter.Commit{{SHA: "c0ffee", Message: "fix: a late fix"}, {SHA: "f00dfeed", Message: "feat(lib): a feature (#7)"}}
 	if _, now, err := h.r.Start(h.ctx, req, Confirm{Fingerprint: p.Fingerprint}, nil); !errors.Is(err, ErrMoved) {
@@ -86,15 +86,55 @@ func TestANewCommitMovesTheNotes(t *testing.T) {
 	}
 }
 
-func TestReleaseWithoutNotesListsNoCommits(t *testing.T) {
+func TestGeneratedReleaseListsNoCommits(t *testing.T) {
 	h := newHarness(t)
-	p, _ := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"})
-	if p.Steps[0].Notes != "" {
-		t.Errorf("notes: generate previewed notes %q", p.Steps[0].Notes)
-	}
 	h.start(Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"})
 	h.pass()
 	if len(h.plat.ranges) != 0 || h.plat.fired[0].Notes != "" {
-		t.Errorf("notes: generate listed %v, notes %q", h.plat.ranges, h.plat.fired[0].Notes)
+		t.Errorf("notes: generate listed %v, notes %q; GitHub writes them when it fires", h.plat.ranges, h.plat.fired[0].Notes)
+	}
+}
+
+func TestAFastReleasePreviewsNoNotes(t *testing.T) {
+	h := newHarness(t)
+	packageNotes(t, h)
+	p, err := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"})
+	if err != nil || p.Steps[0].Notes != "" || len(h.plat.ranges) != 0 {
+		t.Fatalf("fast preview: notes %q, listed %v, %v", p.Steps[0].Notes, h.plat.ranges, err)
+	}
+	h.start(Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"})
+	h.pass()
+	if n := h.plat.fired[0].Notes; !strings.Contains(n, "**lib:** a feature") {
+		t.Errorf("a fast release fired without Beacon's notes: %q", n)
+	}
+}
+
+func TestGeneratedNotesInThePreview(t *testing.T) {
+	h := newHarness(t)
+	req := Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true}
+	p, err := h.r.Preview(h.ctx, req)
+	if err != nil || p.Steps[0].Notes != "generated from lib-v1.0.0 to "+head {
+		t.Fatalf("preview notes = %q %v", p.Steps[0].Notes, err)
+	}
+
+	// A pull request merged since moves the preview.
+	h.plat.prMerged = " and #8"
+	_, now, err := h.r.Start(h.ctx, req, Confirm{Fingerprint: p.Fingerprint}, nil)
+	if !errors.Is(err, ErrMoved) || !strings.HasSuffix(now.Steps[0].Notes, "#8") {
+		t.Fatalf("new host notes did not move the preview: %v %q", err, now.Steps[0].Notes)
+	}
+
+	// Edited, they are released as they are; GitHub is not asked again.
+	edited := "## What's Changed\n\n- said better\n"
+	id, _, err := h.r.Start(h.ctx, req, Confirm{Fingerprint: now.Fingerprint, Notes: map[string]string{"lib": edited}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := h.step(id); s.Notes != edited {
+		t.Errorf("stored notes = %q", s.Notes)
+	}
+	h.pass()
+	if h.plat.fired[0].Notes != edited {
+		t.Errorf("fired notes = %q", h.plat.fired[0].Notes)
 	}
 }

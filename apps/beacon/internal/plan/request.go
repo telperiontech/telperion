@@ -16,6 +16,9 @@ type Request struct {
 	Bump    string         `json:"bump,omitempty"`    // release: major | minor | patch
 	Version string         `json:"version,omitempty"` // release: an exact version instead of a bump; deploy, rerun: the version
 	Target  string         `json:"target,omitempty"`  // deploy
+	// Notes: the preview shows the release notes of its release steps, to
+	// be edited (not a fast release: their notes are written when they fire).
+	Notes bool `json:"notes,omitempty"`
 
 	Recipe string      `json:"recipe,omitempty"` // a recipe of the catalog
 	Plan   *model.Plan `json:"plan,omitempty"`   // an ad-hoc plan from the plan builder

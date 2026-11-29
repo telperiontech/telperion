@@ -20,7 +20,10 @@ type Trigger struct {
 	API githubapi.API
 }
 
-var _ adapter.Trigger = Trigger{}
+var (
+	_ adapter.Trigger        = Trigger{}
+	_ adapter.NotesPreviewer = Trigger{}
+)
 
 // Describe says what Fire does.
 func (t Trigger) Describe(req adapter.ReleaseRequest) string {
@@ -64,10 +67,10 @@ func (t Trigger) Fire(ctx context.Context, req adapter.ReleaseRequest) (adapter.
 		return adapter.Fired{Detail: "created the tag " + req.Tag}, err
 	}
 	body := map[string]any{"tag_name": req.Tag, "target_commitish": req.Commit, "name": req.Tag}
-	switch cfg.Notes {
-	case catalog.NotesPackage:
+	switch {
+	case req.Notes != "": // Beacon's notes, or notes edited in the preview
 		body["body"] = req.Notes
-	case catalog.NotesGenerate:
+	case cfg.Notes == catalog.NotesGenerate:
 		notes, err := t.generateNotes(ctx, req)
 		if err != nil {
 			return adapter.Fired{}, err
@@ -79,6 +82,17 @@ func (t Trigger) Fire(ctx context.Context, req adapter.ReleaseRequest) (adapter.
 	}
 	err = t.API.Do(ctx, githubapi.Call{Method: "POST", Repo: repo, Path: "/releases", Write: true, Body: body}, &rel)
 	return adapter.Fired{URL: rel.HTMLURL, Detail: "created the release " + req.Tag}, err
+}
+
+// PreviewNotes shows the notes GitHub would generate (notes: generate),
+// writing nothing.
+func (t Trigger) PreviewNotes(ctx context.Context, req adapter.ReleaseRequest) (string, bool, error) {
+	cfg := settings(req)
+	if cfg.TagOnly || cfg.Notes != catalog.NotesGenerate || req.Package.Repo.GitHub == "" {
+		return "", false, nil
+	}
+	notes, err := t.generateNotes(ctx, req)
+	return notes, err == nil, err
 }
 
 // generateNotes has GitHub write the notes from the package's previous tag,

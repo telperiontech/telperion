@@ -19,17 +19,19 @@ const head = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 // fakePlatform records writes and answers reads from its fields.
 type fakePlatform struct {
-	refs     adapter.Refs
-	fired    []adapter.ReleaseRequest
-	deployed []string
-	reruns   []string
-	status   model.State
-	files    map[string]string // path → content on main
-	commits  int
-	prs      []adapter.FileChange
-	prState  adapter.PRState
-	ranges   []string         // from...to of the listed release commits
-	listed   []adapter.Commit // what they list; nil: one feature commit
+	refs      adapter.Refs
+	fired     []adapter.ReleaseRequest
+	deployed  []string
+	reruns    []string
+	status    model.State
+	files     map[string]string // path → content on main
+	commits   int
+	prs       []adapter.FileChange
+	prState   adapter.PRState
+	ranges    []string         // from...to of the listed release commits
+	listed    []adapter.Commit // what they list; nil: one feature commit
+	generated int              // host notes previewed
+	prMerged  string           // appended to the host notes: a pull request merged since
 }
 
 func (f *fakePlatform) Refs(context.Context, catalog.Repo) (adapter.Refs, error) { return f.refs, nil }
@@ -70,6 +72,16 @@ func (l fakeLister) Commits(_ context.Context, _ catalog.Package, from, to strin
 type fakeTrigger struct{ f *fakePlatform }
 
 func (fakeTrigger) Describe(req adapter.ReleaseRequest) string { return "tag " + req.Tag }
+
+// PreviewNotes stands for GitHub's generated notes (notes: generate).
+func (t fakeTrigger) PreviewNotes(_ context.Context, req adapter.ReleaseRequest) (string, bool, error) {
+	r := req.Package.Release.GitHubRelease
+	if r == nil || r.Notes != catalog.NotesGenerate {
+		return "", false, nil
+	}
+	t.f.generated++
+	return "generated from " + req.PreviousTag + " to " + req.Commit + t.f.prMerged, true, nil
+}
 func (t fakeTrigger) Fire(_ context.Context, req adapter.ReleaseRequest) (adapter.Fired, error) {
 	t.f.fired = append(t.f.fired, req)
 	return adapter.Fired{Detail: "fired"}, nil

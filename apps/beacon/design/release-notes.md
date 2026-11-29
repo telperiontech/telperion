@@ -43,8 +43,13 @@ GitHub cannot filter generated notes or a compare page by path, so Beacon writes
 
 ### C: edit the notes in the preview
 
-- A release step's preview carries the notes it would write. The fingerprint includes the commits
-  they list (not the text): a commit landing in between moves the preview.
+- The release form has a `fast-release` checkbox, ticked by default. A fast release previews no
+  notes: they are written when the step fires. Without it the request asks for the notes
+  (`notes: true`), and the preview of a release step carries the notes it would release: with
+  `notes: package` the ones Beacon writes, with `notes: generate` the ones GitHub generates from the
+  package's previous tag (`generate-notes`, which creates nothing). Recipes and plans release fast.
+- The fingerprint includes what the notes were written from: the commits Beacon's notes list, or a
+  hash of GitHub's notes. A commit or pull request landing in between moves the preview.
 - For a step with `needs`, the preview's notes are as of the branch head now.
 - The preview form sends the notes with the confirmation (`notes` by step key); Start stores those
   that differ from what Beacon wrote (line endings and surrounding white space do not count) on the
