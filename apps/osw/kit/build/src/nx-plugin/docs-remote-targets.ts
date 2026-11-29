@@ -35,7 +35,7 @@ export function docsRemoteTargets({ name, root, modelScript }: DocsRemote): Reco
 	const model = modelScript ? ['generate-model'] : [];
 	const targets: Record<string, TargetConfiguration> = {
 		serve: {
-			executor: '@thalesrc/nx-utils:run-parallel',
+			executor: '@telperion/nx-utils:run-parallel',
 			// The frp-gate tunnel (`nx run osw:mediator`) is started separately, so serving works without Docker
 			dependsOn: [...model],
 			options: {

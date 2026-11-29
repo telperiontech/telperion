@@ -59,7 +59,7 @@
       }
     },
     "publish/prepare/copy": {
-      "executor": "@thalesrc/nx-utils:copy",
+      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": [
           "libs/ng-pack/*",
@@ -86,7 +86,7 @@
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@thalesrc/nx-utils:fill-package-json-v2",
+      "executor": "@telperion/nx-utils:fill-package-json-v2",
       "options": {
         "outputPath": "libs/ng-pack/.tmp",
         "populateExports": false

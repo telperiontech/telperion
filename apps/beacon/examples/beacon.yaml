@@ -39,7 +39,7 @@ projects:
       ng-pack: { path: libs/ng-pack, artifact: { npm: "@telperion/ng-pack" } }
       ng-ui: { path: libs/ng-ui, artifact: { npm: "@telperion/ng-ui" } }
       node-utils: { path: libs/node-utils, artifact: { npm: "@telperion/node-utils" } }
-      nx-utils: { path: libs/nx-utils, artifact: { npm: "@thalesrc/nx-utils" } }
+      nx-utils: { path: libs/nx-utils, artifact: { npm: "@telperion/nx-utils" } }
       paintlet: { path: libs/paintlet, artifact: { npm: "@telperion/paintlet" } }
       react-utils: { path: libs/react-utils, artifact: { npm: "@thalesrc/react-utils" } }
       reactive-storage: { path: libs/reactive-storage, artifact: { npm: "@telperion/reactive-storage" } }

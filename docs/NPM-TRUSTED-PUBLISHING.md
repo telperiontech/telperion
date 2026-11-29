@@ -41,7 +41,7 @@ Not yet confirmed:
 | @telperion/reactive-storage | reactive-storage.publish.yml | tag | v4 | missing |
 | @telperion/rx-utils | rx-utils.publish.yml | tag | v4 | missing |
 | @telperion/node-utils (formerly @thalesrc/node-utils) | node-utils.publish.yml | tag | v6 | telperiontech/telperion |
-| @thalesrc/nx-utils | nx-utils.publish.yml | repository_dispatch | v4 | missing |
+| @telperion/nx-utils (formerly @thalesrc/nx-utils) | nx-utils.publish.yml | tag | v4 | missing |
 | @thalesrc/react-utils | react-utils.publish.yml | repository_dispatch | v4 | missing |
 | @telperion/ts-utils | ts-utils.publish.yml | repository_dispatch | v4 | missing |
 
@@ -65,9 +65,9 @@ Keep one workflow per package, so each package trusts its own workflow file. Try
 ## Open questions and risks
 
 - When exactly does npm turn off granular tokens? Finish the pilot before that date.
-- Do the 3 `repository_dispatch` workflows (`nx-utils`, `react-utils`, `ts-utils`) work with OIDC as they are, or should they move to tag triggers like the others?
-- Should the remaining `@thalesrc/*` packages stay under that scope, or be republished as `@telperion/*` (as `node-utils` was)? Trust is set per package, so this changes the list.
-- `@telperion/node-utils` is a new npm package: its first publish may need a token (see the next question).
+- Do the 2 `repository_dispatch` workflows (`react-utils`, `ts-utils`) work with OIDC as they are, or should they move to tag triggers like the others?
+- Should the remaining `@thalesrc/*` packages stay under that scope, or be republished as `@telperion/*` (as `node-utils` and `nx-utils` were)? Trust is set per package, so this changes the list.
+- `@telperion/node-utils` and `@telperion/nx-utils` are new npm packages: their first publish may need a token (see the next question).
 - Can a new package's first publish use OIDC, or does it need one manual publish with a token?
 - Should the 14 workflows be merged into one release workflow? Bulk `npm trust` makes this possible, but it is a bigger change than this migration needs.
 

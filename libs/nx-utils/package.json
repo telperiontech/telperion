@@ -1,6 +1,13 @@
 {
-  "name": "@thalesrc/nx-utils",
+  "name": "@telperion/nx-utils",
   "version": "0.0.0",
+  "description": "Nx executors for monorepo projects",
+  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nx-utils#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/nx-utils"
+  },
   "dependencies": {
     "@nx/devkit": "*",
     "@telperion/js-utils": "^4.0.0",

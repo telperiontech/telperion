@@ -71,7 +71,7 @@
       }
     },
     "check-budget": {
-      "executor": "@thalesrc/nx-utils:gzip-budget",
+      "executor": "@telperion/nx-utils:gzip-budget",
       "dependsOn": [
         "build"
       ],

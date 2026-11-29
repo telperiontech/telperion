@@ -144,7 +144,7 @@ export const libraries: Library[] = [
 		type: 'npm',
 	},
 	{
-		name: '@thalesrc/nx-utils',
+		name: '@telperion/nx-utils',
 		packageName: 'nx-utils',
 		tagline: 'Nx executors and tools',
 		description: 'Custom executors and build tooling for Nx monorepo workflows.',

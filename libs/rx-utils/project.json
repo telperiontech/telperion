@@ -6,7 +6,7 @@
   "tags": [],
   "targets": {
     "build": {
-      "executor": "@thalesrc/nx-utils:ts-builder-v2",
+      "executor": "@telperion/nx-utils:ts-builder-v2",
       "outputs": ["{options.outputPath}"],
       "options": {
         "tsConfigPath": "libs/rx-utils/tsconfig.lib.json",
@@ -48,14 +48,14 @@
       }
     },
     "publish/prepare/copy": {
-      "executor": "@thalesrc/nx-utils:copy",
+      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": ["libs/rx-utils/README.md", "libs/rx-utils/LICENSE"],
         "output": "dist/libs/rx-utils"
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@thalesrc/nx-utils:fill-package-json-v2",
+      "executor": "@telperion/nx-utils:fill-package-json-v2",
       "options": {
         "outputPath": "dist/libs/rx-utils",
         "populateExports": {}

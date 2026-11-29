@@ -154,10 +154,10 @@ Cross-context messaging library for seamless communication across iframes, Chrom
 
 ### Build & Development Tools
 
-#### [@thalesrc/nx-utils](https://www.npmjs.com/package/@thalesrc/nx-utils)
-[![npm](https://img.shields.io/npm/v/@thalesrc/nx-utils.svg)](https://www.npmjs.com/package/@thalesrc/nx-utils)
+#### [@telperion/nx-utils](https://www.npmjs.com/package/@telperion/nx-utils)
+[![npm](https://img.shields.io/npm/v/@telperion/nx-utils.svg)](https://www.npmjs.com/package/@telperion/nx-utils)
 
-Powerful Nx executors for monorepo projects. Includes executors for file copying with content replacement and image resizing, package.json generation with auto-exports, parallel command execution, TypeScript building, file watching, platform-specific scripts, and batch operations.
+Powerful Nx executors for monorepo projects. Includes executors for file copying with content replacement and image resizing, package.json generation with auto-exports, parallel command execution, TypeScript building, file watching, platform-specific scripts, and batch operations. Formerly published as `@thalesrc/nx-utils`.
 
 **Highlights**: Copy with transforms, Package.json filling, Parallel execution, TypeScript builder, File watcher, Platform runner
 
@@ -218,7 +218,7 @@ npm install @telperion/extra-ts-types
 npm install @telperion/rx-utils
 
 # Nx utilities (dev dependency)
-npm install -D @thalesrc/nx-utils
+npm install -D @telperion/nx-utils
 
 # Messenger (cross-context messaging)
 npm install @telperion/messenger

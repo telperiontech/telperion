@@ -7,7 +7,7 @@
   "// targets": "to see all targets run: nx show project dom-utils --web",
   "targets": {
     "build": {
-      "executor": "@thalesrc/nx-utils:ts-builder-v2",
+      "executor": "@telperion/nx-utils:ts-builder-v2",
       "outputs": ["{options.outputPath}"],
       "options": {
         "tsConfigPath": "libs/dom-utils/tsconfig.lib.json",
@@ -63,14 +63,14 @@
       }
     },
     "publish/prepare/copy": {
-      "executor": "@thalesrc/nx-utils:copy",
+      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": ["libs/dom-utils/README.md", "libs/dom-utils/LICENSE"],
         "output": "dist/libs/dom-utils"
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@thalesrc/nx-utils:fill-package-json-v2",
+      "executor": "@telperion/nx-utils:fill-package-json-v2",
       "options": {
         "outputPath": "dist/libs/dom-utils",
         "populateExports": {}

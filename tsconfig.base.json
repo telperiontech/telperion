@@ -60,7 +60,7 @@
       "@telperion/messenger/*": ["libs/messenger/src/*"],
       "@telperion/node-utils": ["libs/node-utils/src/index.ts"],
       "@telperion/node-utils/*": ["libs/node-utils/src/*"],
-      "@thalesrc/nx-utils": ["libs/nx-utils/src/index.ts"],
+      "@telperion/nx-utils": ["libs/nx-utils/src/index.ts"],
       "@telperion/paintlet": ["libs/paintlet/src/index.ts"],
       "@telperion/paintlet/*": ["libs/paintlet/src/*"],
       "@thalesrc/react-utils": ["libs/react-utils/src/index.ts"],

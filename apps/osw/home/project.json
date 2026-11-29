@@ -7,7 +7,7 @@
   "implicitDependencies": ["osw/kit/tokens"],
   "targets": {
     "serve": {
-      "executor": "@thalesrc/nx-utils:run-parallel",
+      "executor": "@telperion/nx-utils:run-parallel",
       "options": {
         "commands": [
           {"command": "nx run osw/home:build/tailwind-config -- --watch", "readyWhen": "Sass is watching for changes"},

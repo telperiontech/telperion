@@ -1,23 +1,25 @@
-# @thalesrc/nx-utils
+# @telperion/nx-utils
 
-[![npm version](https://img.shields.io/npm/v/@thalesrc/nx-utils.svg)](https://www.npmjs.com/package/@thalesrc/nx-utils)
-[![npm downloads](https://img.shields.io/npm/dm/@thalesrc/nx-utils.svg)](https://www.npmjs.com/package/@thalesrc/nx-utils)
-[![license](https://img.shields.io/npm/l/@thalesrc/nx-utils.svg)](https://github.com/thalesrc/thalesrc/blob/main/libs/nx-utils/LICENSE)
+[![npm version](https://img.shields.io/npm/v/@telperion/nx-utils.svg)](https://www.npmjs.com/package/@telperion/nx-utils)
+[![npm downloads](https://img.shields.io/npm/dm/@telperion/nx-utils.svg)](https://www.npmjs.com/package/@telperion/nx-utils)
+[![license](https://img.shields.io/npm/l/@telperion/nx-utils.svg)](https://github.com/telperiontech/telperion/blob/main/libs/nx-utils/LICENSE)
+
+> Formerly published as `@thalesrc/nx-utils`. Replace the dependency and the `@thalesrc/nx-utils:` executor prefixes in `project.json` files: the executors and their options are the same.
 
 A collection of powerful Nx executors for monorepo projects, providing enhanced build tooling, file operations, and task management capabilities.
 
 ## Installation
 
 ```bash
-npm install @thalesrc/nx-utils
+npm install @telperion/nx-utils
 ```
 
 ```bash
-yarn add @thalesrc/nx-utils
+yarn add @telperion/nx-utils
 ```
 
 ```bash
-pnpm add @thalesrc/nx-utils
+pnpm add @telperion/nx-utils
 ```
 
 ## Executors
@@ -32,7 +34,7 @@ Copy files with advanced features like content replacement, image resizing, and 
 {
   "targets": {
     "copy-assets": {
-      "executor": "@thalesrc/nx-utils:copy",
+      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": "src/assets/**/*",
         "output": "dist/assets",
@@ -59,7 +61,7 @@ Copy files with advanced features like content replacement, image resizing, and 
 
 ```json
 {
-  "executor": "@thalesrc/nx-utils:copy",
+  "executor": "@telperion/nx-utils:copy",
   "options": {
     "input": [
       {
@@ -97,7 +99,7 @@ Generate and populate `package.json` files with automatic exports configuration.
 {
   "targets": {
     "fill-package": {
-      "executor": "@thalesrc/nx-utils:fill-package-json",
+      "executor": "@telperion/nx-utils:fill-package-json",
       "options": {
         "outputPath": "dist/libs/my-lib",
         "packageVersion": "1.0.0"
@@ -121,7 +123,7 @@ Generate and populate `package.json` files with automatic exports configuration.
 
 ```json
 {
-  "executor": "@thalesrc/nx-utils:fill-package-json",
+  "executor": "@telperion/nx-utils:fill-package-json",
   "options": {
     "outputPath": "dist/libs/my-lib",
     "packageVersion": "1.0.0",
@@ -145,7 +147,7 @@ Execute multiple commands in parallel with sequential readiness control.
 {
   "targets": {
     "dev": {
-      "executor": "@thalesrc/nx-utils:run-parallel",
+      "executor": "@telperion/nx-utils:run-parallel",
       "options": {
         "commands": [
           {
@@ -177,7 +179,7 @@ Execute multiple commands in parallel with sequential readiness control.
 
 ```json
 {
-  "executor": "@thalesrc/nx-utils:run-parallel",
+  "executor": "@telperion/nx-utils:run-parallel",
   "options": {
     "commands": [
       "nx serve <<app>>",
@@ -202,7 +204,7 @@ Build TypeScript files with custom configurations and output paths.
 {
   "targets": {
     "build": {
-      "executor": "@thalesrc/nx-utils:ts-builder",
+      "executor": "@telperion/nx-utils:ts-builder",
       "options": {
         "files": ["src/**/*.ts", "!src/**/*.spec.ts"],
         "outputPath": "dist/libs/my-lib",
@@ -232,7 +234,7 @@ Watch files and execute commands on changes with path placeholder support.
 {
   "targets": {
     "watch-assets": {
-      "executor": "@thalesrc/nx-utils:watch",
+      "executor": "@telperion/nx-utils:watch",
       "options": {
         "glob": "src/**/*.scss",
         "command": "sass <path> dist/<fileName>.css"
@@ -264,7 +266,7 @@ Execute scripts with platform-specific variable substitution.
 {
   "targets": {
     "run-script": {
-      "executor": "@thalesrc/nx-utils:platform-runner",
+      "executor": "@telperion/nx-utils:platform-runner",
       "options": {
         "script": "echo <<greeting>> world",
         "default": {
@@ -310,7 +312,7 @@ Execute a command for each item in a list or glob pattern.
 {
   "targets": {
     "process-files": {
-      "executor": "@thalesrc/nx-utils:run-for-each",
+      "executor": "@telperion/nx-utils:run-for-each",
       "options": {
         "command": "node process.js <item>",
         "items": ["file1.txt", "file2.txt", "file3.txt"],
@@ -325,7 +327,7 @@ Execute a command for each item in a list or glob pattern.
 
 ```json
 {
-  "executor": "@thalesrc/nx-utils:run-for-each",
+  "executor": "@telperion/nx-utils:run-for-each",
   "options": {
     "command": "node lint.js <path>",
     "glob": "src/**/*.ts",
@@ -360,7 +362,7 @@ local script, stylesheet and `modulepreload` that `index.html` references, each 
 {
   "targets": {
     "check-budget": {
-      "executor": "@thalesrc/nx-utils:gzip-budget",
+      "executor": "@telperion/nx-utils:gzip-budget",
       "dependsOn": ["build"],
       "options": {
         "outputPath": "dist/apps/my-app/browser",
@@ -398,7 +400,7 @@ nx test nx-utils
 
 ## License
 
-MIT © [Thalesrc](https://github.com/thalesrc)
+[MIT](./LICENSE)
 
 ## Contributing
 
@@ -406,6 +408,6 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## Links
 
-- [GitHub Repository](https://github.com/thalesrc/thalesrc)
-- [npm Package](https://www.npmjs.com/package/@thalesrc/nx-utils)
-- [Issues](https://github.com/thalesrc/thalesrc/issues)
+- [GitHub Repository](https://github.com/telperiontech/telperion)
+- [npm Package](https://www.npmjs.com/package/@telperion/nx-utils)
+- [Issues](https://github.com/telperiontech/telperion/issues)

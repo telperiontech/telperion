@@ -7,7 +7,7 @@
   "implicitDependencies": ["osw/kit/tokens"],
   "targets": {
     "serve": {
-      "executor": "@thalesrc/nx-utils:run-parallel",
+      "executor": "@telperion/nx-utils:run-parallel",
       "dependsOn": ["generate-remotes"],
       "options": {
         "commands": [
