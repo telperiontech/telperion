@@ -45,7 +45,7 @@ func TestRuns(t *testing.T) {
 	if o := obs[0]; o.Version != "1.2.0" || o.State != model.Pending || !o.At.Equal(time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)) {
 		t.Errorf("1.2.0 = %+v", o)
 	}
-	if o := obs[1]; o.Version != "1.1.0" || o.State != model.Failed || o.URL != "https://ci/2" {
+	if o := obs[1]; o.Version != "1.1.0" || o.State != model.Failed || o.URL != "https://ci/2" || o.Ref != "2" {
 		t.Errorf("1.1.0 = %+v (the newest run wins)", o)
 	}
 }

@@ -42,20 +42,29 @@ func (s *Store) CreateRun(ctx context.Context, r model.Run) (int64, error) {
 				id, st.Key, pos, st.Package, st.State, data); err != nil {
 				return err
 			}
+			if err := tx.recordStep(ctx, id, st); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
 	return id, err
 }
 
-// SaveStep writes a step's state and data.
+// SaveStep writes a step's state and data, and logs it in the step's
+// history when its state, detail, URL or deployment changed.
 func (s *Store) SaveStep(ctx context.Context, run int64, st model.Step) error {
 	data, err := json.Marshal(st)
 	if err != nil {
 		return err
 	}
-	_, err = s.q.ExecContext(ctx, "UPDATE plan_steps SET state = ?, data = ? WHERE run = ? AND key = ?", st.State, data, run, st.Key)
-	return err
+	return s.WithTx(ctx, func(tx *Store) error {
+		if _, err := tx.q.ExecContext(ctx, "UPDATE plan_steps SET state = ?, data = ? WHERE run = ? AND key = ?",
+			st.State, data, run, st.Key); err != nil {
+			return err
+		}
+		return tx.recordStep(ctx, run, st)
+	})
 }
 
 // FinishRun sets a run's final state.

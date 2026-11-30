@@ -15,15 +15,8 @@ const pingEvery = 25 * time.Second
 // that changed. The UI re-reads what it shows; the stream carries no state of
 // its own.
 func (s server) stream(w http.ResponseWriter, r *http.Request) {
-	rc := http.NewResponseController(w)
-	_ = rc.SetWriteDeadline(time.Time{}) // the listener's write timeout does not apply
-	h := w.Header()
-	h.Set("Content-Type", "text/event-stream")
-	h.Set("Cache-Control", "no-store")
-	h.Set("X-Accel-Buffering", "no")
-	w.WriteHeader(http.StatusOK)
-	fmt.Fprint(w, "retry: 3000\n\n")
-	if err := rc.Flush(); err != nil {
+	rc, ok := startSSE(w)
+	if !ok {
 		return
 	}
 
@@ -48,4 +41,29 @@ func (s server) stream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+}
+
+// startSSE answers with a server-sent event stream that outlives the
+// listener's write timeout; ok is false when the client is gone.
+func startSSE(w http.ResponseWriter) (*http.ResponseController, bool) {
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Time{}) // the listener's write timeout does not apply
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprint(w, "retry: 3000\n\n")
+	return rc, rc.Flush() == nil
+}
+
+// sendSSE writes one message (JSON) and flushes it; false when the client is
+// gone.
+func sendSSE(w http.ResponseWriter, rc *http.ResponseController, v any) bool {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return false
+	}
+	fmt.Fprintf(w, "data: %s\n\n", b)
+	return rc.Flush() == nil
 }

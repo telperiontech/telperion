@@ -7,8 +7,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
@@ -41,9 +44,49 @@ type Call struct {
 // Do sends c and decodes a JSON answer into out (nil: the body is ignored,
 // e.g. 204 No Content).
 func (a API) Do(ctx context.Context, c Call, out any) error {
-	tok, err := a.token(ctx, c)
+	r, err := a.request(ctx, c)
 	if err != nil {
 		return err
+	}
+	return a.Client.Do(ctx, r, func(resp *http.Response) error {
+		if out == nil {
+			_, err := io.Copy(io.Discard, resp.Body)
+			return err
+		}
+		return json.NewDecoder(resp.Body).Decode(out)
+	})
+}
+
+// Location sends c without following the redirect it answers with, and
+// returns where that points: e.g. a job log's short-lived signed URL, which
+// is then fetched without the token. Errors are the request's; an answer
+// that is not a redirect is one too.
+func (a API) Location(ctx context.Context, c Call) (string, error) {
+	r, err := a.request(ctx, c)
+	if err != nil {
+		return "", err
+	}
+	r.NoRedirect = true
+	err = a.Client.Do(ctx, r, func(resp *http.Response) error {
+		return fmt.Errorf("answered %d, not a redirect", resp.StatusCode)
+	})
+	var se *platform.StatusError
+	if !errors.As(err, &se) || se.Code < 300 || se.Code > 399 {
+		return "", err
+	}
+	loc, perr := url.Parse(se.Header.Get("Location"))
+	if perr != nil || se.Header.Get("Location") == "" {
+		return "", errors.New("a redirect without a usable Location")
+	}
+	base, _ := url.Parse(r.URL)
+	return base.ResolveReference(loc).String(), nil
+}
+
+// request builds c with the token it needs.
+func (a API) request(ctx context.Context, c Call) (platform.Request, error) {
+	tok, err := a.token(ctx, c)
+	if err != nil {
+		return platform.Request{}, err
 	}
 	h := http.Header{}
 	h.Set("Accept", "application/vnd.github+json")
@@ -61,18 +104,12 @@ func (a API) Do(ctx context.Context, c Call, out any) error {
 	if c.Body != nil {
 		b, err := json.Marshal(c.Body)
 		if err != nil {
-			return err
+			return platform.Request{}, err
 		}
 		r.Body = bytes.NewReader(b)
 		h.Set("Content-Type", "application/json")
 	}
-	return a.Client.Do(ctx, r, func(resp *http.Response) error {
-		if out == nil {
-			_, err := io.Copy(io.Discard, resp.Body)
-			return err
-		}
-		return json.NewDecoder(resp.Body).Decode(out)
-	})
+	return r, nil
 }
 
 func (a API) token(ctx context.Context, c Call) (string, error) {

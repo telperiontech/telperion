@@ -1,6 +1,7 @@
 // Package githubactions reports the runs of a package's publish workflow that
 // tag pushes started, as built observations (one conditional request per
-// poll; the tag of a run is its head_branch), and re-runs a failed run's jobs.
+// poll; the tag of a run is its head_branch), lists a run's jobs and steps,
+// and re-runs a failed run's jobs.
 package githubactions
 
 import (
@@ -8,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
@@ -16,14 +18,15 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 )
 
-// CI implements adapter.CI and adapter.Rerunner.
+// CI implements adapter.CI, adapter.Rerunner and adapter.JobLister.
 type CI struct {
 	API githubapi.API
 }
 
 var (
-	_ adapter.CI       = CI{}
-	_ adapter.Rerunner = CI{}
+	_ adapter.CI        = CI{}
+	_ adapter.Rerunner  = CI{}
+	_ adapter.JobLister = CI{}
 )
 
 type run struct {
@@ -65,7 +68,7 @@ func (c CI) Runs(ctx context.Context, pkg catalog.Package, tags catalog.TagMatch
 		}
 		out = append(out, model.Obs{
 			Package: pkg.Name, Version: v, Stage: model.Built, State: state, At: at,
-			URL: r.HTMLURL, Detail: detail(r),
+			URL: r.HTMLURL, Detail: detail(r), Ref: strconv.FormatInt(r.ID, 10),
 		})
 	}
 	return out, nil
@@ -103,16 +106,7 @@ func runsPath(pkg catalog.Package) string {
 }
 
 // State maps a run's status and conclusion to a stage state.
-func State(status, conclusion string) model.State {
-	if status != "completed" {
-		return model.Pending // queued, in_progress, waiting, requested, pending
-	}
-	switch conclusion {
-	case "success", "neutral", "skipped":
-		return model.OK
-	}
-	return model.Failed // failure, cancelled, timed_out, action_required, startup_failure, stale
-}
+func State(status, conclusion string) model.State { return model.CIState(status, conclusion) }
 
 func detail(r run) string {
 	if r.Status != "completed" {

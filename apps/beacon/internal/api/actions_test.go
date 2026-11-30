@@ -20,8 +20,16 @@ type fakePlatform struct{}
 func (fakePlatform) Refs(context.Context, catalog.Repo) (adapter.Refs, error) {
 	return adapter.Refs{Tags: []adapter.Tag{{Name: "calm-v2.0.0"}}, Heads: map[string]string{"main": "c0ffee"}, Default: "main"}, nil
 }
-func (fakePlatform) Trigger(p catalog.Package) (adapter.Trigger, bool) { return nil, p.Release != nil }
-func (fakePlatform) Rerunner(catalog.Package) (adapter.Rerunner, bool) { return nil, false }
+func (fakePlatform) Trigger(p catalog.Package) (adapter.Trigger, bool)             { return nil, p.Release != nil }
+func (fakePlatform) Rerunner(catalog.Package) (adapter.Rerunner, bool)             { return nil, false }
+func (fakePlatform) JobLister(catalog.Package) (adapter.JobLister, bool)           { return nil, false }
+func (fakePlatform) VersionChecker(catalog.Package) (adapter.VersionChecker, bool) { return nil, false }
+func (fakePlatform) LogReader(p catalog.Package) (adapter.LogReader, bool) {
+	return fakeLogs{}, p.CI != nil
+}
+func (fakePlatform) DeployLogReader(catalog.Package, string) (adapter.DeployLogReader, catalog.Deploy, bool) {
+	return fakeDeployLogs{}, catalog.Deploy{Target: "main"}, true
+}
 func (fakePlatform) Deployer(catalog.Package, string) (adapter.Deployer, catalog.Deploy, bool) {
 	return nil, catalog.Deploy{}, false
 }
@@ -97,6 +105,33 @@ func TestActions(t *testing.T) {
 	}
 	if resp, _ := post("/api/runs/999/cancel", ``); resp.StatusCode != http.StatusNotFound {
 		t.Errorf("cancel of an unknown run = %d", resp.StatusCode)
+	}
+
+	// The step's history: the step as started (the fake runner's cancel does
+	// not touch steps) and its version's stage seen before.
+	get := func(path string) *http.Response {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+path, nil)
+		req.SetBasicAuth("admin", "a long admin password")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+	resp = get(fmt.Sprintf("/api/runs/%d/timeline", id))
+	var tl map[string]store.StepHistory
+	if err := json.NewDecoder(resp.Body).Decode(&tl); err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("timeline = %d %v", resp.StatusCode, err)
+	}
+	kinds := map[string]bool{}
+	for _, e := range tl[run.Steps[0].Key].Entries {
+		kinds[e.Kind+" "+string(e.Stage)+" "+e.State] = true
+	}
+	if !kinds["step  "+string(run.Steps[0].State)] || !kinds["stage tagged ok"] {
+		t.Errorf("timeline of %s = %+v, want the step and its tagged stage", run.Steps[0].Key, tl)
+	}
+	if resp := get("/api/runs/999/timeline"); resp.StatusCode != http.StatusNotFound {
+		t.Errorf("timeline of an unknown run = %d", resp.StatusCode)
 	}
 	if entries, _ := st.ListAudit(context.Background(), 0, 10); len(entries) == 0 || entries[0].Action != "plan.start" || entries[0].Source != "api" {
 		t.Errorf("audit = %+v", entries)

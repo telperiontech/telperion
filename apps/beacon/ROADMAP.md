@@ -81,6 +81,23 @@ majors are confirmed with one tick that names them all, not one tick each.
 1.0 when the owner's real chains (utility libraries → ng-pack/ng-ui → services → deploys) run through
 Beacon.
 
+## Phase 3.x: step progress and logs
+
+See [design/step-logs.md](design/step-logs.md). Per release and deploy step, the run page shows the
+stages it went through and their logs.
+
+- Map Coolify's `skipped` deployment status; `Ref` (platform id) on observations; a `step_events`
+  table written with every step change; each step's history on the run page. (Built.)
+- CI progress: jobs and steps of the GitHub Actions run (conditional polling and `workflow_job`
+  webhooks), kept in `ci_jobs` and shown on the run page. (Built.)
+- Logs, streamed from the source and never stored: a finished job's log (its last MB, or all of it
+  as a download), the Coolify deployment log live over SSE while someone watches. The log view
+  (ANSI, groups) is a candidate for `@telperion/ng-ui`. (Built.)
+- The npm check asks the per-version endpoint (uncached, unlike the packument's 5-minute CDN copy)
+  while a step waits on `published`, and the timeline shows the checks. (Built.)
+- Setup: the Coolify token needs `read:sensitive`; the GitHub App needs no new permission
+  (`workflow_job` subscription optional).
+
 ## Phase 4: setup comfort
 
 - `catalog: nx` discovery (project.json + publish workflow tag patterns), artifact suggestions.

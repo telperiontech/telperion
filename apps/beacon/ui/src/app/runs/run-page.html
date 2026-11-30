@@ -118,6 +118,30 @@
             <dt>fired</dt><dd [title]="s.fired | date: 'medium'">{{ s.fired | age: now() }} ago</dd>
           }
         </dl>
+        @let history = timeline()[s.key];
+        <details class="group/history mt-3 border-t border-neutral-200 pt-2 dark:border-neutral-800" [attr.open]="r.steps.length === 1 ? '' : null">
+          <summary class="flex cursor-pointer list-none items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
+            <tp-icon aria-hidden="true" class="text-base! transition-transform group-open/history:rotate-90">chevron_right</tp-icon>
+            History
+          </summary>
+          @if (history?.jobs?.length) {
+            <h3 class="mt-2 mb-1 text-xs font-medium tracking-wide text-neutral-500 uppercase">CI jobs</h3>
+            <bcn-ci-jobs [jobs]="history?.jobs ?? []" [now]="now()" [run]="r.id" [step]="s.key" />
+            <h3 class="mt-3 mb-1 text-xs font-medium tracking-wide text-neutral-500 uppercase">Timeline</h3>
+          }
+          <bcn-step-timeline class="mt-2 block" [entries]="history?.entries ?? []" />
+        </details>
+        @if (s.type === 'deploy' && s.deployId) {
+          <details #deployLogBox class="group/deploylog mt-2" (toggle)="0">
+            <summary class="flex cursor-pointer list-none items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
+              <tp-icon aria-hidden="true" class="text-base! transition-transform group-open/deploylog:rotate-90">chevron_right</tp-icon>
+              Deployment log
+            </summary>
+            @if (deployLogBox.open) {
+              <bcn-deploy-log class="mt-2 block" [run]="r.id" [step]="s.key" />
+            }
+          </details>
+        }
       </li>
     }
   </ol>

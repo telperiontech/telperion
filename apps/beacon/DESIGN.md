@@ -14,6 +14,8 @@ live in sibling files:
 - [design/config.md](design/config.md): the YAML config and catalog discovery
 - [design/release-notes.md](design/release-notes.md): release notes of the package's own range and
   path, the changelog compiled from its releases
+- [design/step-logs.md](design/step-logs.md): a step's stage timeline, CI job progress, and the
+  logs of CI jobs and deployments, streamed from the platforms
 
 ## Goals and limits
 

@@ -31,6 +31,14 @@ type Platform interface {
 	Refs(ctx context.Context, repo catalog.Repo) (adapter.Refs, error)
 	Trigger(p catalog.Package) (adapter.Trigger, bool)
 	Rerunner(p catalog.Package) (adapter.Rerunner, bool)
+	// JobLister follows the jobs of a release's CI run, for the step's timeline.
+	JobLister(p catalog.Package) (adapter.JobLister, bool)
+	// VersionChecker checks that a release's version is published, fresher
+	// than the observed version list.
+	VersionChecker(p catalog.Package) (adapter.VersionChecker, bool)
+	// LogReader and DeployLogReader read the logs a step's page shows.
+	LogReader(p catalog.Package) (adapter.LogReader, bool)
+	DeployLogReader(p catalog.Package, target string) (adapter.DeployLogReader, catalog.Deploy, bool)
 	Deployer(p catalog.Package, target string) (adapter.Deployer, catalog.Deploy, bool)
 	Committer(p catalog.Package) (adapter.Committer, bool)
 	// CommitLister lists a release's commits, for the notes Beacon writes.

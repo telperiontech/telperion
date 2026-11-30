@@ -204,6 +204,8 @@ export interface Step {
   state: StepState;
   detail?: string;
   url?: string;
+  /** deploy: the deployment it started (none when the target ran the version already). */
+  deployId?: string;
   fired?: string;
   finished?: string;
 }
@@ -262,6 +264,119 @@ export interface Run {
   finished?: string;
   steps: Step[];
 }
+
+/** A change of the step itself: its state, detail, URL or deployment. */
+export interface StepTimelineEntry {
+  kind: 'step';
+  at: string;
+  state: StepState;
+  attempt?: number;
+  detail?: string;
+  url?: string;
+  /** The deployment the step started. */
+  ref?: string;
+}
+
+/** A stage transition of the step's version (on its target, for a deploy). */
+export interface StageTimelineEntry {
+  kind: 'stage';
+  at: string;
+  stage: Stage;
+  state: State;
+  target?: string;
+  detail?: string;
+  url?: string;
+  /** The platform's id of what was observed, e.g. the CI run. */
+  ref?: string;
+}
+
+/** A CI job of the step's version starting or finishing, at the time the CI reports. */
+export interface JobTimelineEntry {
+  kind: 'job';
+  at: string;
+  /** The job's name. */
+  job: string;
+  state: State;
+  /** "started", or the job's conclusion. */
+  detail?: string;
+  attempt?: number;
+  url?: string;
+  /** The job's id. */
+  ref?: string;
+}
+
+/** The checks of the step's version on its registry, summed: the first miss, the latest, the find. */
+export interface CheckTimelineEntry {
+  kind: 'check';
+  at: string;
+  stage: Stage;
+  state: State;
+  detail?: string;
+  /** Checks link nowhere. */
+  url?: undefined;
+}
+
+export type TimelineEntry = StepTimelineEntry | StageTimelineEntry | JobTimelineEntry | CheckTimelineEntry;
+
+/** One step of a CI job, in the CI's words (GitHub Actions: queued, in_progress, completed; success, failure, ...). */
+export interface CiJobStep {
+  number: number;
+  name: string;
+  status: string;
+  conclusion?: string;
+  started?: string;
+  completed?: string;
+}
+
+/** One job of a CI run (its latest attempt), as last reported. */
+export interface CiJob {
+  id: string;
+  run: string;
+  attempt?: number;
+  name: string;
+  status: string;
+  conclusion?: string;
+  started?: string;
+  completed?: string;
+  url?: string;
+  steps: CiJobStep[];
+}
+
+/** What a step went through: its timeline, oldest first, and its version's CI jobs (release and re-run steps). */
+export interface StepHistory {
+  entries: TimelineEntry[];
+  jobs: CiJob[];
+}
+
+/** GET /api/runs/:id/steps/:key/logs/jobs/:job?tail=N: the last part of a CI job's log, from a line start. */
+export interface JobLogTail {
+  /** Its byte offset in the whole log. */
+  start: number;
+  /** The whole log's size in bytes. */
+  size: number;
+  text: string;
+}
+
+/** One entry of a deployment's log. */
+export interface DeployLogEntry {
+  at?: string;
+  /** stdout | stderr */
+  stream?: string;
+  command?: string;
+  output: string;
+  /** The platform's own debug output. */
+  hidden?: boolean;
+}
+
+/** One message of GET /api/runs/:id/steps/:key/logs/deploy (server-sent events). */
+export type DeployLogMessage =
+  | { type: 'entries'; from?: number; entries: DeployLogEntry[] }
+  | { type: 'end'; status: string }
+  | { type: 'error'; message: string }
+  | { type: 'problem'; message: string };
+
+/** GET /api/runs/:id/timeline: each step's history by step key (none before it loads). */
+export type RunTimeline = Partial<Record<string, StepHistory>>;
 
 /** One server-sent event (/api/events): what changed. */
 export interface Notice {

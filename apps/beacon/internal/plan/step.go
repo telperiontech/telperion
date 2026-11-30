@@ -27,7 +27,7 @@ func (r *Runner) advance(ctx context.Context, w *world, run *model.Run, st *mode
 	case model.StepTriggering:
 		return r.fire(ctx, w, run, p, st)
 	case model.StepRunning:
-		r.watch(ctx, w, run, p, st)
+		return r.watch(ctx, w, run, p, st)
 	case model.StepPaused:
 		r.watchPR(ctx, w, run, p, st)
 	}
@@ -152,16 +152,24 @@ func (r *Runner) running(w *world, st *model.Step) {
 	r.wake(st.Package)
 }
 
-// watch decides a running step from observations.
-func (r *Runner) watch(ctx context.Context, w *world, run *model.Run, p catalog.Package, st *model.Step) {
+// watch decides a running step from observations. A release or re-run also
+// follows its CI run's jobs and checks its version on its registry first.
+func (r *Runner) watch(ctx context.Context, w *world, run *model.Run, p catalog.Package, st *model.Step) error {
 	if st.Type == model.StepDeploy {
 		r.watchDeploy(ctx, w, run, p, st)
 	} else {
+		if err := r.watchJobs(ctx, w, run, p, st); err != nil {
+			return err
+		}
+		if err := r.watchPublished(ctx, w, run, p, st); err != nil {
+			return err
+		}
 		r.watchChain(w, p, st, versionCells(p, w.states[p.Name], st.Version))
 	}
 	if !st.State.Terminal() && w.now.Sub(later(st.Fired, st.Progress)) > StallTimeout {
 		r.fail(w, st, "no progress for "+StallTimeout.String())
 	}
+	return nil
 }
 
 // watchChain: done when the Until stage is ok; failed when a stage on the way

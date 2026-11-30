@@ -34,6 +34,46 @@ type fakePlatform struct {
 	prMerged   string           // appended to the host notes: a pull request merged since
 	changes    map[string]int   // unreleased commits by package; nil: no change lister
 	changesErr error            // what counting them answers instead
+	jobs       []model.Job      // the jobs of every CI run
+	jobAsks    []string         // the runs whose jobs were asked for
+	published  map[string]bool  // version → on the registry (the version check); nil: no checker
+	checks     []string         // the versions checked
+}
+
+func (f *fakePlatform) VersionChecker(p catalog.Package) (adapter.VersionChecker, bool) {
+	return fakeChecker{f}, f.published != nil && p.Artifact != nil
+}
+
+type fakeChecker struct{ f *fakePlatform }
+
+func (c fakeChecker) HasVersion(_ context.Context, p catalog.Package, version string) (model.Obs, bool, error) {
+	c.f.checks = append(c.f.checks, version)
+	if !c.f.published[version] {
+		return model.Obs{}, false, nil
+	}
+	return model.Obs{Package: p.Name, Version: version, Stage: model.Published, State: model.OK}, true, nil
+}
+
+func (f *fakePlatform) JobLister(p catalog.Package) (adapter.JobLister, bool) {
+	return fakeJobs{f}, p.CI != nil
+}
+
+func (f *fakePlatform) LogReader(catalog.Package) (adapter.LogReader, bool) { return nil, false }
+
+func (f *fakePlatform) DeployLogReader(catalog.Package, string) (adapter.DeployLogReader, catalog.Deploy, bool) {
+	return nil, catalog.Deploy{}, false
+}
+
+type fakeJobs struct{ f *fakePlatform }
+
+func (j fakeJobs) Jobs(_ context.Context, _ catalog.Package, run string) ([]model.Job, error) {
+	j.f.jobAsks = append(j.f.jobAsks, run)
+	out := make([]model.Job, len(j.f.jobs))
+	for i, job := range j.f.jobs {
+		job.Run = run
+		out[i] = job
+	}
+	return out, nil
 }
 
 func (f *fakePlatform) Refs(context.Context, catalog.Repo) (adapter.Refs, error) { return f.refs, nil }

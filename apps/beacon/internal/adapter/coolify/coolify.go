@@ -70,15 +70,24 @@ func (rt Runtime) app(ctx context.Context, d catalog.Deploy) (application, error
 	return app, err
 }
 
-// call makes an API request on the deploy's target.
+// call makes an API request on the deploy's target and decodes its answer.
 func (rt Runtime) call(ctx context.Context, d catalog.Deploy, method, path string, body, out any) error {
+	r, err := rt.request(d, method, path, body)
+	if err != nil {
+		return err
+	}
+	return rt.Client.JSON(ctx, r, out)
+}
+
+// request is an API request on the deploy's target, with its token.
+func (rt Runtime) request(d catalog.Deploy, method, path string, body any) (platform.Request, error) {
 	t, ok := rt.Targets(d.Target)
 	if !ok || t.Coolify == nil || d.Coolify == nil {
-		return fmt.Errorf("target %q is not a Coolify target", d.Target)
+		return platform.Request{}, fmt.Errorf("target %q is not a Coolify target", d.Target)
 	}
 	tok, err := secret.Value(t.Coolify.Token)
 	if err != nil {
-		return err
+		return platform.Request{}, err
 	}
 	h := http.Header{}
 	h.Set("Authorization", "Bearer "+tok)
@@ -86,10 +95,10 @@ func (rt Runtime) call(ctx context.Context, d catalog.Deploy, method, path strin
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return platform.Request{}, err
 		}
 		r.Body = bytes.NewReader(b)
 		h.Set("Content-Type", "application/json")
 	}
-	return rt.Client.JSON(ctx, r, out)
+	return r, nil
 }

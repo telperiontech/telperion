@@ -2,7 +2,68 @@ package store
 
 // migrations are applied in order (go-kit sqlitex, PRAGMA user_version).
 // Never edit a released migration: append a new one.
-var migrations = []string{schemaV1, schemaV2, schemaV3}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
+
+// schemaV6: the checks of a version on its registry while a release waits for
+// it (step progress): one row per version, summing the checks. Pruned by the
+// events' age limit.
+const schemaV6 = `
+CREATE TABLE artifact_checks (
+	package  TEXT NOT NULL,
+	version  TEXT NOT NULL,
+	first    INTEGER NOT NULL,
+	last     INTEGER NOT NULL,
+	count    INTEGER NOT NULL,
+	found_at INTEGER NOT NULL DEFAULT 0,
+	problem  TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (package, version)
+) WITHOUT ROWID;
+`
+
+// schemaV5: the jobs of CI runs, as last reported (step progress). A row per
+// job id: a re-run's jobs get new ids, so earlier attempts stay. Pruned by the
+// events' age limit.
+const schemaV5 = `
+CREATE TABLE ci_jobs (
+	package    TEXT NOT NULL,
+	version    TEXT NOT NULL,
+	job        TEXT NOT NULL,
+	run        TEXT NOT NULL,
+	attempt    INTEGER NOT NULL DEFAULT 0,
+	name       TEXT NOT NULL,
+	status     TEXT NOT NULL,
+	conclusion TEXT NOT NULL DEFAULT '',
+	started    INTEGER NOT NULL DEFAULT 0,
+	completed  INTEGER NOT NULL DEFAULT 0,
+	url        TEXT NOT NULL DEFAULT '',
+	steps      TEXT NOT NULL DEFAULT '[]',
+	seen       INTEGER NOT NULL,
+	PRIMARY KEY (package, version, job)
+) WITHOUT ROWID;
+`
+
+// schemaV4: the platform id of an observation, and the history of each plan
+// step (step progress and logs).
+const schemaV4 = `
+ALTER TABLE stage_states ADD COLUMN ref TEXT NOT NULL DEFAULT '';
+ALTER TABLE events ADD COLUMN ref TEXT NOT NULL DEFAULT '';
+
+-- What a step went through: one row per change of its state, detail, URL or
+-- deployment, written with the step. Pruned with the run and by the events'
+-- age limit.
+CREATE TABLE step_events (
+	id      INTEGER PRIMARY KEY,
+	run     INTEGER NOT NULL REFERENCES plan_runs(id) ON DELETE CASCADE,
+	step    TEXT NOT NULL,
+	at      INTEGER NOT NULL,
+	attempt INTEGER NOT NULL DEFAULT 0,
+	state   TEXT NOT NULL,
+	detail  TEXT NOT NULL DEFAULT '',
+	url     TEXT NOT NULL DEFAULT '',
+	ref     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX step_events_by_step ON step_events (run, step, id);
+`
 
 // schemaV3: recipes, and what a run was started from (Phase 3).
 const schemaV3 = `

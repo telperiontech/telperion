@@ -81,7 +81,7 @@ func serve() error {
 	ingestMux := http.NewServeMux()
 	ingestMux.Handle("GET /healthz", health.Handler(st.Ping))
 	ingestMux.Handle("GET /metrics", met.Handler(views.Gauges))
-	ingestMux.Handle("POST /hooks/github", ingest.GitHub{Store: st, Wake: sched.Wake, Log: log})
+	ingestMux.Handle("POST /hooks/github", ingest.GitHub{Store: st, Wake: sched.Wake, KickJobs: runner.KickJobs, Log: log})
 	ingestMux.Handle("POST /cdevents", ingest.CDEvents{Store: st, Ingest: sched.Ingest, Log: log})
 	admin := api.New(api.Options{
 		Views: views, Store: st, Broker: broker, Status: sched.Status, Plans: plans, Changelogs: changelogs, Runner: runner,
