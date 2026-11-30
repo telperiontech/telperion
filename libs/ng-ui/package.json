@@ -17,14 +17,14 @@
     "ng": "ng"
   },
   "peerDependencies": {
-    "@angular/common": "*",
-    "@angular/core": "*",
-    "@angular/forms": "*",
-    "rxjs": "*",
-    "@telperion/ng-pack": "^4.4.0"
+    "@angular/common": "workspace:*",
+    "@angular/core": "workspace:*",
+    "@angular/forms": "workspace:*",
+    "rxjs": "workspace:*",
+    "@telperion/ng-pack": "^4.5.0"
   },
   "devDependencies": {
-    "@angular/cli": "*"
+    "@angular/cli": "workspace:*"
   },
   "sideEffects": false
 }
