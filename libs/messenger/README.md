@@ -455,8 +455,8 @@ import { of, Observable } from 'rxjs';
 
 class PeerB extends RTCMessageHost {
   @Listen('move')
-  handleMove({ data }: { data: [number, number] }): Observable<boolean> {
-    console.log('Move received:', data);
+  handleMove(position: [number, number]): Observable<boolean> {
+    console.log('Move received:', position);
     return of(true);
   }
 }
@@ -486,8 +486,8 @@ class GamePeer extends RTCMessageService {
   }
 
   @Listen('move')
-  handleMove({ data }: { data: [number, number] }): Observable<boolean> {
-    console.log('Opponent moved:', data);
+  handleMove(position: [number, number]): Observable<boolean> {
+    console.log('Opponent moved:', position);
     return of(true);
   }
 }

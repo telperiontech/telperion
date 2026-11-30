@@ -18,6 +18,11 @@ const REQUESTS = Symbol('IframeMessageHost Requests');
 const SOURCES = Symbol('IframeMessageHost Sources');
 const HANDLER = Symbol('IframeMessageHost Handler');
 
+/**
+ * Answers the requests of {@link IframeMessageClient}s on the channel `channelName`. With `targetFrame`, only
+ * that frame's requests are answered; without it, requests from any window are, and a listener receives
+ * `{ data, sender }` (the request body and the sending window) instead of the bare body.
+ */
 export class IframeMessageHost extends MessageHost {
   private [REQUESTS] = new Subject<Message>();
   private [SOURCES]: Array<[string, MessageEventSource]> = [];

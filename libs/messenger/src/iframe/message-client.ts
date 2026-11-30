@@ -14,6 +14,10 @@ import { IFrameArg, IFrameType } from './iframe.type';
 
 const TARGET = Symbol('IframeMessageClient Target');
 
+/**
+ * Sends requests over `window.postMessage` on the channel `channelName`: to `targetFrame`'s window when one
+ * is given (a parent talking to a frame), to `window.parent` otherwise (a frame talking to its parent)
+ */
 export class IframeMessageClient extends MessageClient {
   public [RESPONSES$] = new Subject<MessageResponse>();
   private [TARGET] = Promise.resolve([undefined as IFrameType, noop] as const);

@@ -9,6 +9,10 @@ interface MessageEvent<T> {
   data: T;
 }
 
+/**
+ * Answers the requests of {@link BroadcastMessageClient}s of other tabs, windows and frames of the same origin,
+ * received over a `BroadcastChannel` named `channelName`
+ */
 export class BroadcastMessageHost extends MessageHost {
   #requests$ = new Subject<Message>();
   #channel: BroadcastChannel;

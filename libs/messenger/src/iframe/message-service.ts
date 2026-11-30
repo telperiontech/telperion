@@ -4,6 +4,10 @@ import { IframeMessageHost } from "./message-host";
 import { DEFAULT_CHANNEL_NAME } from "./default-channel-name";
 import { IFrameArg } from "./iframe.type";
 
+/**
+ * An {@link IframeMessageClient} and an {@link IframeMessageHost} in one: sends and answers requests on the same
+ * channel and frame
+ */
 export class IframeMessageService extends mixin(IframeMessageHost, IframeMessageClient) {
   constructor(
     channelName = DEFAULT_CHANNEL_NAME,
