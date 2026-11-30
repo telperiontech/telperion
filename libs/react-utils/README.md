@@ -12,7 +12,7 @@ npm install @telperion/react-utils
 
 ## Modules
 
-- **hooks**: `useConstant`, `usePrevious`, `useObjectMemo`, `useInterval`, `useSubscribe`, `useUniqueId`, `useDebouncedEffect`, `useExistingPromiseCall`, `useFetch` / `useAutoFetch` and their auth-aware variants with `AuthFetchContext`
+- **hooks**: `useConstant`, `usePrevious`, `useObjectMemo`, `useInterval`, `useSubscribe`, `useObservable`, `useUniqueId`, `useDebouncedEffect`, `useExistingPromiseCall`, `useFetch` / `useAutoFetch` and their auth-aware variants with `AuthFetchContext`
 - **form**: `Form` (`FormForwarded`) and `Field` components on top of `react-hook-form`
 - **storage**: `useLocalStorage` / `useSessionStorage` with their context providers, built on [`@telperion/reactive-storage`](https://www.npmjs.com/package/@telperion/reactive-storage)
 
