@@ -25,5 +25,6 @@ jobs:
     with:
       project: osw/extra-ts-types
       site: osw-extra-ts-types
+      sitemap: https://extra-ts-types.open-source.telperion.tr/sitemap.xml
       package-version: ${{ inputs.package-version }}
     secrets: inherit

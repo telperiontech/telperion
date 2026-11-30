@@ -25,5 +25,6 @@ jobs:
     with:
       project: osw/paintlet
       site: osw-paintlet
+      sitemap: https://paintlet.open-source.telperion.tr/sitemap.xml
       package-version: ${{ inputs.package-version }}
     secrets: inherit

@@ -25,6 +25,7 @@ jobs:
     with:
       project: osw/elements
       site: osw-elements
+      sitemap: https://elements.open-source.telperion.tr/sitemap.xml
       package-version: ${{ inputs.package-version }}
       # The preview page is loaded in an iframe by URL, so it must not be served stale
       no-cache: preview/index.html

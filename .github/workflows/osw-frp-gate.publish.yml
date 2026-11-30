@@ -25,5 +25,6 @@ jobs:
     with:
       project: osw/frp-gate
       site: osw-frp-gate
+      sitemap: https://frp-gate.open-source.telperion.tr/sitemap.xml
       package-version: ${{ inputs.package-version }}
     secrets: inherit

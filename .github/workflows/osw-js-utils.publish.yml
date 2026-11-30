@@ -25,5 +25,6 @@ jobs:
     with:
       project: osw/js-utils
       site: osw-js-utils
+      sitemap: https://js-utils.open-source.telperion.tr/sitemap.xml
       package-version: ${{ inputs.package-version }}
     secrets: inherit
