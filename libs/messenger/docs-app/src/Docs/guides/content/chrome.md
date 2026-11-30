@@ -1,0 +1,52 @@
+## Content scripts and the background
+
+In an extension, content scripts are clients and the background (service worker) is the host. They talk over `chrome.runtime` ports: each client connects to a port named after the connection, and the host listens for ports of that name.
+
+```mermaid
+sequenceDiagram
+  participant C as Content script
+  participant B as Background
+  C->>B: chrome.runtime.connect({ name })
+  C->>B: { path: "fetchData", body, id }
+  B-->>C: { id, body, completed: false }
+  B-->>C: { id, completed: true }
+```
+
+## The content script
+
+```ts
+import { ChromeMessageClient, Request } from '@telperion/messenger/chrome';
+import { Observable } from 'rxjs';
+
+class Page extends ChromeMessageClient {
+  @Request('fetchData')
+  fetchData(query: string): Observable<Result> {
+    return null!;
+  }
+}
+
+const background = new Page('my-extension');
+```
+
+Clients of one connection name share one port in each context.
+
+## The background
+
+```ts
+import { ChromeMessageHost, Listen } from '@telperion/messenger/chrome';
+
+class Background extends ChromeMessageHost {
+  @Listen('fetchData')
+  fetchData(query: string): Promise<Result> {
+    return fetch(`https://api.example.com/search?q=${encodeURIComponent(query)}`).then((response) => response.json());
+  }
+}
+
+new Background('my-extension');
+```
+
+The host keeps one port per tab, identified by the sender's tab id, and forgets it when the tab disconnects. Contexts without a tab, such as a popup, are not supported by the host. The connection name defaults to `MESSENGER_DEFAULT_CONNECTION`.
+
+## Without a demo here
+
+A web page cannot open `chrome.runtime` ports, so this transport has no live demo. The [iframe demo](./iframe) shows the same request and response flow.

@@ -12,14 +12,18 @@ function pageTitle(route: ApiRoute, name: string): string {
 
 	if (route.type === 'category') return `${route.category.title} · ${name}`;
 
+	if (route.type === 'guide') return `${route.guide.title} · ${name}`;
+
 	return `${name} · Telperion Open Source`;
 }
 
-/** Meta description: the entry's summary or the category's description; the shell's default otherwise */
+/** Meta description: the entry's summary, the category's description or the guide's summary; the shell's default otherwise */
 function pageDescription(route: ApiRoute): string | undefined {
 	if (route.type === 'entry') return route.entry.primary.summary || undefined;
 
 	if (route.type === 'category') return route.category.description || undefined;
+
+	if (route.type === 'guide') return route.guide.summary || undefined;
 
 	return undefined;
 }
@@ -29,6 +33,8 @@ function activeId(route: ApiRoute): string | undefined {
 
 	if (route.type === 'category') return route.category.id;
 
+	if (route.type === 'guide') return `guides/${route.guide.id}`;
+
 	return undefined;
 }
 
@@ -36,6 +42,8 @@ function Page({ route, docs }: { route: ApiRoute; docs: ApiDocs }) {
 	switch (route.type) {
 		case 'overview':
 			return <docs.overview />;
+		case 'guide':
+			return <route.guide.page />;
 		case 'category':
 			return <CategoryPage category={route.category} />;
 		case 'entry':
@@ -46,8 +54,8 @@ function Page({ route, docs }: { route: ApiRoute; docs: ApiDocs }) {
 }
 
 /**
- * Root component of an API reference remote: routes the overview, category and entry
- * pages under `docs.basePath` and frames them with the module sidebar.
+ * Root component of an API reference remote: routes the overview, guide, category and entry
+ * pages under `docs.basePath` and frames them with the sidebar.
  */
 export function ApiDocsRoot({ docs }: { docs: ApiDocs }) {
 	const pathname = usePathname();

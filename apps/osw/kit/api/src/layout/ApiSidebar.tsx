@@ -3,9 +3,10 @@ import { useSearchTracking } from '@osw/docs';
 import { Icon } from '@osw/react';
 import { useApiDocs } from '../config';
 import { matchesQuery } from '../model';
+import { GuideList } from './GuideList';
 
 interface ApiSidebarProps {
-	/** Entry or category id of the current page, for the active state */
+	/** Entry or category id (or `guides/<id>`) of the current page, for the active state */
 	activeId?: string;
 	/** Called after a link is followed, e.g. to close the mobile drawer */
 	onNavigate?: () => void;
@@ -15,10 +16,11 @@ const linkBase = 'block truncate rounded-md px-2 py-1 font-mono text-[13px] tran
 const linkIdle = 'text-neutral-660 hover:bg-neutral-20 hover:text-neutral-900';
 const linkActive = 'bg-secondary-70 font-medium text-secondary-710';
 
-/** Searchable module list grouped by category */
+/** Searchable guide and module list, modules grouped by category */
 export function ApiSidebar({ activeId, onNavigate }: ApiSidebarProps) {
-	const { model, entriesOf, docsPath } = useApiDocs();
+	const { model, guides = [], entriesOf, docsPath } = useApiDocs();
 	const [query, setQuery] = useState('');
+	const matchingGuides = useMemo(() => guides.filter((guide) => guide.title.toLowerCase().includes(query.trim().toLowerCase())), [guides, query]);
 	const groups = useMemo(
 		() =>
 			model.categories
@@ -27,7 +29,7 @@ export function ApiSidebar({ activeId, onNavigate }: ApiSidebarProps) {
 		[model, entriesOf, query],
 	);
 
-	useSearchTracking(query, groups.reduce((count, group) => count + group.entries.length, 0));
+	useSearchTracking(query, matchingGuides.length + groups.reduce((count, group) => count + group.entries.length, 0));
 
 	return (
 		<nav aria-label="Modules" className="text-sm">
@@ -44,6 +46,8 @@ export function ApiSidebar({ activeId, onNavigate }: ApiSidebarProps) {
 					className="w-full rounded-lg border border-neutral-40 bg-white py-2 pr-3 pl-8 text-sm text-neutral-900 placeholder:text-neutral-270 focus:border-secondary-240 focus:outline-none"
 				/>
 			</label>
+
+			{!!matchingGuides.length && <GuideList guides={matchingGuides} activeId={activeId} onNavigate={onNavigate} />}
 
 			{groups.map(({ category, entries }) => (
 				<section key={category.id} className="mt-5">
@@ -71,7 +75,7 @@ export function ApiSidebar({ activeId, onNavigate }: ApiSidebarProps) {
 				</section>
 			))}
 
-			{!groups.length && <p className="mt-5 px-2 text-neutral-550">No modules match “{query}”.</p>}
+			{!groups.length && !matchingGuides.length && <p className="mt-5 px-2 text-neutral-550">No modules match “{query}”.</p>}
 		</nav>
 	);
 }

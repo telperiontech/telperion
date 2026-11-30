@@ -16,6 +16,10 @@ interface Connection {
   responses: Observable<MessageResponse>;
 }
 
+/**
+ * Sends requests from a content script or a popup to the {@link ChromeMessageHost} of the extension,
+ * over a `chrome.runtime` port named `name`. Clients with the same name share one port.
+ */
 export class ChromeMessageClient extends MessageClient {
   private static readonly connections: { [key: string]: Connection } = {};
 

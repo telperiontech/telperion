@@ -18,8 +18,8 @@ import { DEFAULT_CHANNEL_NAME } from "./default-channel-name";
  *   sendMove(pos: [number, number]): Observable<boolean> { return null!; }
  *
  *   @Listen('move')
- *   handleMove({ data }: { data: [number, number] }): Observable<boolean> {
- *     return of(applyMove(data));
+ *   handleMove(position: [number, number]): Observable<boolean> {
+ *     return of(applyMove(position));
  *   }
  * }
  *

@@ -35,8 +35,8 @@ export const CREATED = Symbol('RTCMessageHost Created');
  * ```typescript
  * class GameHost extends RTCMessageHost {
  *   @Listen('move')
- *   handleMove({ data }: { data: [number, number] }): Observable<boolean> {
- *     return of(applyMove(data));
+ *   handleMove(position: [number, number]): Observable<boolean> {
+ *     return of(applyMove(position));
  *   }
  * }
  *

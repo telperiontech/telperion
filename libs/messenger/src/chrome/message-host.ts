@@ -6,6 +6,10 @@ import { Message } from '../message.interface';
 import { DEFAULT_CONNECTION_NAME } from './default-connection-name';
 import { LISTEN, RESPONSE, TERMINATE_MESSAGE$ } from '../selectors';
 
+/**
+ * Answers the requests of the {@link ChromeMessageClient}s that connect to a `chrome.runtime` port named `name`,
+ * usually in the extension's background script
+ */
 export class ChromeMessageHost extends MessageHost {
   private static readonly PORT_IDENTIFIER = 'portIdentifier';
 

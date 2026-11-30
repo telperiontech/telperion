@@ -37,6 +37,7 @@
     "hooks/fetch/fetch.hook",
     "hooks/interval.hook",
     "hooks/object-memo.hook",
+    "hooks/observable.hook",
     "hooks/previous.hook",
     "hooks/subscribe.hook",
     "hooks/unique-id.hook",

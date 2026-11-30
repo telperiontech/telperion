@@ -1,15 +1,16 @@
 import { pathSegments } from '@osw/docs';
-import type { ApiDocs } from '../config';
+import type { ApiDocs, ApiGuide } from '../config';
 import type { DocsCategory, DocsEntry } from '../model';
 
 export type ApiRoute =
 	| { type: 'overview' }
+	| { type: 'guide'; guide: ApiGuide }
 	| { type: 'category'; category: DocsCategory }
 	| { type: 'entry'; entry: DocsEntry }
 	| { type: 'redirect'; to: string }
 	| { type: 'not-found' };
 
-/** Resolves a pathname under `basePath`; entry ids win over category ids */
+/** Resolves a pathname under `basePath`; guides win over entry ids, entry ids over category ids */
 export function resolveRoute(pathname: string, docs: ApiDocs): ApiRoute {
 	const segments = pathSegments(pathname, docs.basePath);
 
@@ -24,6 +25,10 @@ export function resolveRoute(pathname: string, docs: ApiDocs): ApiRoute {
 
 		return { type: 'redirect', to: id ? docs.docsPath(id) : docs.overviewPath() };
 	}
+
+	const guide = segments.length === 2 && segments[0] === 'guides' ? docs.getGuide(segments[1]) : undefined;
+
+	if (guide) return { type: 'guide', guide };
 
 	const entry = docs.getEntry(rest);
 
