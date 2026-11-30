@@ -9,6 +9,11 @@ interface MessageEvent<T> {
   data: T;
 }
 
+// Symbol keys, not `#private` fields: `BroadcastMessageService` mixes this class in by copying
+// its own properties and prototype methods, and private fields cannot be copied
+const CHANNEL = Symbol('BroadcastMessageClient Channel');
+const HANDLER = Symbol('BroadcastMessageClient Message Handler');
+
 /**
  * Sends requests to the {@link BroadcastMessageHost}s of other tabs, windows and frames of the same origin,
  * over a `BroadcastChannel` named `channelName`
@@ -16,21 +21,21 @@ interface MessageEvent<T> {
 export class BroadcastMessageClient extends MessageClient {
   protected [RESPONSES$] = new Subject<MessageResponse>();
 
-  #channel: BroadcastChannel;
+  private [CHANNEL]: BroadcastChannel;
 
   constructor(channelName = DEFAULT_CHANNEL_NAME) {
     super();
 
-    this.#channel = new BroadcastChannel(channelName);
+    this[CHANNEL] = new BroadcastChannel(channelName);
 
-    this.#channel.addEventListener('message', this.#handler);
+    this[CHANNEL].addEventListener('message', this[HANDLER]);
   }
 
   protected [SEND]<T>(message: Message<T>) {
-    this.#channel.postMessage(message);
+    this[CHANNEL].postMessage(message);
   }
 
-  #handler = (event: MessageEvent<MessageResponse>) => {
+  private [HANDLER] = (event: MessageEvent<MessageResponse>) => {
     this[RESPONSES$].next(event.data);
   };
 

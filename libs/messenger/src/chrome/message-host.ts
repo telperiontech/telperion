@@ -1,4 +1,5 @@
-import { Subject } from 'rxjs';
+import { Observable } from 'rxjs';
+import { filter, map, mergeMap, share, takeUntil, toArray } from 'rxjs/operators';
 
 import { MessageHost } from '../message-host';
 import { SuccessfulMessageResponse } from '../message-response.type';
@@ -14,36 +15,15 @@ export class ChromeMessageHost extends MessageHost {
   private static readonly PORT_IDENTIFIER = 'portIdentifier';
 
   #ports: {[key: string]: chrome.runtime.Port} = {};
-  #requests = new Subject<Message>();
 
   constructor(name = DEFAULT_CONNECTION_NAME) {
     super();
 
-    chrome.runtime.onConnect.addListener((port) => {
-      if (port.name !== name) {
-        return;
-      }
-
-      port.onMessage.addListener((message: Message, incomingMessagePort: chrome.runtime.Port) => {
-        if (!this.#ports[incomingMessagePort.sender!.tab!.id!]) {
-          this.#ports[incomingMessagePort.sender!.tab!.id!] = incomingMessagePort;
-
-          incomingMessagePort.onDisconnect.addListener(disconnectedPort => {
-            delete this.#ports[disconnectedPort.sender!.tab!.id!];
-            this[TERMINATE_MESSAGE$].next(message.id);
-          });
-        }
-
-        const newMessage = {
-          ...message,
-          id: `${message.id}&${ChromeMessageHost.PORT_IDENTIFIER}=${incomingMessagePort.sender!.tab!.id!}`,
-        };
-
-        this.#requests.next(newMessage);
-      });
-    });
-
-    this[LISTEN](this.#requests);
+    this[LISTEN](ChromeMessageHost.#eventOf(chrome.runtime.onConnect).pipe(
+      filter(port => port.name === name),
+      mergeMap(port => this.#requestsOf(port)),
+      share(),
+    ));
   }
 
   protected [RESPONSE](message: SuccessfulMessageResponse): void {
@@ -54,5 +34,44 @@ export class ChromeMessageHost extends MessageHost {
     if (this.#ports[portId]) {
       this.#ports[portId].postMessage(message);
     }
+  }
+
+  /**
+   * Requests of a port, with ids that name the tab, until the port disconnects.
+   * On disconnect, stops the handlers of every request the port sent.
+   */
+  #requestsOf(port: chrome.runtime.Port): Observable<Message> {
+    const tabId = String(port.sender!.tab!.id!);
+    const requests$ = ChromeMessageHost.#eventOf(port.onMessage).pipe(
+      map(message => ({ ...message, id: `${message.id}&${ChromeMessageHost.PORT_IDENTIFIER}=${tabId}` })),
+      takeUntil(ChromeMessageHost.#eventOf(port.onDisconnect)),
+      share(),
+    );
+
+    this.#ports[tabId] ??= port;
+
+    requests$.pipe(map(({ id }) => id), toArray()).subscribe(ids => {
+      // Forget the port first, so stopped handlers do not answer to it
+      if (this.#ports[tabId] === port) {
+        delete this.#ports[tabId];
+      }
+
+      ids.forEach(id => this[TERMINATE_MESSAGE$].next(id));
+    });
+
+    return requests$;
+  }
+
+  /**
+   * First arguments of the calls of a `chrome.events.Event`'s listeners
+   */
+  static #eventOf<T>(event: chrome.events.Event<(value: T) => void>): Observable<T> {
+    return new Observable<T>(subscriber => {
+      const listener = (value: T) => subscriber.next(value);
+
+      event.addListener(listener);
+
+      return () => event.removeListener(listener);
+    });
   }
 }
