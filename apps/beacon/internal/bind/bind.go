@@ -115,6 +115,16 @@ func (s *Set) JobLister(p catalog.Package) (adapter.JobLister, bool) {
 	return s.CI, true
 }
 
+// VersionChecker asks the package's registry about one version, if it can
+// answer fresher than the version list (npm).
+func (s *Set) VersionChecker(p catalog.Package) (adapter.VersionChecker, bool) {
+	if p.Artifact == nil || p.Artifact.NPM == nil {
+		return nil, false
+	}
+	vc, ok := s.npm.(adapter.VersionChecker)
+	return vc, ok
+}
+
 // LogReader reads the logs of the package's CI jobs, if its CI can.
 func (s *Set) LogReader(p catalog.Package) (adapter.LogReader, bool) {
 	if p.CI == nil || p.CI.GitHubActions == nil {

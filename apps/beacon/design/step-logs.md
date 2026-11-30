@@ -54,8 +54,12 @@ Verified on 2026-11-29 against live GitHub runs, the Coolify source (v4.7.10) an
 ### npm
 
 - `GET /{name}/{version}` returns that version's manifest (about 30 KB for `@telperion/js-utils`)
-  or `404` while it is missing. The full packument the overview polls is 448 KB for the same
-  package.
+  or `404` while it is missing. Cloudflare serves it uncached (`CF-Cache-Status: DYNAMIC`, also for
+  the `404`).
+- The packument the poller reads (448 KB for the same package) answers conditional requests with
+  `304`, so an unchanged poll costs nothing. But it is `Cache-Control: public, max-age=300` and is
+  served from the CDN (`CF-Cache-Status: HIT`, with an `Age`): **a version just published can stay
+  out of it for up to 5 minutes.** (Checked 2026-11-30.)
 
 ## Design
 
@@ -180,22 +184,37 @@ Built in phase 3.
 
 ### The npm check
 
-While a step waits on `published`, the hot poll of that package asks the per-version endpoint
-(`/{name}/{version}`) instead of the packument: an optional `adapter.VersionChecker` that the npm
-and OCI adapters implement. Each answer that differs from the last becomes a `check` event, so the
-timeline reads "14:02:10 not on the registry yet · 14:02:41 published". The overview keeps polling
-the packument for the list of versions. To watch: the registry's CDN may cache a `404` for a short
-time.
+Built in phase 4. The gain is freshness, not bandwidth: the step sees its version as soon as npm
+has it, not up to 5 minutes later when the packument's CDN copy expires.
+
+- **What is asked.** `adapter.VersionChecker` (`HasVersion`) asks the registry about one version.
+  npm implements it with `/{name}/{version}`: `200` is published, `404` is not yet. It is for
+  registries whose single-version answer is fresher than their version list. OCI does not have one:
+  no lag of its tag list was measured.
+- **When.** The runner checks while a release or re-run step waits for `published` (the stage is
+  in its chain up to `until`) and the stage before it (the build) is ok, every `StatusEvery`
+  (15 s), until the version is there.
+- **What it does.** A found version is observed as published, as if the poller had seen it, so
+  the step goes on at once. The overview keeps polling the packument for the list of versions.
+- **What is kept.** `artifact_checks` sums the checks of a version in one row: the first and last
+  check, how many, when it was found, and the last problem. A row update per check, no row per
+  check. The timeline derives from it: "not on the registry yet" at the first miss, "still not
+  there after N checks" (or "the registry did not answer: …") at the latest, and "on the registry,
+  after N checks" when found.
 
 ### UI
 
-The run page shows each release and deploy step as a strip of its stages (tagged → built →
-published → deployed) with the state and duration of each. Opening a stage shows its timeline; the
-CI stage lists jobs and their steps (with durations), and each finished job opens its log; the
-deploy stage opens the live Coolify log, following the end until the user scrolls up.
+As built: each step on the run page folds out a "History": a release's CI jobs (each with its
+steps, durations and, once finished, its log) above the timeline of the step's own changes, its
+version's stages, its jobs and its registry checks. A deploy step that started a deployment also
+folds out its live "Deployment log". Logs are loaded only when their section is opened.
 
 The log view renders ANSI colours and GitHub's `##[group]` / `##[endgroup]` blocks as foldable
-groups, marks `##[error]` and `##[warning]` lines, and virtualizes long logs. It is generic and fits
+groups and marks `##[error]` and `##[warning]` lines. It renders every line of the loaded part (at
+most 1 MB of a job's log); virtual scrolling is left until a log shows it is needed.
+
+Not built: a strip of the step's stages (tagged → built → published → deployed) above the history;
+the overview's stage pipeline shows them today. The log view and that strip are generic and fit
 `@telperion/ng-ui` (or a custom element in `@telperion/elements`); the stage strip is the component
 DESIGN.md already lists for `ng-ui`. Where they live is the owner's call.
 
@@ -218,9 +237,10 @@ DESIGN.md already lists for `ng-ui`. Where they live is the owner's call.
 | Memory, Coolify log | one decoded log per poll per watched deployment; the body is read with a 16 MB limit, past which the stream points to Coolify |
 | GitHub API | one conditional jobs request per 15 s per running build (mostly `304`, free), one redirect request per opened job log |
 | Coolify API | one request per 3 s per watched deployment, only while someone watches |
-| npm | about 30 KB per check instead of the full packument |
+| npm | one uncached request per 15 s while a release waits for its version after the build (a `404` is a few bytes; the found version about 30 KB, once) |
 
-Nothing polls faster than today when nobody has a log open, except the jobs list of a running build.
+Nothing polls faster than today when nobody has a log open, except the jobs list of a running build
+and the version check of a release waiting to be published.
 
 ## Phases
 
@@ -232,7 +252,8 @@ Nothing polls faster than today when nobody has a log open, except the jobs list
    timeline, the CI jobs list on the run page.
 3. **Logs (built):** `LogReader` and the job log endpoint (tail and download); the Coolify log
    stream; the log views in the UI.
-4. **npm check:** `VersionChecker` for npm (and OCI: a manifest `HEAD`), `check` events.
+4. **npm check (built):** `VersionChecker` for npm, the `artifact_checks` table, the runner
+   checking a release's version after its build, check entries on the timeline.
 
 ## Open questions
 
@@ -240,4 +261,5 @@ Nothing polls faster than today when nobody has a log open, except the jobs list
   timeline keeps both attempts).
 - The size of Coolify deployment logs in practice for image deployments (expected small; the 16 MB
   limit is a guard, not a measurement).
-- Whether the npm CDN caches `404` long enough to delay the `published` event noticeably.
+- Whether an OCI registry's tag list lags behind a push the way npm's packument does; if one does,
+  its adapter gets a `VersionChecker` (a manifest `HEAD`).

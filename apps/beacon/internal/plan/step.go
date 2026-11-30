@@ -153,12 +153,15 @@ func (r *Runner) running(w *world, st *model.Step) {
 }
 
 // watch decides a running step from observations. A release or re-run also
-// follows its CI run's jobs first, for its timeline.
+// follows its CI run's jobs and checks its version on its registry first.
 func (r *Runner) watch(ctx context.Context, w *world, run *model.Run, p catalog.Package, st *model.Step) error {
 	if st.Type == model.StepDeploy {
 		r.watchDeploy(ctx, w, run, p, st)
 	} else {
 		if err := r.watchJobs(ctx, w, run, p, st); err != nil {
+			return err
+		}
+		if err := r.watchPublished(ctx, w, run, p, st); err != nil {
 			return err
 		}
 		r.watchChain(w, p, st, versionCells(p, w.states[p.Name], st.Version))

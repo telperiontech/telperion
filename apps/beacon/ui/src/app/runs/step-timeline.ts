@@ -43,13 +43,15 @@ import { StateChip } from '../shared/state-chip';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StepTimeline {
-  /** The chip of a stage or job entry: "built: pending", "deployed · main: ok", "job build". */
+  /** The chip of a stage, job or check entry: "built: pending", "deployed · main: ok", "job build", "published: check". */
   private static label(e: TimelineEntry): string {
     switch (e.kind) {
       case 'stage':
         return `${e.stage}${e.target ? ` · ${e.target}` : ''}: ${e.state}`;
       case 'job':
         return `job ${e.job}`;
+      case 'check':
+        return `${e.stage}: check`;
       default:
         return '';
     }

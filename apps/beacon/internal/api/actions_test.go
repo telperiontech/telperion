@@ -20,9 +20,10 @@ type fakePlatform struct{}
 func (fakePlatform) Refs(context.Context, catalog.Repo) (adapter.Refs, error) {
 	return adapter.Refs{Tags: []adapter.Tag{{Name: "calm-v2.0.0"}}, Heads: map[string]string{"main": "c0ffee"}, Default: "main"}, nil
 }
-func (fakePlatform) Trigger(p catalog.Package) (adapter.Trigger, bool)   { return nil, p.Release != nil }
-func (fakePlatform) Rerunner(catalog.Package) (adapter.Rerunner, bool)   { return nil, false }
-func (fakePlatform) JobLister(catalog.Package) (adapter.JobLister, bool) { return nil, false }
+func (fakePlatform) Trigger(p catalog.Package) (adapter.Trigger, bool)             { return nil, p.Release != nil }
+func (fakePlatform) Rerunner(catalog.Package) (adapter.Rerunner, bool)             { return nil, false }
+func (fakePlatform) JobLister(catalog.Package) (adapter.JobLister, bool)           { return nil, false }
+func (fakePlatform) VersionChecker(catalog.Package) (adapter.VersionChecker, bool) { return nil, false }
 func (fakePlatform) LogReader(p catalog.Package) (adapter.LogReader, bool) {
 	return fakeLogs{}, p.CI != nil
 }

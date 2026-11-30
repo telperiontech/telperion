@@ -305,7 +305,18 @@ export interface JobTimelineEntry {
   ref?: string;
 }
 
-export type TimelineEntry = StepTimelineEntry | StageTimelineEntry | JobTimelineEntry;
+/** The checks of the step's version on its registry, summed: the first miss, the latest, the find. */
+export interface CheckTimelineEntry {
+  kind: 'check';
+  at: string;
+  stage: Stage;
+  state: State;
+  detail?: string;
+  /** Checks link nowhere. */
+  url?: undefined;
+}
+
+export type TimelineEntry = StepTimelineEntry | StageTimelineEntry | JobTimelineEntry | CheckTimelineEntry;
 
 /** One step of a CI job, in the CI's words (GitHub Actions: queued, in_progress, completed; success, failure, ...). */
 export interface CiJobStep {

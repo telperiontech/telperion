@@ -93,7 +93,8 @@ stages it went through and their logs.
 - Logs, streamed from the source and never stored: a finished job's log (its last MB, or all of it
   as a download), the Coolify deployment log live over SSE while someone watches. The log view
   (ANSI, groups) is a candidate for `@telperion/ng-ui`. (Built.)
-- The npm check asks the per-version endpoint while a step waits on `published`.
+- The npm check asks the per-version endpoint (uncached, unlike the packument's 5-minute CDN copy)
+  while a step waits on `published`, and the timeline shows the checks. (Built.)
 - Setup: the Coolify token needs `read:sensitive`; the GitHub App needs no new permission
   (`workflow_job` subscription optional).
 

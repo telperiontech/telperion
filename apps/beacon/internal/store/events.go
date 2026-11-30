@@ -64,7 +64,7 @@ func (s *Store) Events(ctx context.Context, pkg string, beforeID int64, limit in
 }
 
 // PruneEvents keeps the newest keep events and none older than maxAge, and
-// no step event or CI job (unchanged for) older than maxAge.
+// no step event, CI job or registry check (unchanged for) older than maxAge.
 func (s *Store) PruneEvents(ctx context.Context, keep int, maxAge time.Duration) (int64, error) {
 	before := s.now().Add(-maxAge).Unix()
 	res, err := s.q.ExecContext(ctx, `DELETE FROM events WHERE at < ?
@@ -76,7 +76,11 @@ func (s *Store) PruneEvents(ctx context.Context, keep int, maxAge time.Duration)
 	if err != nil {
 		return n, err
 	}
-	for _, q := range []string{"DELETE FROM step_events WHERE at < ?", "DELETE FROM ci_jobs WHERE seen < ?"} {
+	for _, q := range []string{
+		"DELETE FROM step_events WHERE at < ?",
+		"DELETE FROM ci_jobs WHERE seen < ?",
+		"DELETE FROM artifact_checks WHERE last < ?",
+	} {
 		res, err = s.q.ExecContext(ctx, q, before)
 		if err != nil {
 			return n, err

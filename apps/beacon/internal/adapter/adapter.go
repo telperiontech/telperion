@@ -62,6 +62,14 @@ type Artifact interface {
 	Versions(ctx context.Context, pkg catalog.Package) ([]model.Obs, error)
 }
 
+// VersionChecker asks a registry about one version, where that answer is
+// fresher than the list Versions reads (npm serves the list from a CDN cache
+// for up to 5 minutes; a single version is not cached). found is false while
+// the version is not published; obs is its published observation once it is.
+type VersionChecker interface {
+	HasVersion(ctx context.Context, pkg catalog.Package, version string) (obs model.Obs, found bool, err error)
+}
+
 // Runtime reports which version runs on one deployment target.
 type Runtime interface {
 	Running(ctx context.Context, pkg string, d catalog.Deploy) (model.Obs, error)

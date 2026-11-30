@@ -36,6 +36,22 @@ type fakePlatform struct {
 	changesErr error            // what counting them answers instead
 	jobs       []model.Job      // the jobs of every CI run
 	jobAsks    []string         // the runs whose jobs were asked for
+	published  map[string]bool  // version → on the registry (the version check); nil: no checker
+	checks     []string         // the versions checked
+}
+
+func (f *fakePlatform) VersionChecker(p catalog.Package) (adapter.VersionChecker, bool) {
+	return fakeChecker{f}, f.published != nil && p.Artifact != nil
+}
+
+type fakeChecker struct{ f *fakePlatform }
+
+func (c fakeChecker) HasVersion(_ context.Context, p catalog.Package, version string) (model.Obs, bool, error) {
+	c.f.checks = append(c.f.checks, version)
+	if !c.f.published[version] {
+		return model.Obs{}, false, nil
+	}
+	return model.Obs{Package: p.Name, Version: version, Stage: model.Published, State: model.OK}, true, nil
 }
 
 func (f *fakePlatform) JobLister(p catalog.Package) (adapter.JobLister, bool) {

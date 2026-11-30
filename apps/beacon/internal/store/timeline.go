@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -13,12 +14,12 @@ import (
 
 // TimelineEntry is one line of a step's history: a change of the step itself
 // (Kind "step": its state, detail, URL or deployment changed), a stage
-// transition of the version it works on (Kind "stage", from the events), or
-// a CI job of that version starting or finishing (Kind "job", at the times
-// the CI reports).
+// transition of the version it works on (Kind "stage", from the events), a
+// CI job of that version starting or finishing (Kind "job", at the times the
+// CI reports), or the checks of that version on its registry (Kind "check").
 type TimelineEntry struct {
 	At      time.Time   `json:"at"`
-	Kind    string      `json:"kind"`  // step | stage | job
+	Kind    string      `json:"kind"`  // step | stage | job | check
 	State   string      `json:"state"` // a model.StepState for a step entry, a model.State otherwise
 	Stage   model.Stage `json:"stage,omitempty"`
 	Target  string      `json:"target,omitempty"`
@@ -34,6 +35,7 @@ const (
 	TimelineStep  = "step"
 	TimelineStage = "stage"
 	TimelineJob   = "job"
+	TimelineCheck = "check"
 )
 
 // StepHistory is what a step went through: its timeline, oldest first, and
@@ -96,16 +98,58 @@ func (s *Store) Timeline(ctx context.Context, run model.Run) (map[string]StepHis
 			return nil, err
 		}
 		jobs := []model.Job{}
+		var checks []TimelineEntry
 		if (st.Type == model.StepRelease || st.Type == model.StepRerun) && st.Version != "" {
 			if jobs, err = s.Jobs(ctx, st.Package, st.Version); err != nil {
 				return nil, err
 			}
+			c, ok, err := s.Check(ctx, st.Package, st.Version)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				checks = checkEntries(c)
+			}
 		}
-		entries := slices.Concat(stages, jobEntries(jobs), own)
+		entries := slices.Concat(stages, jobEntries(jobs), checks, own)
 		slices.SortStableFunc(entries, func(a, b TimelineEntry) int { return a.At.Compare(b.At) })
 		out[st.Key] = StepHistory{Entries: entries, Jobs: jobs}
 	}
 	return out, nil
+}
+
+// checkEntries: the registry checks of a version, from their sum: the first
+// that did not find it, the latest while it is still missing (or failed),
+// and when it was found.
+func checkEntries(c ArtifactCheck) []TimelineEntry {
+	base := TimelineEntry{Kind: TimelineCheck, Stage: model.Published}
+	checks := func(n int) string {
+		if n == 1 {
+			return "1 check"
+		}
+		return fmt.Sprintf("%d checks", n)
+	}
+	var out []TimelineEntry
+	if c.FoundAt.IsZero() || c.FoundAt.After(c.First) {
+		e := base
+		e.At, e.State, e.Detail = c.First, string(model.Pending), "not on the registry yet"
+		out = append(out, e)
+	}
+	switch {
+	case !c.FoundAt.IsZero():
+		e := base
+		e.At, e.State, e.Detail = c.FoundAt, string(model.OK), "on the registry, after "+checks(c.Count)
+		out = append(out, e)
+	case c.Problem != "":
+		e := base
+		e.At, e.State, e.Detail = c.Last, string(model.Failed), "the registry did not answer: "+c.Problem
+		out = append(out, e)
+	case c.Count > 1:
+		e := base
+		e.At, e.State, e.Detail = c.Last, string(model.Pending), "still not there after "+checks(c.Count)
+		out = append(out, e)
+	}
+	return out
 }
 
 // jobEntries: a job's start and end, at the times the CI reports.
