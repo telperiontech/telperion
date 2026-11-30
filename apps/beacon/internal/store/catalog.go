@@ -15,6 +15,7 @@ import (
 const (
 	keyGitHub     = "catalog.github"
 	keyCDEvents   = "catalog.cdevents"
+	keyTokens     = "catalog.tokens"
 	keyCatalogRev = "catalog.rev"
 )
 
@@ -28,6 +29,9 @@ func (s *Store) LoadCatalog(ctx context.Context) (catalog.Catalog, error) {
 	}
 	if found {
 		c.GitHub = &gh
+	}
+	if _, err := s.setting(ctx, keyTokens, &c.Tokens); err != nil {
+		return c, err
 	}
 	if _, err := s.setting(ctx, keyCDEvents, &c.CDEvents); err != nil {
 		return c, err
@@ -90,7 +94,7 @@ func (s *Store) SaveCatalog(ctx context.Context, c catalog.Catalog) error {
 	for _, stmt := range []string{
 		"DELETE FROM packages WHERE managed = 1", "DELETE FROM projects WHERE managed = 1",
 		"DELETE FROM targets WHERE managed = 1",
-		"DELETE FROM settings WHERE key IN ('" + keyGitHub + "', '" + keyCDEvents + "')",
+		"DELETE FROM settings WHERE key IN ('" + keyGitHub + "', '" + keyCDEvents + "', '" + keyTokens + "')",
 	} {
 		if _, err := s.q.ExecContext(ctx, stmt); err != nil {
 			return err
@@ -98,6 +102,11 @@ func (s *Store) SaveCatalog(ctx context.Context, c catalog.Catalog) error {
 	}
 	if c.GitHub != nil {
 		if err := s.putJSON(ctx, "INSERT INTO settings (key, value) VALUES (?, ?)", keyGitHub, c.GitHub); err != nil {
+			return err
+		}
+	}
+	if len(c.Tokens) > 0 {
+		if err := s.putJSON(ctx, "INSERT INTO settings (key, value) VALUES (?, ?)", keyTokens, c.Tokens); err != nil {
 			return err
 		}
 	}

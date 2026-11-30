@@ -138,25 +138,20 @@ const copyButton = css`
     position: absolute;
     inset-block-start: 0.5em;
     inset-inline-end: 0.5em;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     inline-size: 2.25em;
     block-size: 2.25em;
-    padding: 0;
     border: 1px solid color-mix(in oklab, var(--_tp-code-foreground) 18%, transparent);
     border-radius: 0.4em;
     background: var(--tp-code-copy-background, Canvas);
     color: var(--tp-code-copy-color, var(--_tp-code-foreground));
-    font: inherit;
-    cursor: pointer;
+    --tp-copy-success-color: var(--tp-code-copy-success-color, var(--_tp-code-success));
     opacity: 0;
     transition: opacity 120ms ease;
   }
 
   :host(:hover) .copy,
-  .copy:focus-visible,
-  .copy[data-copied] {
+  .copy:focus-within,
+  .copy[copied] {
     opacity: 1;
   }
 
@@ -164,15 +159,6 @@ const copyButton = css`
     .copy {
       opacity: 1;
     }
-  }
-
-  .copy[data-copied] {
-    color: var(--tp-code-copy-success-color, var(--_tp-code-success));
-  }
-
-  .copy svg {
-    inline-size: 1.15em;
-    block-size: 1.15em;
   }
 `;
 

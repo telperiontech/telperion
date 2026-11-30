@@ -98,6 +98,24 @@ stages it went through and their logs.
 - Setup: the Coolify token needs `read:sensitive`; the GitHub App needs no new permission
   (`workflow_job` subscription optional).
 
+## Phase 3.y: automation API and MCP server
+
+See [design/automation.md](design/automation.md). Scripts and AI sessions use Beacon with their own
+tokens, limited to what they need, and are named in the audit log.
+
+- API tokens: created on a Tokens page (stored hashed) or declared in the YAML (`token_env`),
+  with scopes (`read`, `logs`, `start`, `major`, `control`, `recipes`) and limits (packages,
+  recipes, kinds, targets) checked against the run's preview. (Built.)
+- `/api/v1` on the ingest listener: a stable JSON API over the same services as the UI; runs start
+  in one call (policy instead of the confirm step, `expect` for an optional fingerprint check),
+  idempotency keys, `?wait` on runs, a rate limit per token. (Built.)
+- MCP server at `/mcp` (streamable HTTP, stateless) with read, log, preview, start and control
+  tools, filtered by the token's scopes; checked with Claude Code. (Built.)
+- CLI client commands (`beacon status`, `beacon run recipe libs --wait`, exit codes for CI). (Built.)
+
+Before Phase 4, because its GitHub sign-in adds one more principal to the same permission model.
+Left for later: GitHub Actions OIDC callers, OAuth for MCP clients.
+
 ## Phase 4: setup comfort
 
 - `catalog: nx` discovery (project.json + publish workflow tag patterns), artifact suggestions.

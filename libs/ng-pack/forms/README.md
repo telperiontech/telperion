@@ -6,7 +6,8 @@ Helpers that keep template-driven form logic in the template.
 
 - ✅ **`(tngValidSubmit)`** — emits the form's value only on a valid submit; templates stop repeating `form.valid && submits.next(form.value)`, and forgetting the check can no longer send invalid values
 - 👆 **Invalid submits reveal errors** — every control is marked as touched, so fields show their errors even when nothing was edited, and the first invalid control is focused
-- 🌊 **Stream-based** — the output is `outputFromObservable` over `NgForm.ngSubmit`; nothing calls `emit()`
+- 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
+- 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
 
 ## Installation
 
@@ -16,7 +17,7 @@ This is a secondary entry point of `@telperion/ng-pack`. Import from `@telperion
 npm install @telperion/ng-pack
 ```
 
-`@telperion/ng-ui`'s `FieldModule` re-exports `ValidSubmitDirective`, so components that use `<tui-field>` get it with the same import.
+`@telperion/ng-ui`'s `FieldModule` re-exports `ValidSubmitDirective` and `ValueChangeDirective`, so components that use `<tui-field>` get them with the same import.
 
 ## `ValidSubmitDirective`
 
@@ -72,3 +73,43 @@ Disabled controls are left out of `NgForm.value`.
 | Name | Type | Description |
 | --- | --- | --- |
 | `(tngValidSubmit)` | `any` (`NgForm.value`) | The form's value on each valid submit |
+
+## `ValueChangeDirective`
+
+Selector: `form[tngValueChange]` (it needs `NgForm` on the same `<form>`). Exported as `tngValueChange`.
+
+For a form that drives something live, such as a filter: the template hands the form's value over on each change, and the component derives from it.
+
+```typescript
+@Component({
+  imports: [FormsModule, ValueChangeDirective],
+  template: `
+    <form (tngValueChange)="filters.next($event)">
+      <select name="source" [ngModel]="''">
+        <option value="">all</option>
+        <option value="api">api</option>
+      </select>
+      <input type="search" name="actor" ngModel />
+    </form>
+  `,
+})
+export class AuditPage {
+  protected readonly filters = new Subject<AuditFilter>();
+  readonly #query = toSignal(this.filters.pipe(debounceTime(250), map(toQuery)), { initialValue: toQuery({}) });
+  protected readonly entries = fetcherSignal<AuditEntry[]>({ url: '/api/audit', queryParams: this.#query, fallback: [] });
+}
+```
+
+### What it emits
+
+- `NgForm.value` on each change of a control's value: typed by the user, or set from the model, including the start values controls get from `[ngModel]`.
+- Not a value equal (compared as JSON) to the one emitted before.
+- Whatever the form's validity: a filter applies what is typed. Use `(tngValidSubmit)` for values that must be valid.
+
+The value is typed `any` like `NgForm.value`; the receiving component states its type and debounces it where that suits the use.
+
+### Outputs
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `(tngValueChange)` | `any` (`NgForm.value`) | The form's value whenever it changes |

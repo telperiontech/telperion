@@ -1,6 +1,6 @@
 import { NgModule } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ValidSubmitDirective } from "@telperion/ng-pack/forms";
+import { ValidSubmitDirective, ValueChangeDirective } from "@telperion/ng-pack/forms";
 
 import { CheckFieldComponent } from "./check-field.component";
 import { CheckGroupComponent } from "./check-group.component";
@@ -11,6 +11,7 @@ import { NATIVE_FOCUS_WATCHERS } from "./focus-watchers";
 const DIRECTIVES = [
   FormsModule,
   ValidSubmitDirective,
+  ValueChangeDirective,
   ...NATIVE_FOCUS_WATCHERS,
   FieldComponent,
   CheckFieldComponent,

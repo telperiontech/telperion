@@ -2,7 +2,38 @@ package store
 
 // migrations are applied in order (go-kit sqlitex, PRAGMA user_version).
 // Never edit a released migration: append a new one.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
+
+// schemaV8: idempotency keys of the automation API's starts, per token: the
+// request's hash and, once it started, its run. Kept 24 hours.
+const schemaV8 = `
+CREATE TABLE idempotency_keys (
+	caller  TEXT NOT NULL,
+	key     TEXT NOT NULL,
+	request BLOB NOT NULL,
+	run     INTEGER,
+	at      INTEGER NOT NULL,
+	PRIMARY KEY (caller, key)
+) WITHOUT ROWID;
+`
+
+// schemaV7: API tokens created in the UI. Only the token's SHA-256 is kept,
+// with a hint to tell tokens apart. A name is unique among the tokens that are
+// not revoked; revoked and expired rows stay for the audit log.
+const schemaV7 = `
+CREATE TABLE api_tokens (
+	id         INTEGER PRIMARY KEY,
+	name       TEXT NOT NULL,
+	hint       TEXT NOT NULL,
+	hash       BLOB NOT NULL UNIQUE,
+	policy     TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	expires_at INTEGER,
+	last_used  INTEGER,
+	revoked_at INTEGER
+);
+CREATE UNIQUE INDEX api_tokens_active_name ON api_tokens (name) WHERE revoked_at IS NULL;
+`
 
 // schemaV6: the checks of a version on its registry while a release waits for
 // it (step progress): one row per version, summing the checks. Pruned by the

@@ -16,11 +16,12 @@ import (
 
 // File is the config file as written.
 type File struct {
-	GitHub   *GitHubFile           `yaml:"github,omitempty"`
-	Targets  map[string]TargetFile `yaml:"targets,omitempty"`
-	CDEvents *CDEventsFile         `yaml:"cdevents,omitempty"`
-	Projects []ProjectFile         `yaml:"projects"`
-	Recipes  []RecipeFile          `yaml:"recipes,omitempty"`
+	GitHub     *GitHubFile           `yaml:"github,omitempty"`
+	Targets    map[string]TargetFile `yaml:"targets,omitempty"`
+	CDEvents   *CDEventsFile         `yaml:"cdevents,omitempty"`
+	Automation *AutomationFile       `yaml:"automation,omitempty"`
+	Projects   []ProjectFile         `yaml:"projects"`
+	Recipes    []RecipeFile          `yaml:"recipes,omitempty"`
 }
 
 // GitHubFile is the GitHub App Beacon reads (and releases) through.

@@ -19,10 +19,24 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
+	"github.com/telperiontech/telperion/apps/beacon/internal/token"
+	"github.com/telperiontech/telperion/libs/go-kit/ratelimit"
 	"github.com/telperiontech/telperion/libs/go-kit/session"
 )
 
 func newServer(t *testing.T) (*httptest.Server, *store.Store, *observe.Broker) {
+	srv, _, st, broker := newServers(t)
+	return srv, st, broker
+}
+
+// newServers starts the admin API and the automation API over one store.
+func newServers(t *testing.T) (admin, automation *httptest.Server, st *store.Store, broker *observe.Broker) {
+	return newServersWith(t, &ratelimit.Limiter{Rate: 1000, Burst: 1000})
+}
+
+// newServersWith starts both APIs with the automation API's rate limit (nil:
+// the default).
+func newServersWith(t *testing.T, limits *ratelimit.Limiter) (admin, automation *httptest.Server, st *store.Store, broker *observe.Broker) {
 	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, ":memory:")
@@ -49,21 +63,26 @@ func newServer(t *testing.T) (*httptest.Server, *store.Store, *observe.Broker) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	broker := &observe.Broker{}
+	broker = &observe.Broker{}
 	auth := &session.Auth{Password: "a long admin password", Key: []byte("k"), Cookie: "beacon_session", AllowBasic: true, Sleep: func(time.Duration) {}}
-	h := New(Options{
+	opts := Options{
 		Views: Views{Store: st, Now: time.Now}, Store: st, Auth: auth, Broker: broker,
 		Status:     func() []observe.JobStatus { return nil },
 		UI:         http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ui")) }),
 		Log:        slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Plans:      plan.Env{Store: st, Platform: func(catalog.Catalog) (plan.Platform, error) { return fakePlatform{}, nil }},
 		Runner:     fakeRunner{st},
+		Tokens:     token.Service{Store: st},
+		Limits:     limits,
 		LogEvery:   10 * time.Millisecond,
 		Changelogs: changelog.Env{Store: st, Platform: func(catalog.Catalog) (changelog.Platform, error) { return fakeReleases{}, nil }},
-	})
+	}
+	h := New(opts)
+	auto := httptest.NewServer(NewAutomation(opts))
+	t.Cleanup(auto.Close)
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return srv, st, broker
+	return srv, auto, st, broker
 }
 
 func client(t *testing.T) *http.Client {
@@ -100,7 +119,7 @@ func TestLoginAndOverview(t *testing.T) {
 		t.Errorf("links = %+v", o.Packages[0].Links)
 	}
 
-	if entries, _ := st.ListAudit(context.Background(), 0, 10); len(entries) != 2 || entries[0].Action != "session.login" {
+	if entries, _ := st.ListAudit(context.Background(), store.AuditFilter{}, 0, 10); len(entries) != 2 || entries[0].Action != "session.login" {
 		t.Errorf("audit = %+v", entries)
 	}
 	if resp, _ := c.Get(srv.URL + "/api/packages/nope"); resp.StatusCode != http.StatusNotFound {

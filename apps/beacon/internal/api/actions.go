@@ -4,12 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
+	"time"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
+	"github.com/telperiontech/telperion/apps/beacon/internal/token"
 	"github.com/telperiontech/telperion/libs/go-kit/audit"
 )
 
@@ -52,7 +57,7 @@ func (s server) start(w http.ResponseWriter, r *http.Request) {
 		plan.ErrConfirm: http.StatusPreconditionRequired}
 	for e, c := range code {
 		if errors.Is(err, e) {
-			writeJSON(w, c, map[string]any{"error": err.Error(), "preview": p})
+			writeJSON(w, c, map[string]any{"error": err.Error(), "code": errorCode(c), "preview": p})
 			return
 		}
 	}
@@ -69,17 +74,67 @@ func (s server) runs(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, runs, err)
 }
 
+// run answers a run with its steps. With ?wait=60s it answers at once when
+// the run has ended, otherwise when it changes or when the wait is over.
 func (s server) run(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	run, err := s.Store.Run(r.Context(), id)
+	wait, ok := waitParam(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("wait is a duration up to %s, e.g. 60s", maxWait))
+		return
+	}
+	if wait > 0 {
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(wait + 10*time.Second))
+	}
+	run, err := s.waitRun(r.Context(), id, wait)
 	if errors.Is(err, store.ErrNoRun) {
 		err = ErrNotFound
 	}
 	s.respond(w, run, err)
+}
+
+// maxWait is the longest ?wait a run read may ask for.
+const maxWait = 120 * time.Second
+
+// waitParam reads ?wait: 0 when absent, false when it is not a duration in
+// (0, maxWait].
+func waitParam(r *http.Request) (time.Duration, bool) {
+	v := r.URL.Query().Get("wait")
+	if v == "" {
+		return 0, true
+	}
+	d, err := time.ParseDuration(v)
+	return d, err == nil && d > 0 && d <= maxWait
+}
+
+// waitRun reads a run; with wait > 0 and the run still running, it reads it
+// again once a notice names the run, or after wait. It subscribes before the
+// first read, so a change between the read and the wait is not missed.
+func (s server) waitRun(ctx context.Context, id int64, wait time.Duration) (model.Run, error) {
+	notices, unsubscribe := s.Broker.Subscribe()
+	defer unsubscribe()
+	run, err := s.Store.Run(ctx, id)
+	if err != nil || wait <= 0 || run.State != model.RunRunning {
+		return run, err
+	}
+	timeout := time.NewTimer(wait)
+	defer timeout.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return run, ctx.Err()
+		case <-timeout.C:
+			return run, nil
+		case n := <-notices:
+			if slices.Contains(n.Runs, id) {
+				return s.Store.Run(ctx, id)
+			}
+		}
+	}
 }
 
 // timeline is the history of each step of a run, by step key: the step's own
@@ -120,11 +175,16 @@ func (s server) cancel(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// actor is who acts: the admin, through the UI (session) or the API (Basic).
+// actor is who acts: an API token (its guard put the actor, "api" or "mcp",
+// in the context), or the admin through the UI (session, "ui") or its API
+// with HTTP Basic ("admin-api").
 func actor(r *http.Request) audit.Actor {
+	if _, ok := token.From(r.Context()); ok {
+		return audit.From(r.Context())
+	}
 	src := "ui"
 	if _, _, basic := r.BasicAuth(); basic {
-		src = "api"
+		src = "admin-api"
 	}
 	return audit.Actor{Source: src, Who: "admin@" + r.RemoteAddr}
 }

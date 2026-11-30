@@ -23,16 +23,32 @@ type Confirm struct {
 // stores the run; the runner takes it from there. On ErrInvalid, ErrMoved and
 // ErrConfirm the returned preview is the current one.
 func (e Env) Start(ctx context.Context, req Request, c Confirm, kick func()) (int64, Preview, error) {
+	return e.StartWith(ctx, req, func(p Preview) (Confirm, error) {
+		switch {
+		case p.Fingerprint != c.Fingerprint:
+			return c, ErrMoved
+		case p.Major && !c.Major:
+			return c, ErrConfirm
+		}
+		return c, nil
+	}, kick)
+}
+
+// StartWith computes the preview once and asks decide for the confirmation to
+// start it with; an error from decide stops it, with the preview. A caller
+// that is not a person at a preview (an API token) decides by its policy,
+// against the same preview that starts.
+func (e Env) StartWith(ctx context.Context, req Request, decide func(Preview) (Confirm, error), kick func()) (int64, Preview, error) {
 	p, err := e.Preview(ctx, req)
 	switch {
 	case err != nil:
 		return 0, Preview{}, err
 	case len(p.Errors) > 0:
 		return 0, p, ErrInvalid
-	case p.Fingerprint != c.Fingerprint:
-		return 0, p, ErrMoved
-	case p.Major && !c.Major:
-		return 0, p, ErrConfirm
+	}
+	c, err := decide(p)
+	if err != nil {
+		return 0, p, err
 	}
 	a := audit.From(ctx)
 	run := model.Run{Title: p.Title, Source: a.Source, Actor: a.Who, Recipe: p.Recipe, FailFast: p.FailFast}

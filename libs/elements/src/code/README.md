@@ -53,7 +53,7 @@ The same CDN loader is available to bundler users via `@telperion/elements/code/
 | `copyable`        | `copyable`       | `boolean`              | `false`    | Block only. Shows a copy-to-clipboard button. |
 | &mdash;           | `code`           | `string \| undefined`  | &mdash;    | Source override (handy in frameworks). Set back to `undefined` to use the children again. |
 
-Read-only: `source` (the normalized code being shown) and `highlightComplete` (a promise for the current highlight pass). Method: `copy()`.
+Read-only: `source` (the normalized code being shown) and `highlightComplete` (a promise for the current highlight pass). Method: `copy()` (through the copy button when `copyable`, so its copied state shows).
 
 ## Source
 
@@ -129,7 +129,7 @@ The color variables map to Shiki's [CSS-variables theme](https://shiki.style/gui
 
 ### Parts
 
-`pre`, `code`, `line`, `highlighted-line`, `copy-button`.
+`pre`, `code`, `line`, `highlighted-line`, `copy-button` (the [`<tp-copy>`](../copy/README.md) element; its own parts are not forwarded, its success state is `[copied]`).
 
 ```css
 tp-code::part(copy-button) { border-radius: 999px; }

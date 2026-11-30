@@ -5,6 +5,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -16,6 +17,8 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
+	"github.com/telperiontech/telperion/apps/beacon/internal/token"
+	"github.com/telperiontech/telperion/libs/go-kit/ratelimit"
 	"github.com/telperiontech/telperion/libs/go-kit/session"
 )
 
@@ -30,17 +33,26 @@ type Options struct {
 	// Changelogs compiles packages' changelogs from their releases.
 	Changelogs changelog.Env
 	Runner     Runner
-	UI         http.Handler
-	Log        *slog.Logger
+	// Limits is the automation API's rate limit per token; nil: 60 requests a
+	// minute after a burst of 20.
+	Limits *ratelimit.Limiter
+	// Tokens issues API tokens for the automation API (NewAutomation).
+	Tokens token.Service
+	UI     http.Handler
+	Log    *slog.Logger
 	// LogEvery is how often a watched deployment's log is read; default 3 s.
 	LogEvery time.Duration
 }
 
-type server struct{ Options }
+type server struct {
+	Options
+	// limits is the automation API's rate limit per token (nil on the admin API).
+	limits *ratelimit.Limiter
+}
 
 // New builds the admin handler.
 func New(o Options) http.Handler {
-	s := server{o}
+	s := server{Options: o}
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/overview", s.overview)
 	api.HandleFunc("GET /api/packages/{name}", s.pkg)
@@ -63,6 +75,9 @@ func New(o Options) http.Handler {
 	api.HandleFunc("PUT /api/recipes/{name}", s.saveRecipe)
 	api.HandleFunc("DELETE /api/recipes/{name}", s.deleteRecipe)
 	api.HandleFunc("POST /api/recipes/yaml", s.recipeYAML)
+	api.HandleFunc("GET /api/tokens", s.tokens)
+	api.HandleFunc("POST /api/tokens", s.createToken)
+	api.HandleFunc("POST /api/tokens/{name}/revoke", s.revokeToken)
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
@@ -124,7 +139,8 @@ func (s server) packageEvents(w http.ResponseWriter, r *http.Request) {
 
 func (s server) audit(w http.ResponseWriter, r *http.Request) {
 	before, limit := paging(r)
-	entries, err := s.Store.ListAudit(r.Context(), before, limit)
+	f := store.AuditFilter{Source: r.URL.Query().Get("source"), Actor: r.URL.Query().Get("actor")}
+	entries, err := s.Store.ListAudit(r.Context(), f, before, limit)
 	s.respond(w, entries, err)
 }
 
@@ -144,6 +160,8 @@ func paging(r *http.Request) (before int64, limit int) {
 
 func (s server) respond(w http.ResponseWriter, v any, err error) {
 	switch {
+	case errors.Is(err, context.Canceled):
+		// the client is gone; nobody reads an answer
 	case errors.Is(err, ErrNotFound):
 		writeError(w, http.StatusNotFound, "not found")
 	case err != nil:
@@ -161,6 +179,29 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func writeError(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
+// writeError answers {"error": msg, "code": ...}: the message for people, the
+// code (from the status) for programs.
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg, "code": errorCode(status)})
+}
+
+// errorCodes are the stable error codes of the JSON APIs, by HTTP status.
+var errorCodes = map[int]string{
+	http.StatusBadRequest:           "bad_request",
+	http.StatusUnauthorized:         "unauthorized",
+	http.StatusForbidden:            "forbidden",
+	http.StatusNotFound:             "not_found",
+	http.StatusConflict:             "conflict",
+	http.StatusUnprocessableEntity:  "invalid",
+	http.StatusPreconditionRequired: "confirmation_required",
+	http.StatusTooManyRequests:      "rate_limited",
+	http.StatusInternalServerError:  "internal",
+	http.StatusBadGateway:           "upstream",
+}
+
+func errorCode(status int) string {
+	if c, ok := errorCodes[status]; ok {
+		return c
+	}
+	return "error"
 }

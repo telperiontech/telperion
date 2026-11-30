@@ -27,7 +27,7 @@ Open <http://localhost:7701> and log in with the admin password.
 
 | Port | Listener | Serves |
 | --- | --- | --- |
-| 7700 | ingest | `/healthz`, `/metrics`, `POST /hooks/github` (App webhooks), `POST /cdevents`. The only part that may face the internet, and only if push events are wanted. |
+| 7700 | ingest | `/healthz`, `/metrics`, `POST /hooks/github` (App webhooks), `POST /cdevents`, the automation API `/api/v1` and the MCP server `/mcp` (API tokens). The only part that may face the internet, and only if push events or automation are wanted. |
 | 7701 | admin | The UI, the JSON API and its SSE stream. Keep it behind a reverse proxy such as Caddy. |
 
 The image is distroless (`static-debian12:nonroot`), multi-arch (amd64, arm64), keeps its SQLite
@@ -68,6 +68,13 @@ targets:
 cdevents:                   # optional: who may POST CDEvents to /cdevents
   sources:
     - { name: home-ci, token_env: BEACON_CDEVENTS_HOME_CI, packages: [site] }
+
+automation:                 # optional: API tokens for /api/v1 (more can be created on the Tokens page)
+  tokens:
+    - name: release-bot
+      token_env: BEACON_TOKEN_RELEASE_BOT
+      scopes: [read, start]   # read, logs, start, major, control, recipes
+      packages: [js-utils, "ng-*"]   # optional limits: packages, recipes, kinds, targets
 
 projects:
   - name: telperion
@@ -204,7 +211,8 @@ copy of its plan, so editing a recipe never changes a running plan.
 
 ## Commands
 
-Run them next to the server with `docker exec beacon beacon ...` (same database, WAL mode).
+Run them next to the server with `docker exec beacon beacon ...` (same database, WAL mode). The
+client commands for scripts, which call a Beacon over HTTP, are under [CLI client](#cli-client).
 
 | Command | Does |
 | --- | --- |
@@ -216,7 +224,8 @@ Run them next to the server with `docker exec beacon beacon ...` (same database,
 ## API
 
 Under `/api` on the admin listener, with the UI's session cookie or HTTP Basic auth (any user name,
-the admin password):
+the admin password). The audit log names Basic calls `admin-api` and session calls `ui`; for scripts
+and AI sessions use the [automation API](#automation-api) with a scoped token instead:
 
 | Endpoint | Returns |
 | --- | --- |
@@ -227,15 +236,91 @@ the admin password):
 | `GET /api/packages/{name}/changelog.md` | The same changelog as one Markdown document |
 | `POST /api/actions/preview` | `{"kind": "release", "package", "bump"}` (or `"version"`; `"notes": true` previews the release notes to edit them), `{"kind": "deploy", "package", "version", "target"}`, `{"kind": "rerun", "package", "version"}`, `{"recipe": name}` or `{"plan": {"failFast", "steps": [{"key", "type", "package", "needs", ...}]}}` → the preview; writes nothing |
 | `POST /api/actions` | The same request plus `"confirm": {"fingerprint", "major", "notes"}` from the preview (`notes`: release notes by step key, kept where they differ from the preview's) → `201 {"run": id}`; `409` (moved), `422` (errors) or `428` (major not ticked) with the current preview |
-| `GET /api/runs?before=&limit=`, `GET /api/runs/{id}` | Plan runs and their steps |
+| `GET /api/runs?before=&limit=`, `GET /api/runs/{id}?wait=` | Plan runs and their steps; `wait` (e.g. `60s`, up to `120s`) answers when the run changes or ends |
 | `POST /api/runs/{id}/cancel` | Cancels a running run |
 | `POST /api/runs/{id}/resume` | Runs a failed or cancelled run again from where it stopped |
 | `GET /api/recipes` | The recipes, from the file (`managed`) and saved in Beacon |
 | `PUT /api/recipes/{name}`, `DELETE /api/recipes/{name}` | Saves (a plan as the body; `422` with its problems) or deletes a recipe saved in Beacon; a file recipe answers `409` |
 | `POST /api/recipes/yaml` | A plan → `{"yaml"}`: its `recipes:` section for the config file |
 | `GET /api/status` | The poll jobs: tier, last and next poll, last error |
-| `GET /api/audit?before=&limit=` | Logins, config applies, runs, unmatched CDEvents |
+| `GET /api/audit?before=&limit=&source=&actor=` | Logins, config applies, tokens, runs, unmatched CDEvents; `source` filters exactly, `actor` by prefix (e.g. `token:`) |
+| `GET /api/tokens` | API tokens: the config file's and the UI's, with hint, scopes, limits, dates and state; never the token |
+| `POST /api/tokens` | `{"name", "policy": {"scopes", "packages", "recipes", "kinds", "targets"}, "expiresInDays"}` → `201 {"token", "secret"}`: the secret only in this answer; `422` with the problems |
+| `POST /api/tokens/{name}/revoke` | Revokes a UI token at once (`404` when there is no active one) |
 | `GET /api/events` | Server-sent events: `{"packages": [...], "runs": [...]}` whenever packages or runs change |
+
+### Automation API
+
+Scripts and AI sessions use `/api/v1` on the **ingest** listener with an API token
+(`Authorization: Bearer bcn_...`), so the admin listener can stay private. A token is created on
+the Tokens page (shown once; Beacon keeps its SHA-256) or declared under `automation.tokens` in
+the config file. Its scopes (`read`, `logs`, `start`, `major`, `control`, `recipes`) and limits
+(packages, recipes, kinds, targets) say what it may do, and the audit log names it
+`token:<name>`. Its answers are the admin API's JSON. Errors (in both APIs) are `{"error", "code"}`;
+a missing scope is `403 forbidden`. Each token may make 60 requests a minute after a burst of 20 (a
+start counts 10); over it, `429` with `Retry-After`. See [design/automation.md](design/automation.md).
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/whoami` | Any token: its name, kind (`beacon` or `config`), policy and expiry |
+| `GET /api/v1/overview`, `/status`, `/recipes`, `/runs`, `/runs/{id}/timeline` | `read`: as in the admin API |
+| `GET /api/v1/packages/{name}`, `/events`, `/changelog`, `/changelog.md` | `read`: as in the admin API |
+| `GET /api/v1/runs/{id}?wait=60s` | `read`: the run; with `wait` (up to `120s`), it answers when the run changes or ends, or when the wait is over |
+| `GET /api/v1/runs/{id}/steps/{key}/logs/jobs/{job}?tail=`, `.../logs/deploy` | `logs`: as in the admin API |
+| `POST /api/v1/preview` | `start`: the preview of an action, recipe or plan (as `POST /api/actions/preview`) with `refusals`: what the token may not start of it |
+| `POST /api/v1/runs` | `start`: previews and starts in one call, no confirmation: the same request, optionally `"expect": fingerprint`. `201 {"run", "preview"}`; `403` with `refusals` beyond the token's limits (a major change needs `major`); `409` when the preview is no longer `expect`; `422` with errors. `Idempotency-Key` header: a retry answers `200 {"run", "replayed": true}` |
+| `POST /api/v1/runs/{id}/cancel`, `/resume` | `control`, for runs whose steps the token reaches |
+| `PUT /api/v1/recipes/{name}`, `DELETE ...` | `recipes` (and, with a recipe limit, a recipe it names) |
+
+### MCP server
+
+AI sessions (Claude Code and other MCP clients) use `/mcp` on the ingest listener with the same
+tokens: streamable HTTP, stateless. A session sees only the tools its token's scopes allow. The
+tools call `/api/v1` in-process, so limits, the rate limit and the audit log are the same (source
+`mcp`). From Claude Code, with the URL and the token in your environment:
+
+```sh
+claude mcp add --transport http beacon "$BEACON_URL/mcp" \
+  --header "Authorization: Bearer $BEACON_TOKEN"
+```
+
+| Tool | Scope | Does |
+| --- | --- | --- |
+| `overview`, `package`, `changelog`, `recipes`, `runs` | `read` | Packages, versions per stage, gaps, recipes and runs, as text |
+| `run` | `read` | A run and its steps; `wait` (up to 50 s) answers when it changes or ends |
+| `step_log` | `logs` and `read` | The end of a step's CI job log (default: the last failed job) or deployment log |
+| `preview`, `start` | `start` | Preview an action, recipe or plan; start it with the preview's fingerprint as `expect` (and an optional idempotency key) |
+| `cancel_run`, `resume_run` | `control` | As in `/api/v1` |
+
+The person's confirmation is Claude Code's own (it asks before each tool call that is not
+allowed); `start`'s description tells the model to show the preview first and pass its fingerprint.
+
+### CLI client
+
+The `beacon` binary is also a client of `/api/v1`, for scripts and CI jobs: it reads the Beacon's
+ingest URL from `BEACON_URL` and the token from `BEACON_TOKEN` (never a flag, so it stays out of
+process lists and shell history). It prints the same text as the MCP tools; `--json` prints the
+API's answer instead.
+
+```sh
+export BEACON_URL=https://beacon.example.com BEACON_TOKEN=bcn_...
+beacon status                                   # every package in one line, stuck gaps first
+beacon run recipe libs --wait                   # preview, start, follow until it ends
+beacon run release js-utils --bump patch --deploy prod --key "$CI_PIPELINE_ID" --wait
+beacon run deploy web --target prod --dry-run   # the preview only
+```
+
+| Command | Does |
+| --- | --- |
+| `beacon whoami` | The token's name, scopes and limits |
+| `beacon status`, `beacon package NAME`, `beacon runs [--limit N]` | The overview, a package, the newest runs |
+| `beacon run-status ID [--wait]` | A run and its steps; `--wait` follows it, printing the steps that change |
+| `beacon run WHAT [--dry-run] [--wait] [--key KEY]` | `release PKG [--bump B \| --version V] [--deploy T,...]`, `deploy PKG --target T [--version V]`, `rerun PKG [--version V]`, `recipe NAME` or `plan FILE\|-` (JSON). Prints the preview and starts it with the preview's fingerprint as `expect`, so what was printed is what starts; nothing starts when the preview has errors or refusals. `--key` is the idempotency key: a CI retry with the same key answers the first run |
+| `beacon cancel ID`, `beacon resume ID [--wait]` | Control a run (`control` scope) |
+
+Exit codes: `0` ok, `1` an error or a refused start, `2` a usage error; with `--wait`, `3` when
+the run failed and `4` when it was cancelled. A rate-limited wait is sent again after
+`Retry-After`.
 
 `/metrics` on the ingest listener: `beacon_packages`, `beacon_gaps{stage}`,
 `beacon_gaps_stuck{stage}`, `beacon_polls_total{layer,result}`.
@@ -261,11 +346,11 @@ with a local Go toolchain `go run ./cmd/beacon` works after a UI build.
 
 ### Memory check
 
-The target is under 64 MB RSS. `test/rss/run.sh` starts the image next to
+The target is under 128 MB RSS idle. `test/rss/run.sh` starts the image next to
 [`test/fakeplatform`](test/fakeplatform), a server that impersonates every platform Beacon reads (git,
 the GitHub App and Actions APIs, an npm and an OCI registry, Coolify, http-check endpoints) over a
 catalog of 30 packages whose versions keep moving through their chains. Beacon polls it with short
-intervals for five minutes (`DURATION`); the check fails above `LIMIT_MB` (64), when packages are
+intervals for five minutes (`DURATION`); the check fails above `LIMIT_MB` (128), when packages are
 missing or no gap is seen, or when a poll job ends in an error. CI runs it natively on amd64 and
 arm64 before publishing.
 

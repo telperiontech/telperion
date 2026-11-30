@@ -41,6 +41,8 @@ func Diff(cur, next catalog.Catalog) []Change {
 		byName(next.Packages, func(p catalog.Package) string { return p.Name }))...)
 	out = append(out, diffNamed("cdevents source", byName(cur.CDEvents, func(s catalog.CDEventsSource) string { return s.Name }),
 		byName(next.CDEvents, func(s catalog.CDEventsSource) string { return s.Name }))...)
+	out = append(out, diffNamed("token", byName(cur.Tokens, func(t catalog.APIToken) string { return t.Name }),
+		byName(next.Tokens, func(t catalog.APIToken) string { return t.Name }))...)
 	out = append(out, diffNamed("recipe", byName(managed(cur.Recipes), func(p model.Plan) string { return p.Name }),
 		byName(next.Recipes, func(p model.Plan) string { return p.Name }))...)
 	return out

@@ -25,6 +25,17 @@ cdevents:
   sources:
     - { name: home-ci, token_env: CDEVENTS_TOKEN, packages: [site] }
 
+automation:
+  tokens:
+    - name: release-bot
+      token_env: RELEASE_BOT_TOKEN
+      scopes: [start, read]
+      packages: [js-utils, "frp-*"]
+      recipes: [gate-wave]
+      kinds: [release, deploy]
+      targets: [coolify-main]
+    - { name: reader, token_file: /run/secrets/reader, scopes: [read] }
+
 projects:
   - name: telperion
     repo: telperiontech/telperion
@@ -65,9 +76,12 @@ recipes:
 func testEnv() Env {
 	return Env{
 		Getenv: func(k string) string {
-			return map[string]string{"COOLIFY_TOKEN": "t", "HOOK_SECRET": "h", "CDEVENTS_TOKEN": "c"}[k]
+			return map[string]string{"COOLIFY_TOKEN": "t", "HOOK_SECRET": "h", "CDEVENTS_TOKEN": "c", "RELEASE_BOT_TOKEN": "r"}[k]
 		},
 		ReadFile: func(p string) ([]byte, error) {
+			if p == "/run/secrets/reader" {
+				return []byte("bcn_reader"), nil
+			}
 			if p == "/run/secrets/app.pem" {
 				return []byte("-----BEGIN RSA PRIVATE KEY-----"), nil
 			}
@@ -158,6 +172,20 @@ recipes: [{name: r, steps: {a: {release: nope, bump: patch}}}]`,
 		"recipe unknown key": `projects: [{name: a, repo: o/r, packages: {x: {}}}]
 recipes: [{name: r, steps: {a: {release: x, bmp: patch}}}]`,
 		"path outside": `projects: [{name: a, repo: o/r, packages: {x: {path: ../x}}}]`,
+		"token unknown scope": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: [admin]}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"token no scope": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: []}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"token no secret": `automation: {tokens: [{name: t, scopes: [read]}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"token unknown package": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: [read], packages: [nope]}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"token unknown recipe": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: [start], recipes: [nope]}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"token limit without start": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: [read], kinds: [release]}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"token duplicate": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: [read]}, {name: t, token_env: HOOK_SECRET, scopes: [read]}]}
+projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
 		"cdevents unknown": `cdevents: {sources: [{name: s, token_env: HOOK_SECRET, packages: [nope]}]}
 projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
 	}
@@ -198,7 +226,7 @@ func TestApplyExportRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(res.Changes); got != 1+1+2+4+1+1 { // github, target, 2 projects, 4 packages, cdevents source, recipe
+	if got := len(res.Changes); got != 1+1+2+4+1+2+1 { // github, target, 2 projects, 4 packages, cdevents source, 2 tokens, recipe
 		t.Errorf("changes = %v", res.Changes)
 	}
 	if again, _ := Apply(ctx, st, c, false); len(again.Changes) != 0 {

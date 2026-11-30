@@ -22,7 +22,7 @@ type Store struct {
 	path string
 }
 
-// cacheKiB keeps SQLite's page cache small (the memory target is < 64 MB RSS).
+// cacheKiB keeps SQLite's page cache small (the memory target is < 128 MB RSS idle).
 const cacheKiB = 2048
 
 // Open opens (creating if needed) the database at path and migrates it.

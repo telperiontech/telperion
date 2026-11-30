@@ -45,6 +45,8 @@ func (f *File) Resolve(env Env) (catalog.Catalog, error) {
 	r.crossChecks(c)
 	r.cdeventsPackages(c)
 	c.Recipes = r.recipes(f.Recipes, c)
+	c.Tokens = r.tokens(f.Automation)
+	r.tokenPolicies(c)
 	return c, errors.Join(r.errs...)
 }
 

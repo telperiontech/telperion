@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,7 +50,10 @@ func (f fakeRunner) Cancel(ctx context.Context, id int64) error {
 	if _, err := f.st.Run(ctx, id); err != nil {
 		return err
 	}
-	return f.st.FinishRun(ctx, id, model.RunCancelled)
+	if err := f.st.FinishRun(ctx, id, model.RunCancelled); err != nil {
+		return err
+	}
+	return f.st.Audit(ctx, "plan.cancel", fmt.Sprintf("run %d", id), "") // as the real runner, as the caller in ctx
 }
 
 func (f fakeRunner) Resume(ctx context.Context, id int64) error {
@@ -97,7 +101,7 @@ func TestActions(t *testing.T) {
 	var id int64
 	_ = json.Unmarshal(out["run"], &id)
 	run, err := st.Run(context.Background(), id)
-	if err != nil || run.Source != "api" || run.Steps[0].Version != "2.0.0" {
+	if err != nil || run.Source != "admin-api" || run.Steps[0].Version != "2.0.0" {
 		t.Fatalf("run = %+v %v", run, err)
 	}
 	if resp, _ := post(fmt.Sprintf("/api/runs/%d/cancel", id), ``); resp.StatusCode != http.StatusNoContent {
@@ -133,7 +137,8 @@ func TestActions(t *testing.T) {
 	if resp := get("/api/runs/999/timeline"); resp.StatusCode != http.StatusNotFound {
 		t.Errorf("timeline of an unknown run = %d", resp.StatusCode)
 	}
-	if entries, _ := st.ListAudit(context.Background(), 0, 10); len(entries) == 0 || entries[0].Action != "plan.start" || entries[0].Source != "api" {
+	entries, _ := st.ListAudit(context.Background(), store.AuditFilter{}, 0, 10)
+	if !slices.ContainsFunc(entries, func(e store.AuditEntry) bool { return e.Action == "plan.start" && e.Source == "admin-api" }) {
 		t.Errorf("audit = %+v", entries)
 	}
 }

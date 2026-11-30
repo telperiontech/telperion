@@ -379,6 +379,32 @@ import "@telperion/elements/portal";
 
 ---
 
+### Copy
+
+A button that copies a text to the clipboard; `<tp-code copyable>` uses it for its copy button.
+
+**Features:**
+- Copies `value` with the async Clipboard API, falling back to `execCommand("copy")` in insecure contexts
+- Icon turns into a check and `copied` is reflected for `duration` ms, so the success state is stylable
+- Optional visible label in the default slot; `label` / `copied-label` name the button for assistive technology
+- Unstyled inner button that fills the host: style the host with classes or utility CSS
+- Fires `tp-copy` with `{ value, success }`
+
+#### JS/TS
+```ts
+import "@telperion/elements/copy";
+```
+
+#### HTML
+```html
+<tp-copy value="pnpm add @telperion/elements"></tp-copy>
+<tp-copy value="bcn_..." label="Copy the token">Copy</tp-copy>
+```
+
+[Copy Documentation →](./src/copy/README.md)
+
+---
+
 ### Date
 
 A localized date/time, optionally live. Zero dependencies: formatting is built on `Intl`.

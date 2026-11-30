@@ -2,15 +2,15 @@ import { LitElement, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { ThemedToken } from "shiki/core";
 
-import { copyText } from "./copy";
+import { copyText } from "../copy/copy-text";
 import { tokenize } from "./highlighter";
 import { parseLineRanges, type LineRanges } from "./line-ranges";
 import { normalizeSource, readSource } from "./source";
 import { codeStyles } from "./styles";
 import { renderBlock, renderInline, type CodeLine } from "./templates";
 import type { CodeCopyEventDetail, CodeHighlightEventDetail, CodeVariant } from "./types";
+import type { CopyEventDetail } from "../copy/copy-element";
 
-const COPIED_RESET_MS = 2000;
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -146,15 +146,11 @@ export class CodeElement extends LitElement {
   @state()
   private tokens?: ThemedToken[][];
 
-  @state()
-  private copied = false;
-
   #source = "";
   #ranges: LineRanges = [];
   #observer?: MutationObserver;
   #request = 0;
   #highlightDone: Promise<void> = Promise.resolve();
-  #copiedTimer?: ReturnType<typeof setTimeout>;
 
   /** The normalized source being displayed (dedented for blocks, trimmed inline). */
   get source(): string {
@@ -178,8 +174,6 @@ export class CodeElement extends LitElement {
     super.disconnectedCallback();
 
     this.#observer?.disconnect();
-    clearTimeout(this.#copiedTimer);
-    this.copied = false;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -212,25 +206,37 @@ export class CodeElement extends LitElement {
       lineStart: Number.isFinite(this.lineStart) ? Math.trunc(this.lineStart) : 1,
       highlightedLines: this.#ranges,
       copyable: this.copyable,
-      copied: this.copied,
-      onCopy: () => void this.copy(),
+      source: this.#source,
+      onCopied: this.#onCopied,
     });
   }
 
   /**
-   * Copies the displayed source to the clipboard and fires `tp-code-copy`.
+   * Copies the displayed source to the clipboard and fires `tp-code-copy`. With `copyable`, the
+   * copy goes through the rendered `<tp-copy>`, so its copied state shows.
    *
    * @returns Whether the copy succeeded.
    */
   async copy(): Promise<boolean> {
+    const copier = this.renderRoot.querySelector("tp-copy");
+
+    if (copier) return copier.copy();
+
     const code = this.#source;
     const success = await copyText(code);
 
-    clearTimeout(this.#copiedTimer);
-    this.copied = success;
+    this.#announceCopy(code, success);
 
-    if (success) this.#copiedTimer = setTimeout(() => (this.copied = false), COPIED_RESET_MS);
+    return success;
+  }
 
+  /** The `<tp-copy>` button copied: it is announced as `tp-code-copy` only. */
+  #onCopied = (event: CustomEvent<CopyEventDetail>): void => {
+    event.stopPropagation();
+    this.#announceCopy(event.detail.value, event.detail.success);
+  };
+
+  #announceCopy(code: string, success: boolean): void {
     this.dispatchEvent(
       new CustomEvent<CodeCopyEventDetail>("tp-code-copy", {
         bubbles: true,
@@ -238,8 +244,6 @@ export class CodeElement extends LitElement {
         detail: { code, success },
       }),
     );
-
-    return success;
   }
 
   #syncSource(): void {

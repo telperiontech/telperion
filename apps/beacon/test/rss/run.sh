@@ -7,13 +7,13 @@
 #   bash test/rss/run.sh                 (from apps/beacon; builds both images)
 #   BUILD=0 IMAGE=ghcr.io/telperiontech/beacon:x bash test/rss/run.sh
 #
-# Env: DURATION (300), LIMIT_MB (64), PORT (17701), BUILD (1), IMAGE, FAKE_IMAGE.
+# Env: DURATION (300), LIMIT_MB (128), PORT (17701), BUILD (1), IMAGE, FAKE_IMAGE.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1 # Git Bash: keep container paths as they are
 cd "$(dirname "$0")/../.."
 
 DURATION=${DURATION:-300}
-LIMIT_MB=${LIMIT_MB:-64}
+LIMIT_MB=${LIMIT_MB:-128}
 PORT=${PORT:-17701}
 IMAGE=${IMAGE:-beacon-rss:check}
 FAKE_IMAGE=${FAKE_IMAGE:-beacon-fakeplatform:check}

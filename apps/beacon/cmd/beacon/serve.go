@@ -16,11 +16,13 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/changelog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/declare"
 	"github.com/telperiontech/telperion/apps/beacon/internal/ingest"
+	"github.com/telperiontech/telperion/apps/beacon/internal/mcp"
 	"github.com/telperiontech/telperion/apps/beacon/internal/metrics"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
 	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
+	"github.com/telperiontech/telperion/apps/beacon/internal/token"
 	"github.com/telperiontech/telperion/apps/beacon/internal/web"
 	"github.com/telperiontech/telperion/libs/go-kit/audit"
 	"github.com/telperiontech/telperion/libs/go-kit/health"
@@ -73,6 +75,7 @@ func serve() error {
 		return err
 	}
 	views := api.Views{Store: st, Now: time.Now}
+	tokens := token.Service{Store: st, Now: time.Now}
 	changelogs := changelog.Env{
 		Store:    st,
 		Platform: func(c catalog.Catalog) (changelog.Platform, error) { return binds.For(c) },
@@ -83,11 +86,18 @@ func serve() error {
 	ingestMux.Handle("GET /metrics", met.Handler(views.Gauges))
 	ingestMux.Handle("POST /hooks/github", ingest.GitHub{Store: st, Wake: sched.Wake, KickJobs: runner.KickJobs, Log: log})
 	ingestMux.Handle("POST /cdevents", ingest.CDEvents{Store: st, Ingest: sched.Ingest, Log: log})
-	admin := api.New(api.Options{
+	// One set of handlers: the UI's API on the admin listener (session or
+	// password), the automation API on the ingest listener (API tokens).
+	apiOptions := api.Options{
 		Views: views, Store: st, Broker: broker, Status: sched.Status, Plans: plans, Changelogs: changelogs, Runner: runner,
+		Tokens: tokens, Limits: api.TokenLimiter(),
 		UI: web.Handler(), Log: log,
 		Auth: &session.Auth{Password: cfg.AdminPassword, Key: key, Cookie: "beacon_session", AllowBasic: true},
-	})
+	}
+	ingestMux.Handle("/api/v1/", api.NewAutomation(apiOptions))
+	// MCP tools call the same routes in-process, within the same rate limit.
+	ingestMux.Handle("/mcp", mcp.New(mcp.Options{API: api.AutomationRoutes(apiOptions), Tokens: tokens, Version: version, Log: log}))
+	admin := api.New(apiOptions)
 
 	go func() {
 		if err := sched.Run(ctx); err != nil {
@@ -142,6 +152,7 @@ const (
 	eventsKeep = 50_000
 	eventsAge  = 90 * 24 * time.Hour
 	auditKeep  = 10_000
+	keysAge    = 24 * time.Hour // idempotency keys of the automation API
 )
 
 func pruneLoop(ctx context.Context, st *store.Store, log *slog.Logger) {
@@ -150,6 +161,9 @@ func pruneLoop(ctx context.Context, st *store.Store, log *slog.Logger) {
 	for {
 		if _, err := st.PruneEvents(ctx, eventsKeep, eventsAge); err != nil {
 			log.Warn("prune events failed", "err", err)
+		}
+		if _, err := st.PruneKeys(ctx, keysAge); err != nil {
+			log.Warn("prune idempotency keys failed", "err", err)
 		}
 		if _, err := st.PruneAudit(ctx, auditKeep); err != nil {
 			log.Warn("prune audit log failed", "err", err)

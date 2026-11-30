@@ -1,0 +1,90 @@
+<section class="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+  @if (outcome(); as o) {
+    @if (o.status === 'done') {
+      <h2 class="mb-2 font-semibold">Token {{ o.created.token.name }} created</h2>
+      <p class="mb-3 text-sm text-neutral-500">Copy it now. Beacon keeps only its hash and cannot show it again.</p>
+      <div class="mb-3 flex items-center gap-2">
+        <input
+          type="text"
+          readonly
+          class="w-full rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 font-mono text-sm dark:border-neutral-700 dark:bg-neutral-950"
+          aria-label="The new token"
+          [value]="o.created.secret"
+          (focus)="$any($event.target).select()"
+        />
+        <tp-copy
+          class="rounded-md border border-neutral-300 px-[1em] py-[0.5em] text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          label="Copy the token"
+          [value]="o.created.secret"
+        >Copy</tp-copy>
+      </div>
+      <tp-button color="primary" (click)="closes.next()">Done</tp-button>
+    } @else {
+      <form class="flex flex-col gap-4" (tngValidSubmit)="submits.next($event)">
+        <h2 class="font-semibold">New API token</h2>
+        <div class="flex flex-wrap items-end gap-4">
+          <tui-field label="Name" hint="The audit log names it token:name">
+            <input type="text" name="name" ngModel required pattern="[a-z0-9][a-z0-9._\-]{0,62}" />
+          </tui-field>
+          <tui-field label="Expires">
+            <select name="expires" [ngModel]="'90'">
+              <option value="30">in 30 days</option>
+              <option value="90">in 90 days</option>
+              <option value="365">in a year</option>
+              <option value="">never</option>
+            </select>
+          </tui-field>
+        </div>
+
+        <fieldset ngModelGroup="scopes" class="flex flex-col gap-1">
+          <legend class="mb-1 text-sm font-medium">Scopes</legend>
+          @for (s of scopeOptions; track s.scope) {
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" [name]="s.scope" [ngModel]="s.scope === 'read'" />
+              <span class="font-mono">{{ s.scope }}</span>
+              <span class="text-neutral-500">{{ s.does }}</span>
+            </label>
+          }
+        </fieldset>
+
+        <fieldset class="grid gap-4 sm:grid-cols-2">
+          <legend class="mb-1 text-sm font-medium">Limits <span class="font-normal text-neutral-500">(empty: no limit)</span></legend>
+          <tui-field label="Packages" hint="Names or patterns like ng-*, comma-separated">
+            <input type="text" name="packages" ngModel />
+          </tui-field>
+          <tui-field label="Recipes it may start">
+            <select name="recipes" multiple ngModel size="4">
+              @for (r of recipes(); track r.name) {
+                <option [value]="r.name">{{ r.name }}</option>
+              }
+            </select>
+          </tui-field>
+          <tui-field label="Targets it may deploy to">
+            <select name="targets" multiple ngModel size="4">
+              @for (t of targets(); track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </tui-field>
+          <div ngModelGroup="kinds" class="flex flex-col gap-1">
+            <span class="text-sm">Kinds of step it may start</span>
+            @for (k of kindOptions; track k) {
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" [name]="k" ngModel />
+                <span class="font-mono">{{ k }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        @if (o.status === 'error') {
+          <p class="text-sm text-danger" role="alert">{{ o.error }}</p>
+        }
+        <div class="flex gap-2">
+          <tp-button type="submit" color="primary" [disabled]="o.status === 'busy'">Create token</tp-button>
+          <tp-button variant="ghost" color="neutral" (click)="closes.next()">Cancel</tp-button>
+        </div>
+      </form>
+    }
+  }
+</section>

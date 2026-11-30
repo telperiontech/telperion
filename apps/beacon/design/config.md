@@ -72,7 +72,14 @@ recipes:
   `version`), plus `needs`. Steps are keyed by name, so their order in the file does not matter.
   Recipes saved in the UI are kept next to the file's (unmanaged); `apply` leaves them alone unless
   the file has a recipe of the same name, which replaces it. `export` writes both.
-- **Validation** checks every reference (targets, packages in recipes and CDEvents sources), tag
+- **As built in Phase 3.y**, `automation.tokens` lists API tokens (see
+  [automation.md](automation.md)): `{ name, token_env | token_file, scopes, packages, recipes,
+  kinds, targets }`. The value is referenced like every other secret and kept in the catalog as a
+  reference (`catalog.tokens` setting). Tokens created in the UI are rows of `api_tokens`, which
+  `apply` never touches; the UI refuses a name the file uses. Package limits may be globs
+  (`ng-*`); recipe limits name the file's recipes.
+- **Validation** checks every reference (targets, packages in recipes, CDEvents sources and token
+  limits), tag
   patterns that would match the same tag for two packages, recipes with cycles.
 
 ## Catalog discovery from Nx

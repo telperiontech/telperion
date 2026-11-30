@@ -1,7 +1,9 @@
-import { html, nothing, svg, type TemplateResult } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { join } from "lit/directives/join.js";
 import type { ThemedToken } from "shiki/core";
 
+import "../copy/copy-element";
+import type { CopyEventDetail } from "../copy/copy-element";
 import { isLineInRanges, type LineRanges } from "./line-ranges";
 
 /** A rendered line: highlighted tokens, or plain text while/if not highlighted. */
@@ -51,8 +53,9 @@ export interface BlockOptions {
   lineStart: number;
   highlightedLines: LineRanges;
   copyable: boolean;
-  copied: boolean;
-  onCopy: () => void;
+  /** The source the copy button copies. */
+  source: string;
+  onCopied: (event: CustomEvent<CopyEventDetail>) => void;
 }
 
 /** `variant="block"`: `<pre><code>` with one block-level `.line` per source line. */
@@ -68,24 +71,9 @@ export function renderBlock(options: BlockOptions): TemplateResult {
     return html`<span part=${highlighted ? "line highlighted-line" : "line"} class="line" ?data-highlighted=${highlighted}>${renderLineContent(line)}</span>`;
   });
 
-  return html`<pre part="pre" class=${lineNumbers ? "block numbered" : "block"}><code part="code" style=${codeStyle}>${rendered}</code></pre>${options.copyable ? renderCopyButton(options.copied, options.onCopy) : nothing}`;
+  return html`<pre part="pre" class=${lineNumbers ? "block numbered" : "block"}><code part="code" style=${codeStyle}>${rendered}</code></pre>${options.copyable ? renderCopyButton(options.source, options.onCopied) : nothing}`;
 }
 
-const copyIcon = svg`<path d="M9 9h10v10H9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 15V5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-const checkIcon = svg`<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-
-function renderCopyButton(copied: boolean, onCopy: () => void): TemplateResult {
-  return html`
-    <button
-      part="copy-button"
-      class="copy"
-      type="button"
-      aria-label=${copied ? "Copied" : "Copy code"}
-      title=${copied ? "Copied" : "Copy code"}
-      ?data-copied=${copied}
-      @click=${onCopy}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">${copied ? checkIcon : copyIcon}</svg>
-    </button>
-  `;
+function renderCopyButton(source: string, onCopied: BlockOptions["onCopied"]): TemplateResult {
+  return html`<tp-copy part="copy-button" class="copy" label="Copy code" .value=${source} @tp-copy=${onCopied}></tp-copy>`;
 }

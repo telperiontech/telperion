@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { copyText } from "./copy";
+import { copyText } from "./copy-text";
 
 describe("copyText", () => {
   const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");

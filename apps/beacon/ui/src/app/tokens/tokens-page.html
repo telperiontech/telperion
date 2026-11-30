@@ -1,0 +1,65 @@
+<header class="mb-2 flex items-center gap-3">
+  <h1 class="text-xl font-semibold">API tokens</h1>
+  @if (!adding()) {
+    <tp-button color="primary" class="ml-auto" (click)="opens.next(true)">
+      <tp-icon aria-hidden="true" class="text-base!">add</tp-icon>
+      New token
+    </tp-button>
+  }
+</header>
+<p class="mb-4 text-sm text-neutral-500">
+  Scripts and AI sessions use Beacon with a token, limited to its scopes, on the ingest listener:
+  <code>curl -H "Authorization: Bearer $BEACON_TOKEN" https://beacon.example.com/api/v1/whoami</code>.
+  Tokens can also be declared under <code>automation.tokens</code> in the config file.
+</p>
+
+@if (adding()) {
+  <div class="mb-4">
+    <bcn-token-form (created)="createdTokens.next($event)" (closed)="opens.next(false)" />
+  </div>
+}
+@if (revokeFailure(); as f) {
+  <p class="mb-3 text-sm text-danger" role="alert">{{ f.name }} was not revoked: {{ f.error }}</p>
+}
+
+<table class="w-full text-left text-sm">
+  <thead class="text-neutral-500">
+    <tr>
+      <th class="py-1">Name</th>
+      <th>Token</th>
+      <th>Scopes</th>
+      <th>Limits</th>
+      <th>Created</th>
+      <th>Expires</th>
+      <th>Last used</th>
+      <th>State</th>
+      <th><span class="sr-only">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (t of tokens(); track t.kind + t.name + (t.created ?? '')) {
+      <tr class="border-t border-neutral-200 align-top dark:border-neutral-800" [class.text-neutral-400]="t.state !== 'active'">
+        <td class="py-1.5 font-mono">{{ t.name }}</td>
+        <td class="font-mono">{{ t.kind === 'config' ? 'config file' : 'bcn_' + t.hint + '…' }}</td>
+        <td class="font-mono">{{ t.policy.scopes.join(' ') }}</td>
+        <td class="text-neutral-500">{{ limitsOf(t.policy) || 'none' }}</td>
+        <td class="whitespace-nowrap">{{ t.created ? (t.created | date: 'mediumDate') : '' }}</td>
+        <td class="whitespace-nowrap">{{ t.expires ? (t.expires | date: 'mediumDate') : t.kind === 'beacon' ? 'never' : '' }}</td>
+        <td class="whitespace-nowrap">{{ t.lastUsed ? (t.lastUsed | date: 'short') : t.kind === 'beacon' ? 'never' : '' }}</td>
+        <td>{{ t.state }}</td>
+        <td class="text-right whitespace-nowrap">
+          @if (t.kind === 'beacon' && t.state !== 'revoked') {
+            @if (asking() === t.name) {
+              <tp-button variant="outline" color="danger" (click)="revokes.next(t.name)">Revoke {{ t.name }}</tp-button>
+              <tp-button variant="ghost" color="neutral" (click)="asks.next(null)">Keep</tp-button>
+            } @else {
+              <tp-button variant="ghost" color="danger" (click)="asks.next(t.name)">Revoke</tp-button>
+            }
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="9" class="py-2 text-neutral-500">No tokens yet.</td></tr>
+    }
+  </tbody>
+</table>

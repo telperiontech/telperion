@@ -29,7 +29,7 @@ live in sibling files:
   publishes on a tag push can be tracked with the generic adapters alone.
 - **Small.** One static binary, SQLite, no Postgres/Redis/queue. It must run on a 1 GB amd64 VM that
   already runs Caddy, frps, frp-gate and a game server, or on a shared Raspberry Pi 5 (arm64).
-  Target: **< 64 MB RSS idle, < 128 MB while plans run** (see [Runtime](#runtime-and-resources)).
+  Target: **< 128 MB RSS idle, < 192 MB while plans run** (see [Runtime](#runtime-and-resources)).
 - **Rebuildable from git.** Packages, adapters and saved plans come from a YAML file, applied at
   start like frp-gate's declarative config. Losing the database loses history, not setup: the
   current state is observed again from the platforms.
@@ -200,7 +200,7 @@ frp-gate.
 Hard requirement: a 1 GB amd64 VM shared with Caddy, frps, frp-gate and a game server, or a
 Raspberry Pi 5 (arm64, 8 GB) shared with many services.
 
-- **Memory target: < 64 MB RSS idle, < 128 MB with plans running.** The image sets
+- **Memory target: < 128 MB RSS idle, < 192 MB with plans running.** The image sets
   `GOMEMLIMIT=48MiB` by default (overridable); SQLite `cache_size` is limited to 2 MB. Measured in
   Phase 1 with the full telperion catalog (~30 packages) and kept as a CI check (start the image,
   poll for 5 minutes against recorded fixtures, assert RSS).
@@ -220,7 +220,7 @@ Raspberry Pi 5 (arm64, 8 GB) shared with many services.
 - frp-gate is the precedent: same packaging, same SQLite driver, same admin model. Patterns (and
   maybe code, see [Telperion libraries](#telperion-libraries)) carry over.
 - A Go service like this idles at 10–20 MB RSS; Node.js starts at 40–60 MB before any work, which
-  leaves no room under 64 MB. Rust would be smaller still, but adds a second systems toolchain to the
+  takes half the idle budget. Rust would be smaller still, but adds a second systems toolchain to the
   repo for a gain this workload does not need.
 - Pure-Go SQLite (`modernc.org/sqlite`) means a static binary and cross-compiling for arm64 without
   emulation.

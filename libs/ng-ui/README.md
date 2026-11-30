@@ -17,7 +17,7 @@ its injection tokens and directives. npm 7+ and pnpm install it automatically wh
 | ------------------------------- | ---------------------------------------- |
 | `@telperion/ng-ui`              | Library version constant                 |
 | `@telperion/ng-ui/form`         | (placeholder for future form-level APIs) |
-| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule` and `ValidSubmitDirective` from `@telperion/ng-pack/forms`) |
+| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule`, `ValidSubmitDirective` and `ValueChangeDirective` from `@telperion/ng-pack/forms`) |
 
 ## Usage
 
@@ -46,7 +46,7 @@ export class AppModule {}
 
 ### Forms
 
-`FieldModule` also exports `FormsModule` and `ValidSubmitDirective` (`@telperion/ng-pack/forms`), so one
+`FieldModule` also exports `FormsModule`, `ValidSubmitDirective` and `ValueChangeDirective` (`@telperion/ng-pack/forms`), so one
 import covers a whole template-driven form. `(tngValidSubmit)` emits the form's value only on a valid
 submit; on an invalid submit it marks every control as touched, so each `<tui-field>` shows its error,
 and focuses the first invalid control:

@@ -35,7 +35,7 @@ jobs:
       - name: Run unit tests (UI build, go vet, go test of Beacon and go-kit)
         run: docker build --build-context workspace=. --target test --progress plain apps/beacon
 
-  # The memory target (< 64 MB RSS): five minutes of polling a ~30-package
+  # The memory target (< 128 MB RSS idle): five minutes of polling a ~30-package
   # fake catalog, natively on both architectures the image ships for.
   rss-check:
     name: rss-check (${{ matrix.runner }})

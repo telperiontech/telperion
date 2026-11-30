@@ -100,13 +100,17 @@ describe("<tp-code>", () => {
   });
 
   describe("copy button", () => {
-    it("is rendered only when copyable", async () => {
+    const copier = (element: CodeElement) => shadow(element).querySelector("tp-copy");
+
+    it("is a <tp-copy>, rendered only when copyable", async () => {
       const element = await mount(`<tp-code variant="block">x</tp-code>`);
-      expect(shadow(element).querySelector("button")).toBeNull();
+      expect(copier(element)).toBeNull();
 
       element.copyable = true;
       await element.updateComplete;
-      expect(shadow(element).querySelector("button[part='copy-button']")).not.toBeNull();
+      expect(shadow(element).querySelector("tp-copy[part='copy-button']")).not.toBeNull();
+      expect(copier(element)!.value).toBe("x");
+      expect(copier(element)!.label).toBe("Copy code");
     });
 
     it("copies the normalized source and fires tp-code-copy", async () => {
@@ -115,32 +119,44 @@ describe("<tp-code>", () => {
 
       const element = await mount(`<tp-code variant="block" copyable>\n    a\n      b\n</tp-code>`);
       const listener = vi.fn();
+      const inner = vi.fn();
       element.addEventListener("tp-code-copy", listener);
+      document.body.addEventListener("tp-copy", inner);
 
       await expect(element.copy()).resolves.toBe(true);
-      await element.updateComplete;
+      await copier(element)!.updateComplete;
 
       expect(writeText).toHaveBeenCalledWith("a\n  b");
+      expect(listener).toHaveBeenCalledTimes(1);
       expect(listener.mock.calls[0][0].detail).toEqual({ code: "a\n  b", success: true });
-
-      const button = shadow(element).querySelector("button")!;
-      expect(button.hasAttribute("data-copied")).toBe(true);
-      expect(button.getAttribute("aria-label")).toBe("Copied");
+      expect(inner).not.toHaveBeenCalled();
+      expect(copier(element)!.hasAttribute("copied")).toBe(true);
     });
 
-    it("resets the copied state after a delay", async () => {
+    it("announces a click on the button as tp-code-copy", async () => {
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => undefined } });
 
       const element = await mount(`<tp-code variant="block" copyable>x</tp-code>`);
-      vi.useFakeTimers();
+      const listener = vi.fn();
+      element.addEventListener("tp-code-copy", listener);
 
-      await element.copy();
-      await element.updateComplete;
-      expect(shadow(element).querySelector("button")!.hasAttribute("data-copied")).toBe(true);
+      copier(element)!.shadowRoot!.querySelector("button")!.click();
+      await vi.waitFor(() => expect(listener).toHaveBeenCalled());
 
-      vi.advanceTimersByTime(2000);
-      await element.updateComplete;
-      expect(shadow(element).querySelector("button")!.hasAttribute("data-copied")).toBe(false);
+      expect(listener.mock.calls[0][0].detail).toEqual({ code: "x", success: true });
+    });
+
+    it("copies without a button when not copyable", async () => {
+      const writeText = vi.fn(async () => undefined);
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+
+      const element = await mount(`<tp-code>inline</tp-code>`);
+      const listener = vi.fn();
+      element.addEventListener("tp-code-copy", listener);
+
+      await expect(element.copy()).resolves.toBe(true);
+      expect(writeText).toHaveBeenCalledWith("inline");
+      expect(listener.mock.calls[0][0].detail).toEqual({ code: "inline", success: true });
     });
   });
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
+	"github.com/telperiontech/telperion/apps/beacon/internal/store"
 )
 
 // wave releases lib, sets app's range to it, then releases app.
@@ -94,7 +95,7 @@ func TestSameRepoReleasesAreBatched(t *testing.T) {
 	if lib, app := h.stepOf(id, "lib"), h.stepOf(id, "app"); lib.Commit != head || app.Commit != head {
 		t.Errorf("commits = %s, %s", lib.Commit, app.Commit)
 	}
-	if entries, _ := h.st.ListAudit(h.ctx, 0, 10); !strings.Contains(entries[0].Detail, "lib-v1.0.1, app-v2.0.1 at aaaaaaa on main") {
+	if entries, _ := h.st.ListAudit(h.ctx, store.AuditFilter{}, 0, 10); !strings.Contains(entries[0].Detail, "lib-v1.0.1, app-v2.0.1 at aaaaaaa on main") {
 		t.Errorf("audit = %+v", entries[0])
 	}
 }

@@ -17,6 +17,7 @@ type Catalog struct {
 	Projects []Project        `json:"projects"`
 	Packages []Package        `json:"packages"`
 	CDEvents []CDEventsSource `json:"cdevents,omitempty"`
+	Tokens   []APIToken       `json:"tokens,omitempty"` // API tokens declared in the config file
 	Recipes  []model.Plan     `json:"recipes,omitempty"`
 }
 

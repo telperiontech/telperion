@@ -119,7 +119,7 @@ type Run struct {
 	ID       int64     `json:"id"`
 	Title    string    `json:"title"`
 	State    RunState  `json:"state"`
-	Source   string    `json:"source"` // ui | api
+	Source   string    `json:"source"` // ui | admin-api | api | mcp
 	Actor    string    `json:"actor"`
 	Recipe   string    `json:"recipe,omitempty"`   // the recipe it was started from
 	FailFast bool      `json:"failFast,omitempty"` // a failure cancels the steps that have not started

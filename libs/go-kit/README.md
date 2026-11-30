@@ -21,6 +21,8 @@ replace github.com/telperiontech/telperion/libs/go-kit => ../../libs/go-kit
 | `promtext` | The Prometheus text format without a client library |
 | `audit` | Who performs an action, carried in a `context.Context` |
 | `spa` | Serves a single-page app from an `fs.FS`: hashed files cached forever, client routes get `index.html`, no directory listings |
+| `apitoken` | Bearer tokens for machine clients: a prefixed random format (e.g. `bcn_...`) that secret scanners recognise, the SHA-256 to store instead of the token, a hint to tell tokens apart, and `Guard[P]`, which authenticates a request and puts the caller and its audit actor in the context |
+| `ratelimit` | A token bucket per key (caller, remote address) in memory; buckets that filled up again are dropped |
 
 Pair `session` with `http.CrossOriginProtection` for CSRF.
 

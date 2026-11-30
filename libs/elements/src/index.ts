@@ -24,6 +24,9 @@ export * from './button';
 // Portal components
 export * from './portal';
 
+// Copy-to-clipboard button
+export * from './copy';
+
 // Date components
 export * from './date';
 

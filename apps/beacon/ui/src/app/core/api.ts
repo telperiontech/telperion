@@ -383,3 +383,44 @@ export interface Notice {
   packages: string[];
   runs?: number[];
 }
+
+/** A permission of an API token (internal/access). */
+export type Scope = 'read' | 'logs' | 'start' | 'major' | 'control' | 'recipes';
+
+/** What an API token may do: its scopes, and limits (empty: no limit). */
+export interface TokenPolicy {
+  scopes: Scope[];
+  /** Package names or globs (ng-*). */
+  packages?: string[];
+  recipes?: string[];
+  kinds?: StepType[];
+  targets?: string[];
+}
+
+/** An API token as GET /api/tokens lists it: from the UI (beacon) or the config file (read-only). Never the token itself. */
+export interface ApiToken {
+  name: string;
+  kind: 'beacon' | 'config';
+  /** The first characters after bcn_. */
+  hint?: string;
+  policy: TokenPolicy;
+  state: 'active' | 'expired' | 'revoked';
+  created?: string;
+  expires?: string;
+  lastUsed?: string;
+  revoked?: string;
+}
+
+/** POST /api/tokens. */
+export interface NewToken {
+  name: string;
+  policy: TokenPolicy;
+  /** Absent: never expires. */
+  expiresInDays?: number;
+}
+
+/** The answer to POST /api/tokens: the token's secret is in it once. */
+export interface CreatedToken {
+  token: ApiToken;
+  secret: string;
+}

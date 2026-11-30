@@ -24,6 +24,20 @@ const usage = `usage: beacon [command]
   healthcheck                  exit 0 if the running server is healthy
   version                      print the version
 
+Client commands (a running Beacon at $BEACON_URL, token in $BEACON_TOKEN):
+
+  whoami                       the token and what it may do
+  status                       every package in one line, stuck gaps first
+  package NAME                 a package's versions, runs and events
+  runs [--limit N]             the newest runs
+  run-status ID [--wait]       a run; --wait follows it until it ends
+  run WHAT [--dry-run] [--wait] [--key KEY]
+                               preview and start (beacon run -h for WHAT)
+  cancel ID | resume ID [--wait]
+
+  They take --json for the API's answer. With --wait the exit code is 0 when
+  the run is done, 3 when it failed, 4 when it was cancelled.
+
 Settings are read from BEACON_* environment variables; see the README.
 `
 
@@ -46,6 +60,22 @@ func main() {
 			os.Exit(exportCmd(args))
 		case "backup":
 			os.Exit(backupCmd(args))
+		case "whoami":
+			os.Exit(whoamiCmd(args))
+		case "status":
+			os.Exit(statusCmd(args))
+		case "package":
+			os.Exit(packageCmd(args))
+		case "runs":
+			os.Exit(runsCmd(args))
+		case "run-status":
+			os.Exit(runStatusCmd(args))
+		case "run":
+			os.Exit(runCmd(args))
+		case "cancel":
+			os.Exit(cancelCmd(args))
+		case "resume":
+			os.Exit(resumeCmd(args))
 		case "help", "-h", "--help":
 			fmt.Print(usage)
 			return
@@ -67,3 +97,9 @@ func fail(format string, args ...any) int {
 }
 
 func indent(s string) string { return "  " + strings.ReplaceAll(s, "\n", "\n  ") }
+
+// usageFail prints a usage error and returns its exit code.
+func usageFail(format string, args ...any) int {
+	fail(format, args...)
+	return 2
+}
