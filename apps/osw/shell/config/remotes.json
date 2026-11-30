@@ -8,5 +8,6 @@
   { "name": "paintlet" },
   { "name": "elements" },
   { "name": "frp-gate" },
-  { "name": "dom-utils" }
+  { "name": "dom-utils" },
+  { "name": "messenger" }
 ]

@@ -9,12 +9,17 @@ jobs:
   publish:
     # Pinned: Playwright 1.54 has no Chromium build for ubuntu-latest (26.04)
     runs-on: ubuntu-24.04
+    outputs:
+      package-version: ${{ steps.version.outputs.package-version }}
     env:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
     steps:
       - name: Set package version
-        run: echo "PACKAGE_VERSION=${GITHUB_REF_NAME#messenger-v}" >> $GITHUB_ENV
+        id: version
+        run: |
+          echo "PACKAGE_VERSION=${GITHUB_REF_NAME#messenger-v}" >> $GITHUB_ENV
+          echo "package-version=${GITHUB_REF_NAME#messenger-v}" >> $GITHUB_OUTPUT
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,3 +53,13 @@ jobs:
 
       - name: Publish
         run: pnpm nx run messenger:publish
+
+  deploy-docs:
+    needs: publish
+    uses: ./.github/workflows/osw-messenger.publish.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      package-version: ${{ needs.publish.outputs.package-version }}
+    secrets: inherit

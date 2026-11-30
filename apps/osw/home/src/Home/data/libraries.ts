@@ -96,6 +96,7 @@ export const libraries: Library[] = [
 		ecosystem: 'browser',
 		icon: 'swap_horiz',
 		type: 'npm',
+		docsPath: '/messenger',
 	},
 	{
 		name: '@telperion/sse',

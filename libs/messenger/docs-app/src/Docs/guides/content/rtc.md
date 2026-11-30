@@ -1,0 +1,40 @@
+## A data channel for messages
+
+The WebRTC classes send requests over an `RTCDataChannel` of an `RTCPeerConnection` you set up. Both peers create the channel as a *negotiated* channel with the same name and id, so there is no offer/answer asymmetry for the channel itself: you only provide the connection.
+
+```ts
+import { Listen, Request, RTCMessageService } from '@telperion/messenger/rtc';
+import { Observable } from 'rxjs';
+
+class GamePeer extends RTCMessageService {
+  @Request('move')
+  sendMove(position: [number, number]): Observable<boolean> {
+    return null!;
+  }
+
+  @Listen('move')
+  move(position: [number, number]): boolean {
+    return board.apply(position);
+  }
+}
+
+const peer = new GamePeer(connection, 'game-events');
+
+await peer.ready; // the channel is open
+peer.sendMove([3, 4]).subscribe((accepted) => console.log(accepted));
+```
+
+## Channel name and id
+
+The id is derived from the channel name with an FNV-1a hash, in the range 0–1023, so both peers agree on it. Pass an explicit id as the third argument when you need a particular one. The name defaults to `MessengerRTCChannelDefault`.
+
+## Connection and lifecycle
+
+- The connection can be an `RTCPeerConnection`, a `Promise` of one, or a function returning either. Or omit it and call `initialize(connection, id?)` later.
+- `initialize` also switches to another connection; it closes the previous channel first.
+- `created` resolves with the channel once it exists, `ready` once it is open. Both follow the latest `initialize`.
+- `terminate()` on a host or service closes the channel.
+
+## Bodies are JSON
+
+Messages travel as JSON text. Bodies and responses must survive `JSON.stringify`: no `Date` objects, `Map`s or class instances, and an `Error` arrives as a plain object.
