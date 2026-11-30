@@ -20,9 +20,11 @@ Utility functions for Node.js development
 | `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
-| `@telperion/node-utils/testing/typeorm` | `MemoryRepository` | `typeorm` 0.3 or 1.x (optional peer dependency) |
+| `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
+| `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 for `EventStream` (optional peer dependency) |
+| `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
-The root entry point does not include `testing/typeorm`, so projects without TypeORM are not affected.
+The root entry point does not include `pg` and `testing/*`, so projects without their peer dependencies are not affected.
 
 ## File System
 
@@ -136,7 +138,80 @@ if (!safeEqual(presentedSecret, client.clientSecret)) {
 }
 ```
 
+## Postgres
+
+### Postgres Notifications
+Postgres `LISTEN` as RxJS observables, over one dedicated connection. Requires `pg` (8) and `rxjs` (7) in your project.
+
+```typescript
+import { PgNotifications } from '@telperion/node-utils/pg';
+import { exhaustMap, retry } from 'rxjs';
+
+const notifications = new PgNotifications(PgNotifications.connector(process.env.DATABASE_URL!, { ssl: false }));
+
+notifications.listen('orders').pipe(
+  exhaustMap(() => readNewOrders()), // on `null`, and after each notification
+  retry({ delay: 1000 }), // reconnects after connection errors
+).subscribe(orders => send(orders));
+```
+
+- `new PgNotifications(connect)` takes a function that opens a new, connected `pg.Client`. Use a dedicated client, not one from a pool: `LISTEN` belongs to a session. `PgNotifications.connector(connectionString, options?)` creates one (`options` are other `pg.Client` options, e.g. `ssl`)
+- `listen(channel)` returns an `Observable<string | null>`: `null` first, once `LISTEN` is in place, then each notification's payload (`''` without one)
+- The connection is opened by the first subscriber and closed after the last one leaves. Each channel is `LISTEN`ed while it has subscribers and `UNLISTEN`ed after; subscribers of a channel share one `LISTEN`
+- Late subscribers get the channel's last value again
+- A connection error, or the connection ending (`PgNotifications.ConnectionEndedError`), errors every stream; the next subscriber opens a new connection. A failed `LISTEN` errors only its channel
+- Channel names are quoted, so they are case-sensitive and may contain any character. Postgres truncates them to 63 bytes: use shorter names
+
+**Reading without gaps**: read the current state when `null` arrives. Everything committed before it is in the database, and everything committed after it will be notified. Postgres delivers notifications only after commit and may fold identical ones together, so treat a notification as "something changed, read on", not as the change itself.
+
 ## Testing
+
+### HTTP Session
+`fetch` with a cookie jar per host and no automatic redirects, for end-to-end tests of HTTP flows: follow redirects (e.g. the hops of an OAuth login) one by one and look at each response.
+
+```typescript
+import { HttpSession } from '@telperion/node-utils/testing/http';
+
+const http = new HttpSession();
+const login = await http.postJson(`${idp}/login`, { email, password }, { 'x-csrf-token': csrf });
+
+expect(login.status).toBe(302);
+await http.request(new URL(login.headers.get('location')!, idp));
+expect(http.hasCookie(app, 'session')).toBe(true);
+```
+
+- `request(url, init?)`: `fetch` with the cookies stored for the URL's host (replacing a `cookie` header in `init`) and `redirect: 'manual'`; stores the cookies the response sets
+- `postJson(url, body, headers?)`: POSTs `body` as JSON
+- `cookie(url, name)` and `hasCookie(url, name)`: the cookies stored for the URL's host
+
+Cookies are kept per host, port included (browsers share them across ports). `Path`, `Domain`, `Secure`, `HttpOnly` and `SameSite` are ignored. A cookie is removed when a response sets it empty, with `Max-Age` 0 or less, or with an `Expires` in the past (`Max-Age` wins over `Expires`).
+
+### Event Stream
+Reads a `text/event-stream` response as its events arrive, for end-to-end tests of live APIs. Unlike `EventSource`, it sends any headers (e.g. `Authorization`) and does not reconnect. Requires `rxjs` (7).
+
+```typescript
+import { EventStream } from '@telperion/node-utils/testing/http';
+
+const stream = await EventStream.open(`${api}/events`, {
+  headers: { authorization: `Bearer ${token}` },
+  ignore: event => event.type === 'ping', // keep-alive events
+});
+
+expect(stream.response.status).toBe(200);
+await createItem();
+
+const [created] = await stream.next(1); // { id, type, data }
+expect(JSON.parse(created.data)).toMatchObject({ type: 'item.created' });
+
+await stream.close();
+```
+
+- `EventStream.open(url, options?)`: sends the request (`options` are `fetch` options, `accept: text/event-stream` is added) and starts reading; check `response.status` before waiting
+- `next(count, timeout = 15000)`: the first `count` events of the stream, counted from its start, as soon as they have arrived. Rejects when the time is up (`Got 1 of 2 events in 15000 ms`) or the stream ends first
+- `events$`: every event from the start, then each new one, as an observable
+- `close()`: aborts the request; resolves once reading has stopped
+
+Waiting needs no test framework and does not poll. Events follow the SSE format: `id`, `event` (default `'message'`) and multi-line `data`; comments (`: keep-alive`) and blocks without `data` are skipped, and any line ending is accepted.
 
 ### TypeORM Memory Repository
 Just enough of a TypeORM `Repository` for unit tests, keeping rows in an array. Requires `typeorm` (0.3 or 1.x) in your project.
@@ -175,6 +250,36 @@ Queries:
 Anything else throws `MemoryRepository.UnsupportedQueryError` with a clear message: `Raw()`, array and JSON operators, relations in `where` or `order`, and `null`/`undefined` as a condition value (use `IsNull()`, as TypeORM 1.x requires by default). `update` and `delete` reject empty criteria, like TypeORM.
 
 Rows are the entity objects themselves: `save` stores and fills in the object it receives (as TypeORM does), and finds return the stored objects.
+
+### TypeORM Memory Data Source
+Just enough of a TypeORM `DataSource` for unit tests of code that uses transactions: a `MemoryRepository` per registered entity, with `getRepository`, `manager` and `transaction`.
+
+```typescript
+import { MemoryDataSource } from '@telperion/node-utils/testing/typeorm';
+
+const db = new MemoryDataSource();
+const projects = db.register(Project, { createDateColumn: 'createdAt' }); // MemoryRepository options
+const members = db.register(Member);
+const service = new ProjectService(db.asDataSource());
+
+await expect(service.createWithMembers({ name: 'Apollo', members: ['invalid'] })).rejects.toThrow();
+
+expect(projects.rows).toEqual([]); // the failed transaction was rolled back
+```
+
+- `register(entity, options?)` adds a `MemoryRepository` for the entity and returns it, for seeding and assertions
+- `repository(entity)` returns that `MemoryRepository`; `getRepository(entity)` returns it as TypeORM's `Repository`. Both throw TypeORM's `EntityMetadataNotFoundError` for entities that are not registered
+- `manager` is an `EntityManager` with `getRepository` and `transaction`; transaction work receives it
+- `transaction(work)` and `transaction(isolationLevel, work)`: when `work` throws or rejects, every registered repository gets back its rows from before the transaction, and the error is rethrown. Nested transactions roll back on their own
+- `asDataSource()` casts to the `DataSource` type the code under test injects
+
+Not supported:
+- isolation: the isolation level is accepted and ignored, and other calls see a transaction's changes at once
+- locks: `lock` in find options is ignored
+- column defaults: only what `MemoryRepository` options configure (primary key, create and update dates) is filled in
+- `relations`: repositories are independent, nothing is joined or cascaded
+
+`find` returns the stored objects and `update` changes them in place, so read the values you need (e.g. the old value for an audit entry) before calling `update`. After a rollback the repositories hold copies of the earlier rows: find rows again instead of reusing references.
 
 ## License
 
