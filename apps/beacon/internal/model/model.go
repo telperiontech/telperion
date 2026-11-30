@@ -53,6 +53,7 @@ type Obs struct {
 	At      time.Time // when the platform says it happened; zero: when observed
 	URL     string    // CI run, registry page, ...
 	Detail  string    // short, never secret
+	Ref     string    // the platform's id of what was observed (a CI run id); "" when it has none
 
 	// Exclusive: this is the only version in State for (Package, Stage,
 	// Target); other versions there drop to Missing. A runtime runs one

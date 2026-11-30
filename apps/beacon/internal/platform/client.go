@@ -84,6 +84,10 @@ type Request struct {
 	// their own key, or the second would see "not modified" without ever
 	// having read the answer.
 	ETagKey string
+	// NoRedirect answers a redirect as it is (a StatusError whose Header has
+	// the Location) instead of following it, e.g. to fetch a signed URL
+	// without the credentials of the first request.
+	NoRedirect bool
 }
 
 func (r Request) etagKey() string {
@@ -117,7 +121,13 @@ func (c *Client) Do(ctx context.Context, r Request, read func(resp *http.Respons
 			req.Header.Set("If-None-Match", etag)
 		}
 	}
-	resp, err := c.HTTP.Do(req)
+	hc := c.HTTP
+	if r.NoRedirect {
+		noFollow := *c.HTTP // shares the transport
+		noFollow.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		hc = &noFollow
+	}
+	resp, err := hc.Do(req)
 	if err != nil {
 		return redact(err)
 	}

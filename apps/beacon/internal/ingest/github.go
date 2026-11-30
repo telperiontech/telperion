@@ -27,7 +27,10 @@ const maxBody = 5 << 20
 type GitHub struct {
 	Store *store.Store
 	Wake  func(match func(observe.Job) bool)
-	Log   *slog.Logger
+	// KickJobs asks the plan runner to read the CI jobs it follows now (a
+	// workflow_job delivery); nil: it reads them on its own schedule.
+	KickJobs func()
+	Log      *slog.Logger
 }
 
 type delivery struct {
@@ -73,6 +76,9 @@ func (g GitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if match := Hint(c, event, d); match != nil {
 		g.Wake(match)
 	}
+	if event == "workflow_job" && g.KickJobs != nil {
+		g.KickJobs()
+	}
 	w.WriteHeader(http.StatusAccepted)
 }
 
@@ -88,19 +94,23 @@ func Hint(c catalog.Catalog, event string, d delivery) func(observe.Job) bool {
 		"delete":           {"source", "changes"},
 		"release":          {"source"},
 		"workflow_run":     {"ci"},
+		"workflow_job":     {"ci"}, // names no workflow file: every CI job of the repo
 		"registry_package": {"artifact"},
 		"package":          {"artifact"},
 	}[event]
 	if layers == nil {
 		return nil // unknown events are acknowledged and dropped
 	}
-	workflow := path.Base(d.WorkflowRun.Path)
+	workflow := ""
+	if d.WorkflowRun.Path != "" {
+		workflow = path.Base(d.WorkflowRun.Path)
+	}
 	return func(j observe.Job) bool {
 		if j.Repo != repo {
 			return false
 		}
 		for _, l := range layers {
-			if j.Layer == l && (l != "ci" || j.Workflow == workflow) {
+			if j.Layer == l && (l != "ci" || workflow == "" || j.Workflow == workflow) {
 				return true
 			}
 		}

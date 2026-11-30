@@ -47,7 +47,7 @@ func (s *Store) States(ctx context.Context, pkg string) (map[string]*PackageStat
 	}
 
 	rows, err = s.q.QueryContext(ctx,
-		"SELECT package, version, stage, target, state, since, url, detail FROM stage_states"+where, args...)
+		"SELECT package, version, stage, target, state, since, url, detail, ref FROM stage_states"+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (s *Store) States(ctx context.Context, pkg string) (map[string]*PackageStat
 		var name string
 		var r model.Row
 		var since int64
-		if err := rows.Scan(&name, &r.Version, &r.Stage, &r.Target, &r.State, &since, &r.URL, &r.Detail); err != nil {
+		if err := rows.Scan(&name, &r.Version, &r.Stage, &r.Target, &r.State, &since, &r.URL, &r.Detail, &r.Ref); err != nil {
 			return nil, err
 		}
 		r.Since = time.Unix(since, 0)

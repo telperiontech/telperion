@@ -106,6 +106,33 @@ func (s *Set) Trigger(p catalog.Package) (adapter.Trigger, bool) {
 	return nil, false
 }
 
+// JobLister lists the jobs of the package's CI runs, if its CI can. It reads,
+// so it works without the App on public repos, like the CI observations.
+func (s *Set) JobLister(p catalog.Package) (adapter.JobLister, bool) {
+	if p.CI == nil || p.CI.GitHubActions == nil {
+		return nil, false
+	}
+	return s.CI, true
+}
+
+// LogReader reads the logs of the package's CI jobs, if its CI can.
+func (s *Set) LogReader(p catalog.Package) (adapter.LogReader, bool) {
+	if p.CI == nil || p.CI.GitHubActions == nil {
+		return nil, false
+	}
+	return s.CI, true
+}
+
+// DeployLogReader reads the logs of deployments to a target, if its runtime
+// can.
+func (s *Set) DeployLogReader(p catalog.Package, target string) (adapter.DeployLogReader, catalog.Deploy, bool) {
+	d, ok := p.DeployTo(target)
+	if !ok || d.Coolify == nil {
+		return nil, d, false
+	}
+	return s.Coolify, d, true
+}
+
 // Rerunner re-runs the package's failed CI runs, if its CI can.
 func (s *Set) Rerunner(p catalog.Package) (adapter.Rerunner, bool) {
 	if p.CI == nil || p.CI.GitHubActions == nil || s.Catalog.GitHub == nil {

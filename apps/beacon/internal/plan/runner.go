@@ -20,12 +20,14 @@ import (
 type Runner struct {
 	Env
 	Interval    time.Duration // between passes while runs are active; default 5 s
-	StatusEvery time.Duration // between deploy and pull request status requests per step; default 15 s
+	StatusEvery time.Duration // between deploy, pull request and CI job requests per step; default 15 s
 
 	once       sync.Once
 	kicks      chan struct{}
+	jobKicks   chan struct{}
 	ops        chan op
 	lastStatus map[string]time.Time // owned by Run
+	lastJobs   map[string]time.Time // owned by Run: when a step's CI jobs were last asked for
 }
 
 // op is a change asked for from outside (cancel, resume), done by Run.
@@ -42,8 +44,10 @@ const rounds = 4
 func (r *Runner) init() {
 	r.once.Do(func() {
 		r.kicks = make(chan struct{}, 1)
+		r.jobKicks = make(chan struct{}, 1)
 		r.ops = make(chan op)
 		r.lastStatus = map[string]time.Time{}
+		r.lastJobs = map[string]time.Time{}
 		if r.Interval == 0 {
 			r.Interval = 5 * time.Second
 		}
@@ -58,6 +62,16 @@ func (r *Runner) Kick() {
 	r.init()
 	select {
 	case r.kicks <- struct{}{}:
+	default:
+	}
+}
+
+// KickJobs asks for a pass soon that reads the CI jobs of every watched step
+// now, not after StatusEvery (a CI job changed: a workflow_job webhook).
+func (r *Runner) KickJobs() {
+	r.init()
+	select {
+	case r.jobKicks <- struct{}{}:
 	default:
 	}
 }
@@ -98,6 +112,8 @@ func (r *Runner) Run(ctx context.Context, notices <-chan observe.Notice) error {
 			return nil
 		case <-timer.C:
 		case <-r.kicks:
+		case <-r.jobKicks:
+			clear(r.lastJobs)
 		case <-notices:
 		case o := <-r.ops:
 			o.done <- o.fn(o.ctx)
@@ -261,6 +277,7 @@ func (r *Runner) finishStep(ctx context.Context, run *model.Run, st *model.Step)
 		return err
 	}
 	delete(r.lastStatus, statusKey(run.ID, st.Key))
+	delete(r.lastJobs, statusKey(run.ID, st.Key))
 	return r.Store.Audit(ctx, "plan.step."+string(st.State), fmt.Sprintf("run %d", run.ID), st.Key+": "+st.Detail)
 }
 

@@ -82,6 +82,27 @@ func (s server) run(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, run, err)
 }
 
+// timeline is the history of each step of a run, by step key: the step's own
+// changes and its version's stage transitions, oldest first.
+func (s server) timeline(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	run, err := s.Store.Run(r.Context(), id)
+	if errors.Is(err, store.ErrNoRun) {
+		s.respond(w, nil, ErrNotFound)
+		return
+	}
+	if err != nil {
+		s.respond(w, nil, err)
+		return
+	}
+	entries, err := s.Store.Timeline(r.Context(), run)
+	s.respond(w, entries, err)
+}
+
 // cancel stops a run; what it started (a CI run, a deploy) goes on.
 func (s server) cancel(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)

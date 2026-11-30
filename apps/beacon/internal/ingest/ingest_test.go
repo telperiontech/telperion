@@ -163,3 +163,28 @@ func TestGitHubWebhookWakesJobs(t *testing.T) {
 		t.Error("the hint wakes the wrong jobs")
 	}
 }
+
+func TestWorkflowJobWakesTheRepoCIAndTheRunner(t *testing.T) {
+	t.Setenv("INGEST_TEST_HOOK", "hook-secret")
+	var match func(observe.Job) bool
+	kicks := 0
+	g := GitHub{Store: newStore(t), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Wake: func(m func(observe.Job) bool) { match = m }, KickJobs: func() { kicks++ }}
+	body := `{"repository": {"full_name": "acme/libs"}, "workflow_job": {"run_id": 77, "status": "in_progress"}}`
+	req := httptest.NewRequest(http.MethodPost, "/hooks/github", strings.NewReader(body))
+	req.Header.Set("X-GitHub-Event", "workflow_job")
+	req.Header.Set("X-Hub-Signature-256", secret.Sign([]byte("hook-secret"), []byte(body)))
+	rec := httptest.NewRecorder()
+	g.ServeHTTP(rec, req)
+	if rec.Code != http.StatusAccepted || match == nil || kicks != 1 {
+		t.Fatalf("delivery = %d, woken %v, kicks %d", rec.Code, match != nil, kicks)
+	}
+	repo := "https://github.example.com/acme/libs.git"
+	// A job names no workflow file: every CI job of the repo is woken.
+	if !match(observe.Job{Layer: "ci", Repo: repo, Workflow: "js-utils.publish.yml"}) ||
+		!match(observe.Job{Layer: "ci", Repo: repo, Workflow: "other.yml"}) ||
+		match(observe.Job{Layer: "ci", Repo: "https://github.example.com/acme/other.git", Workflow: "x.yml"}) ||
+		match(observe.Job{Layer: "source", Repo: repo}) {
+		t.Error("the hint wakes the wrong jobs")
+	}
+}

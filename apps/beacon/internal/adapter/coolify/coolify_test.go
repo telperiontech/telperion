@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
@@ -57,6 +58,8 @@ func TestDeploy(t *testing.T) {
 			_, _ = w.Write([]byte(`{"deployments": [{"deployment_uuid": "dep-9"}]}`))
 		case "GET /api/v1/deployments/dep-9":
 			_, _ = w.Write([]byte(`{"status": "in_progress"}`))
+		case "GET /api/v1/deployments/dep-skipped":
+			_, _ = w.Write([]byte(`{"status": "skipped"}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -76,5 +79,9 @@ func TestDeploy(t *testing.T) {
 	}
 	if st, detail, err := rt.DeployStatus(ctx, d, ref); err != nil || st != model.Pending || detail != "in_progress" {
 		t.Errorf("status = %s %s %v", st, detail, err)
+	}
+	// Coolify skipped the deployment: the version will not run.
+	if st, detail, err := rt.DeployStatus(ctx, d, adapter.DeployRef{ID: "dep-skipped"}); err != nil || st != model.Failed || detail != "skipped" {
+		t.Errorf("skipped status = %s %s %v, want failed", st, detail, err)
 	}
 }

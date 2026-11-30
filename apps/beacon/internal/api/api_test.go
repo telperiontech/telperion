@@ -58,6 +58,7 @@ func newServer(t *testing.T) (*httptest.Server, *store.Store, *observe.Broker) {
 		Log:        slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Plans:      plan.Env{Store: st, Platform: func(catalog.Catalog) (plan.Platform, error) { return fakePlatform{}, nil }},
 		Runner:     fakeRunner{st},
+		LogEvery:   10 * time.Millisecond,
 		Changelogs: changelog.Env{Store: st, Platform: func(catalog.Catalog) (changelog.Platform, error) { return fakeReleases{}, nil }},
 	})
 	srv := httptest.NewServer(h)

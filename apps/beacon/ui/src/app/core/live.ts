@@ -47,4 +47,15 @@ export class Live {
       debounceTime(Live.SETTLE_MS),
     );
   }
+
+  /**
+   * Changes of one plan run or of any of its packages, after a burst settles: a stage of a step's
+   * version can move without the step changing.
+   */
+  runActivity(id: () => number, packages: () => readonly string[]): Observable<Notice> {
+    return this.notices$.pipe(
+      filter(n => (n.runs?.includes(id()) ?? false) || n.packages.some(p => packages().includes(p))),
+      debounceTime(Live.SETTLE_MS),
+    );
+  }
 }

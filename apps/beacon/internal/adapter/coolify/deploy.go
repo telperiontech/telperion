@@ -48,7 +48,8 @@ func (rt Runtime) Deploy(ctx context.Context, _ string, d catalog.Deploy, versio
 }
 
 // DeployStatus follows a deployment: queued and in_progress are pending,
-// finished is ok, failed and cancelled are failed. An adopted deploy (no id)
+// finished is ok; failed, cancelled and skipped (Coolify decided not to
+// deploy, and the version will not run) are failed. An adopted deploy (no id)
 // reports the application's state.
 func (rt Runtime) DeployStatus(ctx context.Context, d catalog.Deploy, ref adapter.DeployRef) (model.State, string, error) {
 	if ref.ID == "" {
@@ -67,7 +68,7 @@ func (rt Runtime) DeployStatus(ctx context.Context, d catalog.Deploy, ref adapte
 	switch dep.Status {
 	case "finished":
 		return model.OK, dep.Status, nil
-	case "failed", "cancelled-by-user", "cancelled":
+	case "failed", "cancelled-by-user", "cancelled", "skipped":
 		return model.Failed, dep.Status, nil
 	}
 	return model.Pending, dep.Status, nil

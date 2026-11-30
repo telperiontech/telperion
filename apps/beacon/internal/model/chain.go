@@ -14,6 +14,7 @@ type Cell struct {
 	Since   time.Time    `json:"since,omitzero"`
 	URL     string       `json:"url,omitempty"`
 	Detail  string       `json:"detail,omitempty"`
+	Ref     string       `json:"ref,omitempty"` // the platform id of what was observed, e.g. the CI run
 	Targets []TargetCell `json:"targets,omitempty"`
 }
 
@@ -24,6 +25,7 @@ type TargetCell struct {
 	Since  time.Time `json:"since,omitzero"`
 	URL    string    `json:"url,omitempty"`
 	Detail string    `json:"detail,omitempty"`
+	Ref    string    `json:"ref,omitempty"`
 }
 
 // Row is a stored stage state.
@@ -35,6 +37,7 @@ type Row struct {
 	Since   time.Time
 	URL     string
 	Detail  string
+	Ref     string
 }
 
 // VersionCells is one version of a package and its cell per chain stage.
@@ -68,7 +71,7 @@ func cell(st Stage, targets []string, rows []Row) Cell {
 	if st != Deployed {
 		for _, r := range rows {
 			if r.Stage == st {
-				return Cell{State: r.State, Since: r.Since, URL: r.URL, Detail: r.Detail}
+				return Cell{State: r.State, Since: r.Since, URL: r.URL, Detail: r.Detail, Ref: r.Ref}
 			}
 		}
 		return Cell{State: Missing}
@@ -78,7 +81,7 @@ func cell(st Stage, targets []string, rows []Row) Cell {
 		c := TargetCell{Target: t, State: Missing}
 		for _, r := range rows {
 			if r.Stage == Deployed && r.Target == t {
-				c = TargetCell{Target: t, State: r.State, Since: r.Since, URL: r.URL, Detail: r.Detail}
+				c = TargetCell{Target: t, State: r.State, Since: r.Since, URL: r.URL, Detail: r.Detail, Ref: r.Ref}
 			}
 		}
 		tc = append(tc, c)

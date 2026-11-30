@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/changelog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
@@ -31,6 +32,8 @@ type Options struct {
 	Runner     Runner
 	UI         http.Handler
 	Log        *slog.Logger
+	// LogEvery is how often a watched deployment's log is read; default 3 s.
+	LogEvery time.Duration
 }
 
 type server struct{ Options }
@@ -51,6 +54,9 @@ func New(o Options) http.Handler {
 	api.HandleFunc("POST /api/actions", s.start)
 	api.HandleFunc("GET /api/runs", s.runs)
 	api.HandleFunc("GET /api/runs/{id}", s.run)
+	api.HandleFunc("GET /api/runs/{id}/timeline", s.timeline)
+	api.HandleFunc("GET /api/runs/{id}/steps/{key}/logs/jobs/{job}", s.jobLog)
+	api.HandleFunc("GET /api/runs/{id}/steps/{key}/logs/deploy", s.deployLog)
 	api.HandleFunc("POST /api/runs/{id}/cancel", s.cancel)
 	api.HandleFunc("POST /api/runs/{id}/resume", s.resume)
 	api.HandleFunc("GET /api/recipes", s.recipes)

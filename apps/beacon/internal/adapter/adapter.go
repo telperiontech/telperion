@@ -117,6 +117,13 @@ type Rerunner interface {
 	Rerun(ctx context.Context, pkg catalog.Package, tag string) (Fired, error)
 }
 
+// JobLister lists the jobs of a CI run (the built stage's Ref), with their
+// steps. A conditional implementation returns platform.ErrNotModified when
+// nothing changed since its last answer.
+type JobLister interface {
+	Jobs(ctx context.Context, pkg catalog.Package, run string) ([]model.Job, error)
+}
+
 // DeployRef identifies a started deployment.
 type DeployRef struct {
 	ID  string `json:"id"`
