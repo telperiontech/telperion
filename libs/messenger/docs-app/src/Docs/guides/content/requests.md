@@ -4,6 +4,21 @@ A `@Request` method sends its message **when it is called**, not when the return
 
 Subscribe right away: responses that arrive before the subscription are not replayed.
 
+```mermaid
+sequenceDiagram
+  participant App
+  participant C as Client
+  participant H as Host
+  App->>C: client.progress(jobId)
+  C->>H: { path: "progress", body: jobId, id }
+  Note over App,C: sent now, before anyone subscribes
+  H-->>C: { id, body: 10, completed: false }
+  Note over C: no subscriber yet: 10 is lost
+  App->>C: progress$.subscribe(...)
+  H-->>C: { id, body: 50, completed: false }
+  C-->>App: 50
+```
+
 ```ts
 const progress$ = client.progress(jobId); // sent now
 progress$.subscribe((percent) => render(percent)); // subscribe before the first response arrives
@@ -40,6 +55,26 @@ class SignInFrameClient extends IframeMessageClient {
 }
 
 const accepted = await client.done({ next: '/home' });
+```
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant C as Client
+  participant H as Host
+  App->>C: await client.done(result)
+  C->>H: { path: "sign-in/done", body: result, id }
+  alt the host answers
+    H-->>C: { id, body: true, completed: false }
+    C-->>App: resolves with true
+    Note over C: later responses are ignored
+  else the host completes without answering
+    H-->>C: { id, completed: true }
+    C-->>App: rejects with EmptyError
+  else the host reports an error
+    H-->>C: { id, completed: true, error }
+    C-->>App: rejects with the error
+  end
 ```
 
 The promise:

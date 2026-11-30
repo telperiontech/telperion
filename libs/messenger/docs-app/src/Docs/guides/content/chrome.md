@@ -3,13 +3,31 @@
 In an extension, content scripts are clients and the background (service worker) is the host. They talk over `chrome.runtime` ports: each client connects to a port named after the connection, and the host listens for ports of that name.
 
 ```mermaid
+flowchart LR
+  subgraph tab12["Tab 12"]
+    page12["Content script<br/>Page client"]
+  end
+  subgraph tab31["Tab 31"]
+    page31["Content script<br/>Page client"]
+  end
+  background["Background (service worker)<br/>Background host"]
+  popup["Popup: no tab"]
+  page12 -- "port 'my-extension'" --> background
+  page31 -- "port 'my-extension'" --> background
+  popup -. "not supported" .-> background
+```
+
+```mermaid
 sequenceDiagram
-  participant C as Content script
+  participant C as Content script (tab 12)
   participant B as Background
-  C->>B: chrome.runtime.connect({ name })
-  C->>B: { path: "fetchData", body, id }
-  B-->>C: { id, body, completed: false }
+  C->>B: chrome.runtime.connect({ name: "my-extension" })
+  C->>B: { path: "fetchData", body: query, id }
+  Note over B: keeps the port under tab id 12
+  B-->>C: { id, body: result, completed: false }
   B-->>C: { id, completed: true }
+  Note over C,B: the tab closes, its port disconnects
+  Note over C,B: the background forgets the port and stops tab 12's open handlers
 ```
 
 ## The content script
@@ -45,7 +63,7 @@ class Background extends ChromeMessageHost {
 new Background('my-extension');
 ```
 
-The host keeps one port per tab, identified by the sender's tab id, and forgets it when the tab disconnects. Contexts without a tab, such as a popup, are not supported by the host. The connection name defaults to `MESSENGER_DEFAULT_CONNECTION`.
+The host keeps one port per tab, identified by the sender's tab id, and when the tab disconnects, forgets the port and stops the handlers still answering that tab. Contexts without a tab, such as a popup, are not supported by the host. The connection name defaults to `MESSENGER_DEFAULT_CONNECTION`.
 
 ## Without a demo here
 

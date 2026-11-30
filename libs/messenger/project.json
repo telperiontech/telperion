@@ -180,11 +180,7 @@
       "options": {
         "input": [
           "libs/messenger/README.md",
-          "libs/messenger/LICENSE",
-          {
-            "path": "libs/messenger/docs/images/**/*.svg",
-            "output": "dist/libs/messenger/docs/images"
-          }
+          "libs/messenger/LICENSE"
         ],
         "output": "dist/libs/messenger"
       }
