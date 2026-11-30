@@ -125,6 +125,19 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 **Highlights**: Angular signals, Reactive storage, Cookie storage, SSE client, Interceptors, Real-time streaming, Nested property access, Template forms, Event modifiers, HTTP utilities, Type-safe
 
+#### [@telperion/nest-pack](libs/nest-pack)
+[![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
+[![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
+[![codecov](https://codecov.io/gh/telperiontech/telperion/graph/badge.svg?token=dz46LY3onk&flag=nest-pack)](https://app.codecov.io/gh/telperiontech/telperion/tree/main?flags%5B0%5D=nest-pack)
+
+NestJS utilities, the server-side counterpart of `ng-pack`, organized as entry points.
+
+**Sub-modules:**
+- **access**: `createAccessGuard`, a guard factory for routes about one entity: resolves the caller's access from a route parameter with injected providers, answers 404 for malformed ids or no access and 403 for missing requirements, with typed `require()` and `access()` decorators
+- **validation**: `@Trim()`, a class-transformer decorator that trims strings before validation (`class-transformer` is an optional peer dependency)
+
+**Highlights**: NestJS guards, Permission checks, Typed decorators, DTO validation
+
 #### [@telperion/react-utils](libs/react-utils)
 [![npm](https://img.shields.io/npm/v/@telperion/react-utils.svg)](https://www.npmjs.com/package/@telperion/react-utils)
 
@@ -172,7 +185,9 @@ Node.js-specific utility functions for server-side development, file system oper
 
 **Sub-modules:**
 - **crypto**: `AesGcmCipher`, AES-256-GCM string encryption with key rotation and associated data; `sha256`, `randomToken`, `pkceChallenge` and `safeEqual` for opaque tokens, PKCE and constant-time secret checks
-- **testing/typeorm**: `MemoryRepository`, an in-memory TypeORM repository for unit tests (`typeorm` is an optional peer dependency)
+- **pg**: `PgNotifications`, Postgres `LISTEN` as RxJS observables over one shared connection (`pg` and `rxjs` are optional peer dependencies)
+- **testing/http**: `HttpSession`, `fetch` with a per-host cookie jar and manual redirects, and `EventStream`, a `text/event-stream` reader with headers and framework-free waiting, for end-to-end tests
+- **testing/typeorm**: `MemoryRepository` and `MemoryDataSource`, an in-memory TypeORM repository and data source with transaction rollback for unit tests (`typeorm` is an optional peer dependency)
 
 **Highlights**: File system utilities, CLI helpers, Encryption at rest, TypeORM test doubles
 
@@ -301,6 +316,7 @@ telperion/
 │   ├── paintlet/              # CSS Paint API worklets
 │   ├── ng-pack/               # Angular utilities
 │   ├── ng-ui/                 # Angular UI building blocks
+│   ├── nest-pack/             # NestJS utilities
 │   ├── react-utils/           # React utilities
 │   ├── rx-utils/              # RxJS utilities
 │   ├── reactive-storage/      # Reactive storage

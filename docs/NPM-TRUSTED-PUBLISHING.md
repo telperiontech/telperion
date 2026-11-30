@@ -36,6 +36,7 @@ Not yet confirmed:
 | @telperion/js-utils | js-utils.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/messenger | messenger.publish.yml | tag | v4 | telperiontech/telperion |
 | @telperion/ng-pack | ng-pack.publish.yml | tag | v6 | missing |
+| @telperion/nest-pack | nest-pack.publish.yml | tag | v6 | missing |
 | @telperion/ng-ui | ng-ui.publish.yml | tag | v6 | missing |
 | @telperion/paintlet | paintlet.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/reactive-storage | reactive-storage.publish.yml | tag | v4 | missing |

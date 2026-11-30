@@ -1,0 +1,52 @@
+{
+  "name": "@telperion/nest-pack",
+  "version": "0.0.0",
+  "description": "NestJS utilities: access guards and validation helpers",
+  "keywords": [
+    "nestjs",
+    "nest",
+    "guard",
+    "access control",
+    "authorization",
+    "permissions",
+    "decorator",
+    "class-transformer",
+    "class-validator",
+    "validation",
+    "trim"
+  ],
+  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/nest-pack"
+  },
+  "type": "module",
+  "module": "./index.js",
+  "main": "./index.cjs",
+  "typings": "./index.d.ts",
+  "dependencies": {
+    "tslib": "*"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^11.0.0 || ^12.0.0",
+    "@nestjs/core": "^11.0.0 || ^12.0.0",
+    "class-transformer": "^0.5.0",
+    "class-validator": "^0.14.0 || ^0.15.0"
+  },
+  "peerDependenciesMeta": {
+    "class-transformer": {
+      "optional": true
+    },
+    "class-validator": {
+      "optional": true
+    }
+  },
+  "_exports": [
+    "access/",
+    "access/access-guard-options",
+    "access/create-access-guard",
+    "validation/",
+    "validation/trim"
+  ]
+}
