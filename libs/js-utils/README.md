@@ -373,6 +373,29 @@ jsonEqual({ a: 1, b: [1, 2] }, { b: [1, 2], a: 1 }); // true
 jsonEqual([1, 2], [2, 1]); // false
 ```
 
+#### [Changed Properties](https://open-source.telperion.tr/js-utils/object/changed-properties)
+Finds which of the given properties a patch really changes, as `[previous, next]` pairs, e.g. to skip no-op updates or to log what changed. `undefined` in the patch means "keep". Values compare with `jsonEqual`, so arrays and plain objects compare by content; as with `jsonEqual`, compare dates as strings or timestamps. The keys must exist on both the current values and the patch.
+
+```typescript
+import { changedProperties } from "@telperion/js-utils/object";
+
+const task = { title: 'Write docs', tags: ['docs'], done: false };
+
+changedProperties(task, { title: 'Write docs', tags: ['docs', 'urgent'], done: undefined }, ['title', 'tags', 'done']);
+// { tags: [['docs'], ['docs', 'urgent']] }
+```
+
+#### [Changes To Patch](https://open-source.telperion.tr/js-utils/object/changes-to-patch)
+Turns `[previous, next]` pairs, as `changedProperties` returns them, into a patch of the next values
+
+```typescript
+import { changedProperties, changesToPatch } from "@telperion/js-utils/object";
+
+const changes = changedProperties(task, body, ['title', 'tags', 'done']);
+
+await tasks.update(task.id, changesToPatch(changes)); // only the changed properties
+```
+
 #### [Deepest](https://open-source.telperion.tr/js-utils/modules/_object_deepest_.html)
 Get deepest value in an object chain
 
@@ -505,6 +528,42 @@ async function fooFunction() {
 
   // do stuff
 }
+```
+
+### Rank
+
+Fractional ranks for user-defined order (e.g. dragging cards in a list): strings that sort in the wanted order, where a new rank always fits between two others, so moving an item rewrites only that item. Ranks are base-62 digits (`0-9A-Za-z`) that never end in `0`, after the fractional part of rocicorp's [`fractional-indexing`](https://github.com/rocicorp/fractional-indexing).
+
+Ranks compare with plain `<` and `Array.prototype.sort()` (UTF-16 code units), not `localeCompare`. In SQL, sort them with a byte-order collation, e.g. `ORDER BY rank COLLATE "C"` in PostgreSQL.
+
+#### [Rank Between](https://open-source.telperion.tr/js-utils/rank/rank-between)
+Creates a rank between two others (`null`: open end). Throws when a rank is malformed or the first is not below the second.
+
+```typescript
+import { rankBetween } from "@telperion/js-utils/rank";
+
+rankBetween(null, null); // 'V', the first item of an empty list
+rankBetween('V', null); // 'l', after the last item
+rankBetween('V', 'W'); // 'VV', between two items
+```
+
+#### [Ranks After](https://open-source.telperion.tr/js-utils/rank/ranks-after)
+Creates `count` ascending ranks after a rank (`null`: from the start), e.g. to append several items at once
+
+```typescript
+import { ranksAfter } from "@telperion/js-utils/rank";
+
+ranksAfter(null, 3); // ['V', 'l', 't']
+```
+
+#### [Is Rank](https://open-source.telperion.tr/js-utils/rank/is-rank)
+Whether a string is a well-formed rank, e.g. to validate ranks from a request
+
+```typescript
+import { isRank } from "@telperion/js-utils/rank";
+
+isRank('a0V'); // true
+isRank('V0'); // false
 ```
 
 ### String

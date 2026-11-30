@@ -5,6 +5,9 @@
   "keywords": [
     "object",
     "json equal",
+    "changed properties",
+    "diff",
+    "patch",
     "deep clone",
     "array",
     "async",
@@ -40,7 +43,10 @@
     "trailing slash",
     "escape html",
     "html escape",
-    "xss"
+    "xss",
+    "rank",
+    "fractional indexing",
+    "ordering"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -121,6 +127,8 @@
     "object/static/deepest",
     "object/static/deep-freeze",
     "object/static/map",
+    "object/changed-properties",
+    "object/changes-to-patch",
     "object/clone",
     "object/compact",
     "object/deepest",
@@ -143,6 +151,10 @@
     "promise/timeout",
     "promise/try-catch",
     "promise/try-one-by-one",
+    "rank/",
+    "rank/is-rank",
+    "rank/rank-between",
+    "rank/ranks-after",
     "set/proto/difference",
     "set/proto/intersection",
     "string/",

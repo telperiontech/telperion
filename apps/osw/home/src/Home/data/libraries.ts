@@ -135,6 +135,15 @@ export const libraries: Library[] = [
 		type: 'npm',
 	},
 	{
+		name: '@telperion/nest-pack',
+		packageName: 'nest-pack',
+		tagline: 'NestJS utilities',
+		description: 'Typed access guards with 404/403 semantics, and DTO validation helpers.',
+		ecosystem: 'frameworks',
+		icon: 'shield',
+		type: 'npm',
+	},
+	{
 		name: '@telperion/node-utils',
 		packageName: 'node-utils',
 		tagline: 'Node.js server utilities',

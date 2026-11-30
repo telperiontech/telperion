@@ -23,6 +23,7 @@ body:
         - js-utils
         - messenger
         - ng-pack
+        - nest-pack
         - ng-ui
         - node-utils
         - nx-utils

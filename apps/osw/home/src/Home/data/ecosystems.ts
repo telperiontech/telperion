@@ -9,7 +9,7 @@ export interface Ecosystem {
 export const ecosystems: Ecosystem[] = [
 	{ id: 'core', label: 'Core', blurb: 'Language-level utilities and types for JavaScript and TypeScript.' },
 	{ id: 'browser', label: 'Browser', blurb: 'Web components, DOM helpers and cross-context messaging.' },
-	{ id: 'frameworks', label: 'Frameworks', blurb: 'Building blocks for React and Angular applications.' },
+	{ id: 'frameworks', label: 'Frameworks', blurb: 'Building blocks for React, Angular and NestJS applications.' },
 	{ id: 'node', label: 'Node & Tooling', blurb: 'Server-side helpers and Nx workspace executors.' },
 	{ id: 'docker', label: 'Docker', blurb: 'Ready-to-run containers for development infrastructure.' },
 ];

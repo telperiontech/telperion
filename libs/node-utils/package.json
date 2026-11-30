@@ -22,7 +22,21 @@
     "testing",
     "in-memory",
     "repository",
-    "mock"
+    "data source",
+    "transaction",
+    "mock",
+    "postgres",
+    "pg",
+    "listen",
+    "notify",
+    "rxjs",
+    "observable",
+    "e2e",
+    "http",
+    "cookie jar",
+    "server-sent events",
+    "sse",
+    "event-stream"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -38,9 +52,17 @@
     "yargs": "*"
   },
   "peerDependencies": {
+    "pg": "^8.0.0",
+    "rxjs": "^7.0.0",
     "typeorm": "^0.3.0 || ^1.0.0"
   },
   "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    },
     "typeorm": {
       "optional": true
     }
@@ -57,7 +79,15 @@
     "crypto/random-token",
     "crypto/safe-equal",
     "crypto/sha256",
+    "pg/",
+    "pg/connection-ended-error",
+    "pg/pg-notifications",
+    "testing/http/",
+    "testing/http/event-stream",
+    "testing/http/http-session",
+    "testing/http/server-sent-event",
     "testing/typeorm/",
+    "testing/typeorm/memory-data-source",
     "testing/typeorm/memory-repository"
   ]
 }
