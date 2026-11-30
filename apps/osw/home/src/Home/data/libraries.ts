@@ -92,7 +92,7 @@ export const libraries: Library[] = [
 		name: '@telperion/messenger',
 		packageName: 'messenger',
 		tagline: 'Cross-context messaging',
-		description: 'Message passing between iframes, workers, windows and browser extensions.',
+		description: 'Decorator-based requests and listeners across iframes, workers, tabs, WebRTC peers and browser extensions.',
 		ecosystem: 'browser',
 		icon: 'swap_horiz',
 		type: 'npm',
