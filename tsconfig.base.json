@@ -10,7 +10,7 @@
     "importHelpers": true,
     "target": "ES2023",
     "module": "esnext",
-    "lib": ["ES2024", "dom", "ESNext"],
+    "lib": ["ES2024", "dom", "dom.iterable", "ESNext"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
