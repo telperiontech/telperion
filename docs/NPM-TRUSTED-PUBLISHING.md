@@ -41,6 +41,7 @@ Not yet confirmed:
 | @telperion/paintlet | paintlet.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/reactive-storage | reactive-storage.publish.yml | tag | v4 | missing |
 | @telperion/rx-utils | rx-utils.publish.yml | tag | v4 | missing |
+| @telperion/sse | sse.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/node-utils (formerly @thalesrc/node-utils) | node-utils.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/nx-utils (formerly @thalesrc/nx-utils) | nx-utils.publish.yml | tag | v4 | telperiontech/telperion |
 | @telperion/react-utils (formerly @thalesrc/react-utils) | react-utils.publish.yml | tag | v4 | telperiontech/telperion |

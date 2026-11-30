@@ -154,16 +154,14 @@ export class AuthComponent {
 
 **Import:** `@telperion/ng-pack/sse-client`
 
-Angular service for Server-Sent Events (SSE) with RxJS Observables and HttpClient-inspired interceptors.
+Angular service for Server-Sent Events, built on [`@telperion/sse`](https://github.com/telperiontech/telperion/tree/main/libs/sse): over `fetch` (headers such as `Authorization`), with HttpClient-inspired interceptors and reconnection with `Last-Event-ID` resume.
 
 #### Key Features
 
-- 🚀 Observable-based API integrated with RxJS ecosystem
-- 🔗 HttpClient-inspired interceptor chain for request manipulation
-- 🎯 Type-safe with full generic support
-- ⚡ EventSource wrapper with automatic cleanup
-- 🔄 Real-time streaming data updates
-- 🎨 Feature-based configuration
+- 🔐 Over `fetch`, not `EventSource`: any header or `fetch` option, and the reason of a failure
+- 🔗 Interceptors on every connection attempt, inside the injection context
+- 🔄 Reconnection with `Last-Event-ID`, configurable with `withSseReconnect()`
+- 🚀 Observable-based API (`start()`, `events()`, `connect()`), readable with `for await` too
 
 #### Quick Start
 
@@ -174,8 +172,8 @@ import { provideSseClient, withSseInterceptors, withBaseInit } from '@telperion/
 export const appConfig: ApplicationConfig = {
   providers: [
     provideSseClient(
-      withBaseInit({ withCredentials: true }),
-      withSseInterceptors(loggingInterceptor, authInterceptor)
+      withBaseInit({ credentials: 'include' }),
+      withSseInterceptors(authInterceptor)
     ),
   ]
 };
@@ -183,38 +181,23 @@ export const appConfig: ApplicationConfig = {
 
 ```typescript
 import { Component, inject } from '@angular/core';
-import { SseClient } from '@telperion/ng-pack/sse-client';
 import { AsyncPipe } from '@angular/common';
-
-interface StockUpdate {
-  symbol: string;
-  price: number;
-  change: number;
-}
+import { SseClient } from '@telperion/ng-pack/sse-client';
+import { map } from 'rxjs';
 
 @Component({
   selector: 'app-stock-ticker',
   template: `
-    <div>
-      <h2>Live Stock Prices</h2>
-      @if (stockUpdates$ | async; as update) {
-        <div class="stock-card">
-          <span>{{ update.symbol }}: \${{ update.price }}</span>
-          <span [class.positive]="update.change > 0">
-            {{ update.change > 0 ? '+' : '' }}{{ update.change }}%
-          </span>
-        </div>
-      }
-    </div>
+    @if (update$ | async; as update) {
+      <span>{{ update.symbol }}: {{ update.price }}</span>
+    }
   `,
-  standalone: true,
   imports: [AsyncPipe]
 })
 export class StockTickerComponent {
   private sseClient = inject(SseClient);
 
-  // Start SSE connection and get Observable stream
-  stockUpdates$ = this.sseClient.start<StockUpdate>('/api/stocks/stream');
+  update$ = this.sseClient.start('/api/stocks/stream').pipe(map(data => JSON.parse(data) as { symbol: string; price: number }));
 }
 ```
 

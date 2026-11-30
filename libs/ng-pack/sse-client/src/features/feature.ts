@@ -2,7 +2,8 @@
  * Enum identifying different types of SSE features.
  */
 export enum SseFeatureKind {
-  InterceptorFunction
+  InterceptorFunction,
+  Reconnect,
 }
 
 /**

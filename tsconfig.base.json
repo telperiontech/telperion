@@ -62,6 +62,8 @@
       "@telperion/reactive-storage/*": ["libs/reactive-storage/src/*"],
       "@telperion/rx-utils": ["libs/rx-utils/src/index.ts"],
       "@telperion/rx-utils/*": ["libs/rx-utils/src/*"],
+      "@telperion/sse": ["libs/sse/src/index.ts"],
+      "@telperion/sse/*": ["libs/sse/src/*"],
       "@telperion/ts-utils": ["libs/ts-utils/src/index.ts"],
       "@telperion/ts-utils/*": ["libs/ts-utils/src/*"],
       "@telperion/ng-pack/storage-signals": [

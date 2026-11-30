@@ -98,6 +98,15 @@ export const libraries: Library[] = [
 		type: 'npm',
 	},
 	{
+		name: '@telperion/sse',
+		packageName: 'sse',
+		tagline: 'Server-Sent Events over fetch',
+		description: 'Event streams with headers, interceptors and Last-Event-ID resume, as Observables and async iterables.',
+		ecosystem: 'browser',
+		icon: 'stream',
+		type: 'npm',
+	},
+	{
 		name: '@telperion/paintlet',
 		packageName: 'paintlet',
 		tagline: 'CSS Paint API worklets',

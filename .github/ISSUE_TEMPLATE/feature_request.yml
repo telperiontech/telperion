@@ -28,6 +28,7 @@ body:
         - react-utils
         - reactive-storage
         - rx-utils
+        - sse
         - ts-utils
         - osw (shell / home / elements / js-utils / paintlet / rx-utils / ts-utils)
         - New package

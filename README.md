@@ -165,6 +165,19 @@ Cross-context messaging library for seamless communication across iframes, Chrom
 
 **Highlights**: Iframe messaging, Chrome extension support, Web Workers, Broadcast API, WebRTC DataChannel, RxJS-based, Decorator API
 
+#### [@telperion/sse](libs/sse)
+[![npm](https://img.shields.io/npm/v/@telperion/sse.svg)](https://www.npmjs.com/package/@telperion/sse)
+[![npm](https://img.shields.io/npm/dm/@telperion/sse.svg)](https://www.npmjs.com/package/@telperion/sse)
+[![codecov](https://codecov.io/gh/telperiontech/telperion/graph/badge.svg?token=dz46LY3onk&flag=sse)](https://app.codecov.io/gh/telperiontech/telperion/tree/main?flags%5B0%5D=sse)
+
+Framework-agnostic Server-Sent Events over `fetch`, the base of `ng-pack/sse-client`. Unlike `EventSource`, it sends headers (e.g. `Authorization`) and any `fetch` option, reports why a connection failed, and resumes with `Last-Event-ID` on reconnections it controls.
+
+**Sub-modules:**
+- **client**: `SseClient`, with interceptors on every connection attempt, configurable reconnection with backoff, and connection state messages; streams are RxJS Observables that `for await` can read too
+- **parser**: `EventStreamParser`, a spec-compliant `text/event-stream` parser as an RxJS operator
+
+**Highlights**: Server-Sent Events, fetch streaming, Authorization headers, Last-Event-ID resume, Reconnection, Interceptors, RxJS, Async iterators
+
 ---
 
 ### Build & Development Tools
@@ -321,6 +334,7 @@ telperion/
 │   ├── rx-utils/              # RxJS utilities
 │   ├── reactive-storage/      # Reactive storage
 │   ├── messenger/             # Messaging library
+│   ├── sse/                   # Server-Sent Events client
 │   ├── node-utils/            # Node.js utilities
 │   ├── nx-utils/              # Nx executors
 │   └── go-kit/                # Shared Go packages

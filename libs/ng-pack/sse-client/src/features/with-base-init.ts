@@ -2,20 +2,20 @@ import { SseFeature, SseFeatureKind } from "./feature";
 import { SseInterceptorFunctionFeature } from "./with-interceptors";
 
 /**
- * Configures default EventSource initialization options for the SSE client.
- * Merges the provided options into every SSE request's `init` via an interceptor.
+ * Configures default `fetch` options for the SSE client, merged into every connection attempt's `init`
+ * by an interceptor. Per-call options win; headers are merged one by one.
  *
- * @param init - Partial EventSource initialization options to apply as defaults
+ * @param init - `fetch` options to apply as defaults
  * @returns Array of SSE features to be used with `provideSseClient()`
  *
  * @example
  * ```typescript
  * provideSseClient(
- *   withBaseInit({ withCredentials: true })
+ *   withBaseInit({ credentials: 'include', headers: { 'x-client': 'web' } })
  * )
  * ```
  */
-export function withBaseInit(init: Partial<EventSourceInit>): SseFeature[] {
+export function withBaseInit(init: RequestInit): SseFeature[] {
   return [
     <SseInterceptorFunctionFeature>{
       kind: SseFeatureKind.InterceptorFunction,
@@ -23,11 +23,15 @@ export function withBaseInit(init: Partial<EventSourceInit>): SseFeature[] {
         return next({
           ...req,
           init: {
+            ...init,
             ...req.init,
-            ...init
-          }
-        })
-      }
-    }
-  ]
+            headers: {
+              ...Object.fromEntries(new Headers(init.headers)),
+              ...Object.fromEntries(new Headers(req.init.headers)),
+            },
+          },
+        });
+      },
+    },
+  ];
 }

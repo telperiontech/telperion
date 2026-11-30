@@ -13,7 +13,6 @@ import {
   merge,
   mergeMap,
   type Observable,
-  type OperatorFunction,
   type ReadableStreamLike,
   ReplaySubject,
   scan,
@@ -24,6 +23,8 @@ import {
   timer,
   withLatestFrom,
 } from 'rxjs';
+
+import { EventStreamParser } from '@telperion/sse/parser';
 
 import type { ServerSentEvent } from './server-sent-event';
 
@@ -41,12 +42,13 @@ export interface EventStreamOptions extends Omit<RequestInit, 'signal'> {
 
 /**
  * Reads a `text/event-stream` response as its events arrive, for end-to-end tests of live APIs.
- * Unlike `EventSource`, it can send headers (e.g. `Authorization`) and other `fetch` options, and it does not reconnect.
+ * Unlike `EventSource`, it can send headers (e.g. `Authorization`) and other `fetch` options, and it does not reconnect
+ * (for a client that does, see `SseClient` in `@telperion/sse`).
  *
  * Waiting does not depend on a test framework: {@link next} resolves as soon as the events have arrived,
  * and rejects on timeout or when the stream ends first.
  *
- * Requires `rxjs` in your project, and the global `fetch` and web streams (Node.js 20 or later).
+ * Requires `rxjs` and `@telperion/sse` in your project, and the global `fetch` and web streams (Node.js 20 or later).
  *
  * ```typescript
  * import { EventStream } from '@telperion/node-utils/testing/http';
@@ -78,8 +80,9 @@ export class EventStream {
     this.#events = connectable(
       response.body
         ? from(response.body.pipeThrough(new TextDecoderStream()) as ReadableStreamLike<string>).pipe(
-            EventStream.#blocks(),
-            mergeMap(EventStream.#parse),
+            EventStreamParser.parse(),
+            filter(item => item.type === 'event'),
+            map(item => item.event),
             filter(event => !ignore(event)),
             catchError((error: unknown) => (abort.signal.aborted ? EMPTY : throwError(() => error))),
           )
@@ -144,40 +147,5 @@ export class EventStream {
     this.abort.abort();
 
     return lastValueFrom(this.#events.pipe(ignoreElements(), map(() => undefined)), { defaultValue: undefined }).catch(() => undefined);
-  }
-
-  /**
-   * Splits decoded text into event blocks, which end with a blank line; any line ending is accepted
-   */
-  static #blocks(): OperatorFunction<string, string> {
-    return source =>
-      source.pipe(
-        scan(
-          ({ rest }, chunk) => {
-            const text = rest + chunk;
-            // A trailing CR may be the first half of a CRLF: keep it for the next chunk
-            const end = text.endsWith('\r') ? text.length - 1 : text.length;
-            const blocks = text.slice(0, end).replace(/\r\n?/g, '\n').split('\n\n');
-
-            return { rest: (blocks.pop() ?? '') + text.slice(end), blocks };
-          },
-          { rest: '', blocks: [] as string[] },
-        ),
-        mergeMap(({ blocks }) => blocks),
-      );
-  }
-
-  /**
-   * Reads an event block; gives nothing for blocks without `data`, such as comments (`: keep-alive`)
-   */
-  static #parse(block: string): ServerSentEvent[] {
-    const fields = block
-      .split('\n')
-      .filter(line => line !== '' && !line.startsWith(':'))
-      .map(line => (line.includes(':') ? [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 1).replace(/^ /, '')] : [line, '']));
-    const values = (name: string) => fields.filter(([field]) => field === name).map(([, value]) => value);
-    const data = values('data');
-
-    return data.length === 0 ? [] : [{ id: values('id').at(-1) ?? null, type: values('event').at(-1) || 'message', data: data.join('\n') }];
   }
 }

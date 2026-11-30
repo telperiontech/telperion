@@ -120,15 +120,15 @@ describe('EventStream', () => {
 
     server.write('event:update\ndata: first line\ndata:second line\ndata\n\n');
 
-    expect(await stream.next(1)).toEqual([{ id: null, type: 'update', data: 'first line\nsecond line\n' }]);
+    expect(await stream.next(1)).toEqual([{ id: '', type: 'update', data: 'first line\nsecond line\n' }]);
   });
 
-  it('should skip comments and blocks without data', async () => {
+  it('should skip comments and blocks without data, keeping their id for later events', async () => {
     const stream = await open(`${server.url}/events`);
 
     server.write(': keep-alive\n\nevent: ping\n\nid: 5\n\ndata: real\n\n');
 
-    expect(await stream.next(1)).toEqual([{ id: null, type: 'message', data: 'real' }]);
+    expect(await stream.next(1)).toEqual([{ id: '5', type: 'message', data: 'real' }]);
     await expect(stream.next(2, 100)).rejects.toThrow('Got 1 of 2 events in 100 ms');
   });
 

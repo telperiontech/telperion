@@ -21,7 +21,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
 | `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
-| `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 for `EventStream` (optional peer dependency) |
+| `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
 The root entry point does not include `pg` and `testing/*`, so projects without their peer dependencies are not affected.
@@ -187,7 +187,7 @@ expect(http.hasCookie(app, 'session')).toBe(true);
 Cookies are kept per host, port included (browsers share them across ports). `Path`, `Domain`, `Secure`, `HttpOnly` and `SameSite` are ignored. A cookie is removed when a response sets it empty, with `Max-Age` 0 or less, or with an `Expires` in the past (`Max-Age` wins over `Expires`).
 
 ### Event Stream
-Reads a `text/event-stream` response as its events arrive, for end-to-end tests of live APIs. Unlike `EventSource`, it sends any headers (e.g. `Authorization`) and does not reconnect. Requires `rxjs` (7).
+Reads a `text/event-stream` response as its events arrive, for end-to-end tests of live APIs. Unlike `EventSource`, it sends any headers (e.g. `Authorization`) and does not reconnect (for a client that does, see [`@telperion/sse`](https://github.com/telperiontech/telperion/tree/main/libs/sse)). Requires `rxjs` (7) and `@telperion/sse` (1), whose parser it uses.
 
 ```typescript
 import { EventStream } from '@telperion/node-utils/testing/http';
@@ -211,7 +211,7 @@ await stream.close();
 - `events$`: every event from the start, then each new one, as an observable
 - `close()`: aborts the request; resolves once reading has stopped
 
-Waiting needs no test framework and does not poll. Events follow the SSE format: `id`, `event` (default `'message'`) and multi-line `data`; comments (`: keep-alive`) and blocks without `data` are skipped, and any line ending is accepted.
+Waiting needs no test framework and does not poll. Events are parsed as the SSE standard says (by `EventStreamParser` of `@telperion/sse`): `event` (default `'message'`), multi-line `data`, and `id`, the last event ID, which carries over to later events (`''` before the first one) as in `EventSource`; comments (`: keep-alive`) and blocks without `data` are skipped, and any line ending is accepted.
 
 ### TypeORM Memory Repository
 Just enough of a TypeORM `Repository` for unit tests, keeping rows in an array. Requires `typeorm` (0.3 or 1.x) in your project.

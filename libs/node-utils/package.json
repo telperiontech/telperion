@@ -53,10 +53,14 @@
   },
   "peerDependencies": {
     "pg": "^8.0.0",
+    "@telperion/sse": "^1.0.0",
     "rxjs": "^7.0.0",
     "typeorm": "^0.3.0 || ^1.0.0"
   },
   "peerDependenciesMeta": {
+    "@telperion/sse": {
+      "optional": true
+    },
     "pg": {
       "optional": true
     },

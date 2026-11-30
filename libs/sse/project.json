@@ -1,0 +1,87 @@
+{
+  "name": "sse",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/sse/src",
+  "projectType": "library",
+  "tags": [],
+  "// targets": "to see all targets run: nx show project sse --web",
+  "targets": {
+    "build": {
+      "executor": "@telperion/nx-utils:ts-builder-v2",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "tsConfigPath": "libs/sse/tsconfig.lib.json",
+        "outputPath": "dist/libs/sse",
+        "name": "sse",
+        "formats": {
+          "esm": { "perFile": true, "flat": true },
+          "cjs": { "perFile": true, "flat": false },
+          "types": { "dts": true, "dcts": true }
+        }
+      }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "configFile": "libs/sse/vitest.config.ts",
+        "passWithNoTests": true
+      }
+    },
+    "test/coverage": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "configFile": "libs/sse/vitest.config.ts",
+        "passWithNoTests": true,
+        "coverage": true
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"]
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "nx run sse:publish/prepare",
+          "nx run sse:publish/to-npm"
+        ],
+        "parallel": false
+      }
+    },
+    "publish/prepare": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "nx run sse:build",
+          "nx run sse:publish/prepare/copy",
+          "nx run sse:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+        ],
+        "parallel": false
+      }
+    },
+    "publish/prepare/copy": {
+      "executor": "@telperion/nx-utils:copy",
+      "options": {
+        "input": ["libs/sse/README.md", "libs/sse/LICENSE"],
+        "output": "dist/libs/sse"
+      }
+    },
+    "publish/prepare/fill-package-json": {
+      "executor": "@telperion/nx-utils:fill-package-json-v2",
+      "options": {
+        "outputPath": "dist/libs/sse",
+        "populateExports": {}
+      }
+    },
+    "publish/to-npm": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm publish --access public",
+        "cwd": "dist/libs/sse"
+      }
+    }
+  }
+}
