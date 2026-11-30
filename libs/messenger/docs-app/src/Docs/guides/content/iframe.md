@@ -15,6 +15,19 @@ const client = new AuthClient('auth');
 const host = new AuthHost('auth');
 ```
 
+```mermaid
+flowchart LR
+  subgraph frame["Frame window"]
+    client["AuthClient<br/>channel 'auth'"]
+  end
+  subgraph parent["Parent window"]
+    auth["AuthHost<br/>channel 'auth'"]
+    payments["PaymentsHost<br/>channel 'payments'"]
+  end
+  client -- "postMessage" --> auth
+  client -. "same message: another channel, ignored" .-> payments
+```
+
 ## Inside the frame
 
 A client created without a frame posts its requests to the parent window.
@@ -61,6 +74,23 @@ class AnyFrameHost extends IframeMessageHost {
 }
 ```
 
+Each frame numbers its requests on its own, so two frames can send the same `id`. The host keeps them apart by the posting window, and answers each window only with its own responses.
+
+```mermaid
+sequenceDiagram
+  participant F1 as Frame 1
+  participant F2 as Frame 2
+  participant P as Parent (host without a frame)
+  F1->>P: { path: "ping", body: "a", id: "1" }
+  Note over F2,P: listener gets { data: "a", sender: frame 1's window }
+  F2->>P: { path: "ping", body: "b", id: "1" }
+  Note over F2,P: same id, another window: a separate request
+  P-->>F1: { id: "1", body: "pong: a", completed: false }
+  P-->>F2: { id: "1", body: "pong: b", completed: false }
+  P-->>F1: { id: "1", completed: true }
+  P-->>F2: { id: "1", completed: true }
+```
+
 Messages are posted with the target origin `*`, and a host without a frame accepts any sender. When a frame of another origin can talk to you, check `sender` or give the host its frame.
 
 ## Changing the frame
@@ -69,6 +99,19 @@ Messages are posted with the target origin `*`, and a host without a frame accep
 
 ```ts
 host.initialize(document.querySelector<HTMLIFrameElement>('#sign-in')!);
+```
+
+```mermaid
+sequenceDiagram
+  participant Old as Old frame
+  participant H as Host in the parent
+  participant New as New frame
+  Old->>H: request
+  H-->>Old: responses
+  Note over Old,New: host.initialize(newFrame)<br/>stops listening to the old frame, then listens to the new one
+  Old-xH: request: ignored
+  New->>H: request
+  H-->>New: responses
 ```
 
 ## Both directions

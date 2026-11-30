@@ -24,6 +24,18 @@ await peer.ready; // the channel is open
 peer.sendMove([3, 4]).subscribe((accepted) => console.log(accepted));
 ```
 
+```mermaid
+sequenceDiagram
+  participant A as Peer A
+  participant B as Peer B
+  Note over A,B: your RTCPeerConnection: offer, answer, ICE
+  Note over A,B: both call createDataChannel("game-events", negotiated)<br/>the same name hashes to the same id, 0–1023
+  Note over A,B: the channel opens on both sides: ready resolves
+  A->>B: {"type":"request","path":"move","body":[3,4],"id":"..."}
+  B-->>A: {"type":"response","id":"...","body":true,"completed":false}
+  B-->>A: {"type":"response","id":"...","completed":true}
+```
+
 ## Channel name and id
 
 The id is derived from the channel name with an FNV-1a hash, in the range 0–1023, so both peers agree on it. Pass an explicit id as the third argument when you need a particular one. The name defaults to `MessengerRTCChannelDefault`.
@@ -34,6 +46,19 @@ The id is derived from the channel name with an FNV-1a hash, in the range 0–10
 - `initialize` also switches to another connection; it closes the previous channel first.
 - `created` resolves with the channel once it exists, `ready` once it is open. Both follow the latest `initialize`.
 - `terminate()` on a host or service closes the channel.
+
+When the channel closes, the client fails the requests that are still waiting, and a request sent after that fails right away:
+
+```mermaid
+sequenceDiagram
+  participant A as Peer A (client)
+  participant B as Peer B (host)
+  A->>B: request "a"
+  Note over A,B: the data channel closes
+  Note over A: request "a" errors: data channel closed
+  Note over B: responses on a closed channel are dropped
+  A-xB: request "b" errors right away: the channel is closed
+```
 
 ## Bodies are JSON
 

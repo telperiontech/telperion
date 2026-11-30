@@ -10,6 +10,8 @@ Javascript messaging library for cross-context communication
 
 **Part of the [Telperion](https://github.com/telperiontech/telperion) monorepo**
 
+**Documentation:** [open-source.telperion.tr/messenger](https://open-source.telperion.tr/messenger): guides with detailed diagrams and live demos, and the API reference.
+
 ## Installation
 
 ```bash
@@ -25,7 +27,7 @@ pnpm add @telperion/messenger
 Messenger provides a unified, decorator-based API for cross-context messaging in JavaScript applications. Built on RxJS, it supports:
 
 - 🖼️ **Iframe Communication** - Parent-child window messaging
-- 🧩 **Chrome Extensions** - Background scripts, content scripts, and popups
+- 🧩 **Chrome Extensions** - Content scripts and the background
 - 👷 **Web Workers** - Main thread and worker communication
 - 📡 **Broadcast Channel** - Tab-to-tab messaging
 - 🔗 **WebRTC DataChannel** - Peer-to-peer messaging over RTCDataChannel
@@ -40,7 +42,19 @@ The library uses two main abstractions:
 - **`MessageHost`**: Listens for requests and sends responses (uses `@Listen` decorator)
 - **`MessageService`**: Combines both client and host (bidirectional communication)
 
-![Core Architecture](docs/images/core-architecture.svg)
+A request carries a `path`, a `body` and an `id`; the host answers with any number of responses carrying the same `id`, then a completion or an error.
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant H as Host
+  C->>H: { path: "countdown", body: 2, id }
+  H-->>C: { id, body: 2, completed: false }
+  H-->>C: { id, body: 1, completed: false }
+  H-->>C: { id, completed: true }
+```
+
+More in the [Concepts guide](https://open-source.telperion.tr/messenger/guides/concepts).
 
 ### Decorators
 
@@ -81,7 +95,16 @@ TypeScript only accepts `{ single: true }` on methods typed to return a `Promise
 
 Send and receive messages between iframes and parent windows.
 
-![Iframe Communication](docs/images/iframe-communication.svg)
+```mermaid
+sequenceDiagram
+  participant F as Iframe (client)
+  participant P as Parent window (host)
+  F->>P: window.parent.postMessage({ path: "greeting", body: "John", id })
+  P-->>F: { id, body: "Hello John!", completed: false }
+  P-->>F: { id, completed: true }
+```
+
+Channels, hosts without a frame and a live demo: [Iframes guide](https://open-source.telperion.tr/messenger/guides/iframe).
 
 #### Client-Only (Iframe)
 
@@ -181,9 +204,19 @@ const iframeService = new IframeBidirectional('my-channel');
 
 ### Chrome Extensions
 
-Communicate across extension contexts (background, content scripts, popups).
+Communicate between content scripts and the background of an extension. The host identifies each port by the sender's tab, so contexts without a tab, such as a popup, are not supported.
 
-![Chrome Extension Communication](docs/images/chrome-extension-communication.svg)
+```mermaid
+sequenceDiagram
+  participant C as Content script (client)
+  participant B as Background (host)
+  C->>B: chrome.runtime.connect({ name })
+  C->>B: port.postMessage({ path: "fetchData", body, id })
+  B-->>C: { id, body, completed: false }
+  B-->>C: { id, completed: true }
+```
+
+Ports, tabs and disconnects: [Chrome extensions guide](https://open-source.telperion.tr/messenger/guides/chrome).
 
 #### Content Script
 
@@ -239,7 +272,16 @@ const background = new BackgroundScript();
 
 Communicate between main thread and web workers.
 
-![Web Worker Communication](docs/images/worker-communication.svg)
+```mermaid
+sequenceDiagram
+  participant M as Main thread (client with the Worker)
+  participant W as Worker (host without one)
+  M->>W: worker.postMessage({ path: "processData", body, id })
+  W-->>M: postMessage({ id, body: result, completed: false })
+  W-->>M: postMessage({ id, completed: true })
+```
+
+Creating the worker later and both directions, with a live demo: [Web Workers guide](https://open-source.telperion.tr/messenger/guides/worker).
 
 #### Main Thread
 
@@ -356,7 +398,16 @@ const workerService = new WorkerThread();
 
 Communicate between different tabs/windows of the same origin.
 
-![Broadcast Channel Communication](docs/images/broadcast-communication.svg)
+A request reaches every host on the channel in the other contexts; the first host to complete ends it.
+
+```mermaid
+flowchart LR
+  client["Tab 1: client"] -- "postMessage" --> channel(("BroadcastChannel"))
+  channel --> tab2["Tab 2: host"]
+  channel --> tab3["Tab 3: host"]
+```
+
+Several hosts and channel names: [Broadcast Channel guide](https://open-source.telperion.tr/messenger/guides/broadcast).
 
 #### Tab 1
 
@@ -412,7 +463,17 @@ const tab2 = new Tab2('my-app-channel');
 
 Communicate between peers over a negotiated RTCDataChannel. Both sides create the channel with the same name and a deterministic ID derived via FNV-1a hash, so there is no offer/answer asymmetry for the data channel itself — you only need to provide the `RTCPeerConnection`.
 
-![WebRTC Communication](docs/images/rtc-communication.svg)
+```mermaid
+sequenceDiagram
+  participant A as Peer A (client)
+  participant B as Peer B (host)
+  Note over A,B: both create the negotiated channel "game-events" with the same id
+  A->>B: JSON { type: "request", path: "move", body: [3, 4], id }
+  B-->>A: JSON { type: "response", id, body: true, completed: false }
+  B-->>A: JSON { type: "response", id, completed: true }
+```
+
+Channel ids, lifecycle and closing: [WebRTC guide](https://open-source.telperion.tr/messenger/guides/rtc).
 
 #### Peer A (Client)
 
