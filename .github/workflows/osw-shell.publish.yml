@@ -14,6 +14,7 @@ jobs:
     with:
       project: osw/shell
       site: osw-shell
+      sitemap: https://open-source.telperion.tr/sitemap.xml
       # The host page: loaded from its own origin, never cross-origin
       remote: false
     secrets: inherit

@@ -29,6 +29,11 @@ on:
         required: false
         type: string
         default: ''
+      sitemap:
+        description: Public URL of the app's sitemap, submitted to the `sc-domain:telperion.tr` Search Console property after the deploy; empty skips it
+        required: false
+        type: string
+        default: ''
 
 jobs:
   deploy:
@@ -82,3 +87,29 @@ jobs:
           projectId: ${{ secrets.FIREBASE_PROJECT_ID }}
           channelId: live
           target: ${{ inputs.site }}
+
+      # The Firebase service account is an owner of the Search Console domain property, which
+      # covers every subdomain, so each app's sitemap on its own host is accepted for the shell's pages.
+      # A failed submission does not fail the deploy: Google still re-reads sitemaps it already knows.
+      - name: Authenticate to Search Console
+        id: search-console-auth
+        if: inputs.sitemap != ''
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters
+
+      - name: Submit sitemap to Search Console
+        if: inputs.sitemap != '' && steps.search-console-auth.outcome == 'success'
+        continue-on-error: true
+        env:
+          ACCESS_TOKEN: ${{ steps.search-console-auth.outputs.access_token }}
+          SITEMAP: ${{ inputs.sitemap }}
+        run: |
+          feed=$(jq -rn --arg url "$SITEMAP" '$url | @uri')
+          curl --fail-with-body --silent --show-error -X PUT \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Atelperion.tr/sitemaps/$feed"
+          echo "Submitted $SITEMAP"

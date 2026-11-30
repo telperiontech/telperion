@@ -25,5 +25,6 @@ jobs:
     with:
       project: osw/reactive-storage
       site: osw-reactive-storage
+      sitemap: https://reactive-storage.open-source.telperion.tr/sitemap.xml
       package-version: ${{ inputs.package-version }}
     secrets: inherit
