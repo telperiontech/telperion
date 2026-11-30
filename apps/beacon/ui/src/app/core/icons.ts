@@ -1,6 +1,6 @@
 import { EnvironmentProviders, provideAppInitializer } from '@angular/core';
 import { IconSets, MaterialSymbols } from '@telperion/elements/icon';
-import { siDocker, siGithub, siGithubactions, siNpm } from 'simple-icons';
+import { siDocker, siGithub, siGithubactions, siNpm, siPatreon } from 'simple-icons';
 
 /**
  * Beacon's icons, all served from Beacon itself (its CSP allows nothing else):
@@ -14,6 +14,7 @@ export class Icons {
     githubactions: siGithubactions.svg,
     npm: siNpm.svg,
     docker: siDocker.svg,
+    patreon: siPatreon.svg,
   };
 
   static provide(): EnvironmentProviders {

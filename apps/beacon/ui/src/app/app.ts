@@ -5,10 +5,13 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import '@telperion/elements/button';
 import { Subject, exhaustMap, filter, map, tap } from 'rxjs';
 
-/** The page frame: header with navigation and logout, and the routed screen. */
+import { AppFooter } from './shared/app-footer';
+
+/** The page frame: header with navigation and logout, the routed screen, and the Telperion footer. */
 @Component({
   selector: 'bcn-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AppFooter],
+  host: { class: 'flex min-h-dvh flex-col' },
   templateUrl: './app.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,

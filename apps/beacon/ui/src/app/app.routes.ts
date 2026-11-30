@@ -5,8 +5,8 @@ import { Login } from './login/login';
 import { Overview } from './overview/overview';
 
 export const routes: Routes = [
-  { path: 'login', component: Login, title: 'Log in · Beacon' },
-  { path: '', component: Overview, canActivate: [authGuard], title: 'Beacon' },
+  { path: 'login', component: Login, title: 'Log in · Telperion Beacon' },
+  { path: '', component: Overview, canActivate: [authGuard], title: 'Telperion Beacon' },
   {
     path: 'packages/:name',
     canActivate: [authGuard],
