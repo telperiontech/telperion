@@ -13,7 +13,30 @@ In Claude Code, in any project:
 /plugin install telperion@telperion
 ```
 
-`/plugin marketplace update telperion` pulls a newer catalog.
+## Updates
+
+The plugin has no `version` field, in `plugin.json` or in the marketplace entry, on purpose: Claude
+Code then uses the commit SHA of the plugin folder as its version, so every merged catalog change
+is a new version. Do not add a `version`: users would stay on it until someone bumps it by hand.
+
+Auto-update is off by default for marketplaces outside Anthropic's. Turn it on for this one in
+`~/.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "telperion": {
+      "source": { "source": "github", "repo": "telperiontech/telperion" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "telperion@telperion": true }
+}
+```
+
+or under **Marketplaces** in `/plugin`. Claude Code then refreshes the marketplace within ten minutes
+of the first message of a session; the new catalog loads after `/reload-plugins` or at the next
+launch. To update by hand: `/plugin marketplace update telperion`.
 
 ## Layout
 
