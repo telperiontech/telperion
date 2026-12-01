@@ -24,6 +24,9 @@ export * from './button';
 // Portal components
 export * from './portal';
 
+// Dialog components
+export * from './dialog';
+
 // Copy-to-clipboard button
 export * from './copy';
 
