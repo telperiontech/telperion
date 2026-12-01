@@ -35,6 +35,7 @@
       "@telperion/elements/drag-drop": ["libs/elements/src/drag-drop/index.ts"],
       "@telperion/elements/popover": ["libs/elements/src/popover/index.ts"],
       "@telperion/elements/portal": ["libs/elements/src/portal/index.ts"],
+      "@telperion/elements/dialog": ["libs/elements/src/dialog/index.ts"],
       "@telperion/elements/code": ["libs/elements/src/code/index.ts"],
       "@telperion/elements/mermaid": ["libs/elements/src/mermaid/index.ts"],
       "@telperion/elements/date": ["libs/elements/src/date/index.ts"],
