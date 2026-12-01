@@ -10,6 +10,7 @@ Reactive, signal-based HTTP fetcher for Angular built on top of `HttpClient` and
 - 🔍 **Query parameters** — accept a plain object or `HttpParams`
 - ⚠️ **Built-in `error` and `loading` signals** — first-class request state, no manual bookkeeping
 - 🧯 **Fallback value** — used as the initial signal value and as the emitted value on request error
+- ⏭️ **`skip` option** — no request (nor reload) while it is `true`, e.g. when there are no ids to ask for
 - 🔄 **Manual `reload()`** — re-trigger the current request without changing options; returns a `Promise` that resolves once the new response is in
 - 📡 **`reloadOn` option** — the declarative `reload()`: every emission of an `Observable` (server-sent events, a timer) re-runs the request
 - ⏳ **`loaded` promise** — `await` the next successful (or fallback-on-error) emission without subscribing to signals
@@ -279,7 +280,23 @@ console.log(users());     // populated value
 await users.loaded;       // wait for the next response
 ```
 
-Because `loaded` is a getter, each access returns a new promise that tracks the *next* settle of the request — never a cached one.
+Because `loaded` is a getter, each access returns a new promise that tracks the *next* settle of the request — never a cached one. When the fetcher's injector is destroyed before that, the promise resolves (it does not reject).
+
+### Skipping the Request
+
+While `skip` is `true` the fetcher sends nothing, and `reload()` / `reloadOn` do nothing: the value is
+`fallback`, `loading()` is `false` and `error()` is `null`. Once it turns `false`, the request is sent.
+
+```typescript
+readonly ids = input<string[]>([]);
+
+readonly members = fetcherSignal<Member[]>({
+  url: '/api/members',
+  queryParams: computed(() => ({ ids: this.ids().join(',') })),
+  skip: computed(() => this.ids().length === 0),
+  fallback: [],
+});
+```
 
 ### Use Outside an Injection Context
 
@@ -338,6 +355,7 @@ Each field accepts a plain value, `Signal`, `Promise`, or `Observable` of that v
 | `params`      | `Record<string, string>`                                   | `{}`    | Values for `:name` placeholders in `url`. Missing keys throw at request time. |
 | `fallback`    | `Result`                                                   | `null`  | Initial signal value AND the value emitted when the request errors.           |
 | `reloadOn`    | `Observable<unknown>` (only an Observable)                 | –       | Every emission re-runs the current request, like `reload()`.                  |
+| `skip`        | `boolean`                                                  | `false` | While `true`, no request is sent or reloaded: the value is `fallback`, `loading` is `false`, `error` is `null`. |
 
 ---
 

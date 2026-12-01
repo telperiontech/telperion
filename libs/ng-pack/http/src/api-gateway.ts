@@ -1,5 +1,5 @@
 import { HttpErrorResponse, type HttpEvent, type HttpHandlerFn, type HttpRequest } from '@angular/common/http';
-import { inject, Injectable, Injector, isSignal } from '@angular/core';
+import { computed, inject, Injectable, Injector, isSignal } from '@angular/core';
 import { map as objectMap } from '@telperion/js-utils/object/map';
 import { toObservable } from '@telperion/ng-pack/utils';
 import { catchError, defer, first, Observable, of, share, switchMap, throwError } from 'rxjs';
@@ -15,7 +15,11 @@ import { ApiUrl } from './api-url';
 export class ApiGateway {
   readonly #injector = inject(Injector);
   readonly #options = inject(API_OPTIONS);
-  readonly #auth: ApiAuth | null = this.#options.auth ? inject(this.#options.auth) : null;
+  /**
+   * The session, resolved on first use: a session that sends requests while it is constructed (e.g.
+   * refreshing its token) would otherwise need the gateway that is still being created
+   */
+  readonly #auth = computed((): ApiAuth | null => (this.#options.auth ? this.#injector.get(this.#options.auth) : null));
 
   /** Base URLs by service; factories run once, here in the injection context */
   readonly #baseUrls: Readonly<Record<string, ApiBaseUrl>> = objectMap(
@@ -24,7 +28,7 @@ export class ApiGateway {
   );
 
   /** One refresh for every request that fails meanwhile: `share()` starts again once it settled */
-  readonly #refresh$: Observable<string> = defer(() => this.#auth?.refresh?.() ?? throwError(() => new Error('ApiAuth has no refresh'))).pipe(
+  readonly #refresh$: Observable<string> = defer(() => this.#auth()?.refresh?.() ?? throwError(() => new Error('ApiAuth has no refresh'))).pipe(
     first(),
     share(),
   );
@@ -45,8 +49,9 @@ export class ApiGateway {
           url: target.on(baseUrl),
           setHeaders: token ? { Authorization: `Bearer ${token}` } : {},
         }));
+        const auth = target.authenticated ? this.#auth() : null;
 
-        return target.authenticated && this.#auth ? this.#authenticated(this.#auth, send) : send(null);
+        return auth ? this.#authenticated(auth, send) : send(null);
       }),
     );
   }

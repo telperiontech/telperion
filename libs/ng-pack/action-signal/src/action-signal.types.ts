@@ -37,6 +37,13 @@ export interface ActionSignalBaseOptions<Input> {
    * Inputs that run the action, next to `run()`: e.g. a `Subject` the template feeds
    */
   runs?: Observable<Input>;
+
+  /**
+   * Messages by HTTP status for `message`, in place of what `describeHttpError` reads from the
+   * response: e.g. `{ 404: 'This board was deleted', 409: 'The name is taken' }`. A status without
+   * an entry (and an error that is not an `HttpErrorResponse`) keeps `describeHttpError`'s message.
+   */
+  messages?: Readonly<Partial<Record<number, string>>>;
 }
 
 /**
@@ -107,7 +114,8 @@ export type ActionResult<Input, Result> = ActionSuccess<Input, Result> | ActionF
  * - `pending` — whether a run is in flight
  * - `inputs` — the inputs of the runs in flight, e.g. to show which row is busy
  * - `error` — the error of the last run, `null` once a new run starts or after a success
- * - `message` — `error` as a message for the user (`describeHttpError`), or `null`
+ * - `message` — `error` as a message for the user (the `messages` option's text for its status,
+ *   else `describeHttpError`), or `null`
  * - `result` — how the last run ended, or `null`
  * - `succeeded` — emits the result of each successful run
  * - `settled` — emits how each run ended

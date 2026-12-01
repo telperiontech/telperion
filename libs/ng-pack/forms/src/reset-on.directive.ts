@@ -1,6 +1,6 @@
-import { Directive, inject, input } from '@angular/core';
+import { contentChildren, Directive, inject, input } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { NgForm } from '@angular/forms';
+import { NgForm, NgModel } from '@angular/forms';
 import { EMPTY, Observable, switchMap } from 'rxjs';
 
 /**
@@ -17,9 +17,15 @@ import { EMPTY, Observable, switchMap } from 'rxjs';
  * </form>
  * ```
  *
- * Each emission calls `NgForm.resetForm()`: controls get `null` values and become pristine and
- * untouched again, and the form is no longer submitted. Emitted values are ignored. When the bound
- * stream changes, the directive follows the new one.
+ * Each emission calls `NgForm.resetForm()`: controls become pristine and untouched again, and the
+ * form is no longer submitted. Emitted values are ignored. When the bound stream changes, the
+ * directive follows the new one.
+ *
+ * The controls' values after a reset depend on `tngResetTo`:
+ *
+ * - `'empty'` (default): every control gets `null`;
+ * - `'model'`: every control gets the value its `[ngModel]` binds now (an edit form shows the saved
+ *   values again). A bare `ngModel` binds `''`, so its control gets `''`.
  */
 @Directive({
   selector: 'form[tngResetOn]',
@@ -27,14 +33,26 @@ import { EMPTY, Observable, switchMap } from 'rxjs';
 })
 export class ResetOnDirective {
   readonly #form = inject(NgForm, { self: true });
+  private readonly models = contentChildren(NgModel, { descendants: true });
 
   /** Resets the form on each emission. */
   readonly resetOn = input.required<Observable<unknown> | null | undefined>({ alias: 'tngResetOn' });
+
+  /** The values controls get: `null` (`'empty'`), or their `[ngModel]` values (`'model'`). */
+  readonly resetTo = input<'empty' | 'model'>('empty', { alias: 'tngResetTo' });
 
   constructor() {
     toObservable(this.resetOn).pipe(
       switchMap(resets => resets ?? EMPTY),
       takeUntilDestroyed(),
-    ).subscribe(() => this.#form.resetForm());
+    ).subscribe(() => this.#reset());
+  }
+
+  #reset(): void {
+    this.#form.resetForm();
+
+    if (this.resetTo() === 'model') {
+      this.models().forEach(model => model.control.reset(model.model));
+    }
   }
 }

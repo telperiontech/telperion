@@ -107,6 +107,10 @@ flowchart TD
 
 Send the refresh itself as an `@` (anonymous) request, so its own failure does not start another refresh.
 
+The gateway resolves the session on the first `@@` request, not when it is created. So the session
+may send `@` requests while it is constructed, e.g. renew its token on start-up, without a circular
+dependency between the session, `HttpClient` and the interceptor.
+
 ## API Reference
 
 ### `provideApi(options: ApiOptions): EnvironmentProviders`

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
@@ -53,7 +53,9 @@ const FLATTEN: Record<ActionStrategy, Flatten> = {
  * The request is either `request` (an `Observable` or a `Promise`, given `HttpClient`) or `fetch`
  * (a `constructFetcher()` call, given a fetcher, whose `[error, value]` tuple decides the outcome).
  *
- * Everything stops when the injection context (or `injector`) is destroyed: a request in flight is cancelled.
+ * When the injection context (or `injector`) is destroyed, runs stop: a request in flight is
+ * cancelled. A run whose request already succeeded still reloads and settles, so `succeeded` reaches
+ * subscribers outside even when a reload removes the component that holds the action.
  *
  * @example
  * ```ts
@@ -81,7 +83,8 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
   options: ActionSignalOptions<Input, Result, E>,
   injector: Injector = inject(Injector),
 ): ActionSignal<Input, Result> {
-  const { strategy = 'exhaust', reloads = [], runs = EMPTY } = options;
+  const { strategy = 'exhaust', reloads = [], runs = EMPTY, messages = {} } = options;
+  const destroyRef = injector.get(DestroyRef);
   const send = sender(options, injector);
   const runs$ = new Subject<Input>();
   const resets$ = new Subject<void>();
@@ -90,14 +93,18 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     defer(() => send(input)).pipe(
       takeLast(1),
       defaultIfEmpty(undefined as Result),
+      // A request still in flight is cancelled with the injector; a run whose request succeeded
+      // still reloads and settles, also when a reload removes the component that holds the action
+      takeUntilDestroyed(destroyRef),
       switchMap(value => reloaded(reloads).pipe(map((): ActionSuccess<Input, Result> => ({ input, value })))),
       catchError((error: unknown) => of<ActionResult<Input, Result>>({ input, error })),
       map(result => ({ type: 'settle' as const, result })),
     ),
   );
   const events$ = merge(runs$, runs).pipe(
+    // No new runs once the injector is destroyed; the runs in flight end as described above
+    takeUntilDestroyed(destroyRef),
     FLATTEN[strategy](attempt),
-    takeUntilDestroyed(injector.get(DestroyRef)),
     share(),
   );
   const settled = events$.pipe(
@@ -122,7 +129,7 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     message: computed(() => {
       const failed = failure();
 
-      return failed ? describeHttpError(failed.error) : null;
+      return failed ? statusMessage(failed.error, messages) ?? describeHttpError(failed.error) : null;
     }),
     result: computed(() => state().result),
     succeeded: settled.pipe(
@@ -131,6 +138,13 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     ),
     settled,
   });
+}
+
+/**
+ * The `messages` option's text for a failed request's status, if it has one
+ */
+function statusMessage(error: unknown, messages: Readonly<Partial<Record<number, string>>>): string | undefined {
+  return error instanceof HttpErrorResponse ? messages[error.status] : undefined;
 }
 
 /**
