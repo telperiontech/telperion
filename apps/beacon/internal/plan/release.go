@@ -144,7 +144,7 @@ func (r *Runner) fireRelease(ctx context.Context, w *world, run *model.Run, p ca
 	case st.Notes != "": // edited in the preview
 		req.Notes = st.Notes
 	case p.Release.WritesNotes():
-		rel, err := releaseNotes(ctx, w.plat, p, req)
+		rel, err := releaseNotes(ctx, w.plat, w.cat, p, req)
 		if err != nil {
 			st.Detail = "cannot list the commits for the release notes, retrying: " + err.Error()
 			return nil

@@ -183,6 +183,17 @@ func (c Catalog) Package(name string) (Package, bool) {
 	return c.Packages[i], true
 }
 
+// Siblings are the names of the other packages in p's repo.
+func (c Catalog) Siblings(p Package) []string {
+	var out []string
+	for _, o := range c.Packages {
+		if o.Name != p.Name && o.Repo.URL == p.Repo.URL {
+			out = append(out, o.Name)
+		}
+	}
+	return out
+}
+
 // DeployTo returns the package's binding of a target.
 func (p Package) DeployTo(target string) (Deploy, bool) {
 	i := slices.IndexFunc(p.Deploy, func(d Deploy) bool { return d.Target == target })

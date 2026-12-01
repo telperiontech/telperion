@@ -28,7 +28,7 @@ func TestReleaseWritesTheNotesOfThePackage(t *testing.T) {
 	if err != nil || len(p.Errors) > 0 {
 		t.Fatalf("preview = %+v %v", p, err)
 	}
-	for _, want := range []string{"### Features", "**lib:** a feature", "/compare/lib-v1.0.0...lib-v1.1.0", "history of `libs/lib`"} {
+	for _, want := range []string{"### Features", "- a feature ([#7]", "/compare/lib-v1.0.0...lib-v1.1.0", "history of `libs/lib`"} {
 		if !strings.Contains(p.Steps[0].Notes, want) {
 			t.Errorf("preview notes have no %q:\n%s", want, p.Steps[0].Notes)
 		}
@@ -104,7 +104,7 @@ func TestAFastReleasePreviewsNoNotes(t *testing.T) {
 	}
 	h.start(Request{Kind: model.StepRelease, Package: "lib", Bump: "minor"})
 	h.pass()
-	if n := h.plat.fired[0].Notes; !strings.Contains(n, "**lib:** a feature") {
+	if n := h.plat.fired[0].Notes; !strings.Contains(n, "- a feature ([#7]") {
 		t.Errorf("a fast release fired without Beacon's notes: %q", n)
 	}
 }
@@ -136,5 +136,21 @@ func TestGeneratedNotesInThePreview(t *testing.T) {
 	h.pass()
 	if h.plat.fired[0].Notes != edited {
 		t.Errorf("fired notes = %q", h.plat.fired[0].Notes)
+	}
+}
+
+func TestTheNotesLeaveOutTheCommitsOfTheRepoSOtherPackages(t *testing.T) {
+	h := newHarness(t)
+	packageNotes(t, h)
+	h.plat.listed = []adapter.Commit{
+		{SHA: "f00dfeed", Message: "feat(lib): a feature (#7)"},
+		{SHA: "c0ffee", Message: "fix(app): a fix of app that touched lib"},
+	}
+	p, err := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true})
+	if err != nil || len(p.Errors) > 0 {
+		t.Fatalf("preview = %+v %v", p, err)
+	}
+	if n := p.Steps[0].Notes; !strings.Contains(n, "- a feature ([#7]") || strings.Contains(n, "a fix of app") {
+		t.Errorf("notes =\n%s\nwant lib's feature without app's fix", n)
 	}
 }

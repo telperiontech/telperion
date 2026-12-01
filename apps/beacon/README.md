@@ -125,7 +125,9 @@ recipes:                    # saved plans, see Plans below
   `github-release` (a GitHub release, or with `tag_only: true` only the tag, at the branch head;
   `notes: generate | package | none`: `generate` has GitHub write them since the package's previous
   tag, `package` has Beacon list the commits in the package's `path`, grouped by Conventional
-  Commits type), `github-dispatch` (`workflow: release.yml`, `inputs:` with `{package}`,
+  Commits type; a commit whose scope names other packages of the repo and not this one, e.g.
+  `fix(ts-utils): …` in messenger's folder, is theirs and is left out, and the package's own
+  scope is not repeated on its lines), `github-dispatch` (`workflow: release.yml`, `inputs:` with `{package}`,
   `{version}`, `{tag}`, `{bump}`, `{notes}` (the notes Beacon writes); default `package` and
   `version`) and `webhook`
   (`url`, `secret_env`/`secret_file`; see [Actions](#actions)).

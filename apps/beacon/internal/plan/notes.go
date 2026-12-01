@@ -15,8 +15,9 @@ import (
 var errNoCommitLister = errors.New("release notes of the package's commits need a GitHub repo and the GitHub App (github: in the config)")
 
 // releaseNotes lists the commits of req, from its previous tag up to its
-// commit within the package's path, as the notes to write.
-func releaseNotes(ctx context.Context, plat Platform, p catalog.Package, req adapter.ReleaseRequest) (notes.Release, error) {
+// commit within the package's path, as the notes to write; the commits
+// scoped to the other packages of its repo are theirs.
+func releaseNotes(ctx context.Context, plat Platform, cat catalog.Catalog, p catalog.Package, req adapter.ReleaseRequest) (notes.Release, error) {
 	l, ok := plat.CommitLister(p)
 	if !ok {
 		return notes.Release{}, errNoCommitLister
@@ -25,7 +26,10 @@ func releaseNotes(ctx context.Context, plat Platform, p catalog.Package, req ada
 	if err != nil {
 		return notes.Release{}, err
 	}
-	return notes.Release{Tag: req.Tag, PreviousTag: req.PreviousTag, Path: p.Path, CommitRange: rng}, nil
+	return notes.Release{
+		Tag: req.Tag, PreviousTag: req.PreviousTag, Path: p.Path,
+		Package: p.Name, Others: cat.Siblings(p), CommitRange: rng,
+	}, nil
 }
 
 // shas are the commits a release's notes list, for the fingerprint.
