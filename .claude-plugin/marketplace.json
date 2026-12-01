@@ -1,0 +1,17 @@
+{
+  "name": "telperion",
+  "owner": {
+    "name": "Telperion"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for projects built on the @telperion/* libraries"
+  },
+  "plugins": [
+    {
+      "name": "telperion",
+      "source": "./plugins/telperion",
+      "description": "Catalog of the @telperion/* libraries and the go-kit Go module: Claude reuses them before writing helpers and suggests library additions",
+      "category": "development"
+    }
+  ]
+}
