@@ -1,6 +1,7 @@
 package notes
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
@@ -64,5 +65,52 @@ func TestMarkdownWithoutChanges(t *testing.T) {
 		"**Full diff:** [history](https://github.example.com/acme/app/commits/v0.1.0)\n"
 	if got := r.Markdown(); got != want {
 		t.Errorf("Markdown =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestCommitsOfOtherPackagesAreLeftOut(t *testing.T) {
+	r := Release{
+		Tag: "messenger-v1.0.1", PreviousTag: "messenger-v1.0.0", Path: "libs/messenger",
+		Package: "messenger", Others: []string{"ts-utils", "js-utils", "Beacon"},
+		CommitRange: adapter.CommitRange{
+			WebURL: "https://github.example.com/acme/libs",
+			Commits: []adapter.Commit{
+				{SHA: "1111111aaaa", Message: "fix(messenger): keep the listeners"},
+				{SHA: "2222222bbbb", Message: "fix(ts-utils): export a subpath"},
+				{SHA: "3333333cccc", Message: "refactor(js-utils, messenger): share the abort helpers"},
+				{SHA: "4444444dddd", Message: "feat(beacon, docs)!: a breaking change elsewhere"},
+				{SHA: "5555555eeee", Message: "chore(deps): bump"},
+				{SHA: "6666666ffff", Message: "chore: rename across the repo"},
+			},
+		},
+	}
+	got := r.Markdown()
+	for _, want := range []string{
+		"- keep the listeners (",
+		"- **js-utils, messenger:** share the abort helpers (",
+		"- **deps:** bump (",
+		"- rename across the repo (",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("notes have no %q:\n%s", want, got)
+		}
+	}
+	for _, other := range []string{"export a subpath", "a breaking change elsewhere", "Breaking changes"} {
+		if strings.Contains(got, other) {
+			t.Errorf("notes have %q of another package:\n%s", other, got)
+		}
+	}
+}
+
+func TestOnlyCommitsOfOtherPackages(t *testing.T) {
+	r := Release{
+		Tag: "messenger-v1.0.1", Path: "libs/messenger", Package: "messenger", Others: []string{"ts-utils"},
+		CommitRange: adapter.CommitRange{
+			WebURL:  "https://github.example.com/acme/libs",
+			Commits: []adapter.Commit{{SHA: "2222222bbbb", Message: "fix(ts-utils): export a subpath"}},
+		},
+	}
+	if got := r.Markdown(); !strings.HasPrefix(got, "No changes of its own; the commits in `libs/messenger` are other packages'.\n\n") {
+		t.Errorf("Markdown =\n%s", got)
 	}
 }

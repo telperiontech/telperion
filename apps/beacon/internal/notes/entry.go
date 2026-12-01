@@ -44,3 +44,14 @@ func Parse(c adapter.Commit) (Entry, bool) {
 	}
 	return e, true
 }
+
+// scopes are the packages or areas the scope names, e.g. "ng-ui, beacon".
+func (e Entry) scopes() []string {
+	var out []string
+	for s := range strings.SplitSeq(e.Scope, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}

@@ -109,7 +109,7 @@ func (pl *planner) notes(ctx context.Context, p catalog.Package, ps model.PlanSt
 	host, hosted := trig.(adapter.NotesPreviewer)
 	switch {
 	case p.Release.WritesNotes():
-		rel, err := releaseNotes(ctx, pl.plat, p, req)
+		rel, err := releaseNotes(ctx, pl.plat, pl.cat, p, req)
 		if err != nil {
 			pl.warn("%s: cannot list the commits for the release notes (they are listed when the step fires): %v", ps.Key, err)
 			return
