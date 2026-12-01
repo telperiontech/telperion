@@ -57,7 +57,7 @@
       "@telperion/nx-utils": ["libs/nx-utils/src/index.ts"],
       "@telperion/paintlet": ["libs/paintlet/src/index.ts"],
       "@telperion/paintlet/*": ["libs/paintlet/src/*"],
-      "@telperion/react-utils": ["libs/react-utils/src/index.ts"],
+      "@telperion/react-utils": ["libs/react-utils/src/index.tsx"],
       "@telperion/react-utils/*": ["libs/react-utils/src/*"],
       "@telperion/reactive-storage": ["libs/reactive-storage/src/index.ts"],
       "@telperion/reactive-storage/*": ["libs/reactive-storage/src/*"],

@@ -1,0 +1,12 @@
+{
+  "name": "telperion",
+  "description": "Catalog of the @telperion/* libraries and the go-kit Go module: Claude reuses them before writing helpers and suggests library additions",
+  "version": "0.1.0",
+  "author": {
+    "name": "Telperion"
+  },
+  "homepage": "https://open-source.telperion.tr",
+  "repository": "https://github.com/telperiontech/telperion",
+  "license": "MIT",
+  "keywords": ["telperion", "angular", "rxjs", "lit", "nestjs", "nx", "go"]
+}
