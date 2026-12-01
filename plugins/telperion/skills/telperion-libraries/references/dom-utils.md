@@ -2,17 +2,50 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development
+DOM utility functions for web development: async iterators over events, media devices and element sizes, and iframe auto-sizing
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, resize observer, element size, iframe, auto size, iframe resize
 
 ## `@telperion/dom-utils/dom-clone`
 
 - `DomClone` *class* — Deep-clones a target element and keeps the clone in sync with subsequent mutations (attributes, child nodes, character data) of the original.
 - `DomCloneOptions` *interface*
 
+## `@telperion/dom-utils/element-size`
+
+- `elementSize` *function* — Iterates the size of an element with `for await`, using a `ResizeObserver`.
+- `ElementSize` *interface* — The size of an element in CSS pixels (device pixels for `device-pixel-content-box`)
+- `ElementSizeOptions` *interface* — Options of {@link elementSize}
+
+## `@telperion/dom-utils/events`
+
+- `events` *function* — Iterates the events of a target with `for await`.
+- `EventsOptions` *interface* — Options of {@link events}
+
 ## `@telperion/dom-utils/get-parents`
 
 - `getParents` *function* — Lazily yields each ancestor of `node`, from its parent up to the root element.
+
+## `@telperion/dom-utils/iframe-auto-size`
+
+- `IFRAME_SIZE_MESSAGE` *const* — Message path the client and the host of iframe auto-sizing use; the same as older hand-written `@Request('SET_SIZE')` / `@Listen('SET_SIZE')` pairs, so either side can be migrated alone
+- `IframeAutoSizeClient` *class* — The framed side of iframe auto-sizing: measures an element of the framed page and reports every size to the parent window, where an {@link IframeAutoSizeHost } applies it to the `<iframe>`.
+- `IframeAutoSizeClientOptions` *interface* — Options of {@link IframeAutoSizeClient}
+- `IframeAutoSizeFrame` *type* — The frame an {@link IframeAutoSizeHost} sizes: the element, a promise of it, or a function returning either (e.g. for a frame that exists only after the constructor ran)
+- `IframeAutoSizeHost` *class* — The parent side of iframe auto-sizing: receives the sizes an {@link IframeAutoSizeClient } in the frame reports, and applies them to the `<iframe>`.
+- `IframeAutoSizeHostOptions` *interface* — Options of {@link IframeAutoSizeHost}
+- `IframeSize` *type* — The size an {@link IframeAutoSizeClient } reports to its {@link IframeAutoSizeHost }, in CSS pixels
+- `IframeSizeApply` *type* — Applies a reported size to the frame
+
+## `@telperion/dom-utils/media-devices`
+
+- `mediaDevices` *function* — Iterates the media devices (cameras, microphones, speakers) with `for await`.
+- `MediaDevicesOptions` *interface* — Options of {@link mediaDevices}
+
+## `@telperion/dom-utils/user-media-track`
+
+- `userMediaTrack` *function* — Opens a camera or microphone track for as long as the iteration runs.
+- `UserMediaTrackConstraints` *type* — Constraints of exactly one kind of track, so `getUserMedia` returns one track
+- `UserMediaTrackOptions` *interface* — Options of {@link userMediaTrack}

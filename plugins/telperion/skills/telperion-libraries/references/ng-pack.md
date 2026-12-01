@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, nestjs, runtime-config, environment-json, resource
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, camera, microphone, iframe, iframe-resize, auto-size
 
 ## `@telperion/ng-pack`
 
@@ -55,6 +55,19 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `apiInterceptor` *const* — Sends `@@<service>/<path>` and `@<service>/<path>` requests to the services of `provideApi()`, with the access token on `@@` requests. When a `@@` request fails because the token expired, the token is renewed once (one refresh for every request failing meanwhile) and the request is sent again; when that is not possible, the session ends. Other URLs pass through.
 - `ApiOptions` *interface* — Options of `provideApi()`
 - `provideApi` *function* — Sets up the API services and the session that `apiInterceptor` uses.
+
+## `@telperion/ng-pack/iframe-auto-size`
+
+- `IframeAutoSizeClientDirective` *class* — In a framed page: reports the size of its element to the parent window, where an `IframeAutoSizeHost` (or {@link IframeAutoSizeDirective }) on the same channel sizes the `<iframe>`.
+- `IframeAutoSizeDirective` *class* — Sizes its `<iframe>` to the content of the framed page, where an `IframeAutoSizeClient` (or {@link IframeAutoSizeClientDirective }) reports it on the same channel.
+
+## `@telperion/ng-pack/media`
+
+- `mediaDevicesSignal` *function* — The media devices (cameras, microphones, speakers) as a signal: `[]` at first, then the current list, updated on every `devicechange`. Listening stops when the injection context is destroyed.
+- `MediaDevicesSignalOptions` *interface* — Options of {@link mediaDevicesSignal}
+- `userMediaTrackSignal` *function* — A camera or microphone track as a signal, opened for the current constraints.
+- `UserMediaTrackSignal` *interface* — The signal {@link userMediaTrackSignal} returns: the open track, and why opening failed
+- `UserMediaTrackSignalOptions` *interface* — Options of {@link userMediaTrackSignal}
 
 ## `@telperion/ng-pack/runtime-config`
 

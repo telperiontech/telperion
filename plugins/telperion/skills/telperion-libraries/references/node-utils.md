@@ -6,13 +6,18 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, redis, ioredis, pub/sub, publish, subscribe
 
 ## `@telperion/node-utils/crypto`
 
 - `AesGcmBytes` *type* — Binary input of an {@link AesGcmCipher}: a key or associated data
 - `AesGcmCipher` *class* — Encrypts strings with AES-256-GCM, e.g. secrets stored at rest, so a database dump alone does not reveal them
 - `AesGcmDecryptionFailure` *type* — Why an {@link AesGcmCipher} could not decrypt a value
+- `deriveKey` *function* — Derives a key for one purpose from a secret, with HKDF-SHA256
+- `DeriveKeyOptions` *interface* — Options of {@link deriveKey}
+- `HmacSeal` *class* — Signs JSON values with HMAC-SHA256, so they can travel through untrusted hands (a cookie, a hidden form field, a URL) and come back unaltered, e.g. a pending authorization request between the login form and its submission.
+- `HmacSealKey` *type* — A key of an {@link HmacSeal}: at least 32 bytes, as bytes or a string (UTF-8)
+- `HmacSealOptions` *interface* — Options of {@link HmacSeal.seal}
 - `pkceChallenge` *function* — Derives the PKCE `S256` code challenge from a code verifier (RFC 7636): base64url SHA-256 of the verifier, without padding
 - `randomToken` *function* — Creates an unguessable opaque token from cryptographically secure random bytes, encoded as base64url without padding
 - `safeEqual` *function* — Compares two secrets in constant time, without revealing their lengths
@@ -32,9 +37,17 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `EnvRuleSet` *interface* — Rules of a set of environment variables
 - `EnvValidationError` *class* — Thrown by a validator of {@link defineEnv } with every problem the environment has
 - `SecretRule` *interface* — Checks for a secret environment variable, applied when the variable is set (list it in {@link EnvRules.required} as well to require it)
+- `substituteEnv` *function* — Replaces `${NAME}` references in every string of a parsed configuration with environment variables
+- `SubstitutionEnv` *type* — Environment variables {@link substituteEnv} reads, e.g. `process.env`
 
 ## `@telperion/node-utils/pg`
 
 - `ConnectionEndedError` *class* — Errors the streams of a {@link PgNotifications } when its connection ends without an error event, e.g. when the server closes it. Available as `PgNotifications.ConnectionEndedError`.
 - `PgConnect` *type* — Opens a new, dedicated connection for {@link PgNotifications}
 - `PgNotifications` *class* — Postgres `LISTEN` as observables, over one dedicated connection
+
+## `@telperion/node-utils/redis`
+
+- `RedisConnect` *type* — Opens a new Redis connection for {@link RedisPubSub}
+- `RedisConnectionClosedError` *class* — Errors the streams of a {@link RedisPubSub } when its subscriber connection closes, with the connection's last error (if any) as `cause`. Available as `RedisPubSub.ConnectionClosedError`.
+- `RedisPubSub` *class* — Redis pub/sub as observables: `SUBSCRIBE` over one dedicated connection, `PUBLISH` over another

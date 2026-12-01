@@ -6,17 +6,29 @@ Utility functions and operators for RxJS Observables.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-utils
 
+## `@telperion/rx-utils/from-abortable`
+
+- `fromAbortable` *function* — Creates an Observable from an async iterable that stops on an `AbortSignal`, and aborts it on unsubscribe.
+
 ## `@telperion/rx-utils/from-callback`
 
 - `fromCallback` *function* — Wraps a callback-based function into an RxJS Observable that emits once when the callback is invoked, then completes.
 
 ## `@telperion/rx-utils/operators`
 
+- `collectByKey` *function* — Keeps a keyed collection up to date: starts from each iterable the source emits, then adds or replaces values from `upserts` and removes keys from `removals`.
+- `CollectByKeyOptions` *interface* — Options of {@link collectByKey}
 - `debounceTimeBuffer` *function* — Buffers the source Observable values until `dueTime` has passed without another value being emitted.
 - `mapTo` *function* — Maps every source value to the same constant: shorthand for `map(() => value)`.
 - `pluck` *function* — Emits the value found by following `keys` into each source value: `pluck('a', 'b')` emits `value?.a?.b`.
 - `shareLast` *function* — Shares one subscription to the source and replays its last value to every new subscriber.
 - `subscribeWhen` *function* — Delays the subscription to the source until `gate$` emits `true` for the first time.
+
+## `@telperion/rx-utils/replay-by-key`
+
+- `replayByKey` *function* — Splits a stream by key and replays the latest values of each key to its subscribers, like a `ReplaySubject` per key. Useful for messages that can arrive before their consumer exists, e.g. WebRTC signals of a peer whose connection is created later.
+- `ReplayByKey` *interface* — The buffers of {@link replayByKey}
+- `ReplayByKeyOptions` *interface* — Options of {@link replayByKey}
 
 ## `@telperion/rx-utils/serial-queue`
 

@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: access guards, validation helpers and pagination
+NestJS utilities: JWT auth and access guards, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route
 
 ## `@telperion/nest-pack/access`
 
@@ -16,6 +16,13 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `AccessGuardType` *interface* — The guard class {@link createAccessGuard } returns
 - `createAccessGuard` *function* — Creates a guard for routes about one entity, e.g. a project in `/projects/:projectId/...`. The guard resolves the caller's access to the entity in a route parameter (or a body field or query parameter, see `from`) and checks the route's requirements:
 - `InjectedDependencies` *type* — The instances of the injection tokens in {@link AccessGuardOptions.inject}, in order: class tokens give their instance type, string and symbol tokens give `unknown` (annotate those parameters)
+
+## `@telperion/nest-pack/auth`
+
+- `createJwtAuthGuard` *function* — Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`:
+- `JwtAuthGuardOptions` *interface* — Options of {@link createJwtAuthGuard }
+- `JwtAuthGuardRequest` *interface* — What a {@link createJwtAuthGuard } reads from a request
+- `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
 
 ## `@telperion/nest-pack/pagination`
 
