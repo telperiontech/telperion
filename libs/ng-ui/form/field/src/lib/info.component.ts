@@ -1,5 +1,6 @@
 import { Component, computed, inject } from "@angular/core";
 
+import type { FieldInfoUnit } from "./base-field.component";
 import { FieldService } from "./field.service";
 
 @Component({
@@ -13,15 +14,31 @@ import { FieldService } from "./field.service";
   }
 })
 export class FieldInfoComponent {
+  /**
+   * The message of one validation error. `unit` words length errors: characters of a text, or the
+   * choices checked in a group (`tui-check-group` with `ngModel`).
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  static errorMessageMapper(errorName: string, errorValue: any): string {
+  static errorMessageMapper(errorName: string, errorValue: any, unit: FieldInfoUnit = 'characters'): string {
     switch (errorName) {
       case "required":
-        return "This field is required";
+        return unit === 'choices' ? "Choose at least one" : "This field is required";
       case "email":
         return "Please enter a valid email address";
       case "minlength":
-        return `At least ${errorValue['requiredLength']} characters are required`;
+        return unit === 'choices'
+          ? `Choose at least ${errorValue['requiredLength']}`
+          : `At least ${errorValue['requiredLength']} characters are required`;
+      case "maxlength":
+        return unit === 'choices'
+          ? `Choose at most ${errorValue['requiredLength']}`
+          : `At most ${errorValue['requiredLength']} characters are allowed`;
+      case "pattern":
+        return "Please match the requested format";
+      case "min":
+        return `Must be at least ${errorValue['min']}`;
+      case "max":
+        return `Must be at most ${errorValue['max']}`;
       default:
         return `${errorName}: ${JSON.stringify(errorValue)}`;
     }
@@ -37,6 +54,6 @@ export class FieldInfoComponent {
 
     if (!errorName) return null;
 
-    return FieldInfoComponent.errorMessageMapper(errorName, errorValue);
+    return FieldInfoComponent.errorMessageMapper(errorName, errorValue, this.field.lengthUnit);
   });
 }

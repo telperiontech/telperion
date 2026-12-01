@@ -1,8 +1,11 @@
-import { Component, computed, contentChild, effect, input, signal } from "@angular/core";
+import { Component, computed, contentChild, effect, input, signal, type Signal } from "@angular/core";
 import { AbstractControl, FormControl, NgModel, ValidationErrors } from "@angular/forms";
 import { mergeWith } from "rxjs";
 
 import { FocusWatcher } from "./focus-watchers";
+
+/** What a field's length errors count: characters of a text, or checked choices of a group. */
+export type FieldInfoUnit = 'characters' | 'choices';
 
 @Component({
   selector: '',
@@ -22,6 +25,18 @@ export abstract class BaseFieldComponent {
   child = contentChild(NgModel);
   focusWatcher = contentChild(FocusWatcher);
 
+  /**
+   * The control the field shows: the projected `ngModel` by default. A field that is a control
+   * itself (`tui-check-group` with `ngModel`) overrides it with its own.
+   */
+  protected control: Signal<NgModel | undefined> = this.child;
+
+  /**
+   * What a length error counts in this field's value: characters of a text, or the choices checked
+   * in a group. Picks the wording of `minlength` / `maxlength` errors.
+   */
+  readonly lengthUnit: FieldInfoUnit = 'characters';
+
   errors = signal<ValidationErrors | null>(null);
   isPristine = signal(true);
   isTouched = signal(false);
@@ -36,7 +51,7 @@ export abstract class BaseFieldComponent {
 
   constructor() {
     effect((cleanUp) => {
-      const child = this.child();
+      const child = this.control();
 
       if (!child) {
         this.errors.set(null);

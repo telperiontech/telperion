@@ -8,7 +8,7 @@ Angular UI element library organized as ng-packagr secondary entry points.
 pnpm add @telperion/ng-ui @telperion/ng-pack
 ```
 
-`@telperion/ng-pack` (`^4.5.0 || ^5.0.0`) is a peer dependency, so the app and `ng-ui` share one copy of
+`@telperion/ng-pack` (`^5.3.0`) is a peer dependency, so the app and `ng-ui` share one copy of
 its injection tokens and directives. npm 7+ and pnpm install it automatically when it is missing.
 
 ## Entry points
@@ -17,7 +17,7 @@ its injection tokens and directives. npm 7+ and pnpm install it automatically wh
 | ------------------------------- | ---------------------------------------- |
 | `@telperion/ng-ui`              | Library version constant                 |
 | `@telperion/ng-ui/form`         | (placeholder for future form-level APIs) |
-| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule`, `ValidSubmitDirective` and `ValueChangeDirective` from `@telperion/ng-pack/forms`) |
+| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`: `ValidSubmitDirective`, `ValueChangeDirective`, `ResetOnDirective`, `CheckListDirective`, `CheckOptionDirective`, `ModelArrayDirective`, `ModelItemDirective`) |
 
 ## Usage
 
@@ -46,7 +46,7 @@ export class AppModule {}
 
 ### Forms
 
-`FieldModule` also exports `FormsModule`, `ValidSubmitDirective` and `ValueChangeDirective` (`@telperion/ng-pack/forms`), so one
+`FieldModule` also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`, so one
 import covers a whole template-driven form. `(tngValidSubmit)` emits the form's value only on a valid
 submit; on an invalid submit it marks every control as touched, so each `<tui-field>` shows its error,
 and focuses the first invalid control:
@@ -64,7 +64,39 @@ and focuses the first invalid control:
 ```
 
 A field shows its error once its control is invalid and was edited or touched (left after focusing,
-or marked as touched by an invalid submit). See [`@telperion/ng-pack/forms`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms) for the typing of the emitted value.
+or marked as touched by an invalid submit).
+
+Lists stay in the template too: a `<tui-check-group>` with `ngModel` yields the checked values, and
+`tngModelArray` yields rows as an array, so the component receives arrays and converts nothing:
+
+```html
+<form (tngValidSubmit)="save.run($event)" [tngResetOn]="save.succeeded" tngResetTo="model">
+  <tui-check-group label="Collections" name="collectionIds" [ngModel]="field().collectionIds" required>
+    @for (collection of collections(); track collection.id) {
+      <tui-check-field [label]="collection.name">
+        <input type="checkbox" tngCheckOption [value]="collection.id" />
+      </tui-check-field>
+    }
+  </tui-check-group>
+
+  <div tngModelArray="options" [tngModelArrayItems]="field().options" #options="tngModelArray">
+    @for (option of options.items(); track option) {
+      <fieldset tngModelItem class="flex gap-2">
+        <input type="hidden" name="id" [ngModel]="option.id" />
+        <tui-field label="Name"><input name="name" [ngModel]="option.name" required maxlength="60" /></tui-field>
+        <tui-check-field label="Archived"><input type="checkbox" name="archived" [ngModel]="option.archived" /></tui-check-field>
+      </fieldset>
+    }
+    <tp-button type="button" (click)="options.add({ id: null, name: '', archived: false })">Add an option</tp-button>
+  </div>
+
+  <tp-button type="submit" color="primary">Save</tp-button>
+</form>
+<!-- (tngValidSubmit) → { collectionIds: ['c1', 'c3'], options: [{ id, name, archived }, …] } -->
+```
+
+Errors read as text for `required`, `email`, `minlength`, `maxlength`, `pattern`, `min` and `max`; in
+a check group, `required` reads "Choose at least one" and length errors count choices. See [`@telperion/ng-pack/forms`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms) for the typing of the emitted value.
 
 ## Tailwind v4
 
