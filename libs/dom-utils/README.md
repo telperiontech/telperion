@@ -24,8 +24,10 @@ pnpm add @telperion/dom-utils
 
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
-- 📦 Tree-shakable per-file deep imports (`@telperion/dom-utils/get-parents`, `@telperion/dom-utils/dom-clone`)
-- 0️⃣ Zero runtime dependencies (other than `tslib`)
+- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack` and `elementSize` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
+- 📦 Tree-shakable per-file deep imports (`@telperion/dom-utils/get-parents`, `@telperion/dom-utils/events`, …)
+- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators); only `@telperion/dom-utils/iframe-auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
 
 ## API
 
@@ -97,6 +99,104 @@ new DomClone<T extends Element = Element>(target: T, options?: DomCloneOptions);
 **Members**
 - `readonly clone: T` — The deep-cloned, live-synced element. Append it anywhere in the document.
 - `disconnect(): void` — Stops mirroring further mutations. Safe to call multiple times.
+
+### Async iterators
+
+`events`, `mediaDevices`, `userMediaTrack` and `elementSize` turn browser APIs into async generators. They share these rules:
+
+- Each takes an optional `{ signal }`. Aborting it ends the iteration at once, even while a `next()` is waiting, and releases what it holds (listeners, observers, tracks).
+- `break`, `return()` (also before the first `next()` or while one is pending) and `throw()` release the same way.
+- Iterators that report a state keep only the latest value while the loop body runs, and start with the current state.
+
+With RxJS, wrap them in `fromAbortable` from `@telperion/rx-utils/from-abortable`, which aborts on unsubscribe:
+
+```typescript
+const devices$ = fromAbortable(signal => mediaDevices({ signal }));
+```
+
+#### `events`
+
+Iterates the events of a target. Listening starts at the call, so nothing before the first `next()` is missed. Events are queued in order; with `latestOnly: true` only the last one is kept.
+
+```typescript
+import { events } from '@telperion/dom-utils/events';
+
+for await (const event of events<KeyboardEvent>(window, 'keydown', { signal })) {
+  if (event.key === 'Escape') break;
+}
+```
+
+`function events<E extends Event = Event>(target: EventTarget, type: string, options?: { signal?: AbortSignal; latestOnly?: boolean }): AsyncGenerator<E>`
+
+#### `mediaDevices`
+
+The current `navigator.mediaDevices.enumerateDevices()` list first, then the list again after each `devicechange`.
+
+```typescript
+import { mediaDevices } from '@telperion/dom-utils/media-devices';
+
+for await (const devices of mediaDevices({ signal })) {
+  render(devices.filter(device => device.kind === 'videoinput'));
+}
+```
+
+`function mediaDevices(options?: { signal?: AbortSignal }): AsyncGenerator<MediaDeviceInfo[]>`
+
+#### `userMediaTrack`
+
+Opens one camera or microphone track (`constraints` of one kind, checked by the type), yields it, and ends when the track ends (device unplugged, permission revoked). Abort, `break` and `return()` call `track.stop()`; an abort during the permission prompt stops the track when it arrives. A denied permission rejects the first `next()` with the `getUserMedia` error.
+
+```typescript
+import { userMediaTrack } from '@telperion/dom-utils/user-media-track';
+
+for await (const track of userMediaTrack({ video: { deviceId: { exact: cameraId } } }, { signal })) {
+  video.srcObject = new MediaStream([track]);
+}
+```
+
+`function userMediaTrack(constraints: UserMediaTrackConstraints, options?: { signal?: AbortSignal }): AsyncGenerator<MediaStreamTrack>`
+
+#### `elementSize`
+
+The size of an element from a `ResizeObserver`: the current size first, then each change.
+
+```typescript
+import { elementSize } from '@telperion/dom-utils/element-size';
+
+for await (const { width, height } of elementSize(panel, { signal, box: 'content-box' })) {
+  console.log(width, height);
+}
+```
+
+`function elementSize(element: Element, options?: { signal?: AbortSignal; box?: ResizeObserverBoxOptions }): AsyncGenerator<{ width: number; height: number }>` (`box` defaults to `border-box`)
+
+---
+
+### Iframe auto-sizing
+
+`@telperion/dom-utils/iframe-auto-size` sizes an `<iframe>` to its content. The framed page measures an element with `IframeAutoSizeClient`, and the parent applies the size with `IframeAutoSizeHost`. They talk over `@telperion/messenger/iframe` on the message `SET_SIZE` (`IFRAME_SIZE_MESSAGE`), so either side also works with a hand-written messenger counterpart. Requires `@telperion/messenger` and `rxjs`.
+
+```typescript
+// In the framed page
+import { IframeAutoSizeClient } from '@telperion/dom-utils/iframe-auto-size';
+
+new IframeAutoSizeClient(document.querySelector('main')!, { channel: 'auth', signal });
+```
+
+```typescript
+// In the parent page
+import { IframeAutoSizeHost } from '@telperion/dom-utils/iframe-auto-size';
+
+const host = new IframeAutoSizeHost(document.querySelector('iframe')!, { channel: 'auth' });
+host.terminate(); // stops listening
+```
+
+```css
+iframe { width: var(--iframe-width, 100%); height: var(--iframe-height, 0); }
+```
+
+- `new IframeAutoSizeClient(element?, { channel?, signal?, box? })` — measures with `elementSize` until `signal` aborts. Without an element it only sends what `setSize(size)` gets, e.g. to relay a nested frame's size.
+- `new IframeAutoSizeHost(frame, { channel?, apply? })` — `frame` may be the element, a promise or a function of it. Only that frame's messages are applied. The default `apply`, `IframeAutoSizeHost.cssVariables`, sets `--iframe-width` and `--iframe-height` on the frame; pass your own to size it differently or to relay the size: `apply: size => parentClient.setSize(size)`.
 
 ## Building
 

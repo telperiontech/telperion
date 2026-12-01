@@ -59,7 +59,13 @@
     "subtle crypto",
     "hmac",
     "hmac sha256",
-    "webhook signature"
+    "webhook signature",
+    "exponential backoff",
+    "jitter",
+    "abort signal",
+    "abort controller",
+    "async iterator",
+    "for await"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -83,6 +89,11 @@
     "open-promise",
     "smart-map",
     "unique-id",
+    "abort-signal/",
+    "abort-signal/linked-abort-controller",
+    "async-iterator/",
+    "async-iterator/abortable-generator",
+    "async-iterator/abortable-queue",
     "array/",
     "bytes/",
     "bytes/base64-to-bytes",
@@ -177,6 +188,7 @@
     "promise/timeout",
     "promise/try-catch",
     "promise/try-one-by-one",
+    "promise/until-aborted",
     "rank/",
     "rank/is-rank",
     "rank/rank-between",
@@ -197,6 +209,7 @@
     "time/months",
     "time/years",
     "time/parse-duration",
+    "time/exponential-backoff",
     "url/",
     "url/safe-relative-path",
     "url/without-trailing-slash"

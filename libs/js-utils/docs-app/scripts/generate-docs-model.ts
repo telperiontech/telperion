@@ -20,6 +20,8 @@ generateApiModel({
 		object: { title: 'Object', description: 'Deep cloning, freezing, mapping, comparing and diffing objects.' },
 		function: { title: 'Function', description: 'Debouncing, deferring and composing functions.' },
 		promise: { title: 'Promise', description: 'Timeouts, retries, chaining, error tuples and other promise flow helpers.' },
+		'abort-signal': { title: 'Abort Signal', description: 'Linking abort signals, for work that stops with its caller or on its own.' },
+		'async-iterator': { title: 'Async Iterator', description: 'Async iterators over callback sources that end at once on an abort signal, break or return().' },
 		error: { title: 'Error', description: 'Turning thrown values into readable messages.' },
 		bytes: { title: 'Bytes', description: 'Base64, base64url and hex encoding, constant-time comparison and ordering of byte arrays.' },
 		crypto: { title: 'Crypto', description: 'Web Crypto access and HMAC-SHA256 for browsers, Node.js and workers.' },

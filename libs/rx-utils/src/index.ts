@@ -1,4 +1,6 @@
+export * from './from-abortable';
 export * from './from-callback';
 export * from './operators';
 export * from './serial-queue';
 export * from './to-async-iteratable';
+export * from './replay-by-key';

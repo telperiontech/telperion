@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development",
+  "description": "DOM utility functions for web development: async iterators over events, media devices and element sizes, and iframe auto-sizing",
   "keywords": [
     "dom",
     "utilities",
@@ -21,7 +21,19 @@
     "style",
     "class",
     "visibility",
-    "position"
+    "position",
+    "async iterator",
+    "for await",
+    "abort signal",
+    "media devices",
+    "getUserMedia",
+    "camera",
+    "microphone",
+    "resize observer",
+    "element size",
+    "iframe",
+    "auto size",
+    "iframe resize"
   ],
   "homepage": "https://open-source.telperion.tr/dom-utils",
   "repository": {
@@ -34,10 +46,31 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
+    "@telperion/js-utils": "^4.4.0",
     "tslib": "*"
+  },
+  "peerDependencies": {
+    "@telperion/messenger": "^8.6.0",
+    "rxjs": "^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@telperion/messenger": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    }
   },
   "_exports": [
     "get-parents",
-    "dom-clone"
+    "dom-clone",
+    "events",
+    "element-size",
+    "media-devices",
+    "user-media-track",
+    "iframe-auto-size/",
+    "iframe-auto-size/iframe-size",
+    "iframe-auto-size/iframe-auto-size-client",
+    "iframe-auto-size/iframe-auto-size-host"
   ]
 }

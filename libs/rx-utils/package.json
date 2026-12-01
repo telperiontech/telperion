@@ -13,8 +13,11 @@
   "_exports": [
     "to-async-iteratable",
     "from-callback",
+    "from-abortable",
+    "replay-by-key",
     "static/async-iterator",
     "operators/",
+    "operators/collect-by-key",
     "operators/debounce-time-buffer",
     "operators/map-to",
     "operators/pluck",

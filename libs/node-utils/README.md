@@ -17,15 +17,16 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv` | |
+| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `substituteEnv` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
-| `@telperion/node-utils/crypto` | `AesGcmCipher`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
-| `@telperion/node-utils/env` | `defineEnv`, `EnvValidationError` | |
+| `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
+| `@telperion/node-utils/env` | `defineEnv`, `substituteEnv`, `EnvValidationError` | |
 | `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
+| `@telperion/node-utils/redis` | `RedisPubSub` | `ioredis` 5 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
-The root entry point does not include `pg` and `testing/*`, so projects without their peer dependencies are not affected.
+The root entry point does not include `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
 
 ## File System
 
@@ -77,6 +78,18 @@ EnvValidationError: Invalid environment variables:
 - `production`: more `required` and `secrets` rules, applied on top of the others when `NODE_ENV` is exactly `'production'`
 - Values are compared trimmed. Messages name variables, never their values, so the error can be logged
 
+### Substitute Env
+Replaces `${NAME}` references in every string of a parsed configuration (e.g. YAML) with environment variables. It works on the parsed value, so comments are ignored and a value can't change the structure. Only `${NAME}` is recognized: bcrypt hashes like `$2b$10$...` are untouched. Unset or empty variables throw one `EnvValidationError` that names each of them, never a value.
+
+```typescript
+import { substituteEnv } from '@telperion/node-utils/env';
+import { parse } from 'yaml';
+
+const config = substituteEnv(parse(await readFile('config.yaml', 'utf8'))); // secret: ${WEB_CLIENT_SECRET}
+```
+
+Arrays and plain objects are walked; other values (numbers, `null`, class instances) are kept as they are. The second parameter is the environment (default `process.env`).
+
 ## Crypto
 
 Signing with HMAC-SHA256 runs everywhere, so it lives in `@telperion/js-utils/crypto` (`hmacSha256`).
@@ -121,6 +134,36 @@ try {
   }
 }
 ```
+
+### Derive Key
+Derives an independent key per purpose from one random secret, with HKDF-SHA256 (`purpose` is the HKDF `info`). The same secret and purpose always give the same key. Not for passwords: use `ScryptPasswordHasher` for those.
+
+```typescript
+import { AesGcmCipher, deriveKey, HmacSeal } from '@telperion/node-utils/crypto';
+
+const seal = new HmacSeal(deriveKey(process.env.APP_SECRET!, 'myapp pending-authorization'));
+const cipher = new AesGcmCipher(deriveKey(process.env.APP_SECRET!, 'myapp refresh-token'));
+```
+
+`deriveKey(secret, purpose, { length = 32, salt? }): Buffer`
+
+### HMAC Seal
+Signs JSON values with HMAC-SHA256 so they can pass through untrusted hands (a cookie, a form field) and come back unaltered. **The value is signed, not encrypted: anyone can read it.** Encrypt secrets with `AesGcmCipher` instead.
+
+Format: `base64url(json).base64url(hmac)`; the JSON holds the value and its expiry (`{ "v": value, "exp": seconds }`).
+
+```typescript
+import { deriveKey, HmacSeal } from '@telperion/node-utils/crypto';
+import { minutes } from '@telperion/js-utils/time';
+
+const seal = new HmacSeal(deriveKey(process.env.APP_SECRET!, 'myapp pending-authorization'));
+
+const sealed = seal.seal({ clientId, redirectUri, state }, { expiresIn: minutes(10) });
+const pending = seal.open<PendingAuthorization>(request.cookies.pending); // null when missing, altered, expired or signed with another key
+```
+
+- Keys are at least 32 bytes (`RangeError` otherwise). Pass several to rotate: `seal` uses the first, `open` accepts each
+- `open` checks the signature in constant time (`safeEqual`) and the expiry; it never throws
 
 ### Scrypt Password Hasher
 Hashes passwords with scrypt and verifies them in constant time.
@@ -216,6 +259,33 @@ notifications.listen('orders').pipe(
 - Channel names are quoted, so they are case-sensitive and may contain any character. Postgres truncates them to 63 bytes: use shorter names
 
 **Reading without gaps**: read the current state when `null` arrives. Everything committed before it is in the database, and everything committed after it will be notified. Postgres delivers notifications only after commit and may fold identical ones together, so treat a notification as "something changed, read on", not as the change itself.
+
+## Redis
+
+### Redis Pub/Sub
+Redis pub/sub as RxJS observables, the counterpart of `PgNotifications`. Requires `ioredis` (5) and `rxjs` (7) in your project.
+
+```typescript
+import { RedisPubSub } from '@telperion/node-utils/redis';
+import { filter, map, retry } from 'rxjs';
+
+const pubSub = new RedisPubSub(RedisPubSub.connector(process.env.REDIS_URL!));
+
+pubSub.listen('huddle-events').pipe(
+  filter(message => message !== null), // `null` first, once SUBSCRIBE is in place
+  map(message => JSON.parse(message)),
+  retry({ delay: 1000 }), // reconnects after the connection closed
+).subscribe(event => handle(event));
+
+await pubSub.publish('huddle-events', JSON.stringify(event));
+await pubSub.close(); // on shutdown: closes the publisher connection
+```
+
+- `new RedisPubSub(connect)` takes a function that opens a new ioredis client; `RedisPubSub.connector(url, options?)` creates one
+- `listen(channel)` returns an `Observable<string | null>`: `null` first, once `SUBSCRIBE` is in place, then each message. Subscribers of a channel share one `SUBSCRIBE`; late subscribers get the last value again
+- The subscriber connection is opened by the first subscriber and closed after the last one leaves
+- When the subscriber connection closes, every stream errors with `RedisPubSub.ConnectionClosedError` (its `cause` is the connection's last error). ioredis' own reconnect is not used for subscriptions, because messages published while it reconnects would be lost silently; retry instead, and read the state again on the new `null`. An `error` event alone does not end the streams. A failed `SUBSCRIBE` errors only its channel
+- `publish(channel, message)` uses a second connection, opened on the first call and kept, with ioredis' reconnect, until `close()`
 
 ## Testing
 
