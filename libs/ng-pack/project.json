@@ -5,6 +5,7 @@
   "prefix": "tng",
   "projectType": "library",
   "tags": [],
+  "implicitDependencies": ["messenger"],
   "targets": {
     "build": {
       "executor": "@nx/angular:package",
@@ -81,7 +82,9 @@
               "./forms/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms",
               "./action-signal/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/action-signal",
               "./http/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/http",
-              "./runtime-config/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/runtime-config"
+              "./runtime-config/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/runtime-config",
+              "./media/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/media",
+              "./iframe-auto-size/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/iframe-auto-size"
             }
           }
         ],

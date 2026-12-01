@@ -4,5 +4,13 @@
   "lib": {
     "entryFile": "src/index.ts"
   },
-  "allowedNonPeerDependencies": ["@telperion/reactive-storage", "@telperion/js-utils", "@telperion/extra-ts-types", "@telperion/rx-utils", "@telperion/sse"]
+  "allowedNonPeerDependencies": [
+    "@telperion/reactive-storage",
+    "@telperion/js-utils",
+    "@telperion/extra-ts-types",
+    "@telperion/rx-utils",
+    "@telperion/sse",
+    "@telperion/dom-utils",
+    "@telperion/messenger"
+  ]
 }
