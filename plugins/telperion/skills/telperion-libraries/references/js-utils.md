@@ -6,7 +6,11 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature
+Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await
+
+## `@telperion/js-utils/abort-signal`
+
+- `linkedAbortController` *function* — Creates an `AbortController` that also aborts when `parent` aborts (at once, if it already has), with the parent's reason. Aborting the controller itself does not touch the parent, so a piece of work can stop on its own or with its caller.
 
 ## `@telperion/js-utils/array`
 
@@ -28,6 +32,12 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 - `Substraction` *type* — Difference Substraction Type
 - `uniquify` *function* — Removes repeated items from the array
 - `uniquifyByKey` *function* — Removes objects from the array which the value of its specifed key included before by another
+
+## `@telperion/js-utils/async-iterator`
+
+- `abortableGenerator` *function* — Wraps an async iterable that ends on a signal into an async generator that releases it reliably.
+- `AbortableQueue` *class* — A push-to-pull bridge: callbacks `push` values, a `for await` loop pulls them. Values pushed while the loop body runs wait in order (or, with `latestOnly`, only the last one is kept). The iteration ends as soon as the signal aborts, even while a `next()` is waiting; values pushed after that are dropped.
+- `AbortableQueueOptions` *interface* — Options of {@link AbortableQueue}
 
 ## `@telperion/js-utils/bytes`
 
@@ -127,6 +137,7 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 - `tryCatch` *function* — Merges result and error in the same callback
 - `TryCatchResult` *type* — Result tuple of {@link tryCatch}
 - `tryOneByOne` *function* — Tries a set of promises one by one with given order. Breaks the call when a promise resolved. Otherwise keeps trying incoming promises until the list is finished.
+- `untilAborted` *function* — Waits for a promise unless the signal aborts first. Resolves with `{ value }` when the promise resolves first, with `null` when the signal aborts first (at once, if it already has), and rejects when the promise rejects first.
 
 ## `@telperion/js-utils/rank`
 
@@ -147,6 +158,8 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 
 - `days` *function* — Converts days to milliseconds
 - `DurationUnit` *type* — A unit {@link parseDuration} accepts: `ms`, `s`, `m`, `h`, `d` or `w`
+- `exponentialBackoff` *function* — Creates a delay function for retries: `min(max, initial × factor^(attempt − 1))` milliseconds, optionally with jitter.
+- `ExponentialBackoffOptions` *interface* — Options of {@link exponentialBackoff}
 - `hours` *function* — Converts hours to milliseconds
 - `minutes` *function* — Converts minutes to milliseconds
 - `months` *function* — Converts months to milliseconds (assumes 30 days per month)
