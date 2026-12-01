@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "version": 2,
+  "title": "VerifyExports executor",
+  "description": "Fails when a built package imports a subpath of a workspace package (e.g. @telperion/ts-utils/fifo-promise) that the target package does not export.",
+  "type": "object",
+  "properties": {
+    "outputPath": {
+      "type": "string",
+      "description": "The built package's output directory (relative to the workspace root), whose JS and declaration files are scanned for subpath imports."
+    },
+    "scope": {
+      "type": "string",
+      "description": "npm scope of the workspace packages to check.",
+      "default": "@telperion"
+    }
+  },
+  "required": ["outputPath"]
+}

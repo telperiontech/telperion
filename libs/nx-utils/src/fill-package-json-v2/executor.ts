@@ -1,15 +1,12 @@
 import type { ExecutorContext, PromiseExecutor } from '@nx/devkit';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 
 import { readJson as readJsonShared } from '../utils/read-json';
-import {
-  readManifest,
-  type BuildManifest,
-  type ManifestEntry,
-  type ManifestFormatKey,
-} from '../utils/build-manifest';
+import { readManifest } from '../utils/build-manifest';
 import { findExportsOrderViolations, orderConditions } from './export-conditions';
+import { exportSubpath, findMissingExportTargets, findUndeclaredSubpaths } from './export-coverage';
+import { buildExportsFromManifest } from './manifest-exports';
 
 import type {
   ExportCondition,
@@ -86,9 +83,11 @@ function expandEntryPath(entry: string, barrelFileName: string): string {
   return entry;
 }
 
-function exportSubpath(entry: string): string {
-  if (entry === '' || entry === '.') return '.';
-  return `./${entry.replace(/\/$/, '')}`;
+/** Every path under `outputPath`, relative and with posix slashes. */
+async function listOutputFiles(outputPath: string): Promise<Set<string>> {
+  const paths = await readdir(outputPath, { recursive: true }).catch((): string[] => []);
+
+  return new Set(paths.map((p) => p.replace(/\\/g, '/')));
 }
 
 function resolveCdn(
@@ -114,89 +113,6 @@ function normalizePopulateExports(
   if (input === 'auto') return { kind: 'configured', options: {} };
   if (typeof input === 'object') return { kind: 'configured', options: input };
   return { kind: 'configured', options: {} };
-}
-
-function makeExportPath(rel: string): string {
-  return `./${rel.replace(/^\.\//, '').replace(/\\/g, '/')}`;
-}
-
-/**
- * Build an exports map directly from a build manifest. Format → condition
- * mapping:
- *   - `dts`/`dcts` → `types: { import, require }`
- *   - `esmFlat` → `import` (when present and `useFesm` is true for root entry)
- *   - `esm`     → `import` / `default`
- *   - `cjs` / `cjsFlat` → `require` and (when no `node` condition is enabled)
- *      also `node`
- */
-function buildExportsFromManifest(
-  manifest: BuildManifest,
-  conditions: ExportCondition[],
-  options: { useFesm: boolean; barrelFileName: string },
-): Record<string, Record<string, unknown>> {
-  const ordered = orderConditions(conditions);
-  const map: Record<string, Record<string, unknown>> = {};
-
-  // Find the index entry (root export `.`) heuristically.
-  const indexEntry =
-    manifest.entries.find((e) => e.name === options.barrelFileName) ??
-    manifest.entries.find((e) => e.name === 'index');
-
-  function entryToExport(entry: ManifestEntry, isRoot: boolean): Record<string, unknown> {
-    const o = entry.outputs;
-    const importPath = isRoot && options.useFesm && o.esmFlat ? o.esmFlat : o.esm;
-    const requirePath = o.cjs ?? o.cjsFlat;
-    const result: Record<string, unknown> = {};
-    for (const cond of ordered) {
-      if (cond === 'types') {
-        if (o.dts && o.dcts) {
-          result.types = {
-            import: makeExportPath(o.dts),
-            require: makeExportPath(o.dcts),
-          };
-        } else if (o.dts) {
-          result.types = makeExportPath(o.dts);
-        }
-      } else if (cond === 'import' && importPath) {
-        result.import = makeExportPath(importPath);
-      } else if (cond === 'require' && requirePath) {
-        result.require = makeExportPath(requirePath);
-      } else if (cond === 'default') {
-        const fallback = importPath ?? requirePath;
-        if (fallback) result.default = makeExportPath(fallback);
-      } else if (cond === 'node' && requirePath) {
-        result.node = makeExportPath(requirePath);
-      } else if (cond === 'browser' && importPath) {
-        result.browser = makeExportPath(importPath);
-      } else if (cond === 'script' && o.iife) {
-        // Self-contained classic <script> bundle for direct CDN loading
-        // (e.g. https://unpkg.com/<pkg>/iife/<entry>.js). Non-standard but
-        // ignored by bundlers that don't recognize it.
-        result.script = makeExportPath(o.iife);
-      }
-    }
-    return result;
-  }
-
-  if (indexEntry) {
-    map['.'] = entryToExport(indexEntry, true);
-  }
-  for (const entry of manifest.entries) {
-    if (entry === indexEntry) continue;
-    if (entry.name.startsWith('_chunks/')) continue;
-    const exported = entryToExport(entry, false);
-    map[`./${entry.name}`] = exported;
-    // Conventional aliases: `foo/index` is normally imported as `foo`.
-    // Emit both forms so consumers can use either path.
-    if (entry.name.endsWith('/index')) {
-      const short = entry.name.slice(0, -'/index'.length);
-      if (short && !(`./${short}` in map)) {
-        map[`./${short}`] = exported;
-      }
-    }
-  }
-
-  return map;
 }
 
 const runExecutor: PromiseExecutor<FillPackageJsonV2ExecutorSchema> = async (
@@ -264,6 +180,15 @@ const runExecutor: PromiseExecutor<FillPackageJsonV2ExecutorSchema> = async (
 
   // populateExports
   const popNorm = normalizePopulateExports(options.populateExports);
+  // Subpaths the project promises (`entries` or `_exports`). Read before the
+  // template property is stripped so the coverage guard below can check them.
+  const declaredEntries: string[] =
+    popNorm.kind === 'configured'
+      ? (popNorm.options.entries ??
+        (projectPkg[popNorm.options.entriesTemplateProperty ?? '_exports'] as string[] | undefined) ??
+        [])
+      : [];
+
   if (popNorm.kind === 'configured') {
     const popOpts = popNorm.options;
     const conditions = popOpts.exports ?? DEFAULT_EXPORTS;
@@ -297,15 +222,13 @@ const runExecutor: PromiseExecutor<FillPackageJsonV2ExecutorSchema> = async (
 
     if (!exportsMap) {
       // Legacy template-based flow.
-      const rawEntries =
-        popOpts.entries ?? (projectPkg[entriesTemplateProperty] as string[] | undefined) ?? [];
       const map: Record<string, unknown> = {};
       const rootImportPath = popOpts.useFesm ? `fesm/${projectName}.mjs` : undefined;
       map['.'] = buildExportEntry(barrelFileName, conditions, templates, {
         dcts,
         importPath: rootImportPath,
       });
-      for (const entry of rawEntries) {
+      for (const entry of declaredEntries) {
         const subpath = exportSubpath(entry);
         const path = expandEntryPath(entry, barrelFileName);
         map[subpath] = buildExportEntry(path, conditions, templates, { dcts });
@@ -359,6 +282,21 @@ const runExecutor: PromiseExecutor<FillPackageJsonV2ExecutorSchema> = async (
   if (violations.length > 0) {
     console.error('[fill-package-json-v2] invalid exports condition order:');
     for (const v of violations) console.error(`  - ${v}`);
+    return { success: false };
+  }
+
+  // Guard: every declared subpath must be exported (a manifest that lists only
+  // some entries would otherwise drop the rest silently), and every export
+  // target must exist in the output folder.
+  const coverageViolations = [
+    ...findUndeclaredSubpaths(declaredEntries, projectPkg.exports),
+    ...findMissingExportTargets(projectPkg.exports, await listOutputFiles(outputPath)),
+  ];
+
+  if (coverageViolations.length > 0) {
+    console.error('[fill-package-json-v2] exports do not match the build output:');
+    coverageViolations.forEach((v) => console.error(`  - ${v}`));
+
     return { success: false };
   }
 

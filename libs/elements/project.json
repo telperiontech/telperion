@@ -103,7 +103,8 @@
           "nx run elements:build",
           "nx run elements:analyze",
           "nx run elements:publish/prepare/copy",
-          "nx run elements:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run elements:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run elements:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -132,6 +133,12 @@
         "populateExports": {
           "exports": ["types", "import", "require", "node", "script", "default"]
         }
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/elements"
       }
     },
     "publish/to-npm": {

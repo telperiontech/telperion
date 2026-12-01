@@ -57,7 +57,8 @@
         "commands": [
           "nx run nest-pack:build",
           "nx run nest-pack:publish/prepare/copy",
-          "nx run nest-pack:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run nest-pack:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run nest-pack:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -74,6 +75,12 @@
       "options": {
         "outputPath": "dist/libs/nest-pack",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/nest-pack"
       }
     },
     "publish/to-npm": {

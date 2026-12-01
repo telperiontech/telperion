@@ -11,6 +11,23 @@ async function writeJson(path: string, data: unknown) {
   await writeFile(path, JSON.stringify(data, null, 2), 'utf-8');
 }
 
+const FORMAT_EXTENSIONS = ['.js', '.cjs', '.d.ts', '.d.cts'];
+
+function manifestFor(names: string[]) {
+  return {
+    schemaVersion: 1,
+    name: 'lib',
+    version: '0.0.0',
+    formats: ['esm', 'cjs', 'dts', 'dcts'],
+    generatedAt: '',
+    entries: names.map((name) => ({
+      name,
+      sourcePath: `src/${name}.ts`,
+      outputs: { esm: `${name}.js`, cjs: `${name}.cjs`, dts: `${name}.d.ts`, dcts: `${name}.d.cts` },
+    })),
+  };
+}
+
 describe('FillPackageJsonV2 Executor', () => {
   let root: string;
   let context: ExecutorContext;
@@ -37,24 +54,26 @@ describe('FillPackageJsonV2 Executor', () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  /** Create the per-format output files of `paths` (extension-less) in the dist folder. */
+  async function emit(paths: string[]) {
+    await Promise.all(
+      paths
+        .flatMap((p) => FORMAT_EXTENSIONS.map((ext) => join(root, outputPath, `${p}${ext}`)))
+        .map(async (file) => {
+          await mkdir(join(file, '..'), { recursive: true });
+          await writeFile(file, '', 'utf-8');
+        }),
+    );
+  }
+
   async function readOutput() {
     return JSON.parse(await readFile(join(root, outputPath, 'package.json'), 'utf-8'));
   }
 
   it('emits manifest-based exports in spec order', async () => {
     await writeJson(join(root, 'libs/lib/package.json'), { name: '@x/lib', type: 'module' });
-    await writeJson(join(root, outputPath, '.build-manifest.json'), {
-      schemaVersion: 1,
-      name: 'lib',
-      version: '0.0.0',
-      formats: ['esm', 'cjs', 'dts', 'dcts'],
-      generatedAt: '',
-      entries: ['index', 'sub/thing'].map((name) => ({
-        name,
-        sourcePath: `src/${name}.ts`,
-        outputs: { esm: `${name}.js`, cjs: `${name}.cjs`, dts: `${name}.d.ts`, dcts: `${name}.d.cts` },
-      })),
-    });
+    await writeJson(join(root, outputPath, '.build-manifest.json'), manifestFor(['index', 'sub/thing']));
+    await emit(['index', 'sub/thing']);
 
     const result = await executor({ outputPath, populateExports: {} }, context);
     expect(result.success).toBe(true);
@@ -68,6 +87,7 @@ describe('FillPackageJsonV2 Executor', () => {
 
   it('emits template-based exports in spec order even for alphabetical input', async () => {
     await writeJson(join(root, 'libs/lib/package.json'), { name: '@x/lib', _exports: ['a', 'b/'] });
+    await emit(['index', 'a', 'b/index']);
 
     const result = await executor(
       {
@@ -97,5 +117,38 @@ describe('FillPackageJsonV2 Executor', () => {
 
     const result = await executor({ outputPath, populateExports: false }, context);
     expect(result.success).toBe(false);
+  });
+
+  it('exports every _exports subpath the manifest lists', async () => {
+    await writeJson(join(root, 'libs/lib/package.json'), { name: '@x/lib', _exports: ['fifo-promise'] });
+    await writeJson(join(root, outputPath, '.build-manifest.json'), manifestFor(['index', 'fifo-promise']));
+    await emit(['index', 'fifo-promise']);
+
+    const result = await executor({ outputPath, populateExports: {} }, context);
+    expect(result.success).toBe(true);
+
+    const pkg = await readOutput();
+    expect(Object.keys(pkg.exports)).toEqual(['.', './fifo-promise']);
+    expect(Object.keys(pkg.exports['./fifo-promise'])).toEqual(REQUIRED_ORDER);
+    expect(pkg._exports).toBeUndefined();
+  });
+
+  it('fails when an _exports subpath is missing from the manifest', async () => {
+    await writeJson(join(root, 'libs/lib/package.json'), { name: '@x/lib', _exports: ['fifo-promise'] });
+    await writeJson(join(root, outputPath, '.build-manifest.json'), manifestFor(['index']));
+    await emit(['index', 'fifo-promise']);
+
+    const result = await executor({ outputPath, populateExports: {} }, context);
+    expect(result.success).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('"./fifo-promise"'));
+  });
+
+  it('fails when an export target is not in the output folder', async () => {
+    await writeJson(join(root, 'libs/lib/package.json'), { name: '@x/lib', _exports: ['a'] });
+    await emit(['index']);
+
+    const result = await executor({ outputPath, populateExports: { source: 'exports' } }, context);
+    expect(result.success).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('"./a.js"'));
   });
 });

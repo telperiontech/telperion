@@ -35,7 +35,8 @@
         "commands": [
           "nx run paintlet:build",
           "nx run paintlet:publish/prepare/copy",
-          "nx run paintlet:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run paintlet:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run paintlet:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -52,6 +53,12 @@
       "options": {
         "outputPath": "dist/libs/paintlet",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/paintlet"
       }
     },
     "publish/to-npm": {

@@ -42,7 +42,8 @@
         "commands": [
           "nx run rx-utils:build",
           "nx run rx-utils:publish/prepare/copy",
-          "nx run rx-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run rx-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run rx-utils:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -59,6 +60,12 @@
       "options": {
         "outputPath": "dist/libs/rx-utils",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/rx-utils"
       }
     },
     "publish/to-npm": {

@@ -42,7 +42,8 @@
         "commands": [
           "nx run react-utils:build",
           "nx run react-utils:publish/prepare/copy",
-          "nx run react-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run react-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run react-utils:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -59,6 +60,12 @@
       "options": {
         "outputPath": "dist/libs/react-utils",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/react-utils"
       }
     },
     "publish/to-npm": {

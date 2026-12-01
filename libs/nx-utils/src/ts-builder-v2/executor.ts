@@ -11,7 +11,7 @@ import {
   type RollupWatcher,
 } from 'rollup';
 
-import { autoDiscoverEntries } from '../utils/walk-source-files';
+import { normalizeEntry } from './entries';
 import { loadWorkspaceAliases, type AliasEntry } from '../utils/tsconfig-paths-aliases';
 import { buildExternalFn, deriveAutoExternals } from '../utils/resolve-externals';
 import { readJson } from '../utils/read-json';
@@ -94,30 +94,6 @@ function resolveMinify(opt: TsBuilderV2ExecutorSchema['minify']): ResolvedMinify
   if (opt == null) return defaults;
   if (typeof opt === 'boolean') return { esm: opt, cjs: opt, iife: opt, umd: opt };
   return { ...defaults, ...(opt as MinifyOptions) };
-}
-
-function entryNameFromPath(path: string): string {
-  const base = path.replace(/\\/g, '/').split('/').pop() ?? path;
-  return base.replace(/\.[cm]?[tj]sx?$/, '');
-}
-
-async function normalizeEntry(
-  entry: TsBuilderV2ExecutorSchema['entry'],
-  projectRoot: string,
-  workspaceRoot: string,
-  sourceRoot: string,
-): Promise<Record<string, string>> {
-  if (entry == null || entry === 'auto') {
-    return await autoDiscoverEntries(projectRoot, workspaceRoot, sourceRoot);
-  }
-  if (typeof entry === 'string') return { [entryNameFromPath(entry)]: entry };
-  if (Array.isArray(entry)) {
-    return entry.reduce<Record<string, string>>((acc, p) => {
-      acc[entryNameFromPath(p)] = p;
-      return acc;
-    }, {});
-  }
-  return { ...entry };
 }
 
 function resolveTsConfigAbsolute(tsConfigPath: string, projectRoot: string, workspaceRoot: string): string {

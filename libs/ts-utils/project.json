@@ -11,7 +11,12 @@
       "options": {
         "tsConfigPath": "libs/ts-utils/tsconfig.lib.json",
         "outputPath": "dist/libs/ts-utils",
-        "entry": "src/index.ts"
+        "name": "ts-utils",
+        "formats": {
+          "esm": { "perFile": true, "flat": true },
+          "cjs": { "perFile": true, "flat": false },
+          "types": { "dts": true, "dcts": true }
+        }
       }
     },
     "test": {
@@ -37,7 +42,8 @@
         "commands": [
           "nx run ts-utils:build",
           "nx run ts-utils:publish/prepare/copy",
-          "nx run ts-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run ts-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run ts-utils:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -54,6 +60,12 @@
       "options": {
         "outputPath": "dist/libs/ts-utils",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/ts-utils"
       }
     },
     "publish/to-npm": {

@@ -35,7 +35,8 @@
       "options": {
         "commands": [
           "nx run extra-ts-types:publish/prepare/copy",
-          "nx run extra-ts-types:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run extra-ts-types:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run extra-ts-types:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -52,6 +53,12 @@
       "options": {
         "outputPath": "dist/libs/extra-ts-types",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/extra-ts-types"
       }
     },
     "publish/to-npm": {

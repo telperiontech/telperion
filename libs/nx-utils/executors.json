@@ -45,6 +45,11 @@
       "schema": "./src/run-for-each/schema.json",
       "description": "Execute a command for each item in a list or glob pattern"
     },
+    "verify-exports": {
+      "implementation": "./src/verify-exports/executor",
+      "schema": "./src/verify-exports/schema.json",
+      "description": "Fail when a built package imports a subpath of a workspace package that the target package does not export"
+    },
     "gzip-budget": {
       "implementation": "./src/gzip-budget/executor",
       "schema": "./src/gzip-budget/schema.json",

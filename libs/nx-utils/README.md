@@ -384,6 +384,41 @@ local script, stylesheet and `modulepreload` that `index.html` references, each 
 
 ---
 
+### 🔗 Verify Exports
+
+Fail when a built package imports a subpath of a workspace package (e.g.
+`@telperion/ts-utils/fifo-promise`) that the target package does not export, so a release can't
+ship imports its consumers can't resolve. Every `.js`, `.cjs`, `.mjs` and declaration file in the
+output is scanned.
+
+A target package's subpaths are its source `package.json` `exports` and `_exports` entries, the
+entries its `ts-builder-v2` build emits (resolved from the `entry` option, so the target need not
+be built), plus its built `package.json` when it has been built (e.g. ng-packagr output). `fill-package-json-v2` fails
+when a declared `_exports` entry is missing from the generated `exports` map or an export points
+at a file that is not in the output, so `_exports` is a reliable contract.
+
+**Usage:** run it after `fill-package-json-v2` in `publish/prepare`.
+
+```json
+{
+  "targets": {
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/my-lib"
+      }
+    }
+  }
+}
+```
+
+**Options:**
+
+- `outputPath` (required): The built package's output directory, relative to the workspace root
+- `scope`: npm scope of the workspace packages to check (default: `@telperion`)
+
+---
+
 ## Development
 
 ### Building

@@ -51,7 +51,8 @@
         "commands": [
           "nx run node-utils:build",
           "nx run node-utils:publish/prepare/copy",
-          "nx run node-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run node-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run node-utils:publish/verify-exports"
         ],
         "parallel": false
       }
@@ -68,6 +69,12 @@
       "options": {
         "outputPath": "dist/libs/node-utils",
         "populateExports": {}
+      }
+    },
+    "publish/verify-exports": {
+      "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/node-utils"
       }
     },
     "publish/to-npm": {
