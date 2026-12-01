@@ -756,6 +756,21 @@ parseDuration('30d'); // 2592000000
 parseDuration('1.5h'); // throws: Invalid duration "1.5h", expected a whole number followed by ms, s, m, h, d or w (e.g. 15m or 30d)
 ```
 
+#### [Exponential Backoff](https://open-source.telperion.tr/js-utils/time/exponential-backoff)
+Creates a retry delay function: `min(max, initial × factor^(attempt − 1))` milliseconds, with optional full jitter (`jitter: 'full'`, default `'none'`). It takes the attempt number first (`1` for the first retry; lower values wait as long as the first), so it plugs into js-utils `retry`, the `delay` of `@telperion/sse` and RxJS `retry`.
+
+```typescript
+import { retry } from "@telperion/js-utils/promise";
+import { exponentialBackoff, seconds } from "@telperion/js-utils/time";
+
+const backoff = exponentialBackoff({ initial: seconds(1), max: seconds(10) }); // 1 s, 2 s, 4 s, 8 s, 10 s…
+
+await retry(() => fetch(url), { count: 5, delay: backoff });
+
+// RxJS
+source$.pipe(retry({ delay: (_error, attempt) => timer(backoff(attempt)), resetOnSuccess: true }));
+```
+
 ### URL
 
 #### [Safe Relative Path](https://open-source.telperion.tr/js-utils/url/safe-relative-path)
