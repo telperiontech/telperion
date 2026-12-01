@@ -133,6 +133,7 @@ A utility function that creates a proxy wrapper around Angular's `HttpClient` to
 - ✅ Returns `[error, response]` tuple for predictable error handling
 - 🔍 The tuple is a discriminated union: `if (error) return;` narrows the response to `T`
 - 🔄 Automatically uses `firstValueFrom` to convert Observables
+- 💬 Turn its errors into messages with [`describeHttpError`](#describe-http-error)
 - 🛡️ No try-catch blocks needed in your code
 - 💉 Uses Angular's dependency injection
 
@@ -306,6 +307,37 @@ readonly #retrying = constructFetcher().withRetry({ count: 2, delay: 500 });
 3. **Consistent pattern**: Same error handling pattern across all HTTP methods
 4. **DI integration**: Works seamlessly with Angular's dependency injection
 5. **Clean code**: Reduces boilerplate and improves readability
+
+### Describe HTTP Error
+
+Turns a failed request (or any thrown value) into a message to show the user. Knows the NestJS error
+body (`{ message: string | string[] }`).
+
+```typescript
+import { describeHttpError } from '@telperion/ng-pack/utils';
+
+const [error] = await this.fetcher.post('/api/members', body);
+
+if (error) {
+  this.message.set(describeHttpError(error));
+}
+
+describeHttpError(error, { offline: 'Cannot reach the admin API', separator: ', ' });
+```
+
+For an `HttpErrorResponse`, in this order:
+
+| Response | Message |
+| --- | --- |
+| body `{ message: 'Project not found' }` | `Project not found` |
+| body `{ message: ['email must be an email', 'role is invalid'] }` | the messages joined with `separator` (default `'; '`) |
+| plain text body | that text |
+| status `0` (no answer: offline, CORS, DNS) | `offline` (default `'Cannot reach the server'`) |
+| anything else | `<status> <statusText>` |
+
+Any other value goes through `describeError` from `@telperion/js-utils/error`: an `Error`'s message with its causes, strings as they are, and so on.
+
+`actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it.
 
 ### toSignal
 

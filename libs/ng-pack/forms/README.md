@@ -7,6 +7,7 @@ Helpers that keep template-driven form logic in the template.
 - ✅ **`(tngValidSubmit)`** — emits the form's value only on a valid submit; templates stop repeating `form.valid && submits.next(form.value)`, and forgetting the check can no longer send invalid values
 - 👆 **Invalid submits reveal errors** — every control is marked as touched, so fields show their errors even when nothing was edited, and the first invalid control is focused
 - 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
+- 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component
 - 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
 
 ## Installation
@@ -113,3 +114,24 @@ The value is typed `any` like `NgForm.value`; the receiving component states its
 | Name | Type | Description |
 | --- | --- | --- |
 | `(tngValueChange)` | `any` (`NgForm.value`) | The form's value whenever it changes |
+
+## `ResetOnDirective`
+
+Selector: `form[tngResetOn]` (it needs `NgForm` on the same `<form>`). Exported as `tngResetOn`.
+
+```html
+<form (tngValidSubmit)="invite.run($event)" [tngResetOn]="invite.succeeded">
+  <input type="email" name="email" ngModel required email />
+  <button type="submit">Invite</button>
+</form>
+```
+
+Each emission of the bound `Observable` calls `NgForm.resetForm()`: controls get `null` values and become
+pristine and untouched, and the form is no longer submitted. The emitted values are ignored; `null` or
+`undefined` binds nothing. When the bound stream changes, the directive follows the new one.
+
+### Inputs
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `[tngResetOn]` | `Observable<unknown> \| null \| undefined` | Resets the form on each emission |

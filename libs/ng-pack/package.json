@@ -29,7 +29,21 @@
     "forms",
     "template-driven-forms",
     "ngform",
-    "form-validation"
+    "form-validation",
+    "form-reset",
+    "mutation",
+    "action",
+    "exhaustmap",
+    "http-interceptor",
+    "base-url",
+    "bearer-token",
+    "refresh-token",
+    "microservices",
+    "error-message",
+    "nestjs",
+    "runtime-config",
+    "environment-json",
+    "resource"
   ],
   "scripts": {
     "ng": "ng"
