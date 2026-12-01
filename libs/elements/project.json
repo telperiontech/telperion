@@ -129,7 +129,7 @@
       "options": {
         "outputPath": "dist/libs/elements",
         "cdn": "iife/elements.js",
-        "sideEffects": ["*/index.js", "*/index.cjs", "**/*-element.js", "**/*-element.cjs", "**/*.element.js", "**/*.element.cjs", "**/code/cdn.js", "**/code/cdn.cjs", "**/mermaid/cdn.js", "**/mermaid/cdn.cjs", "**/*.css"],
+        "sideEffects": ["*/index.js", "*/index.cjs", "**/*-element.js", "**/*-element.cjs", "**/*.element.js", "**/*.element.cjs", "**/*-sprite.js", "**/*-sprite.cjs", "**/code/cdn.js", "**/code/cdn.cjs", "**/mermaid/cdn.js", "**/mermaid/cdn.cjs", "**/*.css"],
         "populateExports": {
           "exports": ["types", "import", "require", "node", "script", "default"]
         }
