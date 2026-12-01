@@ -62,12 +62,15 @@ export interface ApiAuth {
 export interface ApiOptions {
   /**
    * The base URL of each service by name; `''` is the default service (`@@/path`, `@/path`).
-   * A function is called once in the injection context and gives the base URL,
+   * A function is called once, when the service is first used, in the injection context and gives the base URL,
    * e.g. `() => inject(AppConfig).value$.pipe(map(config => config.apiBaseUrl))`.
    */
   services: Readonly<Record<string, ApiBaseUrl | (() => ApiBaseUrl)>>;
 
-  /** The class (or token) of the app's {@link ApiAuth}; without it `@@` requests are sent without a token */
+  /**
+   * The class (or token) of the app's {@link ApiAuth}, injected on the first `@@` request; without it `@@` requests
+   * are sent without a token
+   */
   auth?: ProviderToken<ApiAuth>;
 }
 
