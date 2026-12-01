@@ -59,7 +59,9 @@
     "subtle crypto",
     "hmac",
     "hmac sha256",
-    "webhook signature"
+    "webhook signature",
+    "exponential backoff",
+    "jitter"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -197,6 +199,7 @@
     "time/months",
     "time/years",
     "time/parse-duration",
+    "time/exponential-backoff",
     "url/",
     "url/safe-relative-path",
     "url/without-trailing-slash"

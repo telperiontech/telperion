@@ -338,6 +338,43 @@ readonly apiBaseUrl = computed(() => inject(AppConfig).value()?.apiBaseUrl ?? ''
 
 ---
 
+### Media
+
+**Import:** `@telperion/ng-pack/media`
+
+Media devices and camera/microphone tracks as signals. Listeners and tracks are released with the injection context, and a track is replaced when its constraints change.
+
+#### Quick Start
+
+```typescript
+readonly devices = mediaDevicesSignal();
+readonly camera = userMediaTrackSignal(computed(() => ({ video: { deviceId: { exact: this.cameraId() } } })));
+```
+
+[Full documentation →](./media/README.md)
+
+---
+
+### Iframe Auto Size
+
+**Import:** `@telperion/ng-pack/iframe-auto-size`
+
+Size an `<iframe>` to the content of the framed page: `tngIframeAutoSize` on the frame, `tngIframeAutoSizeClient` on the element to measure in the framed page.
+
+#### Quick Start
+
+```html
+<!-- parent page -->
+<iframe src="https://auth.example.com/login" tngIframeAutoSize="auth"></iframe>
+
+<!-- framed page -->
+<section tngIframeAutoSizeClient="auth">…</section>
+```
+
+[Full documentation →](./iframe-auto-size/README.md)
+
+---
+
 ### Forms
 
 **Import:** `@telperion/ng-pack/forms`

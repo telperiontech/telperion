@@ -59,7 +59,7 @@ More in the [Concepts guide](https://open-source.telperion.tr/messenger/guides/c
 ### Decorators
 
 - **`@Request(path)`**: Marks a method as a message sender
-- **`@Listen(path)`**: Marks a method as a message listener
+- **`@Listen(path)`**: Marks a method as a message listener. Listeners belong to the class that declares them: a host answers with its own class's listeners and those of every class it extends, and a subclass's `@Listen` never leaks into its parent or siblings
 
 #### Requests are sent eagerly
 

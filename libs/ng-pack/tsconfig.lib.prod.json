@@ -3,8 +3,18 @@
   "compilerOptions": {
     "declarationMap": false,
     "paths": {
-      "@telperion/js-utils/*": ["libs/js-utils/src/*"],
-      "@telperion/rx-utils/*": ["libs/rx-utils/src/*"]
+      "@telperion/js-utils/*": [
+        "libs/js-utils/src/*"
+      ],
+      "@telperion/rx-utils/*": [
+        "libs/rx-utils/src/*"
+      ],
+      "@telperion/dom-utils/*": [
+        "dist/libs/dom-utils/*"
+      ],
+      "@telperion/messenger/*": [
+        "dist/libs/messenger/*"
+      ]
     },
     "rootDir": "."
   },

@@ -44,7 +44,18 @@
     "cookie jar",
     "server-sent events",
     "sse",
-    "event-stream"
+    "event-stream",
+    "hkdf",
+    "derive key",
+    "hmac",
+    "seal",
+    "signed cookie",
+    "env substitution",
+    "redis",
+    "ioredis",
+    "pub/sub",
+    "publish",
+    "subscribe"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -63,10 +74,14 @@
     "pg": "^8.0.0",
     "@telperion/sse": "^1.0.0",
     "rxjs": "^7.0.0",
-    "typeorm": "^0.3.0 || ^1.0.0"
+    "typeorm": "^0.3.0 || ^1.0.0",
+    "ioredis": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "@telperion/sse": {
+      "optional": true
+    },
+    "ioredis": {
       "optional": true
     },
     "pg": {
@@ -87,6 +102,8 @@
     "ensure-directory",
     "crypto/",
     "crypto/aes-gcm-cipher",
+    "crypto/derive-key",
+    "crypto/hmac-seal",
     "crypto/pkce-challenge",
     "crypto/random-token",
     "crypto/safe-equal",
@@ -96,9 +113,13 @@
     "env/define-env",
     "env/env-rules",
     "env/env-validation-error",
+    "env/substitute-env",
     "pg/",
     "pg/connection-ended-error",
     "pg/pg-notifications",
+    "redis/",
+    "redis/connection-closed-error",
+    "redis/redis-pub-sub",
     "testing/http/",
     "testing/http/event-stream",
     "testing/http/http-session",

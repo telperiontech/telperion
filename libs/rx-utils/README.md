@@ -23,6 +23,9 @@ This library provides useful utilities for working with RxJS Observables:
 - **shareLast**: RxJS operator that shares the last emitted value without reference counting
 - **subscribeWhen**: RxJS operator that subscribes to the source only once a boolean gate opens (e.g. once a peer is authenticated)
 - **fromCallback**: Convert callback-based functions into Observables
+- **fromAbortable**: Convert an abortable async iterable into an Observable that aborts it on unsubscribe
+- **collectByKey**: RxJS operator that keeps a keyed collection (`ReadonlyMap`) from snapshots, upserts and removals
+- **replayByKey**: Split a stream by key and replay the latest values of each key, like a `ReplaySubject` per key
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
 - **Static extension**: Optionally extend Observable prototype with async iterator support
@@ -173,6 +176,61 @@ heartbeat.ping$().pipe(subscribeWhen(authenticated$), takeUntil(closed$)).subscr
 
 **Returns:**
 - `MonoTypeOperatorFunction<T>`
+
+### fromAbortable
+
+Creates an Observable from an async iterable that ends on an `AbortSignal`. Every subscription calls the factory with a new signal, which is aborted when the subscriber leaves.
+
+RxJS 7 `from(asyncIterable)` closes the iterator only when it yields its next value, so an iterator waiting for an event that never comes stays open forever. With an abortable iterable the abort ends the wait at once.
+
+```typescript
+import { fromAbortable } from '@telperion/rx-utils/from-abortable';
+import { mediaDevices } from '@telperion/dom-utils/media-devices';
+
+const devices$ = fromAbortable(signal => mediaDevices({ signal }));
+```
+
+**Parameters:**
+- `factory: (signal: AbortSignal) => AsyncIterable<T>` - Creates the iterable for one subscription; it must end once the signal aborts
+
+**Returns:**
+- `Observable<T>`
+
+### collectByKey (Operator)
+
+Keeps a keyed collection up to date. Each source value is a snapshot (any iterable) that resets the collection; `upserts` add or replace values by key and `removals` drop keys. Every change emits a new `Map`, and emitted maps never change. `upserts` and `removals` are subscribed again for each snapshot, so pass hot streams.
+
+```typescript
+import { collectByKey } from '@telperion/rx-utils/operators';
+
+const participants$ = snapshot$.pipe(
+  map(state => Object.values(state.participants)),
+  collectByKey({ key: participant => participant.id, upserts: joined$, removals: leftIds$ }),
+);
+```
+
+**Returns:**
+- `OperatorFunction<Iterable<V>, ReadonlyMap<K, V>>`
+
+### replayByKey
+
+Splits a stream by key and keeps the latest `bufferSize` values of each key, like a `ReplaySubject` per key. Behaves like RxJS `connectable`: nothing is buffered before `connect()`.
+
+- A key's buffer starts with its first value or its first subscription, whichever comes first.
+- A key from `removals` completes its buffer and drops it; a later value starts a new one.
+- The source's completion or error ends every buffer, and every later `of()`.
+
+```typescript
+import { replayByKey } from '@telperion/rx-utils/replay-by-key';
+
+const signals = replayByKey(signal$, { key: signal => signal.fromUserId, bufferSize: 64, removals: participantLeft$ });
+
+signals.connect();
+signals.of(participantId).subscribe(signal => peer.signal(signal));
+```
+
+**Returns:**
+- `{ of(key: K): Observable<T>; connect(): Subscription }`
 
 ### fromCallback
 
