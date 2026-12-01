@@ -44,6 +44,10 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/forms`
 
+- `CheckListDirective` *class* — Makes a group of checkboxes one form control whose value is the list of the checked options' values, so a template-driven form yields `['a', 'c']` instead of `{ a: true, b: false, c: true }`.
+- `CheckOptionDirective` *class* — A checkbox of a {@link CheckListDirective}: checked while its `value` is in the list's value, and adds or drops it when the user (un)checks it.
+- `ModelArrayDirective` *class* — The template-driven counterpart of `formArrayName`: collects its {@link ModelItemDirective} rows into an array, in their order on the page, so a form yields `{ options: [{ … }, { … }] }` instead of an object keyed by row ids.
+- `ModelItemDirective` *class* — A row of a {@link ModelArrayDirective}: groups its `ngModel` controls into one item of the array, like an `ngModelGroup` without a name. Its place in the array is its place on the page.
 - `ResetOnDirective` *class* — Resets a template-driven form whenever an `Observable` emits, so "clear the form after it was sent" stays in the template instead of a component method calling `form.resetForm()`.
 - `ValidSubmitDirective` *class* — Emits a template-driven form's value on each **valid** submit, so the template does not repeat `form.valid && submits.next(form.value)` and an invalid form cannot slip through.
 - `ValueChangeDirective` *class* — Emits a template-driven form's value whenever it changes, so a form that drives something live (a filter, a search, a preview) needs no `(input)` / `(change)` handlers per control and no view query of `NgForm` in the component.
@@ -125,6 +129,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `FetcherError` *type* — Error type of a {@link Fetcher} result when none is given
 - `FetcherMethods` *type* — Promise-based `HttpClient` methods of a {@link Fetcher}
 - `FetcherRetryOptions` *interface* — Retry options of {@link Fetcher.withRetry}: js-utils {@link RetryOptions}, with the error typed as the fetcher's error type
+- `fromHostEvent` *function* — The DOM events of the host element (or of `target`) as an `Observable`, to declare an output for an event a template cannot bind, such as a custom element's `cevik:item-open` (Angular reads `(cevik:item-open)` as event `item-open` on a global target named `cevik`).
 - `observableSignalToSignal` *function* — Converts an Observable Signal into an Signal that updates with the latest emitted value.
 - `provideEventModifiersPlugin` *function* — Provides the Event Modifiers Plugin.
 - `provideServiceDirective` *function* — Utility function to create a provider for a directive/component that can be injected as a service. This is useful for cases where you want to inject a directive/component instance into another directive/component.
