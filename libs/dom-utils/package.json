@@ -46,6 +46,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
+    "@telperion/js-utils": "^4.4.0",
     "tslib": "*"
   },
   "peerDependencies": {

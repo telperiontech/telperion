@@ -1,5 +1,5 @@
-import { abortableGenerator } from './internal/abortable-generator';
-import { AbortableQueue } from './internal/abortable-queue';
+import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable-generator';
+import { AbortableQueue } from '@telperion/js-utils/async-iterator/abortable-queue';
 
 /**
  * The size of an element in CSS pixels (device pixels for `device-pixel-content-box`)
@@ -49,7 +49,7 @@ export interface ElementSizeOptions {
  */
 export function elementSize(element: Element, { signal, box = 'border-box' }: ElementSizeOptions = {}): AsyncGenerator<ElementSize, void, undefined> {
   return abortableGenerator(signal, ended => {
-    const queue = new AbortableQueue<ElementSize>(ended, true);
+    const queue = new AbortableQueue<ElementSize>({ signal: ended, latestOnly: true });
     const observer = new ResizeObserver(entries => entries.forEach(entry => queue.push(sizeOf(entry, box))));
 
     // Disconnected at once when the iteration ends, even while the loop body runs

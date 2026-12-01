@@ -1,5 +1,5 @@
-import { abortableGenerator } from './internal/abortable-generator';
-import { AbortableQueue } from './internal/abortable-queue';
+import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable-generator';
+import { AbortableQueue } from '@telperion/js-utils/async-iterator/abortable-queue';
 
 /**
  * Options of {@link events}
@@ -45,7 +45,7 @@ export interface EventsOptions {
 export function events<E extends Event = Event>(target: EventTarget, type: string, { signal, latestOnly = false }: EventsOptions = {}): AsyncGenerator<E, void, undefined> {
   // Listening starts now, not on the first `next()`, and ends with the iteration
   return abortableGenerator(signal, ended => {
-    const queue = new AbortableQueue<E>(ended, latestOnly);
+    const queue = new AbortableQueue<E>({ signal: ended, latestOnly });
 
     target.addEventListener(type, queue.push as EventListener, { signal: ended });
 

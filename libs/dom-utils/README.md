@@ -27,7 +27,7 @@ pnpm add @telperion/dom-utils
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack` and `elementSize` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable per-file deep imports (`@telperion/dom-utils/get-parents`, `@telperion/dom-utils/events`, …)
-- 0️⃣ Zero runtime dependencies (other than `tslib`); only `@telperion/dom-utils/iframe-auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
+- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators); only `@telperion/dom-utils/iframe-auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
 
 ## API
 
