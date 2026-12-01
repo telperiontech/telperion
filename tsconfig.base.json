@@ -35,6 +35,7 @@
       "@telperion/elements/drag-drop": ["libs/elements/src/drag-drop/index.ts"],
       "@telperion/elements/popover": ["libs/elements/src/popover/index.ts"],
       "@telperion/elements/portal": ["libs/elements/src/portal/index.ts"],
+      "@telperion/elements/dialog": ["libs/elements/src/dialog/index.ts"],
       "@telperion/elements/code": ["libs/elements/src/code/index.ts"],
       "@telperion/elements/mermaid": ["libs/elements/src/mermaid/index.ts"],
       "@telperion/elements/date": ["libs/elements/src/date/index.ts"],
@@ -71,6 +72,9 @@
       ],
       "@telperion/ng-pack/sse-client": ["libs/ng-pack/sse-client/src/index.ts"],
       "@telperion/ng-pack/fetcher-signal": ["libs/ng-pack/fetcher-signal/src/index.ts"],
+      "@telperion/ng-pack/action-signal": ["libs/ng-pack/action-signal/src/index.ts"],
+      "@telperion/ng-pack/http": ["libs/ng-pack/http/src/index.ts"],
+      "@telperion/ng-pack/runtime-config": ["libs/ng-pack/runtime-config/src/index.ts"],
       "@telperion/ng-ui": ["libs/ng-ui/src/index.ts"],
       "@telperion/ng-ui/form": ["libs/ng-ui/form/src/index.ts"],
       "@telperion/ng-ui/form/field": ["libs/ng-ui/form/field/src/index.ts"]

@@ -379,6 +379,37 @@ import "@telperion/elements/portal";
 
 ---
 
+### Dialog
+
+A modal dialog whose state is the `open` property, built on the native `<dialog>`.
+
+**Features:**
+- `open` shows it as a modal (`showModal()`) and closes it; reflected as an attribute
+- When the user closes it (`Esc`, the backdrop with `closedby="any"`, a `form[method=dialog]` in its content) `open` turns `false` and `tp-dialog-close` fires with `{ returnValue }`; closing it from outside fires nothing
+- `closedby` (`any` / `closerequest` / `none`) forwarded to the native dialog
+- Slotted `form[method=dialog]` closes it with the submitter's `value`, as with a native dialog
+- Confirm dialogs are plain content plus buttons; themed through `--tp-dialog-*` variables and `::part(dialog)`
+
+#### JS/TS
+```ts
+import "@telperion/elements/dialog";
+```
+
+#### HTML
+```html
+<tp-dialog open label="Delete item">
+  <form method="dialog">
+    <p>Delete this item?</p>
+    <button value="cancel">Cancel</button>
+    <button value="confirm">Delete</button>
+  </form>
+</tp-dialog>
+```
+
+[Dialog Documentation →](./src/dialog/README.md)
+
+---
+
 ### Copy
 
 A button that copies a text to the clipboard; `<tp-code copyable>` uses it for its copy button.

@@ -262,6 +262,82 @@ export class UsersComponent {
 
 ---
 
+### Action Signal
+
+**Import:** `@telperion/ng-pack/action-signal`
+
+Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of `fetcherSignal` for requests a user triggers.
+
+#### Key Features
+
+- 🚦 `pending`, `inputs`, `error`, `message`, `result` signals, and the last result as the signal's value
+- 🔒 `exhaust` by default (no double submits); `concat`, `merge` and `switch` strategies
+- 🔁 Reloads the given `fetcherSignal`s after a success, pending until they have their new values
+- 🧩 Request as an `Observable`/`Promise` from `HttpClient`, or as a `constructFetcher()` tuple
+- 📝 `(tngValidSubmit)="invite.run($event)"` and `[tngResetOn]="invite.succeeded"` in template-driven forms
+
+#### Quick Start
+
+```typescript
+readonly remove = actionSignal({
+  request: (userId: string, http) => http.delete<void>(`/api/members/${userId}`),
+  reloads: [this.members],
+});
+```
+
+```html
+<button [disabled]="remove.inputs().includes(member.id)" (click)="remove.run(member.id)">Remove</button>
+@if (remove.message(); as message) { <p role="alert">{{ message }}</p> }
+```
+
+[Full documentation →](./action-signal/README.md)
+
+---
+
+### HTTP
+
+**Import:** `@telperion/ng-pack/http`
+
+An interceptor for apps that talk to one or more APIs with an access token: `@@service/path` URLs, the bearer token, and one shared token refresh when it expires.
+
+#### Key Features
+
+- 🧭 `@@/path` (default service) and `@@billing/path` (named service); `@` for requests without the token
+- 🔄 One refresh for every request failing with an expired token, then each is sent again
+- 🚪 `end()` when the session can't be renewed
+- ⏳ Base URLs may be `Observable`s or `Promise`s (a runtime config still loading)
+
+#### Quick Start
+
+```typescript
+providers: [
+  provideHttpClient(withInterceptors([apiInterceptor])),
+  provideApi({ services: { '': 'https://api.example.com', billing: 'https://billing.example.com' }, auth: SessionService }),
+]
+```
+
+[Full documentation →](./http/README.md)
+
+---
+
+### Runtime Config
+
+**Import:** `@telperion/ng-pack/runtime-config`
+
+The deployed config of an app (`/environment.json`) as signals and an `Observable`, normalized by the app.
+
+#### Quick Start
+
+```typescript
+export const AppConfig = defineRuntimeConfig<Env>({ normalize: raw => toEnv(raw) });
+
+readonly apiBaseUrl = computed(() => inject(AppConfig).value()?.apiBaseUrl ?? '');
+```
+
+[Full documentation →](./runtime-config/README.md)
+
+---
+
 ### Forms
 
 **Import:** `@telperion/ng-pack/forms`
@@ -272,6 +348,7 @@ Helpers that keep template-driven form logic in the template.
 
 - ✅ `(tngValidSubmit)` — emits `NgForm.value` only on a valid submit, so templates stop repeating `form.valid && …`
 - 👆 Invalid submits mark every control as touched (fields show their errors) and focus the first invalid control
+- 🧹 `[tngResetOn]` — resets the form whenever an `Observable` emits (e.g. an action's successes)
 - 🌊 Built on `outputFromObservable`: the output is a stream derived from `NgForm.ngSubmit`
 
 #### Quick Start
@@ -322,6 +399,7 @@ Angular utility functions and plugins for enhanced development experience.
 - 🎯 Event modifier syntax for templates (`.pd`, `.sp`)
 - 🔗 Directive-as-service provider utility
 - 🌐 Promise-based HTTP client with tuple error handling
+- 💬 `describeHttpError` — a user-facing message from a failed request (NestJS `{ message }` bodies)
 - � Unified `toSignal` — convert values, Promises, or Observables to Signals
 - �📦 Tree-shakeable and type-safe
 - ⚡ Zero dependencies

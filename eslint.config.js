@@ -19,6 +19,10 @@ module.exports = [
     languageOptions: {
       parser: jsoncParser,
     },
+    // Library configs apply `@nx/dependency-checks` to their package.json
+    plugins: {
+      '@nx': nx,
+    },
   },
   {
     files: ['**/*.ts', '**/*.tsx'],

@@ -18,6 +18,7 @@ export default defineConfig(() => ({
       'src/chrome/**',
       'src/broadcast/**',
       'src/iframe/**',
+      'src/rtc/**',
     ],
     reporters: ['default'],
     coverage: {
@@ -34,6 +35,7 @@ export default defineConfig(() => ({
         'src/chrome/**',
         'src/broadcast/**',
         'src/iframe/**',
+        'src/rtc/**',
       ],
     },
   },

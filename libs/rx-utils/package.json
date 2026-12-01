@@ -19,6 +19,7 @@
     "operators/map-to",
     "operators/pluck",
     "operators/share-last",
+    "operators/subscribe-when",
     "serial-queue"
   ]
 }

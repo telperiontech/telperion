@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: access guards and validation helpers",
+  "description": "NestJS utilities: access guards, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -13,7 +13,10 @@
     "class-transformer",
     "class-validator",
     "validation",
-    "trim"
+    "trim",
+    "pagination",
+    "paging",
+    "dto"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
   "repository": {
@@ -46,6 +49,9 @@
     "access/",
     "access/access-guard-options",
     "access/create-access-guard",
+    "pagination/",
+    "pagination/page",
+    "pagination/page-query",
     "validation/",
     "validation/trim"
   ]

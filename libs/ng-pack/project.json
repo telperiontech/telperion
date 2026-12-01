@@ -78,7 +78,10 @@
               "./sse-client/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/sse-client",
               "./common/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/common",
               "./fetcher-signal/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/fetcher-signal",
-              "./forms/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms"
+              "./forms/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms",
+              "./action-signal/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/action-signal",
+              "./http/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/http",
+              "./runtime-config/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/runtime-config"
             }
           }
         ],

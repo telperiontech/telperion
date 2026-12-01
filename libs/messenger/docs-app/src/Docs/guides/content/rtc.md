@@ -45,7 +45,10 @@ The id is derived from the channel name with an FNV-1a hash, in the range 0–10
 - The connection can be an `RTCPeerConnection`, a `Promise` of one, or a function returning either. Or omit it and call `initialize(connection, id?)` later.
 - `initialize` also switches to another connection; it closes the previous channel first.
 - `created` resolves with the channel once it exists, `ready` once it is open. Both follow the latest `initialize`.
+- `readyState$` is an `Observable` of the channel's `readyState`: `connecting` until the channel exists, then `open` and `closed` as they happen. It replays the current state, follows the channel of each `initialize`, and does not complete. To stop at the first close: `readyState$.pipe(takeWhile(state => state !== 'closed', true))`.
 - `terminate()` on a host or service closes the channel.
+
+There is no need to wait for `open` before sending: a request sent on a closed channel fails on its own `Observable` (or `Promise`), as below. Use `readyState$` to show the connection or to hold work back until it is open.
 
 When the channel closes, the client fails the requests that are still waiting, and a request sent after that fails right away:
 

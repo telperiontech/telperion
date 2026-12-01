@@ -21,6 +21,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **pluck**: RxJS operator that emits the value at a (nested) key path of the source object, with every key type-checked
 - **mapTo**: RxJS operator that maps every value to the same constant, shorthand for `map(() => value)`
 - **shareLast**: RxJS operator that shares the last emitted value without reference counting
+- **subscribeWhen**: RxJS operator that subscribes to the source only once a boolean gate opens (e.g. once a peer is authenticated)
 - **fromCallback**: Convert callback-based functions into Observables
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
@@ -148,6 +149,30 @@ setTimeout(() => {
 
 **Returns:**
 - `MonoTypeOperatorFunction<T>` - An operator function that shares the last emitted value
+
+### subscribeWhen (Operator)
+
+Delays the **subscription** to the source until `gate$` emits `true` for the first time. Shorthand for
+`gate$.pipe(filter(Boolean), take(1), switchMap(() => source))`.
+
+```typescript
+import { subscribeWhen } from '@telperion/rx-utils/operators/subscribe-when';
+
+// Pings start only once the peer is authenticated; nothing is sent if the peer closes first
+heartbeat.ping$().pipe(subscribeWhen(authenticated$), takeUntil(closed$)).subscribe();
+```
+
+- Nothing is subscribed until the result is; then `gate$` is watched, and on its first `true` the source is subscribed
+- `gate$` completing without a `true` completes the result without values; the source never starts
+- Unsubscribing from the result unsubscribes from `gate$` or the source; the operator holds no subscription or state of its own
+- Unlike `skipUntil`/`delayWhen` (subscribe at once, drop or delay values), a source that sends a request does not send it before the gate opens
+- `gate$` should replay its current value (`BehaviorSubject`, `shareLast()`), or an earlier `true` is missed
+
+**Parameters:**
+- `gate$: Observable<boolean>` - Opens the gate with its first `true`
+
+**Returns:**
+- `MonoTypeOperatorFunction<T>`
 
 ### fromCallback
 
