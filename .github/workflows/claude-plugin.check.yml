@@ -1,0 +1,54 @@
+name: Claude Plugin / Catalog Check
+
+# The telperion-libraries skill's catalog is generated from the library sources
+# (plugins/catalog-generator). Fails when a change to a library's public API,
+# the tsconfig paths or the generator is not followed by a regenerated catalog.
+on:
+  pull_request:
+    paths:
+      - 'libs/**'
+      - 'tsconfig.base.json'
+      - 'plugins/**'
+      - '.claude-plugin/**'
+      - '.github/workflows/claude-plugin.check.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'libs/**'
+      - 'tsconfig.base.json'
+      - 'plugins/**'
+      - '.claude-plugin/**'
+      - '.github/workflows/claude-plugin.check.yml'
+
+concurrency:
+  group: claude-plugin-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  catalog-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # On failure: run `nx run claude-plugin:catalog` locally and commit the result
+      - name: Check the skill catalog is up to date
+        run: pnpm nx run claude-plugin:catalog-check

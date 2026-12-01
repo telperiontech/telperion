@@ -37,7 +37,9 @@ nx run claude-plugin:catalog
 ```
 
 `nx run claude-plugin:catalog-check` writes nothing and fails when the committed catalog is out of
-date. Only the block between the `catalog:start`/`catalog:end` markers of `SKILL.md` is generated;
+date. CI runs it (`.github/workflows/claude-plugin.check.yml`) on pull requests and pushes to
+`main` that touch `libs/`, `tsconfig.base.json`, `plugins/` or `.claude-plugin/`, so a library
+change has to ship with its regenerated catalog. Only the block between the `catalog:start`/`catalog:end` markers of `SKILL.md` is generated;
 the rest of the file is written by hand.
 
 Exports without a doc comment appear without a summary, so a doc comment on every public export
