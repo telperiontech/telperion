@@ -7,6 +7,7 @@ Angular service for Server-Sent Events with RxJS Observables and HttpClient-insp
 - 🔐 **Over `fetch`, not `EventSource`** - send headers (`Authorization`), any `fetch` option, and see why a connection failed
 - 🔄 **Reconnection with resume** - reconnects with `Last-Event-ID`, with a growing delay after failures; configurable
 - 🔗 **HttpClient-inspired interceptors** - functional and class-based, run on every connection attempt inside the injection context
+- 🧭 **`provideApi()` URLs** - `@@service/path` streams with the access token and the token refresh shared with `HttpClient` ([API services](#api-services))
 - 🚀 **Observable-based API** - `start()` for data, `events()` for events, `connect()` for the connection state; `for await` works too
 - 🧹 **Automatic cleanup** - unsubscribing aborts the request
 
@@ -99,8 +100,7 @@ Provide a class with `sseIntercept()` through the `SSE_INTERCEPTORS` token. They
 ```typescript
 import { Injectable } from '@angular/core';
 import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HTTP_INTERCEPTORS } from '@angular/common/http';
-import { SseConnectionMessage } from '@telperion/sse';
-import { SseInterceptor, SseNextFn, SseRequest, SSE_INTERCEPTORS } from '@telperion/ng-pack/sse-client';
+import { SseConnectionMessage, SseInterceptor, SseNextFn, SseRequest, SSE_INTERCEPTORS } from '@telperion/ng-pack/sse-client';
 import { Observable } from 'rxjs';
 
 @Injectable()
@@ -127,6 +127,28 @@ export const appConfig: ApplicationConfig = {
   ]
 };
 ```
+
+## API services
+
+With [`provideApi()` of `@telperion/ng-pack/http`](../http/README.md), `withApiServices()` resolves the same
+`@@service/path` and `@service/path` URLs for event streams as `apiInterceptor` does for `HttpClient`:
+
+```typescript
+providers: [
+  provideHttpClient(withInterceptors([apiInterceptor])),
+  provideApi({ services: { '': () => inject(AppConfig).apiBaseUrl$ }, auth: SessionService }),
+  provideSseClient(withApiServices()),
+]
+
+notifications$ = inject(SseClient).start('@@/notifications');
+```
+
+- The URL goes to the service's base URL, once it has a value.
+- `@@` streams send `Authorization: Bearer <token>`. The token is read on every connection attempt, so reconnections send the current one.
+- When an `@@` connection is refused as expired (`ApiAuth.expired`, which gets the response as an `HttpErrorResponse` with its body, or status 401), the token is renewed once — with the same refresh as `HttpClient` requests failing meanwhile — and the connection is tried again. When that is not possible, `ApiAuth.end()` is called and the stream fails with the `SseResponseError`.
+- Other URLs pass through.
+
+Without `provideApi()` in the same or a parent injector, creating `SseClient` throws.
 
 ## Base `fetch` options
 
@@ -181,13 +203,14 @@ data$ = this.sseClient.start('/api/feed').pipe(
 | --- | --- |
 | `provideSseClient(...features)` | Provides `SseClient` with features |
 | `withSseInterceptors(...interceptors)` | Functional interceptors |
+| `withApiServices()` | `@@`/`@` URLs, token and refresh of `provideApi()` |
 | `withBaseInit(init)` | Default `fetch` options |
 | `withSseReconnect(options \| false)` | Default reconnection options |
 | `SseClient` | The injectable client: `start()`, `events()`, `connect()` |
 | `SseInterceptor` | Class-based interceptor interface: `sseIntercept(request, next)` |
 | `SSE_INTERCEPTORS` | Multi token for class-based interceptors |
 | `SSE_RECONNECT` | Token of the default reconnection options |
-| `SseInterceptorFn`, `SseNextFn`, `SseRequest` | Re-exported from `@telperion/sse` |
+| `SseConnectionMessage`, `SseInterceptorFn`, `SseNextFn`, `SseRequest` | Re-exported from `@telperion/sse` |
 
 ## License
 

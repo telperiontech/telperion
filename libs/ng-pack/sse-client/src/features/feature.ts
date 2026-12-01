@@ -4,6 +4,7 @@
 export enum SseFeatureKind {
   InterceptorFunction,
   Reconnect,
+  InterceptorFactory,
 }
 
 /**

@@ -52,8 +52,13 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 - `ApiAuth` *interface* — The session side of the API: the access token, how to renew it and what to do when the session is over. Implement it in the app's session service and give that class to `provideApi({ auth })`.
 - `ApiBaseUrl` *type* — The base URL of an API service: a value, a `Signal`, a `Promise` or an `Observable`. Requests wait for the first value of a `Promise` or `Observable` (e.g. a runtime config that is still loading).
+- `ApiFailure` *type* — The failure of a request as the `HttpErrorResponse` that `ApiAuth.expired` judges, or nothing for a failure that has no response (e.g. a network error), which never counts as an expired token
 - `apiInterceptor` *const* — Sends `@@<service>/<path>` and `@<service>/<path>` requests to the services of `provideApi()`, with the access token on `@@` requests. When a `@@` request fails because the token expired, the token is renewed once (one refresh for every request failing meanwhile) and the request is sent again; when that is not possible, the session ends. Other URLs pass through.
 - `ApiOptions` *interface* — Options of `provideApi()`
+- `ApiSend` *type* — Sends a request with the access token
+- `ApiServices` *class* — The services of `provideApi()`: where an {@link ApiUrl} goes. A service's factory runs once, when the service is first used, in the injection context; so it may depend on services that send requests while they are created. Provided by `provideApi()`, for transports other than `HttpClient` (e.g. `withApiServices()` of the SSE client).
+- `ApiSession` *class* — The session of `provideApi()`: sends authenticated requests with the access token of the app's `ApiAuth`, and renews the token once when it expired, with one refresh for every request that fails meanwhile, whatever sent it (`HttpClient`, the SSE client, …). Provided by `provideApi()`.
+- `ApiUrl` *class* — An app-relative API URL: `@@<service>/<path>` (authenticated) or `@<service>/<path>` (anonymous)
 - `provideApi` *function* — Sets up the API services and the session that `apiInterceptor` uses.
 
 ## `@telperion/ng-pack/iframe-auto-size`
@@ -78,18 +83,21 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/sse-client`
 
-- `provideSseClient` *function* — Provides the SseClient service with optional features. Configure SSE client with interceptors and other features using a functional API.
+- `provideSseClient` *function* — Provides the SseClient service with optional features. Configure SSE client with interceptors and other features using a functional API. Interceptors run in the order of their features.
 - `SSE_INTERCEPTORS` *const* — Injection token for providing SSE interceptors. Use with multi: true to provide multiple interceptors.
 - `SSE_RECONNECT` *const* — Injection token for the default reconnection options of `SseClient`; `false` never reconnects. Provided by `withSseReconnect()`.
 - `SseClient` *class* — Angular service for Server-Sent Events: the `SseClient` of `@telperion/sse` (over `fetch`, with headers, reconnection and `Last-Event-ID` resume), configured from DI. Interceptors from `SSE_INTERCEPTORS` run on every connection attempt inside the injection context, so they can `inject()`.
+- `SseConnectionMessage` *type* — What one connection attempt emits: `open` once the response is accepted, then what the parser reads from its body
 - `SseFeature` *interface* — Base interface for SSE feature configurations.
 - `SseFeatureKind` *enum* — Enum identifying different types of SSE features.
 - `SseInterceptor` *interface* — Class-based interceptor interface for SSE requests, in the pattern of Angular's `HttpInterceptor`. It runs on every connection attempt, reconnections included, inside the injection context.
+- `SseInterceptorFactoryFeature` *interface* — Feature interface for an interceptor created in the injection context when `SseClient` is created, so its dependencies are resolved (and missing ones reported) then, not on a connection attempt.
 - `SseInterceptorFn` *type* — Intercepts each connection attempt, reconnections included: it can change the request (add a fresh token, rewrite the URL) or the attempt's messages (log, map errors).
 - `SseInterceptorFunctionFeature` *interface* — Feature interface for functional interceptors.
 - `SseNextFn` *type* — Passes a request to the next interceptor, and finally to `fetch`
 - `SseReconnectFeature` *interface* — Feature interface for reconnection options.
 - `SseRequest` *interface* — One connection attempt of an event stream, as interceptors see it
+- `withApiServices` *function* — Resolves `@@<service>/<path>` and `@<service>/<path>` URLs with the services of `provideApi()` from `@telperion/ng-pack/http`, as `apiInterceptor` does for `HttpClient`:
 - `withBaseInit` *function* — Configures default `fetch` options for the SSE client, merged into every connection attempt's `init` by an interceptor. Per-call options win; headers are merged one by one.
 - `withSseInterceptors` *function* — Configures functional interceptors for the SSE client. Interceptors run in the order they are provided, on every connection attempt (reconnections included), inside the injection context.
 - `withSseReconnect` *function* — Configures how the SSE client's streams reconnect; each stream can still override it. Without it, streams reconnect with the defaults of `@telperion/sse`: after the server ends them, and after failures other than refused responses, with a growing delay.

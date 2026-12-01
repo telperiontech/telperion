@@ -42,7 +42,20 @@ export const appConfig: ApplicationConfig = {
 ```
 
 A service's base URL is a string, a `Signal`, a `Promise`, an `Observable`, or a function returning one
-of them (called once, in the injection context).
+of them (called once, when the service is first used, in the injection context).
+
+### Services that send requests while they are created
+
+`provideApi()` depends on none of your services: the `auth` service is injected on the first `@@` request,
+and each service's function is called when that service is first used. So both may depend on services that
+send requests while they are created, e.g. a config service that loads `@/config` in its constructor or with
+`fetcherSignal()`:
+
+- an `@` request goes out at once; it needs neither the session nor any other service
+- an `@@` request sent while the `auth` service is still being created waits until it is
+
+When the `auth` service cannot be created, every `@@` request fails with that error, not with a circular
+dependency.
 
 ## URLs
 
@@ -107,10 +120,6 @@ flowchart TD
 
 Send the refresh itself as an `@` (anonymous) request, so its own failure does not start another refresh.
 
-The gateway resolves the session on the first `@@` request, not when it is created. So the session
-may send `@` requests while it is constructed, e.g. renew its token on start-up, without a circular
-dependency between the session, `HttpClient` and the interceptor.
-
 ## API Reference
 
 ### `provideApi(options: ApiOptions): EnvironmentProviders`
@@ -132,6 +141,18 @@ Add it with `withInterceptors([apiInterceptor])`. It needs `provideApi()`.
 | `refresh?()` | A new access token (`ObservableInput<string>`); shared by the requests failing meanwhile |
 | `expired?(error)` | Whether a failure means the token is no longer valid; default status 401 |
 | `end?(error)` | The session is over; receives the refresh's or the request's error |
+
+### Other transports: `ApiServices`, `ApiSession`, `ApiUrl`
+
+`provideApi()` also provides the pieces `apiInterceptor` is built from, so other transports resolve the same
+URLs and share the same token refresh. `withApiServices()` of
+[`@telperion/ng-pack/sse-client`](../sse-client/README.md#api-services) uses them for event streams.
+
+| Export | Description |
+| --- | --- |
+| `ApiUrl.parse(url)` | The `authenticated` flag, `service` and `path` of an `@@`/`@` URL, or `null` |
+| `ApiServices.url(target)` | The full URL of an `ApiUrl`, once its base URL has a value; fails for an unknown service |
+| `ApiSession.authorized(send, failure)` | Calls `send(token)` with the current token and, when it fails as expired, once more with a renewed one; `failure` maps the transport's error to the `HttpErrorResponse` that `ApiAuth.expired` judges, or `null` |
 
 ## License
 

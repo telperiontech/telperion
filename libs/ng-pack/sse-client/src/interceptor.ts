@@ -2,7 +2,7 @@ import { InjectionToken } from "@angular/core";
 import type { SseConnectionMessage, SseNextFn, SseReconnectOptions, SseRequest } from "@telperion/sse";
 import type { Observable } from "rxjs";
 
-export type { SseInterceptorFn, SseNextFn, SseRequest } from "@telperion/sse";
+export type { SseConnectionMessage, SseInterceptorFn, SseNextFn, SseRequest } from "@telperion/sse";
 
 /**
  * Class-based interceptor interface for SSE requests, in the pattern of Angular's `HttpInterceptor`.
