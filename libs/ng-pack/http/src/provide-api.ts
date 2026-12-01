@@ -3,6 +3,8 @@ import { type EnvironmentProviders, inject, makeEnvironmentProviders } from '@an
 
 import { ApiGateway } from './api-gateway';
 import { API_OPTIONS, type ApiOptions } from './api-options';
+import { ApiServices } from './api-services';
+import { ApiSession } from './api-session';
 
 /**
  * Sets up the API services and the session that `apiInterceptor` uses.
@@ -32,10 +34,18 @@ import { API_OPTIONS, type ApiOptions } from './api-options';
  * };
  * ```
  *
+ * The `auth` service is injected on the first `@@` request, and each service's factory is called when that
+ * service is first used, once and in the injection context. So both may depend on services that send requests
+ * while they are created (e.g. a config service that loads `@/config` in its constructor): an `@` request goes
+ * out without them, and an `@@` request sent while the `auth` service is still being created waits until it is.
+ *
+ * `provideApi()` also provides {@link ApiServices} and {@link ApiSession} for other transports, e.g.
+ * `withApiServices()` of `@telperion/ng-pack/sse-client`.
+ *
  * @param options The base URL of each service and the session's {@link ApiAuth}
  */
 export function provideApi(options: ApiOptions): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: API_OPTIONS, useValue: options }, ApiGateway]);
+  return makeEnvironmentProviders([{ provide: API_OPTIONS, useValue: options }, ApiServices, ApiSession, ApiGateway]);
 }
 
 /**

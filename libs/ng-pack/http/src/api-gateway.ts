@@ -1,33 +1,20 @@
 import { HttpErrorResponse, type HttpEvent, type HttpHandlerFn, type HttpRequest } from '@angular/common/http';
-import { inject, Injectable, Injector, isSignal } from '@angular/core';
-import { map as objectMap } from '@telperion/js-utils/object/map';
-import { toObservable } from '@telperion/ng-pack/utils';
-import { catchError, defer, first, Observable, of, share, switchMap, throwError } from 'rxjs';
+import { inject, Injectable } from '@angular/core';
+import { type Observable, of, switchMap } from 'rxjs';
 
-import { API_OPTIONS, type ApiAuth, type ApiBaseUrl } from './api-options';
+import { ApiServices } from './api-services';
+import { ApiSession } from './api-session';
 import { ApiUrl } from './api-url';
 
 /**
  * Sends `@@`/`@` requests to their service with the access token, and renews the token once when it expired.
- * Provided by `provideApi()`; `apiInterceptor` hands requests to it.
+ * Provided by `provideApi()`; `apiInterceptor` hands requests to it. It depends on no app service: the
+ * `ApiAuth` and the services' factories are resolved on first use.
  */
 @Injectable()
 export class ApiGateway {
-  readonly #injector = inject(Injector);
-  readonly #options = inject(API_OPTIONS);
-  readonly #auth: ApiAuth | null = this.#options.auth ? inject(this.#options.auth) : null;
-
-  /** Base URLs by service; factories run once, here in the injection context */
-  readonly #baseUrls: Readonly<Record<string, ApiBaseUrl>> = objectMap(
-    this.#options.services,
-    service => (typeof service === 'function' && !isSignal(service) ? service() : service),
-  );
-
-  /** One refresh for every request that fails meanwhile: `share()` starts again once it settled */
-  readonly #refresh$: Observable<string> = defer(() => this.#auth?.refresh?.() ?? throwError(() => new Error('ApiAuth has no refresh'))).pipe(
-    first(),
-    share(),
-  );
+  readonly #services = inject(ApiServices);
+  readonly #session = inject(ApiSession);
 
   /**
    * Sends a request: API URLs go to their service, any other URL passes through
@@ -39,74 +26,20 @@ export class ApiGateway {
       return next(request);
     }
 
-    return this.#baseUrl(target.service).pipe(
-      switchMap(baseUrl => {
+    return this.#services.url(target).pipe(
+      switchMap(url => {
         const send = (token: string | null | undefined) => next(request.clone({
-          url: target.on(baseUrl),
+          url,
           setHeaders: token ? { Authorization: `Bearer ${token}` } : {},
         }));
 
-        return target.authenticated && this.#auth ? this.#authenticated(this.#auth, send) : send(null);
+        return target.authenticated ? this.#session.authorized(send, ApiGateway.failure) : send(null);
       }),
     );
   }
 
-  /** The first value of a service's base URL */
-  #baseUrl(service: string): Observable<string> {
-    const baseUrl = this.#baseUrls[service];
-
-    return baseUrl === undefined
-      ? throwError(() => new Error(`Unknown API service '${service}'; add it to provideApi({ services })`))
-      : toObservable(baseUrl, this.#injector).pipe(first());
-  }
-
-  /** Sends with the current token; once it expired, sends again with a renewed one */
-  #authenticated(auth: ApiAuth, send: (token: string | null | undefined) => Observable<HttpEvent<unknown>>): Observable<HttpEvent<unknown>> {
-    const sent = auth.token();
-
-    return send(sent).pipe(
-      catchError((error: unknown) => (ApiGateway.expired(auth, error)
-        ? this.#renewed(auth, sent, error).pipe(
-          switchMap(token => send(token).pipe(
-            catchError((retryError: unknown) => ApiGateway.ended(auth, retryError, ApiGateway.expired(auth, retryError))),
-          )),
-        )
-        : throwError(() => error))),
-    );
-  }
-
-  /**
-   * A token to send again with: the current one when it changed since the request was sent (another
-   * request renewed it), else a refreshed one. Ends the session when there is none.
-   */
-  #renewed(auth: ApiAuth, sent: string | null | undefined, error: unknown): Observable<string> {
-    const current = auth.token();
-
-    return current && current !== sent
-      ? of(current)
-      : auth.refresh
-        ? this.#refresh$.pipe(catchError((refreshError: unknown) => ApiGateway.ended(auth, refreshError, true, error)))
-        : ApiGateway.ended(auth, error, true);
-  }
-
-  /** Whether a failure means the access token is no longer valid */
-  private static expired(auth: ApiAuth, error: unknown): boolean {
-    return error instanceof HttpErrorResponse && (auth.expired ? auth.expired(error) : error.status === 401);
-  }
-
-  /**
-   * Fails with `error`, ending the session first when `ends`
-   *
-   * @param reason What `end` receives
-   * @param error What the request fails with, `reason` by default
-   */
-  private static ended(auth: ApiAuth, reason: unknown, ends: boolean, error: unknown = reason): Observable<never> {
-    return defer(() => {
-      if (ends) {
-        auth.end?.(reason);
-      }
-
-      return throwError(() => error);
-    });
+  /** An `HttpClient` failure is already the response `ApiAuth.expired` judges */
+  private static failure(error: unknown): Observable<HttpErrorResponse | null> {
+    return of(error instanceof HttpErrorResponse ? error : null);
   }
 }
