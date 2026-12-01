@@ -116,7 +116,8 @@ recipes:                    # saved plans, see Plans below
   with `artifact`, `deployed` with `deploy`. Package names are unique across projects.
 - Adapters: the `git` source (smart HTTP, any host; GitHub repos through the App), `github-actions`,
   `npm` (any npm registry: `{ name, registry, token_env }`), `oci` (any distribution registry; the
-  newest version is checked for every listed platform), `coolify` (the running image tag) and
+  newest version is checked for every listed platform), `coolify` (the version of the application's newest finished deployment; see
+  below) and
   `http-check` (the version from a header, a JSON pointer or a regex).
 - A **gap** is a version whose stage is ok while the next one is missing or failed. It counts as
   stuck when it failed, or after 10 min (built), 45 min (published) or 24 h (deployed). Versions
@@ -140,9 +141,15 @@ recipes:                    # saved plans, see Plans below
   only for `update-deps` with `via: pr`. Beacon mints read-only tokens for polling and, for each
   write, a token limited to that one repo (with Pull requests only for pull request steps). Webhook events: `push`, `create`, `release`,
   `workflow_run`, `registry_package`.
-- **Not verified yet:** the Coolify adapter (running version and deploys) follows the v4 API docs
-  (`docker_registry_image_tag`, `status`, `/deploy?uuid=`, `/deployments/{uuid}`) and has not run
-  against a live instance.
+- **What the Coolify adapter measures** (checked against Coolify 4.7.10): the deployed version is
+  that of the application's newest `finished` deployment (`GET /deployments/applications/{uuid}`;
+  the record has no image tag, so it is read from the log line `Starting deployment of
+  <image>:<tag>`), its state is the application's `status` (the running container's). The
+  configured `docker_registry_image_tag` is not the running version: a deploy sets it before the
+  deployment starts, and Coolify keeps it when it rolls an unhealthy container back. When the
+  newest ended deployment failed, was cancelled or skipped, its version is shown failed on the
+  target, and Beacon sets the image tag back to the running version, so the same version can be
+  deployed again.
 
 ## Actions
 
@@ -162,8 +169,9 @@ that does not run it, and **re-run** the failed jobs of a failed GitHub Actions 
    write, and a dispatch or webhook is never sent twice.
 4. **Done when the chain says so.** A release is done when its last stage (e.g. `published`) is ok
    for the new version, and failed when a stage on the way fails, when the tag does not appear
-   within 30 minutes, or after 2 hours without progress. A deploy is done when the target reports
-   the version. The **Runs** page and the package page follow it live; a running action can be
+   within 30 minutes, or after 2 hours without progress. A deploy that started a deployment is
+   done when that deployment finished and failed when it failed, was cancelled or skipped (what the
+   target reports does not decide it); an adopted deploy is done when the target reports the version. The **Runs** page and the package page follow it live; a running action can be
    cancelled (what it started, such as a CI run, goes on).
 
 Every start, step outcome and cancel is in the audit log, with who did it (`ui` or `api`).

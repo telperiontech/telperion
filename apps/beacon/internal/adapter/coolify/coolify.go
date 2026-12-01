@@ -1,11 +1,14 @@
-// Package coolify reads which image tag an application runs on a Coolify v4
-// instance (GET /api/v1/applications/{uuid}) and deploys a version: set the
-// image tag, start a deployment, follow its status.
+// Package coolify reads which version an application runs on a Coolify v4
+// instance and deploys a version: set the image tag, start a deployment,
+// follow its status.
 //
-// To verify against the Coolify version in use: the endpoints and field names
-// (docker_registry_image_tag, status "running:healthy", POST /deploy,
-// /deployments/{uuid}) follow the v4 API documentation and have not been
-// checked against a live instance yet.
+// The running version comes from the application's deployment history
+// (GET /api/v1/deployments/applications/{uuid}), the newest finished
+// deployment; its state from the application's status (GET
+// /api/v1/applications/{uuid}), which is the running container's. The
+// configured image tag (docker_registry_image_tag) is only the next
+// deployment's: a failed deployment leaves it on a version that does not run.
+// Checked against Coolify 4.7.10.
 package coolify
 
 import (
@@ -37,24 +40,53 @@ var (
 )
 
 type application struct {
-	Status   string `json:"status"`                    // e.g. running:healthy, exited:unhealthy
-	ImageTag string `json:"docker_registry_image_tag"` // the deployed image tag
+	Status   string `json:"status"`                    // e.g. running:healthy, exited:unhealthy: the running container's
+	ImageTag string `json:"docker_registry_image_tag"` // the configured tag: the next deployment's, not the running one
 }
 
-// Running returns the image tag the application runs as the deployed version.
-func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) (model.Obs, error) {
-	app, err := rt.app(ctx, d)
+// tag is version in the application's tag style ("v" prefix or not).
+func (app application) tag(version string) string {
+	if strings.HasPrefix(app.ImageTag, "v") {
+		return "v" + version
+	}
+	return version
+}
+
+// Running returns the version the application runs: that of its newest
+// finished deployment, in the application's state. The configured image tag
+// is not it: Deploy sets the tag before the deployment starts, and Coolify
+// keeps it when it rolls a failed deployment back. When the newest ended
+// deployment did not finish, its version is reported failed as well.
+func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) ([]model.Obs, error) {
+	ro, err := rt.rollout(ctx, d)
 	if err != nil {
-		return model.Obs{}, err
+		return nil, err
 	}
-	version := strings.TrimPrefix(app.ImageTag, "v")
-	if version == "" {
-		return model.Obs{}, errors.New("the application reports no image tag (is it a Docker image application?)")
+	if ro.Running == "" {
+		return nil, errors.New("the application reports no image tag (is it a Docker image application?)")
 	}
-	return model.Obs{
-		Package: pkg, Version: version, Stage: model.Deployed, Target: d.Target, State: appState(app),
-		Detail: app.Status, Exclusive: true,
-	}, nil
+	obs := []model.Obs{{
+		Package: pkg, Version: ro.Running, Stage: model.Deployed, Target: d.Target, State: appState(ro.App),
+		Detail: ro.App.Status, Exclusive: true,
+	}}
+	if f := ro.Failed; f != nil {
+		if v := f.version(); v != "" && v != ro.Running {
+			obs = append(obs, model.Obs{
+				Package: pkg, Version: v, Stage: model.Deployed, Target: d.Target, State: model.Failed,
+				Detail: "deployment " + f.Status + "; " + ro.Running + " runs", URL: rt.link(d, f.Path), Ref: f.UUID,
+			})
+		}
+	}
+	return obs, nil
+}
+
+// link is a page of the target's dashboard; "" without a path.
+func (rt Runtime) link(d catalog.Deploy, path string) string {
+	t, ok := rt.Targets(d.Target)
+	if !ok || t.Coolify == nil || path == "" {
+		return ""
+	}
+	return strings.TrimSuffix(t.Coolify.URL, "/") + path
 }
 
 func appState(app application) model.State {

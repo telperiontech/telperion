@@ -136,6 +136,12 @@ func TestDeploy(t *testing.T) {
 	h.now = h.now.Add(time.Minute)
 	h.observe(model.Obs{Package: "svc", Version: "1.1.0", Stage: model.Deployed, Target: "main", State: model.OK, Exclusive: true})
 	h.pass()
+	if s := h.step(id); s.State != model.StepRunning {
+		t.Fatalf("done on the observation while the deployment is pending: %+v", s)
+	}
+	h.plat.status = model.OK
+	h.now = h.now.Add(time.Minute)
+	h.pass()
 	if s := h.step(id); s.State != model.StepDone {
 		t.Errorf("step = %+v", s)
 	}

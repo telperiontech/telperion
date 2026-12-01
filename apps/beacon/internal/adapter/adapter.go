@@ -70,9 +70,11 @@ type VersionChecker interface {
 	HasVersion(ctx context.Context, pkg catalog.Package, version string) (obs model.Obs, found bool, err error)
 }
 
-// Runtime reports which version runs on one deployment target.
+// Runtime reports which version runs on one deployment target: the running
+// version (Exclusive), and any other version it knows failed to start there
+// (a deployment the target rolled back).
 type Runtime interface {
-	Running(ctx context.Context, pkg string, d catalog.Deploy) (model.Obs, error)
+	Running(ctx context.Context, pkg string, d catalog.Deploy) ([]model.Obs, error)
 }
 
 // ChangeLister counts the commits on a branch since a tag (unreleased
