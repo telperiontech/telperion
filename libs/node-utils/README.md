@@ -17,9 +17,10 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
+| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
-| `@telperion/node-utils/crypto` | `AesGcmCipher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
+| `@telperion/node-utils/crypto` | `AesGcmCipher`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
+| `@telperion/node-utils/env` | `defineEnv`, `EnvValidationError` | |
 | `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
@@ -43,7 +44,42 @@ Also available on the command line:
 npx nu ensure-dir dist/assets/icons
 ```
 
+## Environment
+
+### Define Env
+Validates environment variables at startup and fails fast on missing or weak ones. `defineEnv(rules)` returns a validator that checks every rule, throws one `EnvValidationError` listing all problems (`error.problems`), and returns the environment unchanged when it is valid. Its signature fits NestJS `ConfigModule.forRoot({ validate })`.
+
+```typescript
+import { defineEnv } from '@telperion/node-utils/env';
+
+const validateEnv = defineEnv({
+  required: ['JWT_SECRET', 'DB_HOST'],
+  production: {
+    required: ['TOKEN_ENCRYPTION_KEY'],
+    secrets: {
+      JWT_SECRET: { minLength: 32, placeholders: ['change-me-in-production'], distinctFrom: ['ADMIN_JWT_SECRET'] },
+    },
+  },
+});
+
+ConfigModule.forRoot({ validate: validateEnv }); // NestJS
+validateEnv(process.env); // anywhere else
+```
+
+```text
+EnvValidationError: Invalid environment variables:
+- DB_HOST is required
+- JWT_SECRET must be at least 32 characters
+```
+
+- `required`: variables that must be set. Unset, empty and whitespace-only values count as missing
+- `secrets`: checks of a secret, applied when it is set (list it in `required` too to require it): `minLength`, `placeholders` (refused values such as `'change-me'`) and `distinctFrom` (other variables it must not equal, e.g. another service's secret)
+- `production`: more `required` and `secrets` rules, applied on top of the others when `NODE_ENV` is exactly `'production'`
+- Values are compared trimmed. Messages name variables, never their values, so the error can be logged
+
 ## Crypto
+
+Signing with HMAC-SHA256 runs everywhere, so it lives in `@telperion/js-utils/crypto` (`hmacSha256`).
 
 ### AES-GCM Cipher
 Encrypts strings with AES-256-GCM, e.g. secrets stored at rest (refresh tokens, API keys), so a database dump alone does not reveal them.
@@ -86,10 +122,27 @@ try {
 }
 ```
 
+### Scrypt Password Hasher
+Hashes passwords with scrypt and verifies them in constant time.
+
+Stored format: `scrypt$<salt>$<hash>`, both base64 (16-byte random salt, 64-byte key, Node's default scrypt cost N = 16384, r = 8, p = 1). The format is stable: hashes written by any version verify with later versions. `verify` derives a key as long as the stored hash and returns `false` for a wrong password or a malformed hash.
+
+```typescript
+import { ScryptPasswordHasher } from '@telperion/node-utils/crypto';
+
+const hasher = new ScryptPasswordHasher();
+
+const stored = await hasher.hash(password);
+
+if (!(await hasher.verify(presented, user.passwordHash))) {
+  throw new UnauthorizedException();
+}
+```
+
 ### SHA-256
 Hashes text (as UTF-8) or bytes with SHA-256. Returns the 32-byte `Buffer`, or a string when you pass an encoding: `'hex'`, `'base64'` or `'base64url'` (no padding).
 
-Typical use: store only the hash of an opaque token (refresh token, session id, authorization code) and look tokens up by hashing what the client sends. This is for high-entropy tokens, not passwords: hash passwords with a slow function such as scrypt or argon2.
+Typical use: store only the hash of an opaque token (refresh token, session id, authorization code) and look tokens up by hashing what the client sends. This is for high-entropy tokens, not passwords: hash passwords with a slow function such as scrypt (`ScryptPasswordHasher`) or argon2.
 
 ```typescript
 import { sha256 } from '@telperion/node-utils/crypto';
