@@ -1,6 +1,6 @@
 ---
 name: telperion-libraries
-description: Catalog of the @telperion/* libraries (js-utils, rx-utils, ts-utils, extra-ts-types, dom-utils, ng-pack, ng-ui, react-utils, elements, messenger, sse, reactive-storage, paintlet, node-utils, nest-pack, nx-utils) and the go-kit Go module. Use before writing a helper, type, RxJS operator, Angular or React utility, web component, Node/NestJS utility, Nx executor or Go service code in a project that uses or could use Telperion packages, and whenever code you write could belong in one of these libraries.
+description: Catalog of the @telperion/* libraries (js-utils, rx-utils, ts-utils, extra-ts-types, dom-utils, ng-pack, ng-ui, react-utils, elements, messenger, sse, reactive-storage, paintlet, node-utils, nest-pack, nx-utils) and the go-kit Go module. Use before writing a helper, type, RxJS operator, Angular or React utility, web component, Node/NestJS utility, Nx executor or Go service code in a project that uses or could use Telperion packages, whenever code you write could belong in one of these libraries, and whenever generic code fits none of them and could start a new @telperion/* library or Go package (check the catalog first so the proposal does not duplicate an existing package).
 ---
 
 # Telperion libraries
@@ -30,6 +30,11 @@ Whenever code you write could live in one of these libraries (a generic helper, 
 decorator, type, Angular/React utility, web component, Nest guard, Go package), tell the user every
 time: what it is, which library it fits (or what a new `@telperion/*` library would be), and why.
 Do not move it into the library yourself; the user decides.
+
+When generic code fits none of the packages in the table below, propose a new library: its name,
+what it would hold, which platform it targets (browser and Node → a framework-agnostic package,
+Angular, React, Node/NestJS, Go) and why no existing package covers it. Read the catalog first so
+the proposal does not duplicate a package that already exists.
 
 ## Packages
 
