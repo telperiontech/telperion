@@ -218,6 +218,7 @@ Reactive, signal-based HTTP fetcher for Angular built on top of `HttpClient` and
 - 🛣️ Declarative `:name` path parameters and query parameters (`Record` or `HttpParams`)
 - ⚠️ Built-in `error` and `loading` signals
 - 🧯 `fallback` value used as initial state and on error
+- ⏭️ `skip` option: no request while it is `true` (e.g. no ids, no call); the value stays `fallback`
 - 🔄 Manual `reload()` to re-run the current request — returns a `Promise<void>` that resolves with the next response
 - 📡 `reloadOn` option: re-runs the request on every emission of an `Observable` (e.g. server-sent events)
 - ⏳ `loaded` promise — `await` the next response without subscribing to signals
@@ -275,6 +276,8 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of `fetcherSign
 - 🔁 Reloads the given `fetcherSignal`s after a success, pending until they have their new values
 - 🧩 Request as an `Observable`/`Promise` from `HttpClient`, or as a `constructFetcher()` tuple
 - 📝 `(tngValidSubmit)="invite.run($event)"` and `[tngResetOn]="invite.succeeded"` in template-driven forms
+- 💬 `messages` option: texts by HTTP status for `message`, e.g. `{ 404: 'This board was deleted' }`
+- 🧷 A run whose request succeeded still reloads and settles when a reload removes its component
 
 #### Quick Start
 
@@ -305,6 +308,7 @@ An interceptor for apps that talk to one or more APIs with an access token: `@@s
 - 🧭 `@@/path` (default service) and `@@billing/path` (named service); `@` for requests without the token
 - 🔄 One refresh for every request failing with an expired token, then each is sent again
 - 🚪 `end()` when the session can't be renewed
+- 💤 The session is resolved on the first authenticated request, so it may itself send requests while it is constructed
 - ⏳ Base URLs may be `Observable`s or `Promise`s (a runtime config still loading)
 
 #### Quick Start
@@ -385,7 +389,9 @@ Helpers that keep template-driven form logic in the template.
 
 - ✅ `(tngValidSubmit)` — emits `NgForm.value` only on a valid submit, so templates stop repeating `form.valid && …`
 - 👆 Invalid submits mark every control as touched (fields show their errors) and focus the first invalid control
-- 🧹 `[tngResetOn]` — resets the form whenever an `Observable` emits (e.g. an action's successes)
+- 🧹 `[tngResetOn]` — resets the form whenever an `Observable` emits (e.g. an action's successes); `tngResetTo="model"` resets to the `[ngModel]` values instead of `null`
+- ☑️ `tngCheckList` + `tngCheckOption` — checkboxes as one control whose value is the list of checked values (`required` = at least one)
+- 📋 `tngModelArray` + `tngModelItem` — rows of controls as an ordered array, with rows added and removed in the template
 - 🌊 Built on `outputFromObservable`: the output is a stream derived from `NgForm.ngSubmit`
 
 #### Quick Start

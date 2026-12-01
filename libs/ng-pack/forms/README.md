@@ -7,7 +7,9 @@ Helpers that keep template-driven form logic in the template.
 - ✅ **`(tngValidSubmit)`** — emits the form's value only on a valid submit; templates stop repeating `form.valid && submits.next(form.value)`, and forgetting the check can no longer send invalid values
 - 👆 **Invalid submits reveal errors** — every control is marked as touched, so fields show their errors even when nothing was edited, and the first invalid control is focused
 - 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
-- 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component
+- 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component. `tngResetTo="model"` brings back the `[ngModel]` values instead of `null`
+- ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
+- 📋 **`tngModelArray`** — rows of controls as an ordered array (`[{ id, name }, …]`, not an object keyed by row ids), with rows added and removed in the template
 - 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
 
 ## Installation
@@ -18,7 +20,7 @@ This is a secondary entry point of `@telperion/ng-pack`. Import from `@telperion
 npm install @telperion/ng-pack
 ```
 
-`@telperion/ng-ui`'s `FieldModule` re-exports `ValidSubmitDirective` and `ValueChangeDirective`, so components that use `<tui-field>` get them with the same import.
+`@telperion/ng-ui`'s `FieldModule` (1.7+) re-exports every directive of this entry point, so components that use `<tui-field>` get them with the same import. Its `<tui-check-group>` is a `tngCheckList` when it has `ngModel`.
 
 ## `ValidSubmitDirective`
 
@@ -130,8 +132,128 @@ Each emission of the bound `Observable` calls `NgForm.resetForm()`: controls get
 pristine and untouched, and the form is no longer submitted. The emitted values are ignored; `null` or
 `undefined` binds nothing. When the bound stream changes, the directive follows the new one.
 
+### Resetting to the model values
+
+An edit form should show the saved values again after a reset, not empty controls. With
+`tngResetTo="model"` each control gets the value its `[ngModel]` binds at the time of the reset (a
+bare `ngModel` binds `''`):
+
+```html
+<form (tngValidSubmit)="save.run($event)" [tngResetOn]="save.succeeded" tngResetTo="model">
+  <input name="name" [ngModel]="board().name" required />
+</form>
+```
+
+If the bound values change after the reset (e.g. a reloaded record), `ngModel` writes them into the
+controls as usual. The directive finds the controls by a content query of `NgModel`, so controls
+inside child components' own templates get `null`.
+
 ### Inputs
 
 | Name | Type | Description |
 | --- | --- | --- |
 | `[tngResetOn]` | `Observable<unknown> \| null \| undefined` | Resets the form on each emission |
+| `tngResetTo` | `'empty' \| 'model'` | The values after a reset: `null` (default), or each control's `[ngModel]` value |
+
+## `CheckListDirective` and `CheckOptionDirective`
+
+Selectors: `[tngCheckList]` (with `ngModel`), `input[type=checkbox][tngCheckOption]` inside it. Exported as `tngCheckList` / `tngCheckOption`.
+
+A group of checkboxes as **one** form control whose value is the list of the checked values. The
+component receives `collectionIds: ['c1', 'c3']` and needs no `Object.keys(…).filter(…)`:
+
+```html
+<form (tngValidSubmit)="create.run($event)">
+  <fieldset tngCheckList name="collectionIds" [ngModel]="board.collectionIds" required>
+    <legend>Collections</legend>
+    @for (collection of collections(); track collection.id) {
+      <label><input type="checkbox" tngCheckOption [value]="collection.id" />{{ collection.name }}</label>
+    }
+  </fieldset>
+  <button type="submit">Create</button>
+</form>
+```
+
+With `@telperion/ng-ui`, `<tui-check-group name="…" [ngModel]="…">` is the list and shows its error
+and required marker like a `<tui-field>`.
+
+### The value
+
+- The checked values in the order of their checkboxes on the page.
+- Values written from the model that have no checkbox (yet, e.g. while options load, or an archived
+  option) are kept after them, so saving does not drop them.
+- `null` (e.g. after `resetForm()`) is the empty list; the control's value stays `null` until a box is checked.
+- `[value]` may be any value (compared with `===`); the checkbox's `value` attribute gets its text.
+
+### Validation and state
+
+| Feature | How |
+| --- | --- |
+| At least one checked | `required` (Angular's `required` treats an empty list as empty) |
+| At least / at most _n_ checked | `minlength` / `maxlength` (they measure lists) |
+| Touched | when focus leaves the group |
+| Disabled | `disabled` on the list disables every checkbox; `disabled` on a checkbox disables that one |
+| Invalid submit | `tngValidSubmit` focuses the list's first checkbox |
+
+The checkboxes have no `ngModel` of their own. A group of named boolean controls is still an
+`ngModelGroup` of checkboxes with `ngModel`.
+
+## `ModelArrayDirective` and `ModelItemDirective`
+
+Selectors: `[tngModelArray]` (its value is the array's name), `[tngModelItem]` for each row. Exported as `tngModelArray` / `tngModelItem`.
+
+The template-driven counterpart of `formArrayName`: rows of controls become an array, in their order
+on the page. A row is like an `ngModelGroup` without a name; its id is one of its controls:
+
+```html
+<form (tngValidSubmit)="save.run($event)">
+  <div tngModelArray="options">
+    @for (option of options(); track option.id) {
+      <fieldset tngModelItem>
+        <input type="hidden" name="id" [ngModel]="option.id" />
+        <input name="name" [ngModel]="option.name" required maxlength="60" />
+        <select name="color" [ngModel]="option.color">…</select>
+        <input type="checkbox" name="archived" [ngModel]="option.archived" />
+      </fieldset>
+    }
+  </div>
+</form>
+<!-- (tngValidSubmit) → { options: [{ id, name, color, archived }, …] } -->
+```
+
+- Rows keep their validation; an invalid row makes the form invalid, and `tngValidSubmit` focuses its first invalid control.
+- Moving, adding and removing rows (an `@for` over changed data) moves, adds and removes their values.
+- Rows may hold `ngModelGroup`s and other `tngModelArray`s.
+- Validator directives on a row or on the array itself are not applied; validate the rows' controls.
+- `tngResetOn` resets the rows' values; the rows stay.
+
+### Rows kept by the directive
+
+To add and remove rows without state in the component, give the start rows to
+`[tngModelArrayItems]` and draw `items()`; `add(row)` and `remove(row)` change it:
+
+```html
+<div tngModelArray="options" [tngModelArrayItems]="field().options" #rows="tngModelArray">
+  @for (option of rows.items(); track option) {
+    <fieldset tngModelItem>
+      <input type="hidden" name="id" [ngModel]="option.id" />
+      <input name="name" [ngModel]="option.name" required />
+      <button type="button" (click)="rows.remove(option)">Remove</button>
+    </fieldset>
+  }
+  <button type="button" (click)="rows.add({ id: null, name: '' })">Add an option</button>
+</div>
+```
+
+`items()` starts again from `[tngModelArrayItems]` whenever that input changes. Track rows by
+identity (`track option`): an added row has no id yet.
+
+### API
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `tngModelArray` | `string` | The array's key in its form or group |
+| `[tngModelArrayItems]` | `readonly T[]` | The start rows of `items()` |
+| `items()` | `Signal<readonly T[]>` | The start rows with the rows added and removed since |
+| `add(row)` / `remove(row)` | `void` | Adds a row at the end / removes a row (compared with `===`) |
+| `array` | `FormArray<FormGroup>` | The array's form control |

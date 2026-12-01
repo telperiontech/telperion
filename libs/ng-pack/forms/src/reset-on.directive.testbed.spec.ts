@@ -19,6 +19,20 @@ class InviteForm {
   readonly resets = signal<Observable<unknown> | null>(this.first);
 }
 
+@Component({
+  imports: [FormsModule, ResetOnDirective],
+  template: `
+    <form [tngResetOn]="resets" tngResetTo="model">
+      <input name="name" [ngModel]="name()" />
+      <input name="note" ngModel />
+    </form>
+  `,
+})
+class ProfileForm {
+  readonly name = signal('Ada');
+  readonly resets = new Subject<void>();
+}
+
 describe('ResetOnDirective', () => {
   async function render() {
     const fixture = TestBed.createComponent(InviteForm);
@@ -64,6 +78,23 @@ describe('ResetOnDirective', () => {
 
     component.second.next('done');
     expect(form.value).toEqual({ email: null });
+  });
+
+  it('resets controls to their [ngModel] values with tngResetTo="model"', async () => {
+    const fixture = TestBed.createComponent(ProfileForm);
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.children[0].injector.get(NgForm);
+    form.controls['name'].setValue('edited');
+    form.controls['note'].setValue('typed');
+    form.controls['name'].markAsDirty();
+    fixture.componentInstance.name.set('Saved');
+    await fixture.whenStable();
+
+    fixture.componentInstance.resets.next();
+
+    expect(form.value).toEqual({ name: 'Saved', note: '' });
+    expect(form.pristine).toBe(true);
   });
 
   it('does nothing without a stream', async () => {

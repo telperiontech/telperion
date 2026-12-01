@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Subject } from 'rxjs';
 
@@ -230,5 +230,46 @@ describe('apiInterceptor', () => {
     session.refreshes.next('new');
     http.expectOne('https://api.example.com/b').flush({ ok: true });
     await expect(retried).resolves.toEqual({ ok: true });
+  });
+});
+
+/** A session that renews its token while it is constructed, through the API it authenticates */
+@Injectable({ providedIn: 'root' })
+class RefreshingSession implements ApiAuth {
+  readonly #http = inject(HttpClient);
+  readonly current = signal<string | null>(null);
+  readonly end = vi.fn();
+
+  constructor() {
+    this.#http.post<{ token: string }>('@/auth/refresh', null).subscribe(({ token }) => this.current.set(token));
+  }
+
+  token() {
+    return this.current();
+  }
+}
+
+describe('apiInterceptor with a session that sends requests while constructed', () => {
+  it('resolves the session on its first authenticated request', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([apiInterceptor])),
+        provideHttpClientTesting(),
+        provideApi({ services: { '': 'https://api.example.com/' }, auth: RefreshingSession }),
+      ],
+    });
+
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(RefreshingSession);
+    http.expectOne('https://api.example.com/auth/refresh').flush({ token: 'fresh' });
+
+    TestBed.inject(HttpClient).get('@@/boards').subscribe();
+
+    const request = http.expectOne('https://api.example.com/boards');
+
+    expect(request.request.headers.get('Authorization')).toBe('Bearer fresh');
+    request.flush([]);
+    http.verify();
   });
 });

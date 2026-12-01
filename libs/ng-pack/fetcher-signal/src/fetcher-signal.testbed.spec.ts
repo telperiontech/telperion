@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Injector } from '@angular/core';
+import { computed, createEnvironmentInjector, EnvironmentInjector, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 
@@ -44,6 +44,73 @@ describe('fetcherSignal', () => {
     await reloaded;
 
     expect(overview()).toEqual({ packages: 2 });
+  });
+
+  it('resolves reload() only once the new response arrived', async () => {
+    const overview = fetcherSignal<Overview | null>({ url: '/api/overview', fallback: null }, injector);
+    await settle();
+    http.expectOne('/api/overview').flush({ packages: 1 });
+    await overview.loaded;
+
+    let done = false;
+    const reloaded = overview.reload().then(() => (done = true));
+    await settle();
+
+    expect(done).toBe(false);
+    expect(overview.loading()).toBe(true);
+
+    http.expectOne('/api/overview').flush({ packages: 2 });
+    await reloaded;
+
+    expect(done).toBe(true);
+    expect(overview()).toEqual({ packages: 2 });
+  });
+
+  it('gives a new loaded promise on each read', async () => {
+    const overview = fetcherSignal<Overview | null>({ url: '/api/overview', fallback: null }, injector);
+
+    expect(overview.loaded).not.toBe(overview.loaded);
+
+    await settle();
+    http.expectOne('/api/overview').flush({ packages: 1 });
+  });
+
+  it('resolves loaded when destroyed before the first answer', async () => {
+    const scope = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const overview = fetcherSignal<Overview | null>({ url: '/api/overview', fallback: null }, scope);
+    const loaded = overview.loaded;
+
+    await settle();
+    http.expectOne('/api/overview');
+    scope.destroy();
+
+    await expect(loaded).resolves.toBeUndefined();
+  });
+
+  it('sends nothing while skipped, and the request once no longer skipped', async () => {
+    const ids = signal<string[]>([]);
+    const items = fetcherSignal<string[]>({
+      url: '/api/items',
+      queryParams: computed(() => ({ ids: ids().join(',') })),
+      skip: computed(() => ids().length === 0),
+      fallback: [],
+    }, injector);
+    await settle();
+    TestBed.tick();
+    await settle();
+
+    http.expectNone(() => true);
+    expect(items()).toEqual([]);
+    expect(items.loading()).toBe(false);
+    await items.reload();
+    http.expectNone(() => true);
+
+    ids.set(['a']);
+    TestBed.tick();
+    await settle();
+
+    http.expectOne('/api/items?ids=a').flush(['A']);
+    expect(items()).toEqual(['A']);
   });
 
   it('re-runs the request on every reloadOn emission', async () => {

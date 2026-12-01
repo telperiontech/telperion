@@ -339,6 +339,34 @@ Any other value goes through `describeError` from `@telperion/js-utils/error`: a
 
 `actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it.
 
+### fromHostEvent
+
+The DOM events of the host element (or of a given target) as an `Observable`. Hand it to
+`outputFromObservable` to declare an output for an event a template cannot bind, such as a custom
+element's `cevik:item-open`: Angular reads `(cevik:item-open)` as event `item-open` on a global target
+named `cevik`.
+
+```typescript
+import { Directive } from '@angular/core';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
+import { fromHostEvent } from '@telperion/ng-pack/utils';
+
+@Directive({ selector: 'cevik-board' })
+export class BoardEvents {
+  readonly itemOpen = outputFromObservable(fromHostEvent<CustomEvent<BoardItem>>('cevik:item-open'));
+}
+```
+
+```html
+<cevik-board (itemOpen)="open($event.detail)"></cevik-board>
+```
+
+Call it in an injection context (a field of a directive or component). Angular only sees outputs
+declared by `output()` or `outputFromObservable()` themselves, which is why it returns the stream and
+not an output. The listener is added while the output has subscribers and goes away with the directive.
+
+`fromHostEvent<E extends Event = Event>(name: string, target?: EventTarget): Observable<E>`
+
 ### toSignal
 
 A unified helper that converts a plain value, a Promise, or an Observable into an Angular `Signal`. It normalises the input through `@angular/core/rxjs-interop`'s `toSignal`, so you can use a single call regardless of the source type.

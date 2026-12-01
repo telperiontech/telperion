@@ -201,6 +201,48 @@ describe('actionSignal', () => {
     expect(save()).toBe('A');
   });
 
+  it('words errors by status with messages, and falls back to describeHttpError', async () => {
+    const remove = actionSignal({
+      request: (id: string, client) => client.delete(`/api/boards/${id}`),
+      messages: { 404: 'This board was deleted' },
+    }, injector);
+
+    remove.run('a');
+    http.expectOne('/api/boards/a').flush({ message: 'Not Found' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(remove.message()).toBe('This board was deleted');
+
+    remove.run('b');
+    http.expectOne('/api/boards/b').flush({ message: 'board is locked' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(remove.message()).toBe('board is locked');
+  });
+
+  it('still settles a succeeded run when a reload destroys its injector', async () => {
+    const host = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const boards = fetcherSignal<string[]>({ url: '/api/boards', fallback: [] }, injector);
+    await settle();
+    http.expectOne('/api/boards').flush(['a']);
+
+    const remove = actionSignal({ request: (id: string, client) => client.delete(`/api/boards/${id}`), reloads: [boards] }, host);
+    const succeeded: unknown[] = [];
+    remove.succeeded.subscribe(value => succeeded.push(value));
+
+    remove.run('a');
+    http.expectOne('/api/boards/a').flush(null);
+    await settle();
+
+    // The reload answers with a list that no longer shows the row holding the action
+    host.destroy();
+    http.expectOne('/api/boards').flush([]);
+    await settle();
+
+    expect(succeeded).toEqual([null]);
+
+    remove.run('b');
+    http.expectNone('/api/boards/b');
+  });
+
   it('cancels the request in flight when its injector is destroyed', async () => {
     const child = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
     const save = actionSignal({ request: (name: string, client) => client.post('/api/save', { name }) }, child);

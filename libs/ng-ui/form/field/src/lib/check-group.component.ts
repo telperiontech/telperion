@@ -1,4 +1,11 @@
-import { Component, input } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
+import { NgModel } from "@angular/forms";
+import { CheckListDirective } from "@telperion/ng-pack/forms";
+import { provideServiceDirective } from "@telperion/ng-pack/utils";
+
+import { BaseFieldComponent, type FieldInfoUnit } from "./base-field.component";
+import { FieldService } from "./field.service";
+import { FieldInfoComponent } from "./info.component";
 
 /**
  * Labelled group of `tui-check-field`s: a fieldset whose legend looks like the label of a
@@ -7,7 +14,22 @@ import { Component, input } from "@angular/core";
  * The group's hint replaces the hints of its checkboxes: their info line (and its height) is hidden
  * unless one shows an error, so the checkboxes sit close together.
  *
- * It holds no control of its own. Put `ngModelGroup` on it to collect its checkboxes under one key:
+ * **As one control** (`ngModel` on the group): its value is the list of the checked values, from
+ * checkboxes marked `tngCheckOption` with a `[value]` (`CheckListDirective` of
+ * `@telperion/ng-pack/forms`). Validation, the error and the required marker come from that control,
+ * like `tui-field`; `required` means at least one checked, `minlength` / `maxlength` count them:
+ *
+ * ```html
+ * <tui-check-group label="Collections" name="collectionIds" [ngModel]="field.collectionIds" required>
+ *   @for (collection of collections; track collection.id) {
+ *     <tui-check-field [label]="collection.name">
+ *       <input type="checkbox" tngCheckOption [value]="collection.id" />
+ *     </tui-check-field>
+ *   }
+ * </tui-check-group>
+ * ```
+ *
+ * **As a group** (`ngModelGroup` on it, `ngModel` on each checkbox): collects its checkboxes under one key:
  *
  * ```html
  * <tui-check-group label="Deploy" hint="Once the version is published" ngModelGroup="deploy">
@@ -18,22 +40,33 @@ import { Component, input } from "@angular/core";
  */
 @Component({
   selector: "tui-check-group",
+  imports: [FieldInfoComponent],
+  hostDirectives: [CheckListDirective],
+  providers: [provideServiceDirective(FieldService, CheckGroupComponent)],
   template: `
     <fieldset class="flex flex-col">
       @if (label()) {
-        <legend class="text-sm font-medium mb-1">{{ label() }}</legend>
+        <legend class="text-sm font-medium mb-1">
+          {{ label() }}
+          @if (isRequired()) {
+            <span class="text-secondary">*</span>
+          }
+        </legend>
       }
       <ng-content></ng-content>
     </fieldset>
-    @if (hint()) {
-      <p class="text-xs flex items-center h-5 text-neutral">{{ hint() }}</p>
+    @if (hint() || control()) {
+      <tui-field-info></tui-field-info>
     }
   `,
   host: {
-    "class": "block [&_tui-check-field:not(.invalid)>tui-field-info]:hidden"
+    "class": "block [&_tui-check-field:not(.invalid)>tui-field-info]:hidden",
+    "[class.invalid]": "showErrors()",
   }
 })
-export class CheckGroupComponent {
-  label = input("");
-  hint = input("");
+export class CheckGroupComponent extends BaseFieldComponent {
+  /** The group's own `ngModel`, when it is one control; none when it is an `ngModelGroup`. */
+  protected override control = signal(inject(NgModel, { self: true, optional: true }) ?? undefined).asReadonly();
+
+  override readonly lengthUnit: FieldInfoUnit = 'choices';
 }

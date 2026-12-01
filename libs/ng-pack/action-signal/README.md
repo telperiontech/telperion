@@ -9,6 +9,7 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of [`fetcherSig
 - 🔁 **Reloads after success** — give the `fetcherSignal`s that show the changed data; the action stays pending until they have their new values
 - 🧩 **Two request forms** — an `Observable`/`Promise` from `HttpClient`, or a `constructFetcher()` call with its `[error, value]` tuple
 - 📝 **Template-driven forms** — `(tngValidSubmit)="invite.run($event)"`, and `[tngResetOn]="invite.succeeded"` clears the form after a success
+- 💬 **Messages by status** — `messages: { 404: 'This board was deleted' }` words `message` for known statuses
 - 🌊 **Reactive inside** — runs are a stream (`Subject` → strategy operator → `scan`); no flags are set in one method and read in another
 
 ## Installation
@@ -123,7 +124,27 @@ Next to `run()`, the `runs` option takes an `Observable` of inputs, e.g. a `Subj
 
 ### Use outside an injection context
 
-Pass an `Injector` as the second argument. Everything stops when that injector is destroyed; a request in flight is cancelled.
+Pass an `Injector` as the second argument.
+
+### When the injector is destroyed
+
+No new runs start, and a request still in flight is cancelled. A run whose request already
+succeeded still reloads its fetchers and settles, so `succeeded` and `settled` reach subscribers
+outside the component even when a reload removes the component that holds the action (e.g. a
+deleted row).
+
+### Messages by status
+
+`message` reads the error with `describeHttpError`. Give `messages` to word the statuses you know:
+
+```ts
+readonly remove = actionSignal({
+  request: (id: string, http) => http.delete<void>(`/api/boards/${id}`),
+  messages: { 404: 'This board was deleted', 409: 'The board is locked' },
+});
+```
+
+Other statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message.
 
 ## API Reference
 
@@ -138,6 +159,7 @@ Pass an `Injector` as the second argument. Everything stops when that injector i
 | `strategy` | `'exhaust' \| 'concat' \| 'merge' \| 'switch'` | See [Strategies](#strategies); default `'exhaust'` |
 | `reloads` | `readonly FetcherSignal<unknown>[]` | Reloaded in parallel after each success; a failed reload does not fail the action |
 | `runs` | `Observable<Input>` | More inputs, next to `run()` |
+| `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError` |
 
 ### `ActionSignal<Input, Result>`
 
@@ -149,7 +171,7 @@ Pass an `Injector` as the second argument. Everything stops when that injector i
 | `pending` | `Signal<boolean>` | Whether a run is in flight |
 | `inputs` | `Signal<readonly Input[]>` | Inputs of the runs in flight |
 | `error` | `Signal<unknown>` | The last run's error; `null` once a new run starts and after a success |
-| `message` | `Signal<string \| null>` | `error` through [`describeHttpError`](../utils/README.md#describe-http-error) |
+| `message` | `Signal<string \| null>` | `error` as the `messages` text for its status, else through [`describeHttpError`](../utils/README.md#describe-http-error) |
 | `result` | `Signal<ActionResult \| null>` | `{ input, value }` or `{ input, error }` of the last run |
 | `succeeded` | `Observable<Result>` | The result of each successful run |
 | `settled` | `Observable<ActionResult>` | How each run ended |

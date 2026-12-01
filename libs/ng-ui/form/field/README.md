@@ -55,10 +55,35 @@ drawn next to the control; for richer text, leave `label` out and project it:
 ```
 
 `tui-check-group` gathers check fields under a legend that looks like a field's
-label, with an optional hint under the group. It holds no control of its own:
-put `ngModelGroup` on it to collect its checkboxes under one key. The group's
-hint replaces the hints of its checkboxes: their info line is hidden unless one
-shows an error, so they sit close together.
+label, with an optional hint under the group. The group's hint replaces the
+hints of its checkboxes: their info line is hidden unless one shows an error, so
+they sit close together.
+
+With `ngModel` (and a `name`) the group is **one control** whose value is the
+list of the checked values. Its checkboxes carry `tngCheckOption` and a
+`[value]`, and no `ngModel` (`CheckListDirective` of `@telperion/ng-pack/forms`).
+Validation, the error under the group and the required `*` in the legend come
+from that control, like `tui-field`: `required` means at least one checked
+("Choose at least one"), `minlength` / `maxlength` count the checked values. On
+an invalid submit the group's first checkbox is focused.
+
+```html
+<tui-check-group label="Collections" hint="Where the board shows up" name="collectionIds"
+                 [ngModel]="board.collectionIds" required>
+  @for (collection of collections; track collection.id) {
+    <tui-check-field [label]="collection.name">
+      <input type="checkbox" tngCheckOption [value]="collection.id" />
+    </tui-check-field>
+  }
+</tui-check-group>
+<!-- NgForm.value → { collectionIds: ['c1', 'c3'] }, in the order of the checkboxes -->
+```
+
+Values written from the model that have no checkbox (yet) are kept after the
+checked ones, so saving does not drop them.
+
+Without `ngModel` the group holds no control: put `ngModelGroup` on it to
+collect checkboxes with their own `ngModel` under one key:
 
 ```html
 <tui-check-group label="Deploy" hint="Once the version is published" ngModelGroup="deploy">
@@ -84,6 +109,11 @@ the required marker come from that shared control. The option styles sit in
 
 All fields show the required `*` only when the control's validators report
 `required` for an empty value (`required`, but not `[required]="false"`).
+
+Error messages: `required`, `email`, `minlength`, `maxlength`, `pattern`, `min`
+and `max` read as text (`FieldInfoComponent.errorMessageMapper(name, value, unit)`);
+other errors show their name and value. In a check group, length errors count
+choices instead of characters.
 
 `tui-field-input` is a plain styling hook, not a directive. Without `ngModel`
 the field still shows the label, hint and focus ring, but it cannot read

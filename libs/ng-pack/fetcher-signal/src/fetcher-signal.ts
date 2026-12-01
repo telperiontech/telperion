@@ -21,6 +21,7 @@ interface FetcherSignalOptionTypes<
   queryParams?: QueryParams;
   params?: Params;
   fallback?: Result;
+  skip?: boolean;
 }
 
 type ParsedFetcherSignalOptions<
@@ -55,6 +56,8 @@ type OptionDefaults<
  * - `queryParams` — query string parameters as a plain object or `HttpParams`.
  * - `params` — values for `:name` URL placeholders (URL-encoded; missing keys throw).
  * - `fallback` — initial signal value AND the value emitted when the request errors.
+ * - `skip` — while `true`, no request is sent (nor reloaded): the value is `fallback`, `loading`
+ *   is `false` and `error` is `null`. E.g. `skip: computed(() => ids().length === 0)`.
  * - `reloadOn` — an `Observable` whose every emission re-runs the current request, like
  *   `reload()` but declarative (e.g. a server-sent event stream announcing changes). Its values
  *   are ignored. It is subscribed while the fetcher has a request to run, and subscribed again
@@ -142,7 +145,8 @@ export function fetcherSignal<
     body: null!,
     queryParams: {} as QueryParams,
     params: {} as Params,
-    fallback: null!
+    fallback: null!,
+    skip: false
   };
 
   const { reloadOn, ...requestOptions } = options;
@@ -153,7 +157,8 @@ export function fetcherSignal<
     body,
     queryParams,
     params,
-    fallback
+    fallback,
+    skip
   } = parseOptions(requestOptions, contextInjector);
 
   const optionsArray = [
@@ -162,7 +167,8 @@ export function fetcherSignal<
     headers ?? of(defaultOptions.headers),
     body ?? of(defaultOptions.body),
     queryParams ?? of(defaultOptions.queryParams),
-    params ?? of(defaultOptions.params)
+    params ?? of(defaultOptions.params),
+    skip ?? of(defaultOptions.skip)
   ] as const;
 
   const sharedFallback = (fallback as Observable<Result> ?? of(defaultOptions.fallback)).pipe(shareLast());
@@ -172,17 +178,26 @@ export function fetcherSignal<
   const reloads = reloadOn ? merge(reloadTrigger, reloadOn) : reloadTrigger;
 
   const result$ = combineLatest(optionsArray).pipe(
-    map(([url, method, headers, body, queryParams, params]) => ({
+    map(([url, method, headers, body, queryParams, params, skip]) => ({
       url: url ?? defaultOptions.url,
       method: method ?? defaultOptions.method,
       headers: headers ?? defaultOptions.headers,
       body: body ?? defaultOptions.body,
       queryParams: queryParams ?? defaultOptions.queryParams,
-      params: params ?? defaultOptions.params
+      params: params ?? defaultOptions.params,
+      skip: skip ?? defaultOptions.skip
     })),
     debounceTime(10),
-    switchMap(options => reloads.pipe(mapTo(options), startWith(options))),
-    switchMap(({ url, method, headers, body, queryParams, params }) => {
+    // A skipped fetcher sends nothing and ignores reloads until it is no longer skipped
+    switchMap(options => options.skip ? of(options) : reloads.pipe(mapTo(options), startWith(options))),
+    switchMap(({ url, method, headers, body, queryParams, params, skip }) => {
+      if (skip) {
+        return sharedFallback.pipe(tap(() => {
+          errorSignal.set(null);
+          loadingSignal.set(false);
+        }));
+      }
+
       const finalUrl = parseUrlWithParams(url, params);
 
       loadingSignal.set(true);
@@ -203,22 +218,22 @@ export function fetcherSignal<
   );
 
   const resultSignal = toSignal(result$, { initialValue: defaultOptions.fallback, injector: contextInjector });
+  // A new promise on each read; it resolves without a value when the fetcher is destroyed first
+  const loaded = () => firstValueFrom(toObservable(loadingSignal, contextInjector).pipe(
+    filter(isFalsy),
+    mapTo(void 0)
+  ), { defaultValue: void 0 });
 
-  return Object.assign(resultSignal, {
+  // `loaded` is defined as a getter: Object.assign would read it once and keep that first promise
+  return Object.defineProperty(Object.assign(resultSignal, {
     error: errorSignal.asReadonly(),
     loading: loadingSignal.asReadonly(),
     reload() {
       reloadTrigger.next();
 
-      return defer().then(() => this.loaded);
-    },
-    get loaded() {
-      return firstValueFrom(toObservable(loadingSignal, contextInjector).pipe(
-        filter(isFalsy),
-        mapTo(void 0)
-      ))
+      return defer().then(loaded);
     }
-  });
+  }), 'loaded', { get: loaded, enumerable: true }) as FetcherSignal<Result>;
 }
 
 function parseUrlWithParams(url: string, params: Record<string, string>): string {

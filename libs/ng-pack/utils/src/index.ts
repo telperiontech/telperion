@@ -7,3 +7,4 @@ export * from './observable-signal-to-signal';
 export * from './signalize';
 export * from './to-observable';
 export * from './to-signal';
+export { fromHostEvent } from './from-host-event';

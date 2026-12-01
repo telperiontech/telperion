@@ -33,8 +33,21 @@ import { filter, map, share } from 'rxjs';
   exportAs: 'tngValidSubmit',
 })
 export class ValidSubmitDirective {
-  /** Focusable elements Angular marks invalid (`NgControlStatus` adds `ng-invalid` to each control). */
-  private static readonly INVALID_CONTROL = ':is(input, select, textarea, [tabindex]).ng-invalid';
+  /**
+   * Controls Angular marks invalid (`NgControlStatus` adds `ng-invalid` to each control): focusable
+   * elements, and check lists (`tngCheckList`), which are focused through their first checkbox.
+   */
+  private static readonly INVALID_CONTROL = ':is(input, select, textarea, [tabindex], [tng-check-list]).ng-invalid';
+
+  /**
+   * What to focus for an invalid control: the control itself, or in a check list its first invalid
+   * checkbox (a list that is an `ngModelGroup` of checkboxes), else its first enabled one.
+   */
+  private static focusTarget(control: HTMLElement): HTMLElement | null {
+    return control.hasAttribute('tng-check-list')
+      ? control.querySelector<HTMLElement>('input.ng-invalid:not(:disabled)') ?? control.querySelector<HTMLElement>('input:not(:disabled)')
+      : control;
+  }
 
   readonly #form = inject(NgForm, { self: true });
   readonly #element = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;
@@ -59,6 +72,9 @@ export class ValidSubmitDirective {
   /** Marks every control as touched, so fields show their errors, and focuses the first invalid one. */
   #revealErrors(): void {
     this.#form.form.markAllAsTouched();
-    this.#element.querySelector<HTMLElement>(ValidSubmitDirective.INVALID_CONTROL)?.focus();
+
+    const control = this.#element.querySelector<HTMLElement>(ValidSubmitDirective.INVALID_CONTROL);
+
+    (control && ValidSubmitDirective.focusTarget(control))?.focus();
   }
 }

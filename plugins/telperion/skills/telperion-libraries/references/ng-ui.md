@@ -16,6 +16,7 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 - `ChoiceFieldComponent` *class* — Labelled field for one choice among a few: a segmented control of radios.
 - `FieldComponent` *class* — Labelled field wrapper for a single control (`ngModel`, or `tui-field-input` without one).
 - `FieldInfoComponent` *class*
+- `FieldInfoUnit` *type* — What a field's length errors count: characters of a text, or checked choices of a group.
 - `FieldModule` *class*
 - `FieldService` *const*
 - `FocusWatcher` *class*
