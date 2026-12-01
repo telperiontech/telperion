@@ -50,7 +50,7 @@ running plan.
 | --- | --- | --- |
 | `release` | Fires the package's trigger with the computed version (`bump`, or an exact `version`). | The package's chain reaches its last stage before `deployed` for that version, or the stage named in `until` (`tagged`, `built`, `published`, `deployed`). A release never deploys: a `deploy` step does. `until: deployed` without a `deploy` step of the package in the plan is a preview warning (it only finishes if something else deploys it). |
 | `update-deps` | In another package's manifest, sets the range of each listed dependency to `^<version>` (the version that dependency reached in this plan, or its latest published one if it is not in the plan). `via: commit` pushes to the default branch; `via: pr` opens a PR. A generic form edits a version string in any file (a YAML path or a regex), e.g. an image tag in a compose file in another repo. | The commit is on the branch. For `via: pr`: the PR is merged; **the plan pauses** on that step until it is (closed without merge = failed). |
-| `deploy` | Sets the version on a runtime target that has a `Deployer`. | The target reports the version running. |
+| `deploy` | Sets the version on a runtime target that has a `Deployer`. | The deployment it started finished (failed, cancelled or skipped fails the step; the target's report does not decide it). Adopted (nothing started): the target reports the version running. |
 
 `update-deps` reading the version a `release` step produced is not data passing between steps: it is
 a fixed, typed reference to a package, resolved by Beacon from observed state (package + version),

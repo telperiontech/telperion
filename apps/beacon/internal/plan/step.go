@@ -204,10 +204,15 @@ func (r *Runner) watchChain(w *world, p catalog.Package, st *model.Step, cells m
 	}
 }
 
-// watchDeploy: done when the target runs the version; the deployment's own
-// status is asked every StatusEvery for failures and progress.
+// watchDeploy: a started deployment (it has an id) decides the step by its
+// own status, asked every StatusEvery: finished is done, failed (cancelled,
+// skipped) fails it. The target's observation cannot finish it, since a target
+// can report the new version while its old container still serves (Coolify
+// rolls a failed deployment back). Without an id (adopted, or Beacon
+// restarted before the id was stored) the step is done when the target runs
+// the version.
 func (r *Runner) watchDeploy(ctx context.Context, w *world, run *model.Run, p catalog.Package, st *model.Step) {
-	if targetCell(w, p, st).State == model.OK {
+	if st.DeployID == "" && targetCell(w, p, st).State == model.OK {
 		r.done(w, st, st.Target+" runs "+st.Version)
 		return
 	}
@@ -227,6 +232,9 @@ func (r *Runner) watchDeploy(ctx context.Context, w *world, run *model.Run, p ca
 		st.Detail = "cannot read the deployment, retrying: " + err.Error()
 	case state == model.Failed:
 		r.fail(w, st, "deployment "+detail)
+	case state == model.OK && st.DeployID != "":
+		r.done(w, st, st.Target+" runs "+st.Version+" (deployment "+detail+")")
+		r.wake(st.Package)
 	case state == model.OK:
 		st.Detail = "deployment " + detail + "; waiting for " + st.Target + " to report " + st.Version
 		r.wake(st.Package)

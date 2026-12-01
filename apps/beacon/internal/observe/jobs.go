@@ -98,13 +98,7 @@ func runtimeJob(c catalog.Catalog, a Adapters, p catalog.Package, d catalog.Depl
 	return Job{
 		Key: "runtime/" + p.Name + "/" + d.Target, Layer: "runtime", Host: host, Repo: p.Repo.URL,
 		Packages: []string{p.Name}, Spec: spec(d),
-		Poll: obsPoll(func(ctx context.Context) ([]model.Obs, error) {
-			o, err := impl.Running(ctx, p.Name, d)
-			if err != nil {
-				return nil, err
-			}
-			return []model.Obs{o}, nil
-		}),
+		Poll: obsPoll(func(ctx context.Context) ([]model.Obs, error) { return impl.Running(ctx, p.Name, d) }),
 	}, true
 }
 

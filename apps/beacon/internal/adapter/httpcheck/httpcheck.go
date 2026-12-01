@@ -32,9 +32,9 @@ var _ adapter.Runtime = Runtime{}
 
 // Running returns the version the URL reports, as the only deployed version
 // on the target.
-func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) (model.Obs, error) {
+func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) ([]model.Obs, error) {
 	if d.HTTPCheck == nil {
-		return model.Obs{}, errors.New("not an http-check target")
+		return nil, errors.New("not an http-check target")
 	}
 	var version string
 	err := rt.Client.Do(ctx, platform.Request{URL: d.HTTPCheck.URL}, func(resp *http.Response) error {
@@ -43,12 +43,12 @@ func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) (mo
 		return err
 	})
 	if err != nil {
-		return model.Obs{}, err
+		return nil, err
 	}
-	return model.Obs{
+	return []model.Obs{{
 		Package: pkg, Version: version, Stage: model.Deployed, Target: d.Target, State: model.OK,
 		URL: d.HTTPCheck.URL, Exclusive: true,
-	}, nil
+	}}, nil
 }
 
 // Extract reads the version from a response; a leading "v" is dropped.

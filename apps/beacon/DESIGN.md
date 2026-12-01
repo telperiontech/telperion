@@ -309,7 +309,8 @@ These are added to the owner's port registry (self-host repo, `docs/dev-ports.md
 
 - An App installation token creating a tag (via the Git refs API and via the Releases API) starts a
   `push: tags` workflow. (Phase 0, on a throwaway package.)
-- Coolify v4 API: reading an application's running image tag, setting it, triggering a deploy, and
-  reading the deployment's status; which version Beacon targets first. (Phase 1)
+- Coolify v4 API: checked against 4.7.10 (running version from the deployment history, setting
+  the image tag, triggering a deploy, the deployment's status); see
+  [adapters.md](design/adapters.md#runtime). (Phase 1)
 - RSS of the idle binary with the full catalog, on arm64 and amd64. (Phase 1)
 - GitHub Actions `branch` filter matching a tag name for tag-triggered runs. (Phase 1)
