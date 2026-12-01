@@ -21,10 +21,57 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | --- | --- | --- |
 | `@telperion/nest-pack` | `createAccessGuard` | |
 | `@telperion/nest-pack/access` | `createAccessGuard` | |
+| `@telperion/nest-pack/auth` | `createJwtAuthGuard` | `@nestjs/jwt` 11 or 12 (optional peer dependency) |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
-The root entry point does not include `validation` or `pagination`, so projects without class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `validation` or `pagination`, so projects without `@nestjs/jwt`, class-transformer or class-validator are not affected.
+
+## Auth
+
+### Create JWT Auth Guard
+
+Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`. Tokens are verified with the `JwtService` of `@nestjs/jwt`, so register `JwtModule` next to the guard.
+
+```typescript
+import { createJwtAuthGuard } from '@telperion/nest-pack/auth';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+
+export const AuthGuard = createJwtAuthGuard<TokenPayload>();
+
+@Module({
+  imports: [JwtModule.register({ secret: process.env.JWT_SECRET })],
+  providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
+})
+export class AppModule {}
+
+@Controller('huddles')
+export class HuddlesController {
+  @Get()
+  list(@AuthGuard.user() user: TokenPayload) {}
+
+  @Get('health')
+  @AuthGuard.public() // no token needed; also works on a controller
+  health() {}
+}
+```
+
+| Request | Answer |
+| --- | --- |
+| route or controller with `@AuthGuard.public()` | passes, without verifying any token |
+| no token, another scheme, invalid signature or claims | **401** `unauthorizedMessage` (`'Unauthorized'`) |
+| expired token | **401** `expiredMessage` (`'TokenExpired'`), so clients can renew the token and retry |
+| valid token | passes; the payload is on `request.user`, `@AuthGuard.user()` and `AuthGuard.userOf(request)` |
+
+**Options** (all optional):
+
+- `extract(request)` — reads the token; default: `Authorization: Bearer <token>` (scheme case-insensitive)
+- `verifyOptions` — options of `JwtService.verifyAsync`, e.g. `audience`, `issuer`
+- `expiredMessage`, `unauthorizedMessage` — messages of the 401 answers
+- `property` — the request property the payload is written to (default `'user'`, where Passport and most code expect it)
+
+With `@telperion/ng-pack/http`, detect the expired answer in `ApiAuth.expired`: `error => error.status === 401 && error.error?.message === 'TokenExpired'`.
 
 ## Access
 

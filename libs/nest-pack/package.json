@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: access guards, validation helpers and pagination",
+  "description": "NestJS utilities: JWT auth and access guards, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -16,7 +16,12 @@
     "trim",
     "pagination",
     "paging",
-    "dto"
+    "dto",
+    "jwt",
+    "authentication",
+    "auth guard",
+    "bearer token",
+    "public route"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
   "repository": {
@@ -35,9 +40,13 @@
     "@nestjs/common": "^11.0.0 || ^12.0.0",
     "@nestjs/core": "^11.0.0 || ^12.0.0",
     "class-transformer": "^0.5.0",
-    "class-validator": "^0.14.0 || ^0.15.0"
+    "class-validator": "^0.14.0 || ^0.15.0",
+    "@nestjs/jwt": "^11.0.0 || ^12.0.0"
   },
   "peerDependenciesMeta": {
+    "@nestjs/jwt": {
+      "optional": true
+    },
     "class-transformer": {
       "optional": true
     },
@@ -49,6 +58,9 @@
     "access/",
     "access/access-guard-options",
     "access/create-access-guard",
+    "auth/",
+    "auth/create-jwt-auth-guard",
+    "auth/jwt-auth-guard-options",
     "pagination/",
     "pagination/page",
     "pagination/page-query",
