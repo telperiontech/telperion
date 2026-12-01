@@ -201,6 +201,69 @@ const array = [{a: 1}, {a: 1}, {a: 2}, {a: 3}, {a: 3}, {a: 4}];
 uniquifyByKey(array, 'a'); // [{a: 1}, {a: 2}, {a: 3}, {a: 4}]
 ```
 
+### Bytes
+
+Work on `Uint8Array`s in every JS environment (browsers, Node.js, Deno, Bun, workers). The codecs use the native `Uint8Array.fromBase64`/`toBase64`/`fromHex`/`toHex` where the engine has them, else `atob`/`btoa`.
+
+#### [Base64](https://open-source.telperion.tr/js-utils/bytes/base64-to-bytes)
+`base64ToBytes` decodes standard base64, padded or not. `bytesToBase64` encodes as standard, padded base64.
+
+```typescript
+import { base64ToBytes, bytesToBase64 } from "@telperion/js-utils/bytes";
+
+bytesToBase64(new TextEncoder().encode('foobar')); // 'Zm9vYmFy'
+base64ToBytes('Zm8'); // Uint8Array [102, 111]
+```
+
+#### [Base64url](https://open-source.telperion.tr/js-utils/bytes/base64-url-to-bytes)
+`bytesToBase64Url` encodes as unpadded base64url (JWTs, WebAuthn, URLs). `base64UrlToBytes` decodes base64url or standard base64, padded or not.
+
+```typescript
+import { base64UrlToBytes, bytesToBase64Url } from "@telperion/js-utils/bytes";
+
+bytesToBase64Url(new Uint8Array([251, 255])); // '-_8'
+base64UrlToBytes('-_8'); // Uint8Array [251, 255]
+base64UrlToBytes('+/8='); // Uint8Array [251, 255]
+```
+
+#### [Hex](https://open-source.telperion.tr/js-utils/bytes/bytes-to-hex)
+`bytesToHex` encodes as lowercase hex. `hexToBytes` decodes upper or lower case hex and throws a `SyntaxError` on an odd length or a non-hex character.
+
+```typescript
+import { bytesToHex, hexToBytes } from "@telperion/js-utils/bytes";
+
+bytesToHex(new Uint8Array([0, 15, 255])); // '000fff'
+hexToBytes('DEADBEEF'); // Uint8Array [222, 173, 190, 239]
+```
+
+#### [Bytes Equal](https://open-source.telperion.tr/js-utils/bytes/bytes-equal)
+Compares two byte arrays in constant time, for signatures, MACs and tokens. The length is not treated as secret: arrays of different lengths return `false` at once, so compare values of a public or fixed length.
+
+```typescript
+import { bytesEqual, hexToBytes } from "@telperion/js-utils/bytes";
+
+bytesEqual(hexToBytes(receivedDigest), expectedDigest);
+```
+
+#### [Compare Bytes](https://open-source.telperion.tr/js-utils/bytes/compare-bytes)
+Lexicographic order of two byte arrays, for `sort`. A prefix comes before the longer array. Not constant time.
+
+```typescript
+import { compareBytes } from "@telperion/js-utils/bytes";
+
+[new Uint8Array([1, 2]), new Uint8Array([1])].sort(compareBytes); // [[1], [1, 2]]
+```
+
+#### [To Array Buffer](https://open-source.telperion.tr/js-utils/bytes/to-array-buffer)
+Copies exactly the bytes a view covers into a new `ArrayBuffer` (a `subarray`'s `.buffer` holds the whole underlying buffer).
+
+```typescript
+import { toArrayBuffer } from "@telperion/js-utils/bytes";
+
+const view = new Uint8Array([1, 2, 3, 4]).subarray(1, 3);
+await crypto.subtle.digest('SHA-256', toArrayBuffer(view)); // hashes [2, 3] only
+```
+
 ### Class
 
 #### [Mixin](https://open-source.telperion.tr/js-utils/modules/_class_mixin_.html)
@@ -228,6 +291,29 @@ class TimestampedUser extends mixin(User, Timestamped) {}
 const user = new TimestampedUser(['John'], []);
 console.log(user.greet()); // "Hello, John"
 console.log(user.getAge()); // Time since creation
+```
+
+### Crypto
+
+Web Crypto helpers that run in browsers (secure contexts), Node.js 19+, Deno, Bun and workers.
+
+#### [Get Subtle](https://open-source.telperion.tr/js-utils/crypto/get-subtle)
+Returns `crypto.subtle`, or throws an error that says why it is missing (browsers expose it only on HTTPS and `localhost`).
+
+```typescript
+import { getSubtle } from "@telperion/js-utils/crypto";
+
+const digest = await getSubtle().digest('SHA-256', data);
+```
+
+#### [HMAC SHA-256](https://open-source.telperion.tr/js-utils/crypto/hmac-sha256)
+HMAC-SHA256 of a string or bytes, or of a list of parts signed as their concatenation. Strings are UTF-8 encoded. Pair it with `bytesEqual` to check webhook signatures, e.g. Paddle's `Paddle-Signature: ts=<ts>;h1=<hex>`:
+
+```typescript
+import { bytesEqual, hexToBytes } from "@telperion/js-utils/bytes";
+import { hmacSha256 } from "@telperion/js-utils/crypto";
+
+const valid = bytesEqual(hexToBytes(h1), await hmacSha256(secret, [`${ts}:`, rawBody]));
 ```
 
 ### Error

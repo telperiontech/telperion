@@ -14,7 +14,9 @@ export {
   uniquify,
   uniquifyByKey
 } from '@telperion/js-utils/array';
+export * from '@telperion/js-utils/bytes';
 export * from '@telperion/js-utils/class';
+export * from '@telperion/js-utils/crypto';
 export * from '@telperion/js-utils/error';
 export * from '@telperion/js-utils/function';
 export * from '@telperion/js-utils/map';
