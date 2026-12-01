@@ -1,5 +1,5 @@
 # @telperion/nest-pack
-NestJS utilities: access guards and validation helpers
+NestJS utilities: access guards, validation helpers and pagination
 
 [![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
 [![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
@@ -22,8 +22,9 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack` | `createAccessGuard` | |
 | `@telperion/nest-pack/access` | `createAccessGuard` | |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
+| `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
-The root entry point does not include `validation`, so projects without class-transformer are not affected.
+The root entry point does not include `validation` or `pagination`, so projects without class-transformer or class-validator are not affected.
 
 ## Access
 
@@ -73,7 +74,24 @@ Nest creates the guard in the module of the controller using it, so its `inject`
 export class ProjectAccessGuard extends createAccessGuard({ /* ... */ }) {}
 ```
 
-HTTP only: the guard reads `request.params`.
+HTTP only: the guard reads `request.params`, or the body or query string (see below).
+
+#### Reading the id from the body or query string
+
+`from` picks where `param` is read: `'params'` (default), `'body'` or `'query'`. With a list, the first source holding a string value is used, e.g. for endpoints that take the id in the path or, without a route parameter, in the body:
+
+```typescript
+export const ProjectMemberGuard = createAccessGuard({
+  param: 'projectId',
+  from: ['params', 'body'], // /projects/:projectId/..., or { "projectId": "..." } in the body
+  validate: isUUID,
+  inject: [ProjectsService],
+  resolve: (projectId, request: AuthenticatedRequest, projects) => projects.membershipOf(request.user, projectId),
+  allows: () => true,
+});
+```
+
+A missing or non-string value answers **404**, like a malformed one; this includes a repeated query parameter (`?projectId=a&projectId=b`), which arrives as an array. Hand-written guards often answer 400 for a missing id instead; the guard keeps 404 so every failed lookup looks the same. The body is read as parsed by Nest's body parser, before any `ValidationPipe` runs.
 
 #### Example: two guards, a few lines each
 
@@ -128,6 +146,62 @@ app.useGlobalPipes(new ValidationPipe({ transform: true }));
 ```
 
 `ValidationPipe` validates the transformed DTO either way; its `transform` option makes the handler receive the trimmed values too.
+
+## Pagination
+
+### Page Query
+The query DTO of a paged list endpoint (`?page=2&pageSize=50&search=ada`), with class-validator and class-transformer decorators:
+
+| Property | Rules | Default |
+| --- | --- | --- |
+| `page` | integer, at least 1 | `1` |
+| `pageSize` | integer from 1 to 100 | `25` |
+| `search` | optional string, at most 200 characters | |
+
+Query values arrive as strings; `@Type(() => Number)` converts them, so use it with `ValidationPipe({ transform: true })`. Missing values keep their defaults.
+
+Two static helpers go with it:
+- `PageQuery.skipTake(query)`: `{ skip, take }` for the page, as TypeORM's and Prisma's options
+- `PageQuery.likePattern(search)`: a `LIKE`/`ILIKE` pattern that contains the search text literally: `\`, `%` and `_` are escaped with `\`, and the text is wrapped in `%`
+
+### Page
+The response of a paged list endpoint: `{ items, total, page, pageSize }`. `Page.of(items, total, query)` creates it.
+
+```typescript
+import { Page, PageQuery } from '@telperion/nest-pack/pagination';
+
+@Controller('users')
+export class UsersController {
+  @Get()
+  async list(@Query() query: PageQuery): Promise<Page<User>> {
+    const [items, total] = await this.users.findAndCount({
+      where: query.search ? { name: ILike(PageQuery.likePattern(query.search)) } : {},
+      order: { name: 'ASC' },
+      ...PageQuery.skipTake(query),
+    });
+
+    return Page.of(items, total, query);
+  }
+}
+```
+
+Extend `PageQuery` to add filters, or to redeclare a property with other limits:
+
+```typescript
+export class UserPageQuery extends PageQuery {
+  @IsOptional()
+  @IsIn(['active', 'invited'])
+  status?: 'active' | 'invited';
+}
+```
+
+#### Swagger
+
+The package does not depend on `@nestjs/swagger`, so the properties carry no `@ApiProperty` decorators. Either:
+- turn on the [Swagger CLI plugin](https://docs.nestjs.com/openapi/cli-plugin) for your DTOs; it reads the types and class-validator decorators, including those of `PageQuery` when your query class extends it (the plugin only annotates files matching its `dtoFileNameSuffix`, so extend it in such a file), or
+- extend `PageQuery` and redeclare the properties with `@ApiPropertyOptional(...)` next to their validators.
+
+For the response, declare a subclass per item type (e.g. `class UserPage extends Page<UserDto>` with `@ApiProperty({ type: [UserDto] }) declare readonly items: UserDto[]`) and use it in `@ApiOkResponse({ type: UserPage })`.
 
 ## License
 

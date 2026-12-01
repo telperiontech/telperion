@@ -14,15 +14,16 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import type { AccessGuardOptions, AccessGuardRequest, AccessGuardType, InjectedDependencies } from './access-guard-options';
+import type { AccessGuardOptions, AccessGuardRequest, AccessGuardSource, AccessGuardType, InjectedDependencies } from './access-guard-options';
 
 /**
  * #### Create Access Guard
  *
  * Creates a guard for routes about one entity, e.g. a project in `/projects/:projectId/...`.
- * The guard resolves the caller's access to the entity in a route parameter and checks the route's requirements:
+ * The guard resolves the caller's access to the entity in a route parameter (or a body field or query parameter, see `from`)
+ * and checks the route's requirements:
  *
- * - malformed parameter (see `validate`), or no access (`resolve` gives `null`/`undefined`): **404**,
+ * - missing or malformed parameter (see `validate`), or no access (`resolve` gives `null`/`undefined`): **404**,
  *   so callers can't probe which ids exist
  * - access that does not meet every requirement of the route (see `allows`): **403**
  * - otherwise the request passes, and the resolved access is kept on the request for `@Guard.access()`
@@ -66,7 +67,8 @@ export function createAccessGuard<
   Request extends AccessGuardRequest = AccessGuardRequest,
   const Tokens extends readonly InjectionToken[] = [],
 >(options: AccessGuardOptions<Access, Requirement, Request, Tokens>): AccessGuardType<Access, Requirement> {
-  const { param, validate = () => true, inject = [], resolve, allows, notFound = 'Not Found', forbidden = 'Forbidden' } = options;
+  const { param, from = 'params', validate = () => true, inject = [], resolve, allows, notFound = 'Not Found', forbidden = 'Forbidden' } = options;
+  const sources: readonly AccessGuardSource[] = typeof from === 'string' ? [from] : from;
   const requirementsKey = Symbol(`access-guard:${param}:requirements`);
   const accessKey = Symbol(`access-guard:${param}:access`);
 
@@ -98,13 +100,23 @@ export function createAccessGuard<
       return (request as Partial<Record<symbol, Access>>)[accessKey];
     }
 
+    /**
+     * The parameter in the first source holding a string value
+     */
+    private static idOf(request: AccessGuardRequest): string | undefined {
+      return sources
+        .map(source => request[source])
+        .map(holder => (typeof holder === 'object' && holder !== null ? (holder as Record<string, unknown>)[param] : undefined))
+        .find((value): value is string => typeof value === 'string');
+    }
+
     private static notGuarded(): never {
       throw new Error(`The access of :${param} is read on a route without its access guard; add \`.require()\` to the route or controller`);
     }
 
     canActivate(context: ExecutionContext): Promise<boolean> {
       const request = context.switchToHttp().getRequest<Request>();
-      const value = request.params?.[param];
+      const value = AccessGuard.idOf(request);
       const required = this.reflector.getAllAndOverride<Requirement[] | undefined>(requirementsKey, [context.getHandler(), context.getClass()]) ?? [];
 
       return Promise.resolve(typeof value === 'string' && validate(value) ? resolve(value, request, ...this.dependencies) : null).then(access => {
