@@ -32,6 +32,20 @@ See: [open-source.telperion.tr/js-utils](https://open-source.telperion.tr/js-uti
 
 ## Functions
 
+### Abort Signal
+
+#### [Linked Abort Controller](https://open-source.telperion.tr/js-utils/abort-signal/linked-abort-controller)
+Creates an `AbortController` that also aborts when a parent signal aborts (with its reason). Aborting it does not touch the parent, so work can stop with its caller or on its own. Works where `AbortSignal.any` doesn't, and stops listening to the parent once aborted.
+
+```typescript
+import { linkedAbortController } from "@telperion/js-utils/abort-signal";
+
+const controller = linkedAbortController(signal);
+
+target.addEventListener('change', onChange, { signal: controller.signal });
+controller.abort(); // stops this listener only
+```
+
 ### Array
 
 #### [Async Map](https://open-source.telperion.tr/js-utils/modules/_array_async_map_.html)
@@ -199,6 +213,40 @@ import { uniquifyByKey } "@telperion/js-utils/array";
 const array = [{a: 1}, {a: 1}, {a: 2}, {a: 3}, {a: 3}, {a: 4}];
 
 uniquifyByKey(array, 'a'); // [{a: 1}, {a: 2}, {a: 3}, {a: 4}]
+```
+
+### Async Iterator
+
+Building blocks for async iterators over callback sources (events, observers) that end at once on an `AbortSignal`, `break` or `return()`, even while a `next()` is waiting.
+
+#### [Abortable Queue](https://open-source.telperion.tr/js-utils/async-iterator/abortable-queue)
+A push-to-pull bridge: callbacks `push` values, a `for await` loop pulls them in order (or only the latest with `latestOnly`). The iteration ends when the signal aborts.
+
+```typescript
+import { AbortableQueue } from "@telperion/js-utils/async-iterator";
+
+const queue = new AbortableQueue<Event>({ signal: controller.signal, latestOnly: true });
+
+window.addEventListener('resize', queue.push, { signal: controller.signal });
+
+for await (const event of queue) { /* … */ }
+```
+
+#### [Abortable Generator](https://open-source.telperion.tr/js-utils/async-iterator/abortable-generator)
+Wraps such an iterable into an async generator. The body gets one signal, `ended`, that aborts on the caller's signal, `break`, `return()` (also before the first `next()` and while one waits) and at the end; release what the body opens on it.
+
+```typescript
+import { AbortableQueue, abortableGenerator } from "@telperion/js-utils/async-iterator";
+
+const messages = (port: MessagePort, signal?: AbortSignal) =>
+  abortableGenerator(signal, ended => {
+    const queue = new AbortableQueue<MessageEvent>({ signal: ended });
+
+    port.addEventListener('message', queue.push, { signal: ended });
+    port.start();
+
+    return queue;
+  });
 ```
 
 ### Bytes
@@ -598,6 +646,17 @@ const [, settings] = await tryCatch(loadSettings(), DEFAULT_SETTINGS);
 ```
 
 With the default `unknown` error type, use `error !== null`: TypeScript can't rule out a falsy error such as `0` or `''`, so `if (error)` doesn't narrow the result.
+
+#### [Until Aborted](https://open-source.telperion.tr/js-utils/promise/until-aborted)
+Waits for a promise unless a signal aborts first: `{ value }` when the promise resolves, `null` once aborted, a rejection when the promise rejects. The promise keeps running, so clean up a late result yourself.
+
+```typescript
+import { untilAborted } from "@telperion/js-utils/promise";
+
+const opened = await untilAborted(navigator.mediaDevices.getUserMedia({ video: true }), signal);
+
+if (!opened) return; // aborted while the permission prompt was open
+```
 
 #### [Try One By One](https://open-source.telperion.tr/js-utils/modules/_promise_try_one_by_one_.html)
 Tries a set of promises one by one with given order. Breaks the call when a promise resolved. Otherwise keeps trying incoming promises until the list is finished.
