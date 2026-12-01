@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -105,6 +106,29 @@ func routeRuntime(mux *http.ServeMux, w world) {
 			return
 		}
 		writeJSON(rw, r, map[string]string{"status": "running:healthy", "docker_registry_image_tag": version(k)})
+	})
+	// The deployment history the way Coolify 4.7 serves it: the record has no
+	// image tag, its first log line names the image. A running application has
+	// one finished deployment of the version the timeline runs.
+	mux.HandleFunc("GET /coolify/api/v1/deployments/applications/{uuid}", func(rw http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer fake-coolify-token" {
+			http.Error(rw, "unauthenticated", http.StatusUnauthorized)
+			return
+		}
+		deployments := []map[string]any{}
+		p, ok := find(r.PathValue("uuid"))
+		k, running := w.running(p)
+		if ok && running && r.URL.Query().Get("skip") == "0" {
+			logs, _ := json.Marshal([]map[string]any{
+				{"output": "Starting deployment of ghcr.io/acme/" + p.name + ":" + version(k) + " to localhost.", "type": "stdout"},
+			})
+			uuid := fmt.Sprintf("dep-%s-%d", p.name, k)
+			deployments = append(deployments, map[string]any{
+				"deployment_uuid": uuid, "status": "finished", "docker_registry_image_tag": nil,
+				"logs": string(logs), "deployment_url": "/project/p/application/" + p.name + "/deployment/" + uuid,
+			})
+		}
+		writeJSON(rw, r, map[string]any{"count": len(deployments), "deployments": deployments})
 	})
 	mux.HandleFunc("GET /run/{name}/version.json", func(rw http.ResponseWriter, r *http.Request) {
 		p, _ := find(r.PathValue("name"))
