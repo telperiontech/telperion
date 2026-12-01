@@ -763,6 +763,14 @@ constructor(connection?: RTCConnectionArg, channelName?: string, channelId?: num
 **Properties:**
 - **`created`**: `Promise<RTCDataChannel>` — resolves once the channel has been created (may not yet be open)
 - **`ready`**: `Promise<RTCDataChannel>` — resolves once the channel is open and ready to transmit
+- **`readyState$`**: `Observable<RTCDataChannelState>` — `connecting` until the channel exists, then `open`/`closed` as they happen; replays the current state, follows the channel of each `initialize()` and does not complete
+
+```typescript
+// Show the connection, and stop at the first close
+peer.readyState$.pipe(takeWhile(state => state !== 'closed', true)).subscribe(state => status.set(state));
+```
+
+A request sent on a closed channel fails on its own `Observable`/`Promise`, so senders don't need to wait for `open` first.
 
 **Methods:**
 - **`initialize(connection?, channelId?)`** — (re)initializes the data channel; cleans up the previous channel first

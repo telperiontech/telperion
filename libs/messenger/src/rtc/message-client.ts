@@ -1,7 +1,7 @@
 import { uniqueId } from '@telperion/js-utils/unique-id';
 import { noop } from '@telperion/js-utils/function/noop';
 import { NEVER } from '@telperion/js-utils/promise/never';
-import { Subject } from 'rxjs';
+import { Observable, ReplaySubject, Subject } from 'rxjs';
 
 import { MessageClient } from '../message-client';
 import { MessageResponse } from '../message-response.type';
@@ -10,10 +10,12 @@ import { GET_NEW_ID, RESPONSES$, SEND } from '../selectors';
 import { RTCConnectionArg } from './rtc.type';
 import { DEFAULT_CHANNEL_NAME } from './default-channel-name';
 import { initialize } from './initializer';
+import { readyStateOf } from './ready-state';
 
 const CHANNEL_NAME = Symbol('RTCMessageClient Channel Name');
 const CHANNEL = Symbol('RTCMessageClient Channel');
 const CHANNEL_OPEN = Symbol('RTCMessageClient Channel Open');
+const CHANNELS = Symbol('RTCMessageClient Channels');
 const DEINITIALIZE = Symbol('RTCMessageClient Deinitialize');
 const PENDING = Symbol('RTCMessageClient Pending Requests');
 const FAIL_PENDING = Symbol('RTCMessageClient Fail Pending Requests');
@@ -50,6 +52,15 @@ export class RTCMessageClient extends MessageClient {
   private [CHANNEL]: Promise<RTCDataChannel> = NEVER;
   private [CHANNEL_OPEN]: Promise<RTCDataChannel> = NEVER;
   private [DEINITIALIZE]: Promise<() => void> = Promise.resolve(noop);
+  /** The channel promise of each initialization */
+  private [CHANNELS] = new ReplaySubject<Promise<RTCDataChannel>>(1);
+
+  /**
+   * The `readyState` of the data channel: `connecting` until the channel is created, then its state
+   * on each `open` and `close`. Follows the new channel after `initialize()`, replays the current
+   * state, and does not complete (the channel can be initialized again).
+   */
+  readonly readyState$: Observable<RTCDataChannelState> = readyStateOf(this[CHANNELS]);
   /** IDs of requests sent (or waiting to send) that have not completed yet. */
   private [PENDING] = new Set<string>();
 
@@ -104,6 +115,7 @@ export class RTCMessageClient extends MessageClient {
       selectors: {
         channel: CHANNEL,
         channelOpen: CHANNEL_OPEN,
+        channels: CHANNELS,
         deinit: DEINITIALIZE,
         emitter: RESPONSES$
       },

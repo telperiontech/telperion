@@ -1,7 +1,7 @@
 import { noop } from '@telperion/js-utils/function/noop';
 import { call } from '@telperion/js-utils/function/call';
 import { NEVER } from '@telperion/js-utils/promise/never';
-import { Subject } from 'rxjs';
+import { Observable, ReplaySubject, Subject } from 'rxjs';
 
 import { MessageHost } from '../message-host';
 import { MessageResponse } from '../message-response.type';
@@ -10,10 +10,12 @@ import { LISTEN, RESPONSE } from '../selectors';
 import { RTCConnectionArg } from './rtc.type';
 import { DEFAULT_CHANNEL_NAME } from './default-channel-name';
 import { initialize } from './initializer';
+import { readyStateOf } from './ready-state';
 
 const CHANNEL_NAME = Symbol('RTCMessageHost Channel Name');
 const CHANNEL = Symbol('RTCMessageHost Channel');
 const CHANNEL_OPEN = Symbol('RTCMessageHost Channel Open');
+const CHANNELS = Symbol('RTCMessageHost Channels');
 const DEINITIALIZE = Symbol('RTCMessageHost Deinitialize');
 const REQUESTS = Symbol('RTCMessageHost Requests');
 export const READY = Symbol('RTCMessageHost Ready');
@@ -49,6 +51,15 @@ export class RTCMessageHost extends MessageHost {
   private [CHANNEL]: Promise<RTCDataChannel> = NEVER;
   private [CHANNEL_OPEN]: Promise<RTCDataChannel> = NEVER;
   private [DEINITIALIZE]: Promise<() => void> = Promise.resolve(noop);
+  /** The channel promise of each initialization */
+  private [CHANNELS] = new ReplaySubject<Promise<RTCDataChannel>>(1);
+
+  /**
+   * The `readyState` of the data channel: `connecting` until the channel is created, then its state
+   * on each `open` and `close`. Follows the new channel after `initialize()`, replays the current
+   * state, and does not complete (the channel can be initialized again).
+   */
+  readonly readyState$: Observable<RTCDataChannelState> = readyStateOf(this[CHANNELS]);
 
   private get [CREATED]() {
     return this[CHANNEL];
@@ -98,6 +109,7 @@ export class RTCMessageHost extends MessageHost {
       selectors: {
         channel: CHANNEL,
         channelOpen: CHANNEL_OPEN,
+        channels: CHANNELS,
         deinit: DEINITIALIZE,
         emitter: REQUESTS
       },

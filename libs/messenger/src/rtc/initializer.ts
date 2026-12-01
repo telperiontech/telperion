@@ -13,6 +13,8 @@ interface InitializerConfig {
   selectors: {
     channel: symbol;
     channelOpen: symbol;
+    /** A `Subject` that receives the channel promise of each initialization (for `readyState$`) */
+    channels: symbol;
     deinit: symbol;
     emitter: symbol;
   };
@@ -28,7 +30,7 @@ const INITIALIZATION_ERROR_TUPLE = [undefined, Promise.resolve(null)] as const;
 
 export function initialize({
   context,
-  selectors: { channel, channelOpen, deinit, emitter },
+  selectors: { channel, channelOpen, channels, deinit, emitter },
   connection,
   channelName,
   channelId,
@@ -58,6 +60,7 @@ export function initialize({
 
   context[channel] = channelWithOpen.then(([dataChannel]) => dataChannel ?? NEVER);
   context[channelOpen] = channelWithOpen.then(([_, open]) => open).then(channel => channel ?? NEVER);
+  context[channels].next(context[channel]);
   context[deinit] = channelWithOpen.then(([channel]) => {
     if (!channel) return noop;
 
