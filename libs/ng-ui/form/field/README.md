@@ -119,3 +119,42 @@ choices instead of characters.
 the field still shows the label, hint and focus ring, but it cannot read
 validation state, so error messages, the invalid style and the required `*`
 marker are not shown.
+
+## Theming
+
+The fields do not assume a colour scheme: they use no `dark:` variants and do
+not follow `prefers-color-scheme`. Light or dark is the app's decision. The
+surface colour comes from a CSS variable; the border, label, hint and error
+colours come from the app's Tailwind theme (`neutral`, `secondary`, `danger`)
+and the inherited text colour.
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `--tui-field-background` | `var(--tp-color-white, white)` | the control box of `tui-field`, the segments of `tui-choice-field` |
+
+The default follows the `--tp-color-white` token of `@telperion/elements`, so a
+palette set there carries over. For a dark theme, override the variable where
+the app switches themes:
+
+```css
+/* App with a class-based dark theme */
+.dark {
+  --tui-field-background: var(--color-neutral-900);
+}
+
+/* App that follows the OS setting */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tui-field-background: var(--color-neutral-900);
+  }
+}
+
+/* One field only */
+tui-field.compact {
+  --tui-field-background: transparent;
+}
+```
+
+Set the text colour for the dark theme as well (e.g. on `body`): the field
+inherits it, and Tailwind's preflight makes the projected input transparent, so
+the field's background shows through it.
