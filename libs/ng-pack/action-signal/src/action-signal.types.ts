@@ -2,7 +2,6 @@ import type { HttpClient } from '@angular/common/http';
 import type { Signal } from '@angular/core';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import type { Fetcher, FetcherError } from '@telperion/ng-pack/utils';
-import type { TryCatchResult } from '@telperion/js-utils/promise/try-catch';
 import type { Observable, ObservableInput } from 'rxjs';
 
 /**
@@ -16,9 +15,43 @@ import type { Observable, ObservableInput } from 'rxjs';
 export type ActionStrategy = 'exhaust' | 'concat' | 'merge' | 'switch';
 
 /**
- * Options of {@link actionSignal} shared by both request forms
+ * What a request may use, each resolved when the request reads it: a request that reads neither
+ * (`getUserMedia`, a messenger request, IndexedDB, …) needs no `HttpClient`. When a read fails
+ * (no `provideHttpClient()`), the run fails with the injector's error, in `error` and `message`.
+ *
+ * @template E Error type of the fetcher's results
  */
-export interface ActionSignalBaseOptions<Input> {
+export interface ActionContext<E = FetcherError> {
+  /**
+   * Angular's `HttpClient`: an `Observable` whose error fails the run when it is returned
+   */
+  readonly http: HttpClient;
+
+  /**
+   * A `constructFetcher()` fetcher without retries (a mutation is never sent twice; call
+   * `withRetry()` for retries). Its calls resolve with `[error, value]` tuples, which suits several
+   * calls in a row: throw the errors that should fail the run and return the value. Returning the
+   * tuple itself does not compile, so a failed call can't pass as a success.
+   */
+  readonly fetcher: Fetcher<E>;
+}
+
+/**
+ * Options of {@link actionSignal}
+ *
+ * @template E Error type of the context's fetcher results
+ */
+export interface ActionSignalOptions<Input, Result, E = FetcherError> {
+  /**
+   * Sends the request of one run (or does other work a user triggers): an `Observable` or a
+   * `Promise` whose error or rejection fails the run. The last value is the result (`undefined`
+   * when it completes without one).
+   *
+   * @param input The input of the run
+   * @param context `http` and `fetcher`, resolved when read
+   */
+  request: (input: Input, context: ActionContext<E>) => ObservableInput<Result>;
+
   /**
    * What happens to a run while another one is in flight
    *
@@ -47,40 +80,21 @@ export interface ActionSignalBaseOptions<Input> {
 }
 
 /**
- * The request as an `Observable` or a `Promise`: an error or a rejection fails the run. The last
- * value is the result (`undefined` when it completes without one).
+ * Whether a result is a fetcher's `[error, value]` tuple: a union with a `[null, value]` member and
+ * an `[error, null]` member. A plain tuple such as `[string | null, number | null]` is not one.
  */
-export interface ActionSignalRequestOptions<Input, Result> extends ActionSignalBaseOptions<Input> {
-  /**
-   * Sends the request of one run
-   *
-   * @param input The input of the run
-   * @param http Angular's `HttpClient`
-   */
-  request: (input: Input, http: HttpClient) => ObservableInput<Result>;
-  fetch?: never;
-}
+type IsTryCatchResult<Result> = [Extract<Result, readonly [null, unknown]>] extends [never]
+  ? false
+  : [Extract<Result, readonly [NonNullable<unknown>, null]>] extends [never]
+    ? false
+    : true;
 
 /**
- * The request through a `constructFetcher()` fetcher: an `[error, value]` tuple whose error fails the run
+ * Rejects a `request` that returns a fetcher's tuple: a failed call would resolve, and pass as a success
  */
-export interface ActionSignalFetchOptions<Input, Result, E = FetcherError> extends ActionSignalBaseOptions<Input> {
-  /**
-   * Sends the request of one run
-   *
-   * @param input The input of the run
-   * @param fetcher A fetcher made once for the action, in its injection context
-   */
-  fetch: (input: Input, fetcher: Fetcher<E>) => Promise<TryCatchResult<Result, E>>;
-  request?: never;
-}
-
-/**
- * Options of {@link actionSignal}: either `request` or `fetch`
- */
-export type ActionSignalOptions<Input, Result, E = FetcherError> =
-  | ActionSignalRequestOptions<Input, Result>
-  | ActionSignalFetchOptions<Input, Result, E>;
+export type RejectTryCatchResult<Result> = IsTryCatchResult<Result> extends true
+  ? { request: 'Unwrap the fetcher tuple: throw its error and return its value' }
+  : unknown;
 
 /**
  * A successful run: its input and its result
@@ -107,7 +121,7 @@ export interface ActionFailure<Input> {
 export type ActionResult<Input, Result> = ActionSuccess<Input, Result> | ActionFailure<Input>;
 
 /**
- * A mutation (POST, PATCH, DELETE, …) as signals: call the signal for the last successful result.
+ * A mutation (POST, PATCH, DELETE, …) or other work a user triggers, as signals: call the signal for the last successful result.
  *
  * - `run(input)` — starts a run (subject to `strategy`); safe to pass around, it does not use `this`
  * - `reset()` — forgets the last result and error (runs in flight go on)

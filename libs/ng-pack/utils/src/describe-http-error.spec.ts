@@ -43,4 +43,12 @@ describe('describeHttpError', () => {
     expect(describeHttpError('plain')).toBe('plain');
     expect(describeHttpError(undefined)).toBe('undefined');
   });
+
+  it('describes errors of work that is not an HTTP request', () => {
+    // getUserMedia
+    expect(describeHttpError(new DOMException('Permission denied', 'NotAllowedError'))).toBe('Permission denied');
+    expect(describeHttpError(new DOMException('', 'NotFoundError'))).toBe('NotFoundError');
+    // A plain error body passed through postMessage
+    expect(describeHttpError({ message: 'The host refused the call' })).toBe('The host refused the call');
+  });
 });

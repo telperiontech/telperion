@@ -26,10 +26,17 @@ import {
   Subject,
   switchMap,
   takeLast,
-  throwError,
 } from 'rxjs';
 
-import type { ActionResult, ActionSignal, ActionSignalOptions, ActionStrategy, ActionSuccess } from './action-signal.types';
+import type {
+  ActionContext,
+  ActionResult,
+  ActionSignal,
+  ActionSignalOptions,
+  ActionStrategy,
+  ActionSuccess,
+  RejectTryCatchResult,
+} from './action-signal.types';
 import { type ActionEvent, initialActionState, reduceActionState } from './action-state';
 
 type Flatten = <Input, Event>(project: (input: Input) => ObservableInput<Event>) => OperatorFunction<Input, Event>;
@@ -44,14 +51,17 @@ const FLATTEN: Record<ActionStrategy, Flatten> = {
 
 /**
  * Creates a mutation (POST, PATCH, DELETE, …) exposed as signals: the counterpart of `fetcherSignal`
- * for requests a user triggers.
+ * for requests (and other work) a user triggers.
  *
  * Runs come from `run(input)` (and the `runs` option), go through the `strategy` (`exhaust` by default,
  * so a double click sends one request) and end in `result`, `error` and the signal's value. After a
  * success the `reloads` fetchers are reloaded before the action stops being pending.
  *
- * The request is either `request` (an `Observable` or a `Promise`, given `HttpClient`) or `fetch`
- * (a `constructFetcher()` call, given a fetcher, whose `[error, value]` tuple decides the outcome).
+ * The work of a run is `request`: an `Observable` or a `Promise` whose error or rejection fails the run.
+ * Its context gives `http` (`HttpClient`) and `fetcher` (a `constructFetcher()` fetcher without
+ * retries), each resolved when the request reads it: a request that reads neither (`getUserMedia`,
+ * a messenger request, IndexedDB, …) needs no `HttpClient`. A request that returns a fetcher's
+ * `[error, value]` tuple does not compile: throw its error and return its value.
  *
  * When the injection context (or `injector`) is destroyed, runs stop: a request in flight is
  * cancelled. A run whose request already succeeded still reloads and settles, so `succeeded` reaches
@@ -59,33 +69,54 @@ const FLATTEN: Record<ActionStrategy, Flatten> = {
  *
  * @example
  * ```ts
+ * readonly remove = actionSignal({
+ *   request: (userId: string, { http }) => http.delete<void>(`@@/organizations/${this.orgId()}/members/${userId}`),
+ *   reloads: [this.members],
+ * });
+ *
+ * // Several calls in a row through the fetcher's tuples
  * readonly invite = actionSignal({
- *   fetch: (body: InviteRequest, fetcher) => fetcher.post<IssuedInvitation>(`@@/organizations/${this.orgId()}/invitations`, body),
+ *   request: async (body: InviteRequest, { fetcher }) => {
+ *     const [error, invitation] = await fetcher.post<IssuedInvitation>(`@@/organizations/${this.orgId()}/invitations`, body);
+ *     if (error) throw error;
+ *     // The invitation stands even when the email fails, so that error is not thrown
+ *     await fetcher.post<void>(`@@/invitations/${invitation.id}/email`, null);
+ *     return invitation;
+ *   },
  *   reloads: [this.invitations],
  * });
  *
- * readonly remove = actionSignal({
- *   request: (userId: string, http) => http.delete<void>(`@@/organizations/${this.orgId()}/members/${userId}`),
- *   reloads: [this.members],
+ * // Not an HTTP request: asks for the camera and the microphone
+ * readonly media = actionSignal({
+ *   request: (constraints: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(constraints),
+ * });
+ *
+ * // A messenger request to the host window (`@Request('call/join', { single: true })` returns a Promise)
+ * readonly join = actionSignal({
+ *   request: (roomId: string) => this.#hostClient.join(roomId),
  * });
  * ```
  * ```html
  * <form (tngValidSubmit)="invite.run($event)" [tngResetOn]="invite.succeeded">…</form>
  * <button [disabled]="remove.inputs().includes(member.userId)" (click)="remove.run(member.userId)">Remove</button>
  * @if (remove.message(); as message) { <p role="alert">{{ message }}</p> }
+ * <button [disabled]="media.pending()" (click)="media.run({ audio: true, video: true })">Turn on the camera</button>
+ * @if (media.message(); as message) { <p role="alert">{{ message }}</p> }
  * ```
  *
- * @param options The request (`request` or `fetch`), the strategy, the fetchers to reload and extra inputs
+ * @param options The request, the strategy, the fetchers to reload and extra inputs
  * @param injector Needed outside an injection context
  * @returns An {@link ActionSignal}: call it for the last successful result
  */
 export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
-  options: ActionSignalOptions<Input, Result, E>,
+  options: ActionSignalOptions<Input, Result, E> & RejectTryCatchResult<Result>,
   injector: Injector = inject(Injector),
 ): ActionSignal<Input, Result> {
-  const { strategy = 'exhaust', reloads = [], runs = EMPTY, messages = {} } = options;
+  const { request, strategy = 'exhaust', reloads = [], runs = EMPTY, messages = {} } = options;
   const destroyRef = injector.get(DestroyRef);
-  const send = sender(options, injector);
+  const context = actionContext<E>(injector);
+  // Called inside the run's `defer`: whatever it throws, e.g. a context read without a provider, fails that run
+  const send = (input: Input): Observable<Result> => from(request(input, context));
   const runs$ = new Subject<Input>();
   const resets$ = new Subject<void>();
   const attempt = (input: Input): Observable<ActionEvent<Input, Result>> => concat(
@@ -148,23 +179,21 @@ function statusMessage(error: unknown, messages: Readonly<Partial<Record<number,
 }
 
 /**
- * Sends one run's request as an `Observable` that fails when the run fails, whichever form the options use
+ * The context of an action's requests. Its getters resolve `http` and `fetcher` when a request reads
+ * them, not when the action is created: an action whose request reads neither needs no `HttpClient`,
+ * and a missing provider fails the run that reads it. `HttpClient` is a singleton of the injector,
+ * so every read gets the same client.
  */
-function sender<Input, Result, E>(options: ActionSignalOptions<Input, Result, E>, injector: Injector): (input: Input) => Observable<Result> {
-  if (options.fetch) {
-    const { fetch } = options;
-    const fetcher = constructFetcher(injector).withRetry<E>({ count: 0 });
-
-    return input => from(fetch(input, fetcher)).pipe(
-      // A null error slot means success; TypeScript can't narrow the tuple on a generic error type
-      switchMap(([error, value]) => (error === null ? of(value as Result) : throwError(() => error))),
-    );
-  }
-
-  const { request } = options;
-  const http = injector.get(HttpClient);
-
-  return input => from(request(input, http));
+function actionContext<E>(injector: Injector): ActionContext<E> {
+  return {
+    get http() {
+      return injector.get(HttpClient);
+    },
+    get fetcher() {
+      // Retries off: a mutation is never sent twice unless the request asks for it with `withRetry()`
+      return constructFetcher(injector).withRetry<E>({ count: 0 });
+    },
+  };
 }
 
 /**

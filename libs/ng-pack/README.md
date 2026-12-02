@@ -274,7 +274,8 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of `fetcherSign
 - 🚦 `pending`, `inputs`, `error`, `message`, `result` signals, and the last result as the signal's value
 - 🔒 `exhaust` by default (no double submits); `concat`, `merge` and `switch` strategies
 - 🔁 Reloads the given `fetcherSignal`s after a success, pending until they have their new values
-- 🧩 Request as an `Observable`/`Promise` from `HttpClient`, or as a `constructFetcher()` tuple
+- 🧩 One `request` returning an `Observable`/`Promise`; its context gives `http` and a `fetcher`, resolved only when read, so `getUserMedia` or a messenger request needs no `HttpClient`
+- 🛡️ Returning a fetcher's `[error, value]` tuple does not compile, so a failed call never passes as a success
 - 📝 `(tngValidSubmit)="invite.run($event)"` and `[tngResetOn]="invite.succeeded"` in template-driven forms
 - 💬 `messages` option: texts by HTTP status for `message`, e.g. `{ 404: 'This board was deleted' }`
 - 🧷 A run whose request succeeded still reloads and settles when a reload removes its component
@@ -283,7 +284,7 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of `fetcherSign
 
 ```typescript
 readonly remove = actionSignal({
-  request: (userId: string, http) => http.delete<void>(`/api/members/${userId}`),
+  request: (userId: string, { http }) => http.delete<void>(`/api/members/${userId}`),
   reloads: [this.members],
 });
 ```
