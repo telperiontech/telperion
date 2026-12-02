@@ -189,3 +189,145 @@ describe('createAccessGuard', () => {
     expectTypeOf(OrgAccessGuard.accessOf({})).toEqualTypeOf<Set<string> | undefined>();
   });
 });
+
+describe('createAccessGuard with an id', () => {
+  type GroupPermission = 'group.view' | 'group.edit';
+
+  interface HeaderRequest {
+    params: Record<string, string>;
+    headers: Record<string, string | string[] | undefined>;
+  }
+
+  /** Who holds which permissions in which group */
+  const members: Record<string, Record<string, GroupPermission[]>> = {
+    botc: { ada: ['group.view', 'group.edit'], bob: ['group.view'] },
+    chess: { ada: ['group.view'] },
+  };
+  const lookups: string[] = [];
+  const membersOf = (group: string, request: HeaderRequest) => {
+    lookups.push(group);
+
+    return typeof request.headers['x-user'] === 'string' ? members[group]?.[request.headers['x-user']] : undefined;
+  };
+  /** A service bound to one group */
+  const BotcGuard = createAccessGuard({
+    id: 'botc',
+    resolve: (group, request: HeaderRequest) => membersOf(group, request),
+    allows: (held, permission: GroupPermission) => held.includes(permission),
+  });
+  /** The group of a header, with slugs of lower-case letters */
+  const HeaderGroupGuard = createAccessGuard({
+    id: (request: HeaderRequest) => (typeof request.headers['x-group'] === 'string' ? request.headers['x-group'] : null),
+    validate: value => /^[a-z]+$/.test(value),
+    resolve: (group, request) => membersOf(group, request),
+    allows: (held, permission: GroupPermission) => held.includes(permission),
+    notFound: 'Group not found',
+  });
+  /** Group slugs are public: no access answers 403 */
+  const PublicGroupGuard = createAccessGuard({
+    param: 'group',
+    noAccess: 'forbidden',
+    resolve: (group, request: HeaderRequest) => membersOf(group, request),
+    allows: (held, permission: GroupPermission) => held.includes(permission),
+    forbidden: 'Not a member',
+  });
+
+  @Controller()
+  class GroupsController {
+    @Get('botc')
+    @BotcGuard.require('group.view')
+    botc(@BotcGuard.access() held: GroupPermission[]) {
+      return held;
+    }
+
+    @Post('botc')
+    @BotcGuard.require('group.edit')
+    editBotc() {
+      return {};
+    }
+
+    @Get('current')
+    @HeaderGroupGuard.require('group.view')
+    current(@HeaderGroupGuard.access() held: GroupPermission[]) {
+      return held;
+    }
+
+    @Get('groups/:group')
+    @PublicGroupGuard.require('group.view')
+    group(@PublicGroupGuard.access() held: GroupPermission[]) {
+      return held;
+    }
+
+    @Post('groups/:group')
+    @PublicGroupGuard.require('group.edit')
+    editGroup() {
+      return {};
+    }
+  }
+
+  let app: INestApplication;
+  let base: string;
+
+  function call(method: 'GET' | 'POST', path: string, headers: Record<string, string> = {}) {
+    return fetch(`${base}${path}`, { method, headers }).then(async response => ({ status: response.status, body: (await response.json()) as unknown }));
+  }
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ controllers: [GroupsController] }).compile();
+
+    app = module.createNestApplication({ logger: false });
+    await app.listen(0, '127.0.0.1');
+    base = await app.getUrl();
+  });
+
+  afterAll(() => app.close());
+
+  beforeEach(() => {
+    lookups.splice(0);
+  });
+
+  it('should resolve the access to a fixed id', async () => {
+    expect(await call('GET', '/botc', { 'x-user': 'bob' })).toEqual({ status: 200, body: ['group.view'] });
+    expect(await call('POST', '/botc', { 'x-user': 'bob' })).toMatchObject({ status: 403 });
+    expect(await call('POST', '/botc', { 'x-user': 'ada' })).toMatchObject({ status: 201 });
+    expect(await call('GET', '/botc', { 'x-user': 'eve' })).toMatchObject({ status: 404 });
+    expect(lookups.every(group => group === 'botc')).toBe(true);
+  });
+
+  it('should resolve the access to a computed id', async () => {
+    expect(await call('GET', '/current', { 'x-user': 'ada', 'x-group': 'chess' })).toEqual({ status: 200, body: ['group.view'] });
+    expect(await call('GET', '/current', { 'x-user': 'bob', 'x-group': 'chess' })).toMatchObject({ status: 404, body: { message: 'Group not found' } });
+  });
+
+  it('should answer 404 without a lookup when the computed id is null', async () => {
+    expect(await call('GET', '/current', { 'x-user': 'ada' })).toMatchObject({ status: 404, body: { message: 'Group not found' } });
+    expect(lookups).toEqual([]);
+  });
+
+  it('should validate the computed id', async () => {
+    expect(await call('GET', '/current', { 'x-user': 'ada', 'x-group': 'Chess!' })).toMatchObject({ status: 404, body: { message: 'Group not found' } });
+    expect(lookups).toEqual([]);
+  });
+
+  it("should answer 403 without access with noAccess: 'forbidden'", async () => {
+    expect(await call('GET', '/groups/botc', { 'x-user': 'eve' })).toMatchObject({ status: 403, body: { message: 'Not a member' } });
+    expect(await call('GET', '/groups/unknown', { 'x-user': 'ada' })).toMatchObject({ status: 403, body: { message: 'Not a member' } });
+    expect(await call('POST', '/groups/botc', { 'x-user': 'bob' })).toMatchObject({ status: 403 });
+    expect(await call('GET', '/groups/botc', { 'x-user': 'bob' })).toEqual({ status: 200, body: ['group.view'] });
+  });
+
+  it('should require exactly one of param and id', () => {
+    const allows = () => true;
+    const resolve = () => true;
+
+    // @ts-expect-error param and id exclude each other
+    expect(() => createAccessGuard({ param: 'group', id: 'botc', resolve, allows })).toThrow(/exactly one/);
+    // @ts-expect-error one of param and id is needed
+    expect(() => createAccessGuard({ resolve, allows })).toThrow(/exactly one/);
+  });
+
+  it('should type the access and requirements of id guards', () => {
+    expectTypeOf(BotcGuard.require).parameters.toEqualTypeOf<GroupPermission[]>();
+    expectTypeOf(HeaderGroupGuard.accessOf({})).toEqualTypeOf<GroupPermission[] | undefined>();
+  });
+});
