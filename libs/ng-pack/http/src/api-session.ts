@@ -1,6 +1,8 @@
 import type { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, Injector } from '@angular/core';
-import { catchError, defer, first, from, map, type Observable, type ObservableInput, of, share, switchMap, throwError } from 'rxjs';
+import {
+  catchError, defaultIfEmpty, defer, first, from, map, type Observable, type ObservableInput, of, share, switchMap, take, throwError,
+} from 'rxjs';
 
 import { API_OPTIONS, type ApiAuth } from './api-options';
 import { resolveOnce } from './resolve-once';
@@ -54,19 +56,19 @@ export class ApiSession {
 
   /** Sends with the current token; once it expired, sends again with a renewed one */
   #authenticated<T>(auth: ApiAuth, send: ApiSend<T>, failure: ApiFailure): Observable<T> {
-    const sent = auth.token();
-
-    return send(sent).pipe(
-      catchError((error: unknown) => ApiSession.expired(auth, failure, error).pipe(
-        switchMap(expired => (expired
-          ? this.#renewed(auth, sent, error).pipe(
-            switchMap(token => send(token).pipe(
-              catchError((retryError: unknown) => ApiSession.expired(auth, failure, retryError).pipe(
-                switchMap(again => ApiSession.ended(auth, retryError, again)),
+    return ApiSession.token(auth).pipe(
+      switchMap(sent => send(sent).pipe(
+        catchError((error: unknown) => ApiSession.expired(auth, failure, error).pipe(
+          switchMap(expired => (expired
+            ? this.#renewed(auth, sent, error).pipe(
+              switchMap(token => send(token).pipe(
+                catchError((retryError: unknown) => ApiSession.expired(auth, failure, retryError).pipe(
+                  switchMap(again => ApiSession.ended(auth, retryError, again)),
+                )),
               )),
-            )),
-          )
-          : throwError(() => error))),
+            )
+            : throwError(() => error))),
+        )),
       )),
     );
   }
@@ -76,13 +78,27 @@ export class ApiSession {
    * request renewed it), else a refreshed one. Ends the session when there is none.
    */
   #renewed(auth: ApiAuth, sent: string | null | undefined, error: unknown): Observable<string> {
-    const current = auth.token();
+    return ApiSession.token(auth).pipe(
+      switchMap(current => (current && current !== sent
+        ? of(current)
+        : auth.refresh
+          ? this.#refresh$.pipe(catchError((refreshError: unknown) => ApiSession.ended(auth, refreshError, true, error)))
+          : ApiSession.ended(auth, error, true))),
+    );
+  }
 
-    return current && current !== sent
-      ? of(current)
-      : auth.refresh
-        ? this.#refresh$.pipe(catchError((refreshError: unknown) => ApiSession.ended(auth, refreshError, true, error)))
-        : ApiSession.ended(auth, error, true);
+  /**
+   * The current token of `auth`, read on subscription: a synchronous one at once, an asynchronous one as its
+   * first value, `null` when it completes without one. Fails when the token fails.
+   */
+  private static token(auth: ApiAuth): Observable<string | null | undefined> {
+    return defer(() => {
+      const token = auth.token();
+
+      return typeof token === 'string' || token == null
+        ? of(token)
+        : from(token).pipe(take(1), defaultIfEmpty(null));
+    });
   }
 
   /** Whether a failure means the access token is no longer valid: `ApiAuth.expired`, status 401 by default */

@@ -30,8 +30,15 @@ export type ApiBaseUrl = string | Signal<string> | Promise<string> | Observable<
  * ```
  */
 export interface ApiAuth {
-  /** The current access token, sent as `Authorization: Bearer <token>` with `@@` requests */
-  token(): string | null | undefined;
+  /**
+   * The current access token, sent as `Authorization: Bearer <token>` with `@@` requests.
+   *
+   * It may come asynchronously, as a `Promise` or `Observable` (e.g. from a host app that renews the token
+   * before it hands it over): the request waits for its first value, and a source that completes without one
+   * means no token. When it fails, the request fails with its error and the session does not end.
+   * Called again for every request and every retry.
+   */
+  token(): string | null | undefined | ObservableInput<string | null | undefined>;
 
   /**
    * Gets a new access token after a request failed as `expired`. Requests that fail at the same time

@@ -311,6 +311,7 @@ An interceptor for apps that talk to one or more APIs with an access token: `@@s
 - 🚪 `end()` when the session can't be renewed
 - 💤 The session is resolved on the first authenticated request, so it may itself send requests while it is constructed
 - ⏳ Base URLs may be `Observable`s or `Promise`s (a runtime config still loading)
+- 🪟 The token may come asynchronously too (a microfrontend host, an iframe, a worker); requests wait for it
 
 #### Quick Start
 
