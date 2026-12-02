@@ -10,6 +10,7 @@ An `HttpClient` interceptor for apps that talk to one or more APIs with an acces
 - 🔄 **Refresh once** — when a token expires, every request failing meanwhile waits for one refresh and is sent again with the new token
 - 🚪 **Session end** — no refresh, a failed refresh or a rejected new token calls your `end()`
 - ⏳ **Late base URLs** — a base URL may be an `Observable` or `Promise` (e.g. a runtime config still loading); requests wait for it
+- 🪟 **Token from another context** — `token()` may return a `Promise` or `Observable` (e.g. from a microfrontend host); requests wait for it
 
 ## Installation
 
@@ -120,6 +121,25 @@ flowchart TD
 
 Send the refresh itself as an `@` (anonymous) request, so its own failure does not start another refresh.
 
+### Token from another context
+
+An app that gets its token from somewhere else (a microfrontend remote from its host, an iframe, a worker)
+can return it asynchronously. Each request waits for the token, so the host can renew one that is about to
+expire before handing it over:
+
+```ts
+@Injectable({ providedIn: 'root' })
+export class RemoteSession implements ApiAuth {
+  readonly #host = inject(HostBridge); // getAccessToken(): Promise<string | null>
+
+  token = () => this.#host.getAccessToken();
+  refresh = () => this.#host.refreshAccessToken();
+}
+```
+
+Only the first value of an `Observable` is used, so it may keep running after that; one that completes
+without a value sends the request without a token.
+
 ## API Reference
 
 ### `provideApi(options: ApiOptions): EnvironmentProviders`
@@ -137,7 +157,7 @@ Add it with `withInterceptors([apiInterceptor])`. It needs `provideApi()`.
 
 | Member | Description |
 | --- | --- |
-| `token()` | The current access token |
+| `token()` | The current access token: a value, or a `Promise`/`Observable` whose first value is used (none when it completes empty); read again for every request and retry. When it fails, the request fails with its error and the session does not end |
 | `refresh?()` | A new access token (`ObservableInput<string>`); shared by the requests failing meanwhile |
 | `expired?(error)` | Whether a failure means the token is no longer valid; default status 401 |
 | `end?(error)` | The session is over; receives the refresh's or the request's error |

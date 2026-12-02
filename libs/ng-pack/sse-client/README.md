@@ -144,7 +144,7 @@ notifications$ = inject(SseClient).start('@@/notifications');
 ```
 
 - The URL goes to the service's base URL, once it has a value.
-- `@@` streams send `Authorization: Bearer <token>`. The token is read on every connection attempt, so reconnections send the current one.
+- `@@` streams send `Authorization: Bearer <token>`. The token is read on every connection attempt, so reconnections send the current one; an asynchronous `ApiAuth.token()` is waited for.
 - When an `@@` connection is refused as expired (`ApiAuth.expired`, which gets the response as an `HttpErrorResponse` with its body, or status 401), the token is renewed once — with the same refresh as `HttpClient` requests failing meanwhile — and the connection is tried again. When that is not possible, `ApiAuth.end()` is called and the stream fails with the `SseResponseError` (read its body with [`sseHttpErrorResponse()`](#error-handling)).
 - Other URLs pass through.
 
