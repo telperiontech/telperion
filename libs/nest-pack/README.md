@@ -21,7 +21,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | --- | --- | --- |
 | `@telperion/nest-pack` | `createAccessGuard` | |
 | `@telperion/nest-pack/access` | `createAccessGuard` | |
-| `@telperion/nest-pack/auth` | `createJwtAuthGuard` | `@nestjs/jwt` 11 or 12 (optional peer dependency) |
+| `@telperion/nest-pack/auth` | `createJwtAuthGuard` | `@nestjs/jwt` 11 or 12 (optional peer dependency), unless the guard has a `verifier` |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
@@ -31,7 +31,7 @@ The root entry point does not include `auth`, `validation` or `pagination`, so p
 
 ### Create JWT Auth Guard
 
-Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`. Tokens are verified with the `JwtService` of `@nestjs/jwt`, so register `JwtModule` next to the guard.
+Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`. Tokens are verified with the `JwtService` of `@nestjs/jwt`, so register `JwtModule` in the app, or with a verifier of your own (see [Verifying with your own verifier](#verifying-with-your-own-verifier)).
 
 ```typescript
 import { createJwtAuthGuard } from '@telperion/nest-pack/auth';
@@ -59,9 +59,9 @@ export class HuddlesController {
 
 | Request | Answer |
 | --- | --- |
-| route or controller with `@AuthGuard.public()` | passes, without verifying any token |
+| route or controller with `@AuthGuard.public()` | passes, without verifying any token (see [`publicRoutes`](#optional-users-on-public-routes)) |
 | no token, another scheme, invalid signature or claims | **401** `unauthorizedMessage` (`'Unauthorized'`) |
-| expired token | **401** `expiredMessage` (`'TokenExpired'`), so clients can renew the token and retry |
+| expired token (see `isExpired`) | **401** `expiredMessage` (`'TokenExpired'`), so clients can renew the token and retry |
 | valid token | passes; the payload is on `request.user`, `@AuthGuard.user()` and `AuthGuard.userOf(request)` |
 
 Markers are per guard: `AuthGuard.isPublic()` reads only the `public()` markers of `AuthGuard`.
@@ -69,7 +69,10 @@ Markers are per guard: `AuthGuard.isPublic()` reads only the `public()` markers 
 **Options** (all optional):
 
 - `extract(request)` — reads the token; default: `Authorization: Bearer <token>` (scheme case-insensitive)
-- `verifyOptions` — options of `JwtService.verifyAsync`, e.g. `audience`, `issuer`
+- `verifyOptions` — options of `JwtService.verifyAsync`, e.g. `audience`, `issuer`; only without a `verifier`
+- `verifier` — the injection token of a verifier of your own, in place of the `JwtService`
+- `isExpired(error)` — whether a verification error means an expired token; default: jsonwebtoken's (`error.name === 'TokenExpiredError'`) and jose's (`error.code === 'ERR_JWT_EXPIRED'`) errors
+- `publicRoutes` — `'skip'` (default) or `'optional'`, see below
 - `expiredMessage`, `unauthorizedMessage` — messages of the 401 answers
 - `property` — the request property the payload is written to (default `'user'`, where Passport and most code expect it)
 
@@ -86,12 +89,69 @@ export class CurrentUserInterceptor implements NestInterceptor {
 
 With `@telperion/ng-pack/http`, detect the expired answer in `ApiAuth.expired`: `error => error.status === 401 && error.error?.message === 'TokenExpired'`.
 
+#### Verifying with your own verifier
+
+Services that verify tokens otherwise, e.g. against a JWKS with [jose](https://github.com/panva/jose), provide an object with `verify(token, request)` and pass its injection token as `verifier`. `verify` returns the payload (or a promise of it) and throws or rejects for invalid tokens. With a `verifier` the guard never asks for the `JwtService`, so `@nestjs/jwt` need not be installed.
+
+```typescript
+import { createJwtAuthGuard, type JwtAuthGuardVerifier } from '@telperion/nest-pack/auth';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+
+const JWKS_VERIFIER = Symbol('jwks-verifier');
+const jwks = createRemoteJWKSet(new URL('https://auth.example.com/.well-known/jwks.json'));
+
+export const AuthGuard = createJwtAuthGuard<TokenPayload>({ verifier: JWKS_VERIFIER });
+
+@Module({
+  providers: [
+    {
+      provide: JWKS_VERIFIER,
+      useValue: {
+        verify: token => jwtVerify<TokenPayload>(token, jwks, { issuer: 'https://auth.example.com' }).then(({ payload }) => payload),
+      } satisfies JwtAuthGuardVerifier<TokenPayload>,
+    },
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
+})
+export class AppModule {}
+```
+
+`verifyOptions` are options of the `JwtService` only: give the verifier its own options instead. Passing both is a type error, and `createJwtAuthGuard` throws at runtime. jose's expired error (`ERR_JWT_EXPIRED`) answers `expiredMessage` like jsonwebtoken's `TokenExpiredError`; for other libraries pass `isExpired`.
+
+Without a `verifier`, the guard resolves the `JwtService` through `ModuleRef` across the whole app at the first request, so `@nestjs/jwt` is loaded only then. With several `JwtModule` registrations, Nest's lookup returns the last registered one; to pin one, pass a `verifier` that wraps it (`{ verify: token => jwt.verifyAsync(token) }`).
+
+#### Optional users on public routes
+
+With `publicRoutes: 'optional'`, public routes still read the token, so the handler knows the caller when there is one:
+
+```typescript
+export const AuthGuard = createJwtAuthGuard<TokenPayload>({ publicRoutes: 'optional' });
+
+@Controller('feed')
+export class FeedController {
+  @Get()
+  @AuthGuard.public()
+  feed(@AuthGuard.user() user: TokenPayload | undefined) {
+    // user: the payload of a valid token, or undefined
+  }
+}
+```
+
+| Request on a public route | `'skip'` (default) | `'optional'` |
+| --- | --- | --- |
+| no token | passes, no user | passes, no user |
+| valid token | passes, no user | passes; the payload is on `request.user`, `@AuthGuard.user()` and `userOf` |
+| invalid or expired token | passes, no user | passes as anonymous (no 401) |
+
+Routes without `public()` behave the same in both modes.
+
 ## Access
 
 ### Create Access Guard
-Creates a guard for routes about one entity, e.g. a project in `/projects/:projectId/...`. The guard resolves the caller's access to the entity in a route parameter, then checks the route's requirements:
+Creates a guard for routes about one entity, e.g. a project in `/projects/:projectId/...`. The guard resolves the caller's access to the entity in a route parameter (or a fixed or computed `id`), then checks the route's requirements:
 
-- malformed parameter (`validate`), or no access (`resolve` gives `null` or `undefined`): **404**, so callers can't probe which ids exist
+- missing or malformed parameter (`validate`): **404**
+- no access (`resolve` gives `null` or `undefined`): **404**, so callers can't probe which ids exist (or **403**, see `noAccess`)
 - access that does not meet every requirement of the route (`allows`): **403**
 - otherwise the request passes, and the access is kept on the request
 
@@ -152,6 +212,33 @@ export const ProjectMemberGuard = createAccessGuard({
 ```
 
 A missing or non-string value answers **404**, like a malformed one; this includes a repeated query parameter (`?projectId=a&projectId=b`), which arrives as an array. Hand-written guards often answer 400 for a missing id instead; the guard keeps 404 so every failed lookup looks the same. The body is read as parsed by Nest's body parser, before any `ValidationPipe` runs.
+
+#### A fixed or computed id
+
+Services bound to one entity, e.g. only the `'botc'` group, pass `id` in place of `param`: a string, or a function computing the id from the request.
+
+```typescript
+export const GroupAccessGuard = createAccessGuard({
+  id: 'botc', // or: request => request.user?.groupSlug
+  inject: [GroupsService],
+  resolve: (slug, request: AuthenticatedRequest, groups) => groups.membershipOf(request.user, slug),
+  allows: (membership, permission: GroupPermission) => membership.permissions.has(permission),
+});
+```
+
+Give exactly one of `param` and `id` (a type error otherwise, and `createAccessGuard` throws); `from` goes only with `param`. A function returning `null` or `undefined` answers **404**, like a missing parameter, and `validate` checks its result too.
+
+#### 403 instead of 404
+
+The 404 for "no access" hides which ids exist. When the entities are public anyway (e.g. group slugs), `noAccess: 'forbidden'` answers **403** `forbidden` when `resolve` finds no access. A missing or malformed id still answers 404.
+
+```typescript
+export const GroupAccessGuard = createAccessGuard({
+  param: 'slug',
+  noAccess: 'forbidden', // default 'not-found'
+  // ...
+});
+```
 
 #### Example: two guards, a few lines each
 

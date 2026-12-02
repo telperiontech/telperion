@@ -23,9 +23,15 @@ export type InjectedDependencies<Tokens extends readonly InjectionToken[]> = {
 };
 
 /**
- * Options of {@link createAccessGuard}
+ * What an access guard answers when `resolve` finds no access: **404** (`'not-found'`), so callers can't probe which ids
+ * exist, or **403** (`'forbidden'`) for entities whose existence is public anyway
  */
-export interface AccessGuardOptions<Access, Requirement, Request extends AccessGuardRequest, Tokens extends readonly InjectionToken[]> {
+export type AccessGuardNoAccess = 'not-found' | 'forbidden';
+
+/**
+ * An access guard reading the id from a request parameter
+ */
+export interface AccessGuardParamOptions {
   /**
    * The parameter holding the id of what is accessed, e.g. `'projectId'` for `/projects/:projectId/items`.
    * By default a route parameter; see `from` to read a body field or query parameter of that name.
@@ -41,8 +47,29 @@ export interface AccessGuardOptions<Access, Requirement, Request extends AccessG
    */
   from?: AccessGuardSource | readonly AccessGuardSource[];
 
+  id?: never;
+}
+
+/**
+ * An access guard with a fixed or computed id
+ */
+export interface AccessGuardIdOptions<Request> {
   /**
-   * Checks the parameter's format before `resolve` runs, e.g. `isUUID` from class-validator.
+   * The id of what is accessed: fixed, for services bound to one entity (e.g. `'botc'`), or computed from the request.
+   * A computed `null` or `undefined` answers 404, like a missing parameter.
+   */
+  id: string | ((request: Request) => string | null | undefined);
+
+  param?: never;
+  from?: never;
+}
+
+/**
+ * The options of {@link createAccessGuard} besides where the id comes from
+ */
+export interface AccessGuardBaseOptions<Access, Requirement, Request extends AccessGuardRequest, Tokens extends readonly InjectionToken[]> {
+  /**
+   * Checks the id's format before `resolve` runs, e.g. `isUUID` from class-validator.
    * Malformed values answer 404 without a lookup.
    *
    * @default accepts every string
@@ -55,10 +82,10 @@ export interface AccessGuardOptions<Access, Requirement, Request extends AccessG
   inject?: Tokens;
 
   /**
-   * Resolves the caller's access to what the parameter identifies; `null` or `undefined` when there is none
-   * (no such entity, or the caller may not see it), which answers 404
+   * Resolves the caller's access to what the id identifies; `null` or `undefined` when there is none
+   * (no such entity, or the caller may not see it), which answers 404 (see `noAccess`)
    *
-   * @param value The parameter, after `validate`
+   * @param value The id, after `validate`
    * @param request The HTTP request, e.g. with the authenticated user
    * @param dependencies The instances of the `inject` tokens
    */
@@ -68,6 +95,13 @@ export interface AccessGuardOptions<Access, Requirement, Request extends AccessG
    * Whether the access meets one requirement of the route, e.g. holds a permission. A route passes when the access meets all of them.
    */
   allows: (access: Access, requirement: Requirement) => boolean;
+
+  /**
+   * The answer when `resolve` finds no access; a missing or malformed id answers 404 either way
+   *
+   * @default 'not-found'
+   */
+  noAccess?: AccessGuardNoAccess;
 
   /**
    * Message of the 404 answer
@@ -83,6 +117,17 @@ export interface AccessGuardOptions<Access, Requirement, Request extends AccessG
    */
   forbidden?: string;
 }
+
+/**
+ * Options of {@link createAccessGuard}: where the id comes from (`param` or `id`), how to resolve the access, and how to check a requirement
+ */
+export type AccessGuardOptions<Access, Requirement, Request extends AccessGuardRequest, Tokens extends readonly InjectionToken[]> = AccessGuardBaseOptions<
+  Access,
+  Requirement,
+  Request,
+  Tokens
+> &
+  (AccessGuardParamOptions | AccessGuardIdOptions<Request>);
 
 /**
  * The guard class {@link createAccessGuard} returns

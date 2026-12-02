@@ -10,19 +10,28 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 ## `@telperion/nest-pack/access`
 
-- `AccessGuardOptions` *interface* — Options of {@link createAccessGuard }
+- `AccessGuardBaseOptions` *interface* — The options of {@link createAccessGuard } besides where the id comes from
+- `AccessGuardIdOptions` *interface* — An access guard with a fixed or computed id
+- `AccessGuardNoAccess` *type* — What an access guard answers when `resolve` finds no access: **404** (`'not-found'`), so callers can't probe which ids exist, or **403** (`'forbidden'`) for entities whose existence is public anyway
+- `AccessGuardOptions` *type* — Options of {@link createAccessGuard }: where the id comes from (`param` or `id`), how to resolve the access, and how to check a requirement
+- `AccessGuardParamOptions` *interface* — An access guard reading the id from a request parameter
 - `AccessGuardRequest` *interface* — The parts of an HTTP request an access guard reads (see {@link AccessGuardOptions.from})
 - `AccessGuardSource` *type* — A part of an HTTP request an access guard can read the id from: the route parameters, the parsed body or the query string
 - `AccessGuardType` *interface* — The guard class {@link createAccessGuard } returns
-- `createAccessGuard` *function* — Creates a guard for routes about one entity, e.g. a project in `/projects/:projectId/...`. The guard resolves the caller's access to the entity in a route parameter (or a body field or query parameter, see `from`) and checks the route's requirements:
+- `createAccessGuard` *function* — Creates a guard for routes about one entity, e.g. a project in `/projects/:projectId/...`. The guard resolves the caller's access to the entity in a route parameter (or a body field or query parameter, see `from`; or a fixed or computed `id`) and checks the route's requirements:
 - `InjectedDependencies` *type* — The instances of the injection tokens in {@link AccessGuardOptions.inject}, in order: class tokens give their instance type, string and symbol tokens give `unknown` (annotate those parameters)
 
 ## `@telperion/nest-pack/auth`
 
 - `createJwtAuthGuard` *function* — Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`:
-- `JwtAuthGuardOptions` *interface* — Options of {@link createJwtAuthGuard }
+- `JwtAuthGuardBaseOptions` *interface* — The options of {@link createJwtAuthGuard } besides the verification
+- `JwtAuthGuardCustomVerifierOptions` *interface* — Verification with a verifier of its own
+- `JwtAuthGuardJwtServiceOptions` *interface* — Verification with the `JwtService` of `@nestjs/jwt`
+- `JwtAuthGuardOptions` *type* — Options of {@link createJwtAuthGuard }: the `JwtService` of `@nestjs/jwt` verifies the tokens, or the `verifier`
+- `JwtAuthGuardPublicRoutes` *type* — How a {@link createJwtAuthGuard } treats routes marked with `public()`:
 - `JwtAuthGuardRequest` *interface* — What a {@link createJwtAuthGuard } reads from a request
 - `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
+- `JwtAuthGuardVerifier` *interface* — Verifies tokens for a {@link createJwtAuthGuard } in place of the `JwtService` of `@nestjs/jwt`, e.g. with `jwtVerify` and a JWKS of `jose`. Provide it under the token given as `verifier`.
 
 ## `@telperion/nest-pack/pagination`
 
