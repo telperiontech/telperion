@@ -1,10 +1,10 @@
-import { HttpErrorResponse, HttpHeaders } from "@angular/common/http";
 import { inject } from "@angular/core";
 import { ApiServices, ApiSession, ApiUrl } from "@telperion/ng-pack/http";
-import { type SseConnectionMessage, type SseNextFn, type SseRequest, SseResponseError } from "@telperion/sse";
-import { catchError, defer, map, type Observable, of, switchMap } from "rxjs";
+import type { SseConnectionMessage, SseNextFn, SseRequest } from "@telperion/sse";
+import { type Observable, switchMap } from "rxjs";
 
 import type { SseInterceptor } from "./interceptor";
+import { sseHttpErrorResponse } from "./sse-http-error";
 
 /**
  * Sends `@@`/`@` event streams to the services of `provideApi()`, with the access token on `@@` ones, and renews
@@ -31,26 +31,9 @@ export class ApiSseInterceptor implements SseInterceptor {
             : request.init,
         });
 
-        return target.authenticated ? this.#session.authorized(send, ApiSseInterceptor.#failure) : send(null);
+        return target.authenticated ? this.#session.authorized(send, sseHttpErrorResponse) : send(null);
       }),
     );
-  }
-
-  /** A refused connection as the `HttpErrorResponse` that `ApiAuth.expired` judges, its body read as JSON or text */
-  static #failure(error: unknown): Observable<HttpErrorResponse | null> {
-    return error instanceof SseResponseError && !error.response.ok
-      ? defer(() => error.response.clone().text()).pipe(
-        switchMap(text => defer(() => of<unknown>(JSON.parse(text))).pipe(catchError(() => of(text || null)))),
-        catchError(() => of(null)),
-        map(body => new HttpErrorResponse({
-          error: body,
-          headers: new HttpHeaders(Object.fromEntries(error.response.headers)),
-          status: error.status,
-          statusText: error.response.statusText,
-          url: error.response.url || undefined,
-        })),
-      )
-      : of(null);
   }
 
   static #missing(): never {

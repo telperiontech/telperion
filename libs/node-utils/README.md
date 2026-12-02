@@ -17,10 +17,10 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `substituteEnv` | |
+| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `parseTrustProxy`, `substituteEnv` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
-| `@telperion/node-utils/env` | `defineEnv`, `substituteEnv`, `EnvValidationError` | |
+| `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/redis` | `RedisPubSub` | `ioredis` 5 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
@@ -48,7 +48,7 @@ npx nu ensure-dir dist/assets/icons
 ## Environment
 
 ### Define Env
-Validates environment variables at startup and fails fast on missing or weak ones. `defineEnv(rules)` returns a validator that checks every rule, throws one `EnvValidationError` listing all problems (`error.problems`), and returns the environment unchanged when it is valid. Its signature fits NestJS `ConfigModule.forRoot({ validate })`.
+Validates environment variables at startup and fails fast on missing or weak ones. `defineEnv(rules)` returns a validator that checks every rule, throws one `EnvValidationError` listing all problems (`error.problems`), and returns the environment when it is valid (unchanged, unless it has [typed fields](#typed-fields)). Its signature fits NestJS `ConfigModule.forRoot({ validate })`.
 
 ```typescript
 import { defineEnv } from '@telperion/node-utils/env';
@@ -77,6 +77,62 @@ EnvValidationError: Invalid environment variables:
 - `secrets`: checks of a secret, applied when it is set (list it in `required` too to require it): `minLength`, `placeholders` (refused values such as `'change-me'`) and `distinctFrom` (other variables it must not equal, e.g. another service's secret)
 - `production`: more `required` and `secrets` rules, applied on top of the others when `NODE_ENV` is exactly `'production'`
 - Values are compared trimmed. Messages name variables, never their values, so the error can be logged
+
+#### Typed fields
+`fields` turn variables into the values the app uses. The validator then returns a copy in which each field holds what its parser returned (without `fields` the environment is returned unchanged, as before). A value a parser can't read is one more problem in the same `EnvValidationError`.
+
+```typescript
+import { defineEnv, EnvField, type EnvOf, parseTrustProxy } from '@telperion/node-utils/env';
+
+export const validateEnv = defineEnv({
+  required: ['JWT_SECRET', 'DB_HOST'],
+  production: { required: ['TOKEN_ENCRYPTION_KEY'] },
+  fields: {
+    PORT: EnvField.number(3000),
+    DB_PORT: EnvField.number(5432),
+    DB_SSL: EnvField.boolean(false),
+    CORS_ORIGIN: EnvField.list(),
+    REDIS_HOST: EnvField.string('localhost'),
+    TRUST_PROXY: parseTrustProxy,
+  },
+});
+
+export type Env = EnvOf<typeof validateEnv>;
+// { JWT_SECRET: string; DB_HOST: string; TOKEN_ENCRYPTION_KEY?: string; PORT: number; DB_PORT: number;
+//   DB_SSL: boolean; CORS_ORIGIN: string[]; REDIS_HOST: string; TRUST_PROXY: boolean | number | string | undefined }
+
+ConfigModule.forRoot({ validate: validateEnv });
+
+constructor(config: ConfigService<Env, true>) {
+  config.get('DB_PORT', { infer: true }); // number
+}
+
+const env = validateEnv(process.env); // outside NestJS: env.CORS_ORIGIN is string[]
+```
+
+| Parser | Reads | Unset without fallback | Problem |
+| --- | --- | --- | --- |
+| `EnvField.string(fallback?)` | the text | `undefined` | |
+| `EnvField.number(fallback?)` | a finite number: `5432`, `0.5`, `1e3` | `undefined` | `must be a number` |
+| `EnvField.boolean(fallback?)` | `true`/`false` in any case, `1`/`0` | `undefined` | `must be true or false` |
+| `EnvField.list(fallback = [])` | comma-separated items, trimmed, empty ones dropped | `[]` | |
+
+- Any `(value: string | undefined) => T` function is a parser. It gets the trimmed value, or `undefined` when the variable is unset, empty or whitespace only. To report a value it can't read, it throws `new EnvFieldError('must be …')`, reported as `'<NAME> must be …'`; any other error is reported as `'<NAME> is invalid'`, so a value in an error message never reaches the log
+- Types are derived from the rules when they are written inline in the `defineEnv` call: `required` variables are `string`, variables only required in production or only checked as `secrets` are optional `string`s, fields have their parser's type. Rules kept in a variable typed `EnvRules` give no names
+- Variables the rules don't name keep their type in the result
+
+### Parse Trust Proxy
+Reads a `TRUST_PROXY` variable as the value of Express' `trust proxy` setting: unset or blank → `undefined` (keep Express' default), `'true'`/`'false'` → boolean, digits → number of hops, anything else → the trimmed text (`'loopback, uniquelocal'`, a list of subnets). It is a parser, so it can be a field of `defineEnv`.
+
+```typescript
+import { parseTrustProxy } from '@telperion/node-utils/env';
+
+const trustProxy = parseTrustProxy(process.env['TRUST_PROXY']); // or env.TRUST_PROXY with the field above
+
+if (trustProxy !== undefined) {
+  app.set('trust proxy', trustProxy);
+}
+```
 
 ### Substitute Env
 Replaces `${NAME}` references in every string of a parsed configuration (e.g. YAML) with environment variables. It works on the parsed value, so comments are ignored and a value can't change the structure. Only `${NAME}` is recognized: bcrypt hashes like `$2b$10$...` are untouched. Unset or empty variables throw one `EnvValidationError` that names each of them, never a value.

@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, redis, ioredis, pub/sub, publish, subscribe
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe
 
 ## `@telperion/node-utils/crypto`
 
@@ -33,12 +33,19 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 ## `@telperion/node-utils/env`
 
 - `defineEnv` *function* — Creates a validator that fails fast on missing or weak environment variables at startup
+- `EnvField` *class* — Parsers of common environment variable types, for the `fields` of {@link defineEnv }
+- `EnvFieldError` *class* — Thrown by a field parser of {@link defineEnv } for a value it can't read
+- `EnvOf` *type* — The typed environment of a {@link defineEnv } validator, e.g. for NestJS `ConfigService<EnvOf<typeof validateEnv>, true>`
+- `EnvParser` *type* — Reads one environment variable for {@link defineEnv } fields
 - `EnvRules` *interface* — Rules of the environment variables, for {@link defineEnv }
 - `EnvRuleSet` *interface* — Rules of a set of environment variables
 - `EnvValidationError` *class* — Thrown by a validator of {@link defineEnv } with every problem the environment has
+- `EnvValidator` *interface* — Validates an environment and returns it with the types of {@link TypedEnv}; the variables the rules don't name keep their type. Fits NestJS `ConfigModule.forRoot({ validate })`.
+- `parseTrustProxy` *function* — Reads a `TRUST_PROXY` environment variable as the value of Express' `trust proxy` setting
 - `SecretRule` *interface* — Checks for a secret environment variable, applied when the variable is set (list it in {@link EnvRules.required} as well to require it)
 - `substituteEnv` *function* — Replaces `${NAME}` references in every string of a parsed configuration with environment variables
 - `SubstitutionEnv` *type* — Environment variables {@link substituteEnv} reads, e.g. `process.env`
+- `TypedEnv` *type* — The environment the validator of {@link defineEnv } returns for its rules:
 
 ## `@telperion/node-utils/pg`
 

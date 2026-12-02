@@ -12,7 +12,8 @@ import { SseInterceptorFactoryFeature } from "./with-interceptor-factory";
  *   current token
  * - when an `@@` connection is refused as expired (`ApiAuth.expired`, status 401 by default), the token is renewed
  *   once, with the same refresh as the `HttpClient` requests failing meanwhile, and the connection is tried again;
- *   when that is not possible the session ends and the stream fails with the `SseResponseError`
+ *   when that is not possible the session ends and the stream fails with the `SseResponseError` (`sseHttpErrorResponse()`
+ *   reads it as an `HttpErrorResponse` with its body)
  * - other URLs pass through
  *
  * It needs `provideApi()` in the same or a parent injector; without it, creating `SseClient` throws.

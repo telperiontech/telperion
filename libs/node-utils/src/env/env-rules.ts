@@ -1,3 +1,5 @@
+import type { EnvParser } from './env-field';
+
 /**
  * Checks for a secret environment variable, applied when the variable is set
  * (list it in {@link EnvRules.required} as well to require it)
@@ -42,4 +44,10 @@ export interface EnvRules extends EnvRuleSet {
    * Further rules applied, on top of the others, when `NODE_ENV` is `'production'`
    */
   production?: EnvRuleSet;
+
+  /**
+   * Parsers of variables by name (e.g. `EnvField.number(5432)`): the validated environment holds what they return
+   * instead of the text, and a value a parser can't read is a problem like the others
+   */
+  fields?: Readonly<Record<string, EnvParser<unknown>>>;
 }

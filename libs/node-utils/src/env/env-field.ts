@@ -1,0 +1,82 @@
+import { EnvFieldError } from './env-field-error';
+
+/**
+ * Reads one environment variable for {@link defineEnv} fields
+ *
+ * Gets the trimmed value, or `undefined` when the variable is unset, empty or whitespace only. Throws an
+ * {@link EnvFieldError} for a value it can't read.
+ */
+export type EnvParser<T> = (value: string | undefined) => T;
+
+/**
+ * Parsers of common environment variable types, for the `fields` of {@link defineEnv}
+ *
+ * Without a fallback, an unset variable is `undefined`. Any `(value: string | undefined) => T` function is a
+ * parser too (e.g. `parseTrustProxy`).
+ *
+ * ```typescript
+ * const validateEnv = defineEnv({
+ *   fields: {
+ *     PORT: EnvField.number(3000),
+ *     DB_SSL: EnvField.boolean(false),
+ *     CORS_ORIGIN: EnvField.list(),
+ *     REDIS_HOST: EnvField.string('localhost'),
+ *   },
+ * });
+ * ```
+ */
+export abstract class EnvField {
+  /** Accepted spellings of booleans, lowercase */
+  static readonly #booleans: Readonly<Record<string, boolean>> = { true: true, false: false, 1: true, 0: false };
+
+  /**
+   * The value as it is
+   *
+   * @param fallback The value of an unset variable
+   */
+  static string(): EnvParser<string | undefined>;
+  static string(fallback: string): EnvParser<string>;
+  static string(fallback?: string): EnvParser<string | undefined> {
+    return value => value ?? fallback;
+  }
+
+  /**
+   * A finite number (`'5432'`, `'0.5'`, `'1e3'`); anything else is a problem: `must be a number`
+   *
+   * @param fallback The value of an unset variable
+   */
+  static number(): EnvParser<number | undefined>;
+  static number(fallback: number): EnvParser<number>;
+  static number(fallback?: number): EnvParser<number | undefined> {
+    return value => (value === undefined ? fallback : EnvField.#finite(Number(value)));
+  }
+
+  /**
+   * `true`/`false` (any case) or `1`/`0`; anything else is a problem: `must be true or false`
+   *
+   * @param fallback The value of an unset variable
+   */
+  static boolean(): EnvParser<boolean | undefined>;
+  static boolean(fallback: boolean): EnvParser<boolean>;
+  static boolean(fallback?: boolean): EnvParser<boolean | undefined> {
+    return value => (value === undefined ? fallback : (EnvField.#booleans[value.toLowerCase()] ?? EnvField.#invalid('must be true or false')));
+  }
+
+  /**
+   * A comma-separated list (e.g. `'https://a.example.com, https://b.example.com'`); items are trimmed and empty
+   * ones dropped
+   *
+   * @param fallback The items of an unset variable
+   */
+  static list(fallback: readonly string[] = []): EnvParser<string[]> {
+    return value => (value === undefined ? [...fallback] : value.split(',').map(item => item.trim()).filter(Boolean));
+  }
+
+  static #finite(value: number): number {
+    return Number.isFinite(value) ? value : EnvField.#invalid('must be a number');
+  }
+
+  static #invalid(problem: string): never {
+    throw new EnvFieldError(problem);
+  }
+}
