@@ -1,13 +1,14 @@
 # @telperion/ng-pack/action-signal
 
-Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of [`fetcherSignal`](../fetcher-signal/README.md) for requests a user triggers.
+Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of [`fetcherSignal`](../fetcher-signal/README.md) for requests a user triggers. Work that is not an HTTP request (a message to another window, `getUserMedia`, IndexedDB, …) fits too.
 
 ## Features
 
 - 🚦 **Signals for every state** — `pending`, `inputs`, `error`, `message`, `result`, and the last result as the signal's value
 - 🔒 **No double submits** — runs go through `exhaustMap` by default; `concat`, `merge` and `switch` are one option away
 - 🔁 **Reloads after success** — give the `fetcherSignal`s that show the changed data; the action stays pending until they have their new values
-- 🧩 **Two request forms** — an `Observable`/`Promise` from `HttpClient`, or a `constructFetcher()` call with its `[error, value]` tuple
+- 🧩 **One request, any work** — `request` returns an `Observable` or a `Promise`; its context gives `http` and a `fetcher`, resolved only when read, so work that is not an HTTP request needs no `HttpClient`
+- 🛡️ **No silent successes** — returning a fetcher's `[error, value]` tuple does not compile
 - 📝 **Template-driven forms** — `(tngValidSubmit)="invite.run($event)"`, and `[tngResetOn]="invite.succeeded"` clears the form after a success
 - 💬 **Messages by status** — `messages: { 404: 'This board was deleted' }` words `message` for known statuses
 - 🌊 **Reactive inside** — runs are a stream (`Subject` → strategy operator → `scan`); no flags are set in one method and read in another
@@ -20,7 +21,8 @@ This is a secondary entry point of `@telperion/ng-pack`. Import from `@telperion
 npm install @telperion/ng-pack
 ```
 
-It needs `HttpClient` (`provideHttpClient()`).
+`HttpClient` (`provideHttpClient()`) is needed only by the requests that read `http` or `fetcher`
+from their context. Without it, such a run fails with the injector's error, in `error` and `message`.
 
 ## Why
 
@@ -55,15 +57,19 @@ export class MembersService {
   readonly members = fetcherSignal<Member[]>({ url: '/api/members', fallback: [] });
   readonly invitations = fetcherSignal<Invitation[]>({ url: '/api/invitations', fallback: [] });
 
-  // constructFetcher form: the tuple's error fails the run
+  // Through the fetcher: throw the tuple's error to fail the run
   readonly invite = actionSignal({
-    fetch: (body: InviteRequest, fetcher) => fetcher.post<IssuedInvitation>('/api/invitations', body),
+    request: async (body: InviteRequest, { fetcher }) => {
+      const [error, invitation] = await fetcher.post<IssuedInvitation>('/api/invitations', body);
+      if (error) throw error;
+      return invitation;
+    },
     reloads: [this.invitations],
   });
 
-  // HttpClient form: an Observable (or a Promise) whose error fails the run
+  // Through HttpClient: an Observable whose error fails the run
   readonly remove = actionSignal({
-    request: (userId: string, http) => http.delete<void>(`/api/members/${userId}`),
+    request: (userId: string, { http }) => http.delete<void>(`/api/members/${userId}`),
     reloads: [this.members],
   });
 
@@ -87,6 +93,94 @@ export class MembersService {
   <button [disabled]="service.remove.inputs().includes(member.id)" (click)="service.remove.run(member.id)">Remove</button>
 }
 ```
+
+### The request
+
+`request(input, context)` returns an `Observable` or a `Promise`: an error or a rejection fails the
+run, the last value is the result, and a run that completes without a value succeeds with `undefined`.
+
+The context has two getters, each resolved when the request reads it, not when the action is created:
+
+| `context` | What it is |
+| --- | --- |
+| `http` | Angular's `HttpClient` |
+| `fetcher` | A [`constructFetcher()`](../utils/README.md) fetcher without retries, so a mutation is never sent twice (`fetcher.withRetry(…)` for retries) |
+
+A request that reads neither needs no `HttpClient`; one that reads them without a provider fails that
+run with the injector's error.
+
+### Several calls in a row
+
+The fetcher's `[error, value]` tuples let one request decide which failures fail the run: throw those,
+and go on after the others.
+
+```ts
+readonly invite = actionSignal({
+  request: async (body: InviteRequest, { fetcher }) => {
+    const [error, invitation] = await fetcher.post<IssuedInvitation>('/api/invitations', body);
+    if (error) throw error;
+    // The invitation stands even when the email fails, so that error is not thrown
+    await fetcher.post<void>(`/api/invitations/${invitation.id}/email`, null);
+    return invitation;
+  },
+});
+```
+
+A request that returns the tuple itself does not compile: a failed call would resolve, and the run
+would pass as a success.
+
+```ts
+actionSignal({
+  // Error: 'Unwrap the fetcher tuple: throw its error and return its value'
+  request: (id: string, { fetcher }) => fetcher.delete<void>(`/api/members/${id}`),
+});
+```
+
+### Work that is not an HTTP request
+
+A request that does not read its context needs no `HttpClient`: a message to another window,
+`getUserMedia`, a write to IndexedDB, … Strategies, `reloads`, `succeeded` and `message` work the same way.
+
+Asking for the camera and the microphone:
+
+```ts
+readonly media = actionSignal({
+  request: (constraints: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(constraints),
+});
+
+// The granted stream, derived from the last successful run
+readonly stream = computed(() => this.media() ?? null);
+```
+
+```html
+<button [disabled]="media.pending()" (click)="media.run({ audio: true, video: true })">Turn on the camera</button>
+@if (media.message(); as message) {
+  <!-- e.g. 'Permission denied' when the user blocks the camera -->
+  <p role="alert">{{ message }}</p>
+}
+```
+
+A request to the host window through [`@telperion/messenger`](../../messenger/README.md): a
+`{ single: true }` request returns a `Promise` of the host's answer, and rejects with the host's error:
+
+```ts
+class CallHostClient extends IframeMessageClient {
+  @Request('call/join', { single: true })
+  join(roomId: string): Promise<JoinedCall> {
+    return null!; // Implementation handled by decorator
+  }
+}
+
+@Component({ /* … */ })
+export class CallComponent {
+  readonly #host = inject(CallHostClient);
+
+  readonly join = actionSignal({ request: (roomId: string) => this.#host.join(roomId) });
+}
+```
+
+Use `exhaust` (the default) or `concat` for such work: `switch` and a destroyed injector unsubscribe
+from the run, which stops an `Observable` but cannot take back a `Promise` that has already started.
 
 ### Strategies
 
@@ -139,7 +233,7 @@ deleted row).
 
 ```ts
 readonly remove = actionSignal({
-  request: (id: string, http) => http.delete<void>(`/api/boards/${id}`),
+  request: (id: string, { http }) => http.delete<void>(`/api/boards/${id}`),
   messages: { 404: 'This board was deleted', 409: 'The board is locked' },
 });
 ```
@@ -150,16 +244,22 @@ Other statuses, and errors that are not an `HttpErrorResponse`, keep `describeHt
 
 ### `actionSignal<Input, Result, E>(options, injector?): ActionSignal<Input, Result>`
 
-`options` is either `ActionSignalRequestOptions` or `ActionSignalFetchOptions`:
+`options` is an `ActionSignalOptions<Input, Result, E>`:
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `request` | `(input, http: HttpClient) => ObservableInput<Result>` | The request; an error or rejection fails the run, the last value is the result |
-| `fetch` | `(input, fetcher: Fetcher<E>) => Promise<TryCatchResult<Result, E>>` | The request through a fetcher made once for the action; the tuple's error fails the run |
+| `request` | `(input, context: ActionContext<E>) => ObservableInput<Result>` | The request; an error or rejection fails the run, the last value is the result. See [The request](#the-request) |
 | `strategy` | `'exhaust' \| 'concat' \| 'merge' \| 'switch'` | See [Strategies](#strategies); default `'exhaust'` |
 | `reloads` | `readonly FetcherSignal<unknown>[]` | Reloaded in parallel after each success; a failed reload does not fail the action |
 | `runs` | `Observable<Input>` | More inputs, next to `run()` |
 | `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError` |
+
+### `ActionContext<E>`
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `http` | `HttpClient` | Injected when read |
+| `fetcher` | `Fetcher<E>` | Made when read, without retries; `E` is `actionSignal`'s third type argument (`FetcherError` by default) |
 
 ### `ActionSignal<Input, Result>`
 
@@ -175,6 +275,19 @@ Other statuses, and errors that are not an `HttpErrorResponse`, keep `describeHt
 | `result` | `Signal<ActionResult \| null>` | `{ input, value }` or `{ input, error }` of the last run |
 | `succeeded` | `Observable<Result>` | The result of each successful run |
 | `settled` | `Observable<ActionResult>` | How each run ended |
+
+## Migrating from 5.x
+
+`fetch` is gone, and the second argument of `request` is the context instead of `HttpClient`:
+
+| 5.x | 6.x |
+| --- | --- |
+| `request: (id, http) => http.delete(…)` | `request: (id, { http }) => http.delete(…)` |
+| `request: (id) => promise` | unchanged |
+| `fetch: (body, fetcher) => fetcher.post<T>(…)` | `request: async (body, { fetcher }) => { const [error, value] = await fetcher.post<T>(…); if (error) throw error; return value; }` |
+
+`ActionSignalRequestOptions`, `ActionSignalFetchOptions` and `ActionSignalBaseOptions` are now the one
+`ActionSignalOptions`. `HttpClient` is no longer injected when the action is created.
 
 ## License
 
