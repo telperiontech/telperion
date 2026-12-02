@@ -1,4 +1,5 @@
-import type { CanActivate, Type } from '@nestjs/common';
+import type { CanActivate, ExecutionContext, Type } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
 import type { JwtVerifyOptions } from '@nestjs/jwt';
 
 /**
@@ -55,6 +56,15 @@ export interface JwtAuthGuardType<Payload extends object> extends Type<CanActiva
    * Route or controller decorator: the route needs no token. A method's setting replaces its controller's.
    */
   public(): MethodDecorator & ClassDecorator;
+
+  /**
+   * Whether the route of a context is marked with `public()`, for other guards and interceptors that skip public
+   * routes (throttling, auditing, resolving the user, …). A method's setting replaces its controller's.
+   *
+   * @param context The context of the route, e.g. of `canActivate` or `intercept`
+   * @param reflector Reads the markers; a `Reflector` of its own by default
+   */
+  isPublic(context: ExecutionContext, reflector?: Reflector): boolean;
 
   /**
    * Parameter decorator: the verified token payload, `undefined` on public routes

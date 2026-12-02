@@ -94,6 +94,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `SseConnectionMessage` *type* — What one connection attempt emits: `open` once the response is accepted, then what the parser reads from its body
 - `SseFeature` *interface* — Base interface for SSE feature configurations.
 - `SseFeatureKind` *enum* — Enum identifying different types of SSE features.
+- `sseHttpErrorResponse` *function* — A refused event stream connection as an `HttpErrorResponse`, so it can be handled like a failed `HttpClient` request: `error.error` is the body, read as JSON, else as text, else `null`.
 - `SseInterceptor` *interface* — Class-based interceptor interface for SSE requests, in the pattern of Angular's `HttpInterceptor`. It runs on every connection attempt, reconnections included, inside the injection context.
 - `SseInterceptorFactoryFeature` *interface* — Feature interface for an interceptor created in the injection context when `SseClient` is created, so its dependencies are resolved (and missing ones reported) then, not on a connection attempt.
 - `SseInterceptorFn` *type* — Intercepts each connection attempt, reconnections included: it can change the request (add a fresh token, rewrite the URL) or the attempt's messages (log, map errors).
@@ -101,6 +102,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `SseNextFn` *type* — Passes a request to the next interceptor, and finally to `fetch`
 - `SseReconnectFeature` *interface* — Feature interface for reconnection options.
 - `SseRequest` *interface* — One connection attempt of an event stream, as interceptors see it
+- `SseResponseError` *class* — The server answered an event stream request with something other than an event stream: a status that is not OK, or another content type. By default the client does not reconnect after it, as `EventSource` does not.
 - `withApiServices` *function* — Resolves `@@<service>/<path>` and `@<service>/<path>` URLs with the services of `provideApi()` from `@telperion/ng-pack/http`, as `apiInterceptor` does for `HttpClient`:
 - `withBaseInit` *function* — Configures default `fetch` options for the SSE client, merged into every connection attempt's `init` by an interceptor. Per-call options win; headers are merged one by one.
 - `withSseInterceptors` *function* — Configures functional interceptors for the SSE client. Interceptors run in the order they are provided, on every connection attempt (reconnections included), inside the injection context.

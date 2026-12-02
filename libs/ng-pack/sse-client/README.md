@@ -145,7 +145,7 @@ notifications$ = inject(SseClient).start('@@/notifications');
 
 - The URL goes to the service's base URL, once it has a value.
 - `@@` streams send `Authorization: Bearer <token>`. The token is read on every connection attempt, so reconnections send the current one.
-- When an `@@` connection is refused as expired (`ApiAuth.expired`, which gets the response as an `HttpErrorResponse` with its body, or status 401), the token is renewed once — with the same refresh as `HttpClient` requests failing meanwhile — and the connection is tried again. When that is not possible, `ApiAuth.end()` is called and the stream fails with the `SseResponseError`.
+- When an `@@` connection is refused as expired (`ApiAuth.expired`, which gets the response as an `HttpErrorResponse` with its body, or status 401), the token is renewed once — with the same refresh as `HttpClient` requests failing meanwhile — and the connection is tried again. When that is not possible, `ApiAuth.end()` is called and the stream fails with the `SseResponseError` (read its body with [`sseHttpErrorResponse()`](#error-handling)).
 - Other URLs pass through.
 
 Without `provideApi()` in the same or a parent injector, creating `SseClient` throws.
@@ -182,13 +182,31 @@ See [Reconnection in `@telperion/sse`](https://github.com/telperiontech/telperio
 
 ## Error handling
 
-A stream errors when a failure may not heal (`when` returns `false`) or the failures in a row run out. A refused response is an `SseResponseError` with its `status` and `Response`:
+A stream errors when a failure may not heal (`when` returns `false`) or the failures in a row run out. A refused response is an `SseResponseError` (re-exported here from `@telperion/sse`) with its `status` and `Response`:
 
 ```typescript
+import { SseResponseError } from '@telperion/ng-pack/sse-client';
+
 data$ = this.sseClient.start('/api/feed').pipe(
   catchError((error: unknown) => (error instanceof SseResponseError && error.status === 403 ? of('no access') : throwError(() => error))),
 );
 ```
+
+To handle a refused stream like a failed `HttpClient` request, `sseHttpErrorResponse(error)` reads it as an `HttpErrorResponse` whose `error` is the body (JSON, else text, else `null`). It emits `null` for other failures, and reads a clone, so the `Response` stays readable:
+
+```typescript
+import { sseHttpErrorResponse } from '@telperion/ng-pack/sse-client';
+
+events$ = this.sseClient.start('@@/huddles/42/events').pipe(
+  catchError((error: unknown) => sseHttpErrorResponse(error).pipe(
+    switchMap(response => (response?.error as { code?: string } | null)?.code === 'IdentityKeyInvalid'
+      ? this.renewIdentityKey()
+      : throwError(() => error)),
+  )),
+);
+```
+
+The stream itself still fails with the `SseResponseError`, also under `withApiServices()`: the reconnection rules (`when`, by default "not an `SseResponseError`") recognize refused responses by it.
 
 ## Migrating from 4.x (`EventSource`)
 
@@ -210,6 +228,8 @@ data$ = this.sseClient.start('/api/feed').pipe(
 | `SseInterceptor` | Class-based interceptor interface: `sseIntercept(request, next)` |
 | `SSE_INTERCEPTORS` | Multi token for class-based interceptors |
 | `SSE_RECONNECT` | Token of the default reconnection options |
+| `sseHttpErrorResponse(error)` | A refused stream as an `HttpErrorResponse` with its body, else `null` |
+| `SseResponseError` | Re-exported from `@telperion/sse`: the error of a refused stream |
 | `SseConnectionMessage`, `SseInterceptorFn`, `SseNextFn`, `SseRequest` | Re-exported from `@telperion/sse` |
 
 ## License

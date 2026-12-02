@@ -64,12 +64,25 @@ export class HuddlesController {
 | expired token | **401** `expiredMessage` (`'TokenExpired'`), so clients can renew the token and retry |
 | valid token | passes; the payload is on `request.user`, `@AuthGuard.user()` and `AuthGuard.userOf(request)` |
 
+Markers are per guard: `AuthGuard.isPublic()` reads only the `public()` markers of `AuthGuard`.
+
 **Options** (all optional):
 
 - `extract(request)` — reads the token; default: `Authorization: Bearer <token>` (scheme case-insensitive)
 - `verifyOptions` — options of `JwtService.verifyAsync`, e.g. `audience`, `issuer`
 - `expiredMessage`, `unauthorizedMessage` — messages of the 401 answers
 - `property` — the request property the payload is written to (default `'user'`, where Passport and most code expect it)
+
+**Public routes in other guards and interceptors**: `AuthGuard.isPublic(context)` tells whether the route is marked with `@AuthGuard.public()` (a method's setting replaces its controller's), so throttling, auditing or user-resolving code can skip public routes without knowing the metadata key. Pass the injected `Reflector` as the second argument, or leave it out to use one of the guard's own.
+
+```typescript
+@Injectable()
+export class CurrentUserInterceptor implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler) {
+    return AuthGuard.isPublic(context) ? next.handle() : this.users.resolve(context).pipe(switchMap(() => next.handle()));
+  }
+}
+```
 
 With `@telperion/ng-pack/http`, detect the expired answer in `ApiAuth.expired`: `error => error.status === 401 && error.error?.message === 'TokenExpired'`.
 

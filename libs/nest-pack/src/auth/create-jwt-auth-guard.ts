@@ -53,9 +53,11 @@ import type { JwtAuthGuardOptions, JwtAuthGuardRequest, JwtAuthGuardType } from 
  * ```
  *
  * To give the guard a class name of its own, extend it: `@Injectable() export class AuthGuard extends createJwtAuthGuard<TokenPayload>() {}`.
+ *
+ * Other guards and interceptors can skip public routes with `AuthGuard.isPublic(context)`.
  * * * *
  * @param options Messages, where the token comes from, verification options and where the payload goes
- * @returns An injectable guard class with `public()`, `user()` and `userOf()`
+ * @returns An injectable guard class with `public()`, `isPublic()`, `user()` and `userOf()`
  */
 export function createJwtAuthGuard<Payload extends object, Request extends object = JwtAuthGuardRequest>(
   options: JwtAuthGuardOptions<Request> = {},
@@ -84,8 +86,15 @@ export function createJwtAuthGuard<Payload extends object, Request extends objec
       private readonly jwt: JwtService,
     ) {}
 
+    /** Reads `public()` markers when `isPublic()` gets no reflector; `Reflector` needs no dependencies */
+    private static readonly defaultReflector = new Reflector();
+
     static public(): MethodDecorator & ClassDecorator {
       return SetMetadata(publicKey, true);
+    }
+
+    static isPublic(context: ExecutionContext, reflector: Reflector = JwtAuthGuard.defaultReflector): boolean {
+      return !!reflector.getAllAndOverride<boolean | undefined>(publicKey, [context.getHandler(), context.getClass()]);
     }
 
     static userOf(request: object): Payload | undefined {
@@ -102,7 +111,7 @@ export function createJwtAuthGuard<Payload extends object, Request extends objec
     }
 
     canActivate(context: ExecutionContext): boolean | Promise<boolean> {
-      if (this.reflector.getAllAndOverride<boolean | undefined>(publicKey, [context.getHandler(), context.getClass()])) {
+      if (JwtAuthGuard.isPublic(context, this.reflector)) {
         return true;
       }
 

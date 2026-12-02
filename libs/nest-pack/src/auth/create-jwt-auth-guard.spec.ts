@@ -1,5 +1,5 @@
-import { Controller, Get, type INestApplication, Module, Req } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { Controller, type ExecutionContext, Get, type INestApplication, Module, Req } from '@nestjs/common';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 
@@ -137,6 +137,32 @@ describe('createJwtAuthGuard', () => {
 
     it('does not verify tokens on public routes', async () => {
       expect(await context.call('/me/health', bearer('not.a.jwt'))).toEqual({ status: 200, body: { ok: true, user: null } });
+    });
+  });
+
+  describe('isPublic', () => {
+    /** The context of a controller method, as guards and interceptors get it */
+    const contextOf = (controller: abstract new (...args: never[]) => object, method: string) =>
+      ({ getHandler: () => (controller.prototype as Record<string, unknown>)[method], getClass: () => controller }) as unknown as ExecutionContext;
+
+    it('tells public routes and controllers from the others', () => {
+      expect(AuthGuard.isPublic(contextOf(MeController, 'health'))).toBe(true);
+      expect(AuthGuard.isPublic(contextOf(PublicController, 'open'))).toBe(true);
+      expect(AuthGuard.isPublic(contextOf(MeController, 'me'))).toBe(false);
+    });
+
+    it('reads only the markers of its own guard', () => {
+      expect(ApiKeyGuard.isPublic(contextOf(MeController, 'health'))).toBe(false);
+      expect(ApiKeyGuard.isPublic(contextOf(PublicController, 'open'))).toBe(false);
+    });
+
+    it('reads with the given reflector, the method before the controller', () => {
+      const reflector = new Reflector();
+      const read = vi.spyOn(reflector, 'getAllAndOverride');
+      const context = contextOf(PublicController, 'open');
+
+      expect(AuthGuard.isPublic(context, reflector)).toBe(true);
+      expect(read).toHaveBeenCalledWith(expect.anything(), [context.getHandler(), PublicController]);
     });
   });
 
