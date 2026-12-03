@@ -5,6 +5,7 @@ import { consume } from "@lit/context";
 import { REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { selectContext } from "./select-context";
 import type { SelectElement } from "./select.element";
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
 
 declare global {
@@ -43,23 +44,38 @@ export class OptionElement extends SignalWatcherLitElement {
         display: block;
         cursor: pointer;
         background: var(--tp-select-option-color, white);
+        -webkit-tap-highlight-color: transparent;
 
-        &:hover {
+        /* Highlight while pressed everywhere; on hover only where a pointer can hover,
+           so the highlight does not stick after a tap on touch screens. */
+        &:active {
           background: color-mix(in oklab, var(--tp-select-option-color, white) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
+        }
+
+        @media (hover: hover) {
+          &:hover {
+            background: color-mix(in oklab, var(--tp-select-option-color, white) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
+          }
         }
 
         &[selected] {
           background: var(--tp-select-selection-color, #0078d4);
           color: var(--tp-select-selection-contrast-color, white);
 
-          &:hover {
+          &:active {
             background: color-mix(in oklab, var(--tp-select-selection-color, #0078d4) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              background: color-mix(in oklab, var(--tp-select-selection-color, #0078d4) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
+            }
           }
         }
       }
     `;
 
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style.styleSheet!];
+    adoptDocumentStyles(style);
 
     return style;
   })();

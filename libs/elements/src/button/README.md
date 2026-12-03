@@ -13,6 +13,7 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 - Palette-driven color via `color` (`primary`, `secondary`, `success`, &hellip;) and `shade` (`0`&ndash;`1000`); `mixer` is auto-derived from `shade`
 - Light-DOM rendering &mdash; consumer CSS / Tailwind / design tokens apply directly
 - Smooth focus, hover, and active transitions handled in pure CSS
+- Touch-friendly: hover styles apply only where the pointer can hover (`@media (hover: hover)`), so nothing sticks after a tap; pressing shows the active color everywhere; the focus ring shows for keyboard focus only (`:focus-visible`); no tap highlight, double-tap zoom delay, or text selection on long press
 
 ## Attributes
 
@@ -112,7 +113,7 @@ The same trick works scoped to a section &mdash; declare the rule inside any sel
 
 ### Customize the hover / active color
 
-Hover (and the matching `:active` background) is computed by mixing `--tp-button-color` with `--tp-button-active-mixer-color`, controlled by `--tp-button-active-mixer-percentage`. Defaults differ per variant:
+Hover (on devices that can hover) and the pressed `:active` state (everywhere, including touch) use the same color, computed by mixing `--tp-button-color` with `--tp-button-active-mixer-color`, controlled by `--tp-button-active-mixer-percentage`. Defaults differ per variant:
 
 | Variant            | `--tp-button-active-mixer-color` | `--tp-button-active-mixer-percentage` | Effect                        |
 | ------------------ | -------------------------------- | ------------------------------------- | ----------------------------- |

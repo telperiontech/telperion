@@ -7,6 +7,7 @@ import { noop } from "@telperion/js-utils/function/noop";
 import { Update } from 'history';
 import { defer } from "@telperion/js-utils/function/defer";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import { HISTORY, HistoryManaged } from "./history-managed";
 
 declare global {
@@ -51,19 +52,16 @@ export class RouterElement extends HistoryManaged(SignalWatcherLitElement) {
    * Injects global styles for tp-router elements to hide non-outlet children.
    * Ensures that only tp-router-outlet elements are visible within the router.
    */
-  static {
-    const styleEl = document.createElement("style");
-
-    styleEl.setAttribute("type", "text/css");
-    styleEl.setAttribute("data-id", "tp-router-styles");
-    styleEl.textContent = css`
-      tp-router {
-        & > :not(tp-router-outlet) {
-          display: none;
-        }
+  private static readonly GLOBAL_STYLE = css`
+    tp-router {
+      & > :not(tp-router-outlet) {
+        display: none;
       }
-    `.toString();
-    document.head.appendChild(styleEl);
+    }
+  `;
+
+  static {
+    adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
   /**

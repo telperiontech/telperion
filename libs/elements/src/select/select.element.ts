@@ -12,6 +12,7 @@ import { REGISTER_OPTION, UNREGISTER_OPTION } from "./internal-props";
 import { SelectChangeEvent } from "./select-change-event";
 import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import { PopoverElement } from "../popover";
 
 
@@ -207,7 +208,7 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
       }
     `;
 
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, documentStyles.styleSheet!];
+    adoptDocumentStyles(documentStyles);
 
     return shadowStyles;
   })();

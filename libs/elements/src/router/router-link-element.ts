@@ -5,6 +5,7 @@ import { compact } from '@telperion/js-utils/array/compact';
 import { noop } from "@telperion/js-utils/function/noop";
 import { HISTORY, HISTORY_TYPE, HistoryManaged } from "./history-managed";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -55,17 +56,14 @@ type LinkType = LinkSymbol | AbsolutePath | RelativePath;
 @customElement("tp-router-link")
 export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
   /** Injects global styles for tp-router-link elements to show pointer cursor */
-  static {
-    const styleEl = document.createElement("style");
+  private static readonly GLOBAL_STYLE = css`
+    tp-router-link {
+      cursor: pointer;
+    }
+  `;
 
-    styleEl.setAttribute("type", "text/css");
-    styleEl.setAttribute("data-id", "tp-router-link-styles");
-    styleEl.textContent = css`
-      tp-router-link {
-        cursor: pointer;
-      }
-    `.toString();
-    document.head.appendChild(styleEl);
+  static {
+    adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
   /**
