@@ -3,7 +3,7 @@ import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { DomClone } from '@telperion/dom-utils';
 
-import { adoptDocumentStyles } from "../utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
 import type { SelectElement } from "./select.element";
 import type { OptionElement } from "./option.element";

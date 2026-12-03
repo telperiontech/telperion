@@ -7,7 +7,7 @@ import { noop } from "@telperion/js-utils/function/noop";
 import { Update } from 'history';
 import { defer } from "@telperion/js-utils/function/defer";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
-import { adoptDocumentStyles } from "../utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
 import { HISTORY, HistoryManaged } from "./history-managed";
 
 declare global {

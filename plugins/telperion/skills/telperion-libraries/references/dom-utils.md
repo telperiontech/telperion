@@ -2,11 +2,16 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices and element sizes, and iframe auto-sizing
+DOM utility functions for web development: async iterators over events, media devices and element sizes, iframe auto-sizing, and adopting constructed stylesheets into the document
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, resize observer, element size, iframe, auto size, iframe resize
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets
+
+## `@telperion/dom-utils/adopt-document-styles`
+
+- `AdoptableStyle` *type* — A style {@link adoptDocumentStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
+- `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`).
 
 ## `@telperion/dom-utils/dom-clone`
 
