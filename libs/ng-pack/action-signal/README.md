@@ -11,6 +11,7 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of [`fetcherSig
 - 🛡️ **No silent successes** — returning a fetcher's `[error, value]` tuple does not compile
 - 📝 **Template-driven forms** — `(tngValidSubmit)="invite.run($event)"`, and `[tngResetOn]="invite.succeeded"` clears the form after a success
 - 💬 **Messages by status** — `messages: { 404: 'This board was deleted' }` words `message` for known statuses
+- 🧮 **State from several actions** — `foldActions(initial, [onSuccess(create, …), onSuccess(revoke, …)])` folds their outcomes into one signal
 - 🌊 **Reactive inside** — runs are a stream (`Subject` → strategy operator → `scan`); no flags are set in one method and read in another
 
 ## Installation
@@ -240,6 +241,67 @@ readonly remove = actionSignal({
 
 Other statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message.
 
+### State that several actions update
+
+Some state is held from one action's result and changed or dropped by others: a secret shown once
+after it is created, until it is revoked. `foldActions` derives it from the actions' events; nothing
+sets it from outside.
+
+Before: every event turned into a "state → state" function by hand, folded with `scan` and `toSignal`,
+and a `void` action read through `settled`, because only its input knows which record went away:
+
+```ts
+readonly issuedSecret = toSignal(
+  merge(
+    this.createSecret.succeeded.pipe(map((secret) => (): IssuedRelaySecret | null => secret)),
+    this.revokeSecret.settled.pipe(
+      filter((result) => 'value' in result),
+      map(({ input }) => (held: IssuedRelaySecret | null) => (held?.id === input ? null : held)),
+    ),
+  ).pipe(scan((held: IssuedRelaySecret | null, next) => next(held), null)),
+  { initialValue: null },
+);
+```
+
+After:
+
+```ts
+import { foldActions, onChange, onSuccess } from '@telperion/ng-pack/action-signal';
+
+readonly issuedSecret = foldActions<IssuedRelaySecret | null>(null, [
+  onSuccess(this.createSecret, (_held, secret) => secret),
+  onSuccess(this.revokeSecret, (held, _void, secretId) => (held?.id === secretId ? null : held)),
+  onSuccess(this.revokeAllSecrets, () => null),
+  // Another project's secret is not shown
+  onChange(this.projectId, () => null),
+]);
+```
+
+Each helper takes one action or several (`onSuccess([this.issueToken, this.rotateToken], (_held, token) => token)`)
+and a function from the held state to the next one:
+
+| Helper | Runs | `fn` |
+| --- | --- | --- |
+| `onSuccess(actions, fn)` | after each successful run | `(state, value, input) => state` |
+| `onFailure(actions, fn)` | after each failed run | `(state, error, input) => state` |
+| `onSettled(actions, fn)` | after each run | `(state, result) => state` |
+| `onRun(actions, fn)` | as a run starts, before its request is sent | `(state, input) => state` |
+| `onChange(signal, fn, injector?)` | when the signal changes (not for its first value) | `(state, value) => state` |
+| `on(observable, fn)` | for each value of any stream | `(state, value) => state` |
+
+`onRun` and `onFailure` together make an optimistic update that rolls back:
+
+```ts
+readonly project = foldActions<Project>(initialProject, [
+  onRun(this.rename, (project, { name }) => ({ ...project, name })),
+  onFailure(this.rename, (project, _error, { previousName }) => ({ ...project, name: previousName })),
+]);
+```
+
+`isActionSuccess` and `isActionFailure` narrow an `ActionResult`, e.g. in `onSettled` or as a
+`filter` on `settled`. `foldActions` and `onChange` need an injection context; outside one, pass an
+`Injector` to both.
+
 ## API Reference
 
 ### `actionSignal<Input, Result, E>(options, injector?): ActionSignal<Input, Result>`
@@ -273,8 +335,23 @@ Other statuses, and errors that are not an `HttpErrorResponse`, keep `describeHt
 | `error` | `Signal<unknown>` | The last run's error; `null` once a new run starts and after a success |
 | `message` | `Signal<string \| null>` | `error` as the `messages` text for its status, else through [`describeHttpError`](../utils/README.md#describe-http-error) |
 | `result` | `Signal<ActionResult \| null>` | `{ input, value }` or `{ input, error }` of the last run |
+| `started` | `Observable<Input>` | The input of each run as it starts (a run the `strategy` ignores never starts) |
 | `succeeded` | `Observable<Result>` | The result of each successful run |
 | `settled` | `Observable<ActionResult>` | How each run ended |
+
+### `foldActions<T>(initial, reducers, injector?): Signal<T>`
+
+Starts at `initial` and applies every update of `reducers` (`readonly ActionReducer<T>[]`, where
+`ActionReducer<T>` is `Observable<(state: T) => T>`) in the order they arrive. The helpers that make
+reducers are listed in [State that several actions update](#state-that-several-actions-update).
+
+### `isActionSuccess(result)` / `isActionFailure(result)`
+
+Type guards that narrow an `ActionResult` to `ActionSuccess` or `ActionFailure`, also for a `void` action.
+
+### `ActionInput<A>` / `ActionValue<A>`
+
+The input and result types of an `ActionSignal` (of a union of actions, the unions of theirs).
 
 ## Migrating from 5.x
 
