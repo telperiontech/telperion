@@ -1,7 +1,7 @@
 import { css, LitElement } from "lit";
 import { property } from "lit/decorators.js";
-import { uniquify } from '@telperion/js-utils/array/uniquify';
 import { minMax } from "@telperion/js-utils/math/min-max";
+import { adoptDocumentStyles } from "./adopt-document-styles";
 
 export type PredefinedColors = "contrast" | "primary" | "secondary" | "tertiary" | "quaternary" | "success" | "danger" | "warning" | "neutral";
 export type ShadeMixerType = "none" | "black" | "white";
@@ -62,7 +62,7 @@ export class ShadeMixerLitElement extends LitElement {
       }
     `;
 
-    document.adoptedStyleSheets = uniquify([...document.adoptedStyleSheets, style.styleSheet!]);
+    adoptDocumentStyles(style);
 
     return style;
   })();

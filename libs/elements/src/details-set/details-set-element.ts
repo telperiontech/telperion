@@ -1,6 +1,8 @@
-import { LitElement, html } from "lit";
+import { LitElement, css, html } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
+
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 
 /**
  * Index resolution for `<template summary-marker index="…">`.
@@ -107,12 +109,8 @@ declare global {
 
 @customElement("tp-details-set")
 export class DetailsSetElement extends LitElement {
-  declare private static GLOBAL_STYLE: HTMLStyleElement;
-
-  static {
-    const style = (this.GLOBAL_STYLE = document.createElement("style"));
-
-    style.textContent = `
+  /** Document-level defaults, adopted once as a constructed stylesheet. */
+  private static readonly GLOBAL_STYLE = css`
       tp-details-set {
         display: block;
         interpolate-size: allow-keywords;
@@ -145,7 +143,9 @@ export class DetailsSetElement extends LitElement {
         content: "";
       }
     `;
-    document.head.appendChild(style);
+
+  static {
+    adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
   /**

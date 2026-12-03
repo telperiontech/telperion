@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { uniqueId } from "@telperion/js-utils/unique-id";
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import { DEFAULT_POSITION, parsePosition } from "./position";
 
 declare global {
@@ -132,7 +133,7 @@ export class PopoverElement extends LitElement {
       }
     `;
 
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style.styleSheet!];
+    adoptDocumentStyles(style);
 
     return style;
   })();

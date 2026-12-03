@@ -1,5 +1,6 @@
 import { css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
 import { ImplicitSubmissionController } from "./implicit-submission";
 
@@ -97,12 +98,19 @@ export class ButtonElement extends ShadeMixerLitElement {
           transform: scale(1);
           transition: all 0.18s ease;
           transition-property: background-color, color, outline-color, outline-offset, transform, border-width;
+          /* Touch: no grey tap box, no double-tap zoom delay, no text selection or callout on long press. */
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-touch-callout: none;
 
           &:active {
             transform: scale(0.98);
           }
 
-          &:not(:active):focus {
+          /* Keyboard focus only: a tap or a click focuses the button too, but shows no ring. */
+          &:not(:active):focus-visible {
             outline-color: var(--tp-button-color);
             outline-offset: 2px;
           }
@@ -111,7 +119,6 @@ export class ButtonElement extends ShadeMixerLitElement {
             --tp-button-color: color-mix(in oklab, var(--tp-calc-element-color) 50%, var(--tp-color-white) 50%);
             --tp-button-contrast-color: rgb(from var(--tp-calc-contrast-color) r g b / 50%);
             pointer-events: none;
-            user-select: none;
             cursor: not-allowed;
           }
 
@@ -121,8 +128,16 @@ export class ButtonElement extends ShadeMixerLitElement {
             padding-inline: 1em;
             padding-block: 0.5em;
 
-            &:hover {
+            /* Pressing gives the active color everywhere; hovering only where a pointer can hover,
+               so the color does not stick after a tap on touch screens. */
+            &:active {
               background-color: var(--tp-button-active-color);
+            }
+
+            @media (hover: hover) {
+              &:hover {
+                background-color: var(--tp-button-active-color);
+              }
             }
           }
 
@@ -145,26 +160,28 @@ export class ButtonElement extends ShadeMixerLitElement {
 
           &[variant="outline"] {
             border-color: var(--tp-button-color);
-
-            &:focus-visible {
-              outline-color: transparent;
-            }
           }
 
           &[variant="text"] {
             color: var(--tp-button-color);
             background-color: transparent;
 
-            &:hover {
+            &:active {
               color: var(--tp-button-active-color);
-              text-decoration: underline;
+            }
+
+            @media (hover: hover) {
+              &:hover {
+                color: var(--tp-button-active-color);
+                text-decoration: underline;
+              }
             }
           }
         }
       }
     `;
 
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style.styleSheet!];
+    adoptDocumentStyles(style);
 
     return style;
   })();

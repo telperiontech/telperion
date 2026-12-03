@@ -2,6 +2,7 @@ import { defer } from "@telperion/js-utils/function/defer";
 import { LitElement, css, html, type CSSResultGroup, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import type { DropZoneElement } from "./dropzone-element";
 import { ACCEPT_DROP_PROP, REGISTER_HANDLE_PROP, UNREGISTER_HANDLE_PROP } from "./private-props";
 import { DragDropEvent } from "./drag-drop-event";
@@ -61,9 +62,22 @@ export class DragElement extends LitElement {
   declare private static TRANSPARENT_IMAGE: HTMLImageElement;
 
   /**
-   * A global style element used to define custom properties for drag-and-drop.
+   * Document-level `@property` registrations for drag-and-drop, adopted once as a
+   * constructed stylesheet.
    */
-  declare private static GLOBAL_STYLE: HTMLStyleElement;
+  private static readonly GLOBAL_STYLE = css`
+    @property --tp-drag-offset-x {
+      syntax: '<length>';
+      initial-value: 0px;
+      inherits: true;
+    }
+
+    @property --tp-drag-offset-y {
+      syntax: '<length>';
+      initial-value: 0px;
+      inherits: true;
+    }
+  `;
 
   /**
    * An observer for monitoring changes to drag-related attributes.
@@ -122,22 +136,7 @@ export class DragElement extends LitElement {
     this.TRANSPARENT_IMAGE = new Image(1, 1);
     this.TRANSPARENT_IMAGE.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z/C/HgAGgwJ/lK3Q6wAAAABJRU5ErkJggg==';
 
-    const style = this.GLOBAL_STYLE = document.createElement('style');
-
-    style.innerHTML = `
-      @property --tp-drag-offset-x {
-        syntax: '<length>';
-        initial-value: 0px;
-        inherits: true;
-      }
-
-      @property --tp-drag-offset-y {
-        syntax: '<length>';
-        initial-value: 0px;
-        inherits: true;
-      }
-    `;
-    document.head.appendChild(style);
+    adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
   /**

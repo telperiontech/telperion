@@ -73,7 +73,7 @@ All parts below sit inside `<tp-select>`'s shadow root, so they're styled with `
 | `--tp-select-option-color`                | `white`                          | Background color of each `<tp-option>` in the popover.                                                                                   |
 | `--tp-select-selection-color`             | `var(--tp-calc-element-color)`   | Background color of the currently selected option(s). Resolved by the shade-mixer from `color` + `shade`; override to bypass the math.   |
 | `--tp-select-selection-contrast-color`    | `var(--tp-calc-contrast-color)`  | Text color used on top of `--tp-select-selection-color`. Resolved by the shade-mixer for legibility against the highlight.               |
-| `--tp-select-highlight-percent`           | `20%`                            | Hover blend strength applied to both unselected and selected options.                                                                    |
+| `--tp-select-highlight-percent`           | `20%`                            | Hover / press blend strength applied to both unselected and selected options (hover only on devices that can hover).                    |
 
 The element also inherits the full set of palette tokens from `ShadeMixerLitElement` (`--tp-color-primary`, `--tp-color-success`, &hellip;), which can be overridden globally to re-theme every shade-mixer element at once. See the [theming notes on `<tp-button>`](../button/README.md#theming) &mdash; the same overrides apply here.
 

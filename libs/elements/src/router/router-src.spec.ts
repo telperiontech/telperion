@@ -7,13 +7,6 @@ import "./router-element";
 import "./route-element";
 import "./router-outlet-element";
 
-// jsdom lacks document.adoptedStyleSheets, which SignalWatcherLitElement's base touches at import time
-vi.hoisted(() => {
-  if (!document.adoptedStyleSheets) {
-    Object.defineProperty(document, "adoptedStyleSheets", { value: [], writable: true, configurable: true });
-  }
-});
-
 /** Minimal URLPattern stand-in: exact pathname match, `*` matches anything. */
 class FakeURLPattern {
   #pathname: string;

@@ -1,7 +1,8 @@
-import { LitElement, html } from "lit";
+import { LitElement, css, html } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
+import { adoptDocumentStyles } from "../utils/adopt-document-styles";
 import { IconSets } from "./icon-sets";
 import { MaterialSymbols } from "./material-symbols-source";
 // The built-in icon sets register themselves.
@@ -51,12 +52,8 @@ const HOST_CLASSES = [
 
 @customElement("tp-icon")
 export class IconElement extends LitElement {
-  declare private static GLOBAL_STYLE: HTMLStyleElement;
-
-  static {
-    const style = (this.GLOBAL_STYLE = document.createElement("style"));
-
-    style.textContent = `
+  /** Document-level styles, adopted once as a constructed stylesheet. */
+  private static readonly GLOBAL_STYLE = css`
       tp-icon[family="material"] {
         font-family: 'Material Symbols Outlined';
         font-variation-settings:
@@ -105,7 +102,9 @@ export class IconElement extends LitElement {
         fill: initial;
       }
     `;
-    document.head.appendChild(style);
+
+  static {
+    adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
   /** Icon family. */
