@@ -1,6 +1,6 @@
 import { css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { adoptDocumentStyles } from "../utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
 import { ImplicitSubmissionController } from "./implicit-submission";
 

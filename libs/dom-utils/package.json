@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development: async iterators over events, media devices and element sizes, and iframe auto-sizing",
+  "description": "DOM utility functions for web development: async iterators over events, media devices and element sizes, iframe auto-sizing, and adopting constructed stylesheets into the document",
   "keywords": [
     "dom",
     "utilities",
@@ -33,7 +33,9 @@
     "element size",
     "iframe",
     "auto size",
-    "iframe resize"
+    "iframe resize",
+    "adoptedStyleSheets",
+    "constructable stylesheets"
   ],
   "homepage": "https://open-source.telperion.tr/dom-utils",
   "repository": {
@@ -62,6 +64,7 @@
     }
   },
   "_exports": [
+    "adopt-document-styles",
     "get-parents",
     "dom-clone",
     "events",

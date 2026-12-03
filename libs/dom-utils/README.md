@@ -23,6 +23,7 @@ pnpm add @telperion/dom-utils
 ## Features
 
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
+- 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack` and `elementSize` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
@@ -99,6 +100,31 @@ new DomClone<T extends Element = Element>(target: T, options?: DomCloneOptions);
 **Members**
 - `readonly clone: T` — The deep-cloned, live-synced element. Append it anywhere in the document.
 - `disconnect(): void` — Stops mirroring further mutations. Safe to call multiple times.
+
+### `adoptDocumentStyles`
+
+Adopts styles into `document.adoptedStyleSheets`. Use it for document-level rules of light-DOM custom elements (or `@property` registrations) instead of appending `<style>` elements.
+
+```typescript
+import { css } from 'lit';
+import { adoptDocumentStyles } from '@telperion/dom-utils/adopt-document-styles';
+
+const styles = css`my-element { display: block; }`;
+
+adoptDocumentStyles(styles);
+adoptDocumentStyles(styles); // already adopted: nothing changes
+```
+
+```typescript
+adoptDocumentStyles(...styles: AdoptableStyle[]): void;
+
+type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleSheet };
+```
+
+- Accepts constructed `CSSStyleSheet`s and anything exposing one as `styleSheet`, such as a Lit `css` result; no Lit dependency.
+- Each sheet is adopted once, after the sheets already adopted, however often it is passed.
+- Constructed stylesheets add no node to the page and need no Content-Security-Policy `style-src 'unsafe-inline'`.
+- Does nothing where constructable stylesheets are unavailable (SSR, jsdom, or a `css` result that gives no sheet).
 
 ### Async iterators
 

@@ -5,7 +5,7 @@ import { compact } from '@telperion/js-utils/array/compact';
 import { noop } from "@telperion/js-utils/function/noop";
 import { HISTORY, HISTORY_TYPE, HistoryManaged } from "./history-managed";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
-import { adoptDocumentStyles } from "../utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
 
 declare global {
   interface HTMLElementTagNameMap {
