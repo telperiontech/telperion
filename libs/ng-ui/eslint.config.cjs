@@ -9,7 +9,15 @@ module.exports = [
       '@nx/dependency-checks': [
         'error',
         {
-          ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}'],
+          // Test and lint tooling is not a dependency of the published package.
+          ignoredFiles: [
+            '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
+            '{projectRoot}/vitest.config.{js,mjs,ts,mts}',
+          ],
+          // A peer of @angular/forms, kept so apps see the full Angular set.
+          ignoredDependencies: ['@angular/common'],
+          // Workspace libraries are 0.0.0 in source; publish/prepare fills in the real versions.
+          checkVersionMismatches: false,
         },
       ],
     },

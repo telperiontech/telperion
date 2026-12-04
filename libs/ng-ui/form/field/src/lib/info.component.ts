@@ -3,13 +3,22 @@ import { Component, computed, inject } from "@angular/core";
 import type { FieldInfoUnit } from "./base-field.component";
 import { FieldService } from "./field.service";
 
+/**
+ * The info line under a field: its hint, or its first error while the field shows its errors.
+ *
+ * Its host carries the field's `describedById`, which the field's control (or a group's
+ * fieldset) points at with `aria-describedby`. The error text sits in a polite live region that is
+ * always present and holds nothing but the error, so a new or changed error is announced once, while
+ * the hint (read through `aria-describedby` on focus) and a cleared error are not announced.
+ */
 @Component({
   selector: 'tui-field-info',
   template: `
-    {{ showError() ? error() : hint() }}
+    <span aria-live="polite">{{ showError() ? error() : "" }}</span>{{ showError() ? "" : hint() }}
   `,
   host: {
     "class": "text-xs flex items-center h-5 text-neutral",
+    "[attr.id]": "field.describedById",
     "[class.!text-danger]": "showError()",
   }
 })

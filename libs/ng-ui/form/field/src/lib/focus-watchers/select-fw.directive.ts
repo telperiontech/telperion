@@ -8,6 +8,8 @@ import { FocusWatcher, provideFocusWatcher } from "./focus-watcher";
  * bubble out of it) rather than its own `focus` / `blur`.
  */
 @Directive({
+  // A field's controls get it without an opt-in attribute.
+  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: 'tp-select',
   providers: [provideFocusWatcher(SelectFocusWatcherDirective)],
   host: {

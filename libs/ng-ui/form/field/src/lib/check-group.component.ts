@@ -37,6 +37,11 @@ import { FieldInfoComponent } from "./info.component";
  *   <tui-check-field label="production"><input type="checkbox" name="production" ngModel /></tui-check-field>
  * </tui-check-group>
  * ```
+ *
+ * Accessibility: the group's info line (id `tui-field-info-N`) describes the fieldset with
+ * `aria-describedby` while it shows the hint or an error, so screen readers read it on entering the
+ * group. The checkboxes are described only by their own check field's error; `aria-invalid` is not
+ * set on the fieldset (a group has no invalid state in ARIA), the error text says it.
  */
 @Component({
   selector: "tui-check-group",
@@ -44,7 +49,7 @@ import { FieldInfoComponent } from "./info.component";
   hostDirectives: [CheckListDirective],
   providers: [provideServiceDirective(FieldService, CheckGroupComponent)],
   template: `
-    <fieldset class="flex flex-col">
+    <fieldset class="flex flex-col" [attr.aria-describedby]="describedBy()">
       @if (label()) {
         <legend class="text-sm font-medium mb-1">
           {{ label() }}
@@ -69,4 +74,6 @@ export class CheckGroupComponent extends BaseFieldComponent {
   protected override control = signal(inject(NgModel, { self: true, optional: true }) ?? undefined).asReadonly();
 
   override readonly lengthUnit: FieldInfoUnit = 'choices';
+  override readonly describedById = BaseFieldComponent.infoId();
+  protected override readonly describesControl = false;
 }

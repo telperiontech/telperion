@@ -69,14 +69,12 @@ describe('field labels', () => {
 
   it('gives every field its own label id', async () => {
     const { control } = await render();
-
     const ids = ['text', 'textarea', 'select', 'tp-select'].map(id => control(id).getAttribute('aria-labelledby'));
     expect(new Set(ids).size).toBe(4);
   });
 
   it('hides the required marker from assistive technology', async () => {
     const { element } = await render();
-
     const marker = Array.from(element.querySelectorAll('#text legend span')).find(span => span.textContent!.trim() === '*')!;
     expect(marker.getAttribute('aria-hidden')).toBe('true');
   });
@@ -97,7 +95,6 @@ describe('field labels', () => {
 
   it('passes the axe-core label rules', async () => {
     const { element } = await render();
-
     const { violations } = await axe.run(element, { runOnly: { type: 'rule', values: ['label', 'select-name', 'aria-valid-attr-value'] } });
     expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(node => node.target) }))).toEqual([]);
   });
