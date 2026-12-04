@@ -18,7 +18,7 @@ import { FieldService } from "./field.service";
  * left alone. Outside a field it does nothing.
  */
 @Directive({
-  // Applies to every control in a field without an opt-in attribute, like FieldLabelledControlDirective.
+  // A field's controls get it without an opt-in attribute.
   // eslint-disable-next-line @angular-eslint/directive-selector
   selector: "input,textarea,select,tp-select",
   host: {

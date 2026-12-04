@@ -8,6 +8,8 @@ import { FocusWatcher } from "./focus-watchers";
 export type FieldInfoUnit = 'characters' | 'choices';
 
 @Component({
+  // Abstract base of the fields: never rendered itself, so it has no element selector.
+  // eslint-disable-next-line @angular-eslint/component-selector
   selector: '',
   template: '',
 })
@@ -100,6 +102,7 @@ export abstract class BaseFieldComponent {
         this.isPristine.set(true);
         this.isTouched.set(false);
         this.isRequired.set(false);
+
         return;
       }
 
@@ -111,6 +114,6 @@ export abstract class BaseFieldComponent {
       });
 
       cleanUp(() => subs?.unsubscribe());
-    })
+    });
   }
 }

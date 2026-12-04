@@ -28,7 +28,7 @@ if (!customElements.get('tp-select')) customElements.define('tp-select', FakeSel
 
 /** A custom error, as an app would add one: the virtual camera is not allowed. */
 @Directive({
-  selector: '[noVirtualCamera]',
+  selector: '[tuiNoVirtualCamera]',
   providers: [{ provide: NG_VALIDATORS, useExisting: NoVirtualCameraDirective, multi: true }],
 })
 class NoVirtualCameraDirective implements Validator {
@@ -42,7 +42,7 @@ class NoVirtualCameraDirective implements Validator {
   template: `
     <form>
       <tui-field label="Camera">
-        <tp-select name="camera" [ngModel]="selected()" required noVirtualCamera></tp-select>
+        <tp-select name="camera" [ngModel]="selected()" required tuiNoVirtualCamera></tp-select>
       </tui-field>
     </form>
   `,

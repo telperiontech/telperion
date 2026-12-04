@@ -14,6 +14,8 @@ import { FieldService } from "./field.service";
  * {@link FieldDescribedControlDirective}, which `FieldModule` puts on the same controls.
  */
 @Directive({
+  // A field's controls get it without an opt-in attribute.
+  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: "input,textarea,select,tp-select",
   host: {
     "[attr.aria-labelledby]": "labelledBy"

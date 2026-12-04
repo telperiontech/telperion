@@ -3,6 +3,8 @@ import { Directive, signal } from "@angular/core";
 import { FocusWatcher, provideFocusWatcher } from "./focus-watcher";
 
 @Directive({
+  // A field's controls get it without an opt-in attribute.
+  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: 'input,textarea,select',
   providers: [provideFocusWatcher(InputFocusWatcherDirective)],
   host: {

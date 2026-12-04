@@ -20,6 +20,8 @@ import { FieldInfoComponent } from "./info.component";
   imports: [FieldInfoComponent],
   providers: [provideServiceDirective(FieldService, CheckFieldComponent)],
   template: `
+    <!-- The control is projected into the label, which the rule cannot see. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
     <label class="flex items-center gap-1 cursor-pointer">
       <ng-content></ng-content>
       @if (label()) {
