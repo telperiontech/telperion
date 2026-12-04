@@ -137,9 +137,12 @@ export class QrElement extends LitElement {
     }
   }
 
-  /** `QRCode.create`, imported on first use. A failed load is retried on the next call. */
+  /**
+   * `QRCode.create`, imported on first use from the matrix builder alone (the package entry also
+   * pulls in Node-only renderers). A failed load is retried on the next call.
+   */
   static #loadEncoder(): Promise<typeof create> {
-    return (QrElement.#encoder ??= import("qrcode").then(
+    return (QrElement.#encoder ??= import("qrcode/lib/core/qrcode.js").then(
       module => module.default.create,
       (error: unknown) => {
         QrElement.#encoder = undefined;
