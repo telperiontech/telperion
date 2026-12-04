@@ -1,0 +1,36 @@
+# Beacon behind Caddy (HTTPS). Copy this folder to the server, create .env from
+# .env.example, put the GitHub App's private key in secrets/, then:
+#   docker compose up -d
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  beacon:
+    image: ghcr.io/telperiontech/beacon:1.9.2
+    restart: unless-stopped
+    environment:
+      BEACON_ADMIN_PASSWORD: ${BEACON_ADMIN_PASSWORD:?set it in .env}
+      # Applied at every start; `beacon apply` applies it on demand.
+      BEACON_CONFIG: /config/beacon.yaml
+      # Referenced by webhook_secret_env and token_env in beacon.yaml.
+      BEACON_GITHUB_WEBHOOK_SECRET: ${BEACON_GITHUB_WEBHOOK_SECRET:-}
+    volumes:
+      - ./beacon.yaml:/config/beacon.yaml:ro
+      # private_key_file in beacon.yaml: /run/secrets/beacon-github-app.pem
+      - ./secrets:/run/secrets:ro
+      - beacon_data:/data
+    # No published ports: Caddy reaches both listeners on the compose network.
+
+volumes:
+  caddy_data:
+  caddy_config:
+  beacon_data:

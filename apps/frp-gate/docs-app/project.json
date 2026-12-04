@@ -18,6 +18,7 @@
         "{projectRoot}/../internal/**/*.go",
         "{projectRoot}/scripts/**/*.ts",
         "{projectRoot}/src/model/**/*.ts",
+        "{workspaceRoot}/apps/osw/kit/build/src/docs-model/**/*.ts",
         "{workspaceRoot}/apps/osw/kit/docs/src/markdown/heading-id.ts",
         { "env": "PACKAGE_VERSION" }
       ]

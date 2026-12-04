@@ -121,16 +121,20 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// overview answers every package with its newest version, gaps, unreleased
+// changes, possible actions and active run; stuck gaps first.
 func (s server) overview(w http.ResponseWriter, r *http.Request) {
 	o, err := s.Views.Overview(r.Context())
 	s.respond(w, o, err)
 }
 
+// pkg answers a package: every version with its chain, recent events and runs.
 func (s server) pkg(w http.ResponseWriter, r *http.Request) {
 	d, err := s.Views.Package(r.Context(), r.PathValue("name"))
 	s.respond(w, d, err)
 }
 
+// packageEvents answers a package's older events, page by page.
 func (s server) packageEvents(w http.ResponseWriter, r *http.Request) {
 	before, limit := paging(r)
 	evs, err := s.Store.Events(r.Context(), r.PathValue("name"), before, limit)
@@ -144,6 +148,7 @@ func (s server) audit(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, entries, err)
 }
 
+// status answers the poll jobs: tier, last and next poll, last error.
 func (s server) status(w http.ResponseWriter, _ *http.Request) {
 	s.respond(w, s.Status(), nil)
 }

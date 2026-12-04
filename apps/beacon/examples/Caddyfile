@@ -1,0 +1,21 @@
+{
+	# Used for ACME account notices. Change it.
+	email admin@example.com
+}
+
+# The admin listener: the UI, its JSON API and SSE stream. Beacon has its own
+# login; add basic_auth or an IP allow-list here for a second layer, or leave
+# this site out and reach the UI over a VPN.
+beacon-admin.example.com {
+	reverse_proxy beacon:7701
+}
+
+# The ingest listener: GitHub App webhooks, CDEvents, the automation API
+# (/api/v1), the MCP server (/mcp) and /healthz. This is BEACON_URL for the CLI
+# client and the MCP URL's base. /metrics stays on the compose network.
+beacon.example.com {
+	@metrics path /metrics
+	respond @metrics 404
+
+	reverse_proxy beacon:7700
+}

@@ -1,8 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 // Relative: plain `node -r @swc-node/register` does not apply tsconfig paths
-import { headingId } from '../../../../../apps/osw/kit/docs/src/markdown/heading-id';
-import { exampleId } from '../../src/model/ids';
+import { headingId } from '../../../docs/src/markdown/heading-id';
 
 /** One `##` section of the README, with its `###` subsections */
 export interface Section {
@@ -20,7 +19,7 @@ export interface Readme {
 	sections: Section[];
 }
 
-/** Sections that are not about using frp-gate: the table of contents and how to work on it */
+/** Sections that are not about using the app: the table of contents and how to work on it */
 const SKIPPED = new Set(['contents', 'development', 'license']);
 /** Fence languages Shiki has no grammar for, rendered as plain text instead */
 const PLAIN_FENCES = new Set(['caddyfile']);
@@ -48,12 +47,13 @@ export function parseReadme(markdown: string): Readme {
 }
 
 export interface LinkContext {
-	/** Workspace-relative library folder, e.g. `apps/frp-gate` */
+	/** Workspace-relative app or library folder, e.g. `apps/beacon` */
 	libRoot: string;
 	workspaceRoot: string;
 	/** Heading id (section or subsection) → docs route */
 	anchors: Map<string, string>;
-	examplesPath: string;
+	/** Docs route of a file below `examples/`, or of the examples page for `''` */
+	exampleRoute: (file: string) => string;
 	repoUrl: string;
 	/** Collects links that cannot be resolved */
 	problems: string[];
@@ -68,8 +68,8 @@ function outsideFences(markdown: string, transform: (prose: string) => string): 
 }
 
 /**
- * Prepares README markdown for the docs: drops references to the design notes (they are for
- * people working on frp-gate), points section anchors and `examples/` at docs routes and
+ * Prepares README markdown for the docs: drops `(see DESIGN.md)` asides (they are for
+ * people working on the app), points section anchors and `examples/` at docs routes and
  * other relative paths at GitHub.
  */
 export function rewriteMarkdown(markdown: string, context: LinkContext): string {
@@ -94,20 +94,14 @@ export function rewriteMarkdown(markdown: string, context: LinkContext): string 
 	);
 }
 
-function resolveLink(href: string, { libRoot, workspaceRoot, anchors, examplesPath, repoUrl }: LinkContext): string | undefined {
+function resolveLink(href: string, { libRoot, workspaceRoot, anchors, exampleRoute, repoUrl }: LinkContext): string | undefined {
 	if (/^https?:/.test(href)) return href;
 
 	if (href.startsWith('#')) return anchors.get(href.slice(1));
 
 	const [path] = href.split('#');
 
-	if (path === 'DESIGN.md') return undefined;
-
-	if (path === 'examples' || path.startsWith('examples/')) {
-		const file = path.slice('examples/'.length);
-
-		return file ? `${examplesPath}#${exampleId(file)}` : examplesPath;
-	}
+	if (path === 'examples' || path.startsWith('examples/')) return exampleRoute(path.slice('examples/'.length));
 
 	const workspacePath = posix.normalize(posix.join(libRoot, path));
 	const absolute = join(workspaceRoot, workspacePath);
@@ -122,10 +116,15 @@ export function withoutFirstTable(markdown: string): string {
 	return markdown.replace(/^\|.*\|\n(?:\|.*\|\n?)+/m, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** Rows of the first pipe table of `markdown`, without the header */
-export function firstTable(markdown: string): string[][] {
-	const table = /^\|.*\|\n(?:\|.*\|\n?)+/m.exec(markdown)?.[0] ?? '';
+const TABLE = /^\|.*\|\n(?:\|.*\|\n?)+/gm;
 
+/** Rows of the first pipe table of `markdown`, without the header */
+export const firstTable = (markdown: string): string[][] => rowsOf(new RegExp(TABLE.source, 'm').exec(markdown)?.[0] ?? '');
+
+/** Rows of every pipe table of `markdown`, without their headers */
+export const tableRows = (markdown: string): string[][] => [...markdown.matchAll(TABLE)].flatMap(([table]) => rowsOf(table));
+
+function rowsOf(table: string): string[][] {
 	return table
 		.trim()
 		.split('\n')
@@ -147,6 +146,8 @@ export function summaryOf(markdown: string): string {
 		.find((block) => block && !/^(```|\||#|[-*] |\d+\. )/.test(block)) ?? '';
 	const plain = paragraph
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+		// Autolinks: `<http://localhost:7701>` → the URL
+		.replace(/<(https?:[^>\s]+)>/g, '$1')
 		.replace(/\*\*([^*]+)\*\*/g, '$1')
 		.replace(/`([^`]+)`/g, '$1')
 		.replace(/\s+/g, ' ');

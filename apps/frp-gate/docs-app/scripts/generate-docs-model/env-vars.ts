@@ -1,5 +1,5 @@
 import type { EnvVar } from '../../src/model/types';
-import type { GoPackage } from './go-source';
+import type { GoPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go-source';
 
 interface GoVar {
 	name: string;

@@ -33,7 +33,8 @@ Client commands (a running Beacon at $BEACON_URL, token in $BEACON_TOKEN):
   run-status ID [--wait]       a run; --wait follows it until it ends
   run WHAT [--dry-run] [--wait] [--key KEY]
                                preview and start (beacon run -h for WHAT)
-  cancel ID | resume ID [--wait]
+  cancel ID                    cancel a run
+  resume ID [--wait]           run a failed or cancelled run again
 
   They take --json for the API's answer. With --wait the exit code is 0 when
   the run is done, 3 when it failed, 4 when it was cancelled.

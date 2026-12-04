@@ -1,5 +1,5 @@
 import type { CliCommand, CliFlag } from '../../src/model/types';
-import { docMarkdown, funcBody, funcDoc, type GoPackage } from './go-source';
+import { docMarkdown, funcBody, funcDoc, type GoPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go-source';
 
 interface UsageLine {
 	synopsis: string;

@@ -180,7 +180,7 @@ func runsCmd(args []string) int {
 }
 
 // runStatusCmd: beacon run-status ID [--wait] — a run with its steps; with
-// --wait, followed until it ends (the exit code tells how, see runExit).
+// --wait, followed until it ends (the exit code tells how).
 func runStatusCmd(args []string) int {
 	cc := newClientCmd("run-status")
 	wait := cc.fs.Bool("wait", false, "follow the run until it ends; exit 3 if it failed, 4 if it was cancelled")

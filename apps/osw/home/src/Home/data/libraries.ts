@@ -3,7 +3,7 @@ import type { EcosystemId } from './ecosystems';
 export interface Library {
 	/** Published package name, including its current scope */
 	name: string;
-	/** Folder name under `libs/` in the monorepo */
+	/** Folder name in the monorepo: under `libs/` for npm packages, `apps/` for docker images */
 	packageName: string;
 	tagline: string;
 	description: string;
@@ -201,5 +201,16 @@ export const libraries: Library[] = [
 		type: 'docker',
 		image: 'telperiontech/frp-gate',
 		docsPath: '/frp-gate',
+	},
+	{
+		name: '@telperion/beacon',
+		packageName: 'beacon',
+		tagline: 'Release lifecycle panel',
+		description: 'Where each version stands across repos (tagged, built, published, deployed), with release, deploy and plan runs, an automation API and an MCP server.',
+		ecosystem: 'docker',
+		icon: 'cell_tower',
+		type: 'docker',
+		image: 'telperiontech/beacon',
+		docsPath: '/beacon',
 	},
 ];
