@@ -1,5 +1,5 @@
 [
-  { "name": "home", "route": "/", "module": "Home", "sitemap": false },
+  { "name": "home", "route": "/{ai}?","module": "Home", "sitemap": false },
   { "name": "js-utils" },
   { "name": "ts-utils" },
   { "name": "extra-ts-types" },

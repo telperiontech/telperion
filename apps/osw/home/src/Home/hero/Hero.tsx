@@ -1,16 +1,9 @@
-import type { MouseEvent } from 'react';
-import { REPO_URL, telperionLinks } from '../data';
-import { ExternalLink, Icon } from '../ui';
+import { AGENTS_PATH, REPO_URL, telperionLinks } from '../data';
+import { ExternalLink, Icon, scrollToSection } from '../ui';
 import { HeroBackdrop } from './HeroBackdrop';
 import { HeroFacts } from './HeroFacts';
 
 export const CATALOG_ID = 'libraries';
-
-/** Scroll in-page instead of navigating, so the shell router never sees the hash link. */
-function scrollToCatalog(event: MouseEvent<HTMLAnchorElement>) {
-	event.preventDefault();
-	document.getElementById(CATALOG_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
 
 export function Hero() {
 	return (
@@ -41,7 +34,7 @@ export function Hero() {
 				<div className="mt-9 flex flex-wrap items-center justify-center gap-3">
 					<a
 						href={`#${CATALOG_ID}`}
-						onClick={scrollToCatalog}
+						onClick={scrollToSection(CATALOG_ID)}
 						className="inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-primary-550 to-secondary-550 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-secondary-500/25 hover:from-primary-600 hover:to-secondary-600 transition-colors"
 					>
 						Browse libraries
@@ -55,6 +48,15 @@ export function Hero() {
 						Star on GitHub
 					</ExternalLink>
 				</div>
+
+				<a
+					href={AGENTS_PATH}
+					className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-secondary-660 hover:underline"
+				>
+					<Icon name="smart_toy" size={18} />
+					Use the libraries with Claude Code
+					<Icon name="arrow_forward" size={16} />
+				</a>
 
 				<HeroFacts />
 			</div>
