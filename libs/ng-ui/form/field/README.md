@@ -196,9 +196,10 @@ In groups the description belongs to the group:
 - A `tui-check-field` describes its own checkbox (or radio) by its hint or
   error and marks it `aria-invalid`. In a `tui-check-group` its hint is hidden,
   so only its shown error describes it there.
-- `<tp-select>` forwards `aria-describedby` to its combobox. It does not forward
-  `aria-invalid` yet (an `@telperion/elements` change), so its combobox is not
-  announced as invalid; the error still reaches it through the description.
+- `<tp-select>` forwards `aria-describedby` and, from `@telperion/elements`
+  9.8.0, `aria-invalid` to its combobox, so a screen reader
+  announces it as invalid and reads the error. With an older
+  `@telperion/elements` only the description reaches it.
 
 ## Theming
 
