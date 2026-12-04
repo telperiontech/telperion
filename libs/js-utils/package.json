@@ -65,7 +65,11 @@
     "abort signal",
     "abort controller",
     "async iterator",
-    "for await"
+    "for await",
+    "nice number",
+    "axis",
+    "format bytes",
+    "file size"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -157,7 +161,9 @@
     "map/merge",
     "math/",
     "math/static/min-max",
+    "math/static/nice-ceil",
     "math/min-max",
+    "math/nice-ceil",
     "object/",
     "object/static/clone",
     "object/static/compact",
@@ -199,6 +205,7 @@
     "string/proto/escape-html",
     "string/proto/limit",
     "string/escape-html",
+    "string/format-bytes",
     "string/limit",
     "time/",
     "time/seconds",
