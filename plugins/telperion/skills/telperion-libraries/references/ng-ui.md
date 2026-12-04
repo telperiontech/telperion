@@ -11,11 +11,12 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 ## `@telperion/ng-ui/form/field`
 
 - `BaseFieldComponent` *class*
-- `CheckFieldComponent` *class*
+- `CheckFieldComponent` *class* — A checkbox (or radio) with its label text next to it, and an info line under it.
 - `CheckGroupComponent` *class* — Labelled group of `tui-check-field`s: a fieldset whose legend looks like the label of a `tui-field`, with an optional hint under the group.
 - `ChoiceFieldComponent` *class* — Labelled field for one choice among a few: a segmented control of radios.
 - `FieldComponent` *class* — Labelled field wrapper for a single control (`ngModel`, or `tui-field-input` without one).
-- `FieldInfoComponent` *class*
+- `FieldDescribedControlDirective` *class* — Describes a control projected into a field by the field's info line, and marks it invalid while the field shows its error. Works for `<input>`, `<textarea>`, `<select>` and `<tp-select>` (which forwards `aria-describedby` to its combobox) in `tui-field` and `tui-check-field`.
+- `FieldInfoComponent` *class* — The info line under a field: its hint, or its first error while the field shows its errors.
 - `FieldInfoUnit` *type* — What a field's length errors count: characters of a text, or checked choices of a group.
 - `FieldLabelledControlDirective` *class* — Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`, `<select>` and `<tp-select>` (which forwards it to its combobox).
 - `FieldModule` *class*

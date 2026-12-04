@@ -5,7 +5,9 @@ import { FieldService } from "./field.service";
 /**
  * Describes a control projected into a field by the field's info line, and marks it invalid while
  * the field shows its error. Works for `<input>`, `<textarea>`, `<select>` and `<tp-select>` (which
- * forwards `aria-describedby` to its combobox) in `tui-field` and `tui-check-field`:
+ * forwards `aria-describedby` to its combobox) in `tui-field` and `tui-check-field`.
+ *
+ * What it sets:
  *
  * - `aria-describedby` points at the field's `tui-field-info` while it shows the hint or an error,
  *   so screen readers read it when the control gets focus. Without a hint and a shown error the
