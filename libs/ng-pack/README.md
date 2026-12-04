@@ -344,6 +344,24 @@ readonly apiBaseUrl = computed(() => inject(AppConfig).value()?.apiBaseUrl ?? ''
 
 ---
 
+### Seo
+
+**Import:** `@telperion/ng-pack/seo`
+
+Keeps the document head in step with the active route: title (with a template), description, Open Graph and Twitter card tags, `robots` and one canonical URL. Per-route metadata in route `data`, inherited from parent routes; works with SSR and prerendering.
+
+#### Quick Start
+
+```typescript
+provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s · Acme' });
+
+{ path: 'pricing', component: PricingPage, data: Seo.data({ title: 'Pricing', description: 'Plans for every team.' }) }
+```
+
+[Full documentation →](./seo/README.md)
+
+---
+
 ### Media
 
 **Import:** `@telperion/ng-pack/media`

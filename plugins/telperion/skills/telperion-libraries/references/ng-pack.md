@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, camera, microphone, iframe, iframe-resize, auto-size
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
 
 ## `@telperion/ng-pack`
 
@@ -94,6 +94,17 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `provideRuntimeConfig` *function* — Holds the app's start (an app initializer) until the config of `token` is loaded; the app does not start when loading fails. Without it the config loads in the background and its users wait for `value$` or read `value()`.
 - `RuntimeConfig` *interface* — The deployed config of an app, loaded once
 - `RuntimeConfigOptions` *interface* — Options of `defineRuntimeConfig()`
+
+## `@telperion/ng-pack/seo`
+
+- `ActivePageSeo` *interface* — A page's metadata as resolved for the active route: the route's (and its parents') {@link PageSeo} over the defaults, and the page's path
+- `PageSeo` *interface* — The metadata of a page, set per route with `Seo.data()` and app-wide with the `defaults` of `provideSeo()`. A route inherits what its parent routes set; the deepest route that sets a value wins.
+- `provideSeo` *function* — Keeps the document head in step with the active route (see {@link Seo}), from the app's start:
+- `Seo` *class* — Keeps the document head in step with the active route: title, `description`, `robots`, Open Graph and Twitter card tags, and one `<link rel="canonical">`. Activated by `provideSeo()`; routes set their metadata with {@link Seo.data}.
+- `SeoImage` *interface* — The image shared with a page (`og:image`, `twitter:image`)
+- `SeoOptions` *interface* — Options of `provideSeo()`
+- `SeoTitleTemplate` *type* — Turns a page title into the document title: a string with a `%s` placeholder (`'%s · Acme'`) or a function (`title => title.toUpperCase()`)
+- `SeoTwitterCard` *type* — The `twitter:card` type
 
 ## `@telperion/ng-pack/sse-client`
 

@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg
 
 ## `@telperion/node-utils/crypto`
 
@@ -58,3 +58,16 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `RedisConnect` *type* — Opens a new Redis connection for {@link RedisPubSub}
 - `RedisConnectionClosedError` *class* — Errors the streams of a {@link RedisPubSub } when its subscriber connection closes, with the connection's last error (if any) as `cause`. Available as `RedisPubSub.ConnectionClosedError`.
 - `RedisPubSub` *class* — Redis pub/sub as observables: `SUBSCRIBE` over one dedicated connection, `PUBLISH` over another
+
+## `@telperion/node-utils/sitemap`
+
+- `matchesRoute` *function* — Whether a route path matches one of the patterns
+- `prerenderedRoutes` *function* — The route paths an Angular build prerendered, read from the `prerendered-routes.json` that `@angular/build` writes next to the `browser` folder (`{ "routes": { "/": {}, "/pricing": {} } }`)
+- `robotsTxt` *function* — A `robots.txt` for all crawlers (`User-agent: *`)
+- `RobotsTxtOptions` *interface* — Options of {@link robotsTxt}
+- `RoutePattern` *type* — Picks routes by path: a string is one path (`'/404'`), or every path under a prefix when it ends with `/*` (`'/admin/*'` matches `/admin` and `/admin/users`); a `RegExp` is tested against the path.
+- `sitemapXml` *function* — A `sitemap.xml` (sitemaps.org protocol) listing the routes as absolute URLs
+- `SitemapXmlOptions` *interface* — Options of {@link sitemapXml}
+- `writeSitemap` *function* — Writes `sitemap.xml` and `robots.txt` for a prerendered Angular app (`outputMode: "static"` or prerendered routes of `"server"`), from the build's `prerendered-routes.json`. Run it after `ng build`; also available as `nu sitemap <distDir> --origin <url>`.
+- `WriteSitemapOptions` *interface* — Options of {@link writeSitemap}
+- `WrittenSitemap` *interface* — What {@link writeSitemap} wrote

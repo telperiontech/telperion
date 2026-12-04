@@ -58,7 +58,13 @@
     "ioredis",
     "pub/sub",
     "publish",
-    "subscribe"
+    "subscribe",
+    "sitemap",
+    "sitemap.xml",
+    "robots.txt",
+    "angular",
+    "prerender",
+    "ssg"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -70,6 +76,7 @@
     "nu": "./cli.cjs"
   },
   "dependencies": {
+    "@telperion/js-utils": "^4.1.0",
     "tslib": "*",
     "yargs": "*"
   },
@@ -127,6 +134,12 @@
     "redis/",
     "redis/connection-closed-error",
     "redis/redis-pub-sub",
+    "sitemap/",
+    "sitemap/prerendered-routes",
+    "sitemap/robots-txt",
+    "sitemap/route-filter",
+    "sitemap/sitemap-xml",
+    "sitemap/write-sitemap",
     "testing/http/",
     "testing/http/event-stream",
     "testing/http/http-session",
