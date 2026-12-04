@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring
 
 ## `@telperion/node-utils/crypto`
 
@@ -47,11 +47,42 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `SubstitutionEnv` *type* — Environment variables {@link substituteEnv} reads, e.g. `process.env`
 - `TypedEnv` *type* — The environment the validator of {@link defineEnv } returns for its rules:
 
+## `@telperion/node-utils/event-loop`
+
+- `eventLoopDelay` *function* — The event-loop delay of this process per window, as an Observable. Each subscription enables a `monitorEventLoopDelay` histogram, emits its percentiles, `max` and `mean` (in seconds) at the end of every window and resets it, so each emission covers its own window only; unsubscribing disables the histogram. Values have the sampling resolution subtracted, so an idle loop reads about 0 and a loop blocked for 200 ms shows a `max` of about 0.2.
+- `EventLoopDelay` *type* — Event-loop delay over one window, in seconds: the requested percentiles as `p<percentile>`, plus `max` and `mean`
+- `EventLoopDelayOptions` *interface* — Options of {@link eventLoopDelay}
+
 ## `@telperion/node-utils/pg`
 
 - `ConnectionEndedError` *class* — Errors the streams of a {@link PgNotifications } when its connection ends without an error event, e.g. when the server closes it. Available as `PgNotifications.ConnectionEndedError`.
 - `PgConnect` *type* — Opens a new, dedicated connection for {@link PgNotifications}
 - `PgNotifications` *class* — Postgres `LISTEN` as observables, over one dedicated connection
+
+## `@telperion/node-utils/promtext`
+
+- `CONTENT_TYPE` *const* — Media type of the Prometheus text exposition format 0.0.4, for the `Content-Type` of a `/metrics` answer
+- `escapeHelp` *function* — Escapes the text of a `# HELP` line: backslash and newline
+- `family` *function* — A counter, gauge or untyped metric family: its HELP and TYPE lines and its samples. Join families with `''` to get the whole exposition.
+- `formatValue` *function* — Writes a sample value as Prometheus reads it: `+Inf`, `-Inf` and `NaN` for the special values, the shortest round-tripping decimal otherwise
+- `header` *function* — The `# HELP` and `# TYPE` lines of a metric family, each ending in a newline. The help text is escaped.
+- `histogram` *function* — A histogram metric family: per series one `name_bucket{le="…"}` sample per bucket (ending with `le="+Inf"`), then `name_sum` and `name_count`
+- `labels` *function* — Renders labels as `{a="x",b="y"}`, or `''` without any. Values are escaped (see {@link quote}).
+- `processFamilies` *function* — The default process families, under the names of the official Prometheus clients so dashboards for them work: `process_cpu_seconds_total`, `process_resident_memory_bytes`, `process_start_time_seconds` and `nodejs_heap_used_bytes`
+- `processStats` *function* — Reads this process's CPU time, memory and start time
+- `ProcessStats` *interface* — What the process uses, as {@link processFamilies} reports it
+- `PromtextFamily` *interface* — A counter, gauge or untyped metric family
+- `PromtextHistogram` *interface* — A histogram metric family
+- `PromtextHistogramSeries` *interface* — One series of a histogram: its cumulative buckets, sum and count
+- `PromtextLabels` *type* — Labels of a sample: name to value. Keep the values bounded: every distinct set is a series of its own.
+- `PromtextNameError` *class* — Thrown by the promtext writers for a metric or label name Prometheus would reject, so a typo fails when the metrics are first rendered instead of breaking the whole scrape
+- `PromtextSample` *interface* — One sample of a counter, gauge or untyped family
+- `PromtextSummary` *interface* — A summary metric family
+- `PromtextSummarySeries` *interface* — One series of a summary: its quantiles, sum and count
+- `PromtextType` *type* — Type of a metric family, as its `# TYPE` line names it
+- `quote` *function* — Returns a label value in double quotes, with backslash, double quote and newline escaped
+- `sample` *function* — One sample line, ending in a newline: `name{labels} value`
+- `summary` *function* — A summary metric family: per series one `name{quantile="…"}` sample per quantile, then `name_sum` and `name_count`
 
 ## `@telperion/node-utils/redis`
 
