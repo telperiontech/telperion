@@ -85,9 +85,11 @@ export class IframeAutoSizeHost extends IframeMessageHost {
    * Applies a size reported by the frame
    *
    * @param size Width and height in CSS pixels
+   * @returns Resolves without a value once applied: whatever `apply` returns (e.g. the Observable of a relaying
+   * `setSize`) would become the response body, which `postMessage` cannot clone
    */
   @Listen(IFRAME_SIZE_MESSAGE)
   resize(size: IframeSize): Promise<void> {
-    return this.#frame().then(frame => this.#apply(size, frame));
+    return this.#frame().then(frame => void this.#apply(size, frame));
   }
 }
