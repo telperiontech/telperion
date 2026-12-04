@@ -153,6 +153,53 @@ name. The required `*` is `aria-hidden`; the control's own `required` says it.
 - The labelling comes from `FieldLabelledControlDirective`, which `FieldModule`
   exports; it does nothing outside a `tui-field`.
 
+## Hints, errors and screen readers
+
+Each field's info line (`tui-field-info`, under the field) has an id
+(`tui-field-info-N`, the field's `describedById`). `FieldModule` also exports
+`FieldDescribedControlDirective`, which sits on the same controls as the
+labelling directive and links them to that line:
+
+- **`aria-describedby`**: while the info line shows the hint or an error, the
+  control points at it, so a screen reader reads it after the control's name on
+  focus. A field without a hint and without a shown error describes nothing (no
+  reference to an empty element). A static `aria-describedby` on the control is
+  kept, with the field's id added after it:
+  `<input aria-describedby="terms" …>` → `aria-describedby="terms tui-field-info-3"`.
+- **`aria-invalid="true"`** while the field shows its error (the same condition
+  as the red style: invalid, and edited or touched). Otherwise the control has
+  no `aria-invalid` at all. A static `aria-invalid` on the control is kept.
+- **Announcing errors**: inside the info line the error text sits in a polite
+  live region (`aria-live="polite"`) that is always there and holds nothing but
+  the error. A new or changed error (e.g. "At least 3 characters are required"
+  while typing) is announced once, after what the user is typing; a cleared
+  error and the hint are not announced. The hint and a standing error reach the
+  user through `aria-describedby` on focus, which is not re-read on change, so
+  the text is not read twice. On an invalid submit `tngValidSubmit` focuses the
+  first invalid control before the errors are drawn: it is read with its old
+  description, then its error is announced once. Errors of the other fields are
+  queued as polite announcements as well.
+
+  Why not `role="alert"` or `aria-live` only while an error shows: a live region
+  must already be in the accessibility tree when its text changes, so a role or
+  attribute added together with the error is announced unreliably, and
+  `role="alert"` is assertive: it would cut into typing on every keystroke that
+  changes the error.
+
+In groups the description belongs to the group:
+
+- `tui-check-group` and `tui-choice-field` put `aria-describedby` on their
+  `<fieldset>`, which screen readers read on entering the group. Their
+  checkboxes and radios are not described by the group, and nothing gets
+  `aria-invalid`: ARIA has no invalid state for a group or a radio, so the error
+  text in the description says it.
+- A `tui-check-field` describes its own checkbox (or radio) by its hint or
+  error and marks it `aria-invalid`. In a `tui-check-group` its hint is hidden,
+  so only its shown error describes it there.
+- `<tp-select>` forwards `aria-describedby` to its combobox. It does not forward
+  `aria-invalid` yet (an `@telperion/elements` change), so its combobox is not
+  announced as invalid; the error still reaches it through the description.
+
 ## Theming
 
 The fields do not assume a colour scheme: they use no `dark:` variants and do

@@ -43,6 +43,20 @@ export abstract class BaseFieldComponent {
    */
   readonly labelId: string | null = null;
 
+  /**
+   * The id of the field's info line (`tui-field-info`), which shows its hint or its error, or `null`
+   * when the field gives it none. Controls point at it only while it shows something: see
+   * {@link describedBy}.
+   */
+  readonly describedById: string | null = null;
+
+  /**
+   * Whether the field's description and invalid state belong to its projected control (`tui-field`,
+   * `tui-check-field`) or to its fieldset (`tui-check-group`, `tui-choice-field`: their controls are
+   * the options of one group).
+   */
+  protected readonly describesControl: boolean = true;
+
   errors = signal<ValidationErrors | null>(null);
   isPristine = signal(true);
   isTouched = signal(false);
@@ -54,6 +68,28 @@ export abstract class BaseFieldComponent {
    * focusing, or marked as touched, e.g. by `tngValidSubmit` on an invalid submit).
    */
   showErrors = computed(() => !!this.errors() && (!this.isPristine() || this.isTouched()));
+
+  /** Whether the info line shows the hint when there is no error: there is one to show. */
+  protected readonly showsHint: Signal<boolean> = computed(() => !!this.hint());
+
+  /**
+   * The id an `aria-describedby` points at now: {@link describedById} while the info line shows the
+   * hint or an error, else `null`, so nothing is described by an empty element.
+   */
+  readonly describedBy = computed(() => this.showErrors() || this.showsHint() ? this.describedById : null);
+
+  /** {@link describedBy} for the projected control; always `null` in groups, whose fieldset takes it. */
+  readonly controlDescribedBy = computed(() => this.describesControl ? this.describedBy() : null);
+
+  /** Whether the projected control is invalid for assistive technology: it shows its error (not in groups). */
+  readonly controlInvalid = computed(() => this.describesControl && this.showErrors());
+
+  /** A new id for a field's info line, unique in the document. */
+  protected static infoId(): string {
+    return `tui-field-info-${BaseFieldComponent.nextInfoId++}`;
+  }
+
+  private static nextInfoId = 0;
 
   constructor() {
     effect((cleanUp) => {

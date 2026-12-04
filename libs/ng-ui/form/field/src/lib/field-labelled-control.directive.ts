@@ -9,6 +9,9 @@ import { FieldService } from "./field.service";
  *
  * A control named by its own static `aria-label` or `aria-labelledby` keeps that name. Outside a
  * `tui-field` (and in check fields and groups, which name their controls already) it does nothing.
+ *
+ * The field's description (hint or error) and invalid state come from
+ * {@link FieldDescribedControlDirective}, which `FieldModule` puts on the same controls.
  */
 @Directive({
   selector: "input,textarea,select,tp-select",

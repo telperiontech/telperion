@@ -15,13 +15,17 @@ import { FieldInfoComponent } from "./info.component";
  *
  * The option styles sit in `:where()`, which has no specificity: a utility class on a label
  * overrides them, e.g. `class="has-checked:bg-danger"` to colour one option.
+ *
+ * Accessibility: the info line (id `tui-field-info-N`) describes the fieldset with
+ * `aria-describedby` while it shows the hint or an error; the radios get no `aria-describedby` or
+ * `aria-invalid` (neither a radio nor a group has an invalid state in ARIA), the error text says it.
  */
 @Component({
   selector: "tui-choice-field",
   imports: [FieldInfoComponent],
   providers: [provideServiceDirective(FieldService, ChoiceFieldComponent)],
   template: `
-    <fieldset class="flex flex-col gap-1">
+    <fieldset class="flex flex-col gap-1" [attr.aria-describedby]="describedBy()">
       @if (label()) {
         <legend class="text-sm font-medium mb-1">
           {{ label() }}
@@ -54,4 +58,7 @@ import { FieldInfoComponent } from "./info.component";
     "[class.invalid]": "showErrors()"
   }
 })
-export class ChoiceFieldComponent extends BaseFieldComponent { }
+export class ChoiceFieldComponent extends BaseFieldComponent {
+  override readonly describedById = BaseFieldComponent.infoId();
+  protected override readonly describesControl = false;
+}

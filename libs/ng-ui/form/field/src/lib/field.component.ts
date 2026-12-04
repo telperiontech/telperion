@@ -12,9 +12,14 @@ import { FieldInfoComponent } from "./info.component";
  * outline and gives it the padding (`px-3 py-2`). Those control styles sit in `:where()`, which has
  * no specificity: a utility class on the control itself (e.g. `class="px-1"`) overrides them.
  *
- * The `label` names the projected control (`aria-labelledby` pointing at the legend; see
- * {@link FieldLabelledControlDirective}). The required `*` is hidden from assistive technology,
- * which hears `required` from the control itself.
+ * Accessibility (through {@link FieldLabelledControlDirective} and {@link FieldDescribedControlDirective}
+ * on the projected control):
+ * - The `label` names the control: `aria-labelledby` points at the legend. The required `*` is
+ *   hidden from assistive technology, which hears `required` from the control itself.
+ * - The info line under the field (`tui-field-info`, id `tui-field-info-N`) describes the control:
+ *   `aria-describedby` points at it while it shows the hint or an error, and is left out otherwise.
+ * - While the field shows its error, the control has `aria-invalid="true"`; otherwise it has none.
+ * - A changed error is announced once: the error text sits in a polite live region of the info line.
  */
 @Component({
   selector: "tui-field",
@@ -51,4 +56,5 @@ export class FieldComponent extends BaseFieldComponent {
   private static nextLabelId = 0;
 
   override readonly labelId = `tui-field-label-${FieldComponent.nextLabelId++}`;
+  override readonly describedById = BaseFieldComponent.infoId();
 }
