@@ -17,7 +17,7 @@ interface TpSelectChange extends Event {
 
 /**
  * Makes `<tp-select>` (from `@telperion/elements/select`) a form control, so it works with
- * `ngModel`, `formControl` and `formControlName` like a native `<select>`:
+ * `ngModel`, `formControl` and `formControlName` like a native `<select>`.
  *
  * ```html
  * <tp-select name="camera" [ngModel]="selected" (ngModelChange)="pick($event)" required>
