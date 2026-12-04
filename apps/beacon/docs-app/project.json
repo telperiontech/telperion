@@ -15,6 +15,7 @@
         "{projectRoot}/../README.md",
         "{projectRoot}/../Dockerfile",
         "{projectRoot}/../examples/**/*",
+        "{projectRoot}/../docs/images/**/*",
         "{projectRoot}/../cmd/**/*.go",
         "{projectRoot}/../internal/access/**/*.go",
         "{projectRoot}/../internal/api/**/*.go",

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { CodeBlock, Diagram } from '../code';
 import { DataTable } from './DataTable';
+import { Figure } from './Figure';
 import { headingId } from './heading-id';
 import { Inline } from './Inline';
 import { parseBlocks, type Block, type ListItem } from './parse-blocks';
@@ -81,6 +82,8 @@ function renderBlock(block: Block, key: number, previous: Block | undefined, { H
 			}
 
 			return <CodeBlock key={key} code={block.code} language={block.lang} className={previous?.type === 'label' ? 'mt-2' : 'mt-3'} />;
+		case 'image':
+			return <Figure key={key} src={block.src} alt={block.alt} />;
 		default:
 			return <p key={key} className="mt-3 leading-relaxed text-neutral-660"><Inline text={block.text} /></p>;
 	}

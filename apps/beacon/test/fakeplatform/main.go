@@ -29,8 +29,14 @@ func main() {
 	base := flag.String("base", "http://fake:8080", "URL Beacon reaches this server at")
 	out := flag.String("out", "/shared", "directory for app.pem and beacon.yaml")
 	period := flag.Duration("period", time.Minute, "a new version of each package every period")
+	name := flag.String("catalog", "rss", "the catalog: rss (~30 packages) or demo (the docs' screenshots)")
 	flag.Parse()
 
+	spec, ok := catalogs[*name]
+	if !ok {
+		log.Fatalf("unknown catalog %q", *name)
+	}
+	selected = spec
 	if err := writeFiles(*out, *base); err != nil {
 		log.Fatal(err)
 	}

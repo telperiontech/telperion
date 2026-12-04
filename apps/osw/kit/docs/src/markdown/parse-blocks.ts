@@ -10,7 +10,8 @@ export type Block =
 	| { type: 'label'; text: string }
 	| { type: 'list'; ordered: boolean; items: ListItem[] }
 	| { type: 'table'; header: string[]; rows: string[][] }
-	| { type: 'code'; lang: string; code: string };
+	| { type: 'code'; lang: string; code: string }
+	| { type: 'image'; alt: string; src: string };
 
 export interface ParseOptions {
 	/** Turns short `Example usage:` style paragraphs into labels that introduce a code block */
@@ -29,7 +30,9 @@ const cellsOf = (row: string) =>
 		.replace(/^\||\|$/g, '')
 		.split('|')
 		.map((cell) => cell.trim());
-const isLabel = (text: string) => text.endsWith(':') && text.length <= 48 && !text.includes('`');
+/** `![alt](src)` as a paragraph of its own; groups: alt, src */
+const IMAGE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+const isLabel =(text: string) => text.endsWith(':') && text.length <= 48 && !text.includes('`');
 
 function dedent(lines: string[]): string[] {
 	const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.match(/^\s*/)?.[0].length ?? 0));
@@ -43,7 +46,7 @@ const appendLine = (text: string, line: string) => `${text} ${line.trim()}`;
 /**
  * Block-level parser for the markdown used in doc comments, story descriptions and READMEs:
  * headings, paragraphs, `*`/`-` and numbered lists (one nested level, wrapped lines),
- * pipe tables and fenced code blocks.
+ * pipe tables, fenced code blocks and images on a line of their own.
  */
 export function parseBlocks(markdown: string, { labels = false }: ParseOptions = {}): Block[] {
 	const blocks: Block[] = [];
@@ -53,8 +56,10 @@ export function parseBlocks(markdown: string, { labels = false }: ParseOptions =
 	let list: { indent: number; nestedIndent: number; items: ListItem[] } | undefined;
 	const flushParagraph = () => {
 		const text = paragraph.join(' ').replace(/\s+/g, ' ').trim();
+		const image = text.match(IMAGE);
 
-		if (text) blocks.push(labels && isLabel(text) ? { type: 'label', text } : { type: 'paragraph', text });
+		if (image) blocks.push({ type: 'image', alt: image[1], src: image[2] });
+		else if (text) blocks.push(labels && isLabel(text) ? { type: 'label', text } : { type: 'paragraph', text });
 		paragraph = [];
 	};
 	const endBlock = () => {

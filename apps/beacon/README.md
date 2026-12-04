@@ -10,6 +10,23 @@ with a preview, and Beacon follows it through the chain; a release can deploy th
 the package's targets in the same click. Plans chain releases, dependency
 updates and deploys (`needs:`), from recipes in the config file or built in the UI.
 
+![The Packages page: each package's newest version and its chain, with a failed build on top and a plan running](docs/images/overview.png)
+
+Beacon reads what each platform already knows, keeps it in one SQLite database and writes only
+when you start something:
+
+```mermaid
+flowchart LR
+  ui["You, in the UI<br/>sees every chain live"] -->|"preview, start"| runner
+  automation["Scripts, CI and AI sessions<br/>/api/v1, /mcp"] -->|"preview, start"| runner
+  runner["Beacon's plan runner<br/>releases, update-deps, deploys"]
+  runner -->|"tags, releases,<br/>commits, pull requests"| github["GitHub or any git host<br/>tags, Actions runs"]
+  runner -->|deploys| targets["Targets<br/>Coolify, http-check"]
+  registries["Registries<br/>npm, OCI"]
+  github & registries & targets -->|"read"| observer["Beacon's observer<br/>polls hot, warm and cold"]
+  observer --> db[("SQLite<br/>versions, stages, runs")]
+```
+
 ## Quick start
 
 ```sh
@@ -37,6 +54,15 @@ For a server, [`examples/`](examples) has Beacon behind Caddy:
 | --- | --- | --- |
 | 7700 | ingest | `/healthz`, `/metrics`, `POST /hooks/github` (App webhooks), `POST /cdevents`, the automation API `/api/v1` and the MCP server `/mcp` (API tokens). The only part that may face the internet, and only if push events or automation are wanted. |
 | 7701 | admin | The UI, the JSON API and its SSE stream. Keep it behind a reverse proxy such as Caddy. |
+
+```mermaid
+flowchart LR
+  internet(("GitHub, scripts,<br/>AI sessions")) --> ingestSite["Caddy<br/>beacon.example.com"]
+  team(("Your team")) --> adminSite["Caddy<br/>beacon-admin.example.com"]
+  ingestSite --> ingest["ingest :7700<br/>/hooks/github, /cdevents<br/>/api/v1, /mcp"]
+  adminSite --> admin["admin :7701<br/>UI, /api, live updates"]
+  ingest & admin --- db[("/data/beacon.db")]
+```
 
 The image is distroless (`static-debian12:nonroot`), multi-arch (amd64, arm64), keeps its SQLite
 database in `/data`, and its `HEALTHCHECK` runs `beacon healthcheck`.
@@ -120,6 +146,33 @@ recipes:                    # saved plans, see Plans below
       gate-live: { deploy: frp-gate, target: coolify-main, needs: [gate] }
 ```
 
+Each version of a package moves along its chain, and the config says which stages it has. A
+library has no `deploy`, a site built elsewhere has only `tagged` and `deployed`:
+
+```mermaid
+flowchart LR
+  tagged["tagged<br/>the tag exists"] -->|ci| built["built<br/>its CI run succeeded"]
+  built -->|artifact| published["published<br/>the registry has it"]
+  published -->|deploy| deployed["deployed<br/>each target runs it"]
+```
+
+When a stage is ok and the next one is missing or failed, the version has a gap. A failed stage is
+stuck at once; a missing one after the stage's time limit:
+
+```mermaid
+flowchart LR
+  subgraph gap["notifier 1.13.0: a stuck gap"]
+    t2["tagged"] --> b2["built: failed"] -.-> p2["published"] -.-> d2["deployed"]
+  end
+  subgraph ok["notifier 1.12.0: complete"]
+    t1["tagged"] --> b1["built"] --> p1["published"] --> d1["deployed"]
+  end
+  classDef good fill:#d1fae5,stroke:#059669,color:#064e3b
+  classDef bad fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class t1,b1,p1,d1,t2 good
+  class b2 bad
+```
+
 - A package's **chain** is its configured stages: `tagged` always, `built` with `ci`, `published`
   with `artifact`, `deployed` with `deploy`. Package names are unique across projects.
 - Adapters: the `git` source (smart HTTP, any host; GitHub repos through the App), `github-actions`,
@@ -163,7 +216,11 @@ recipes:                    # saved plans, see Plans below
 
 The package page offers what the package's adapters support: **release** (patch, minor or major
 from the latest `{package}-v{version}` tag), **deploy** a published version on a Coolify target
-that does not run it, and **re-run** the failed jobs of a failed GitHub Actions build. Each action:
+that does not run it, and **re-run** the failed jobs of a failed GitHub Actions build.
+
+![The package page: a minor release of billing-api that deploys on coolify-main once published, previewed before it starts](docs/images/release-preview.png)
+
+Each action:
 
 1. **Preview.** The exact version change, the tag and the commit it will point at, the unreleased
    commits, what the trigger will do, and what it would wait for. Nothing is written. A major
@@ -182,6 +239,26 @@ that does not run it, and **re-run** the failed jobs of a failed GitHub Actions 
    target reports does not decide it); an adopted deploy is done when the target reports the version. The **Runs** page and the package page follow it live; a running action can be
    cancelled (what it started, such as a CI run, goes on).
 
+A release that deploys once it is published, from the click to the end:
+
+```mermaid
+sequenceDiagram
+  actor You
+  participant B as Beacon
+  participant G as GitHub
+  participant T as Registry and target
+  You->>B: Preview release (minor, deploy on coolify-main)
+  B-->>You: 1.8.0 → 1.9.0, tag, commit, 3 changes, fingerprint
+  You->>B: Start, with the fingerprint
+  B->>B: Preview again: anything moved? Then show the new preview
+  B->>G: Create the release billing-api-v1.9.0
+  G-->>B: The tag, then the CI run (polled, or a webhook)
+  T-->>B: 1.9.0 is published
+  B->>T: Deploy 1.9.0 on coolify-main
+  T-->>B: coolify-main runs 1.9.0
+  B-->>You: Run done
+```
+
 Every start, step outcome and cancel is in the audit log, with who did it (`ui` or `api`).
 
 The `webhook` trigger POSTs `{"event": "release", "package", "version", "tag", "bump", "branch",
@@ -195,6 +272,40 @@ need are done, and several plans can run at once. Recipes (`recipes:` in the fil
 on the **Plans** page are the same thing: a built plan can be saved as a recipe in Beacon or shown
 as YAML to paste into the file, and a run's plan can be copied back into the builder. A run is a
 copy of its plan, so editing a recipe never changes a running plan.
+
+The `gate-wave` recipe of the config above: the new js-utils goes into frp-gate's `package.json`
+through a pull request, then frp-gate is released and deployed.
+
+```mermaid
+flowchart LR
+  js["js-utils<br/>release, minor"] --> deps["gate-deps<br/>update-deps of frp-gate, via a PR"]
+  deps --> gate["gate<br/>release frp-gate, patch"] --> live["gate-live<br/>deploy frp-gate on coolify-main"]
+```
+
+![A plan run: its graph and steps; a deploy that was adopted, a release waiting for its tag and the steps that need it](docs/images/run.png)
+
+Each step of a run goes through these states:
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting: it needs other steps
+  [*] --> ready
+  waiting --> ready: they are done
+  waiting --> skipped: one of them failed
+  ready --> blocked: a lock or a target limit
+  blocked --> ready
+  ready --> triggering: the intent is stored
+  triggering --> running: fired, or its result exists already
+  running --> paused: an update-deps PR waits to be merged
+  paused --> running
+  running --> done: the chain reached until
+  running --> failed: a stage failed, or a timeout
+  running --> cancelled
+  done --> [*]
+  failed --> [*]
+  skipped --> [*]
+  cancelled --> [*]
+```
 
 | Step | Does | Done when |
 | --- | --- | --- |
@@ -216,6 +327,18 @@ copy of its plan, so editing a recipe never changes a running plan.
   failed build is re-run.
 
 ### Push events
+
+Beacon polls each job (the tags of a repo, the CI runs of a package, a registry, a target) on a
+tier: hot while a stage is in progress, warm after a recent change, cold otherwise. Push events
+only make it look sooner, or report what it cannot poll:
+
+```mermaid
+flowchart LR
+  tiers["Tiers<br/>hot 15 s, warm 2 min, cold 15 min"] --> jobs["Poll jobs<br/>tags, CI runs, registries, targets"]
+  webhook["GitHub App webhook<br/>POST /hooks/github"] -->|"poll these jobs now"| jobs
+  jobs --> state[("Versions and their stages")]
+  cdevents["CDEvents<br/>POST /cdevents"] -->|"an observation"| state
+```
 
 - **GitHub App webhooks** (`POST /hooks/github`, checked with the webhook secret) make Beacon poll
   the concerned jobs at once: tags, CI runs, packages. They never write state themselves.
@@ -278,6 +401,14 @@ the config file. Its scopes (`read`, `logs`, `start`, `major`, `control`, `recip
 a missing scope is `403 forbidden`. Each token may make 60 requests a minute after a burst of 20 (a
 start counts 10); over it, `429` with `Retry-After`. See [design/automation.md](design/automation.md).
 
+```mermaid
+flowchart LR
+  cli["Scripts and CI<br/>the beacon CLI"] --> v1
+  ai["AI sessions<br/>/mcp, the tools<br/>its scopes allow"] -->|in-process| v1
+  v1["/api/v1<br/>checks the token's<br/>scopes, limits, rate"] -->|"403 or 429"| refused(["Refused"])
+  v1 --> plans["Preview, start,<br/>follow"] --> audit[("Audit log<br/>token:name")]
+```
+
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/v1/whoami` | Any token: its name, kind (`beacon` or `config`), policy and expiry |
@@ -312,6 +443,26 @@ claude mcp add --transport http beacon "$BEACON_URL/mcp" \
 
 The person's confirmation is Claude Code's own (it asks before each tool call that is not
 allowed); `start`'s description tells the model to show the preview first and pass its fingerprint.
+
+```mermaid
+sequenceDiagram
+  actor P as You
+  participant C as Claude Code
+  participant B as Beacon /mcp
+  P->>C: Release ui-kit, minor
+  C->>B: preview
+  B-->>C: The steps and the fingerprint
+  C-->>P: Shows the preview
+  P->>C: Yes
+  C->>B: start, expect = fingerprint
+  B-->>C: Run 42
+  loop until the run ends
+    C->>B: run, wait 50 s
+    B-->>C: The steps that changed
+  end
+  C->>B: step_log, on a failure
+  C-->>P: What ran, and how it ended
+```
 
 ### CLI client
 
@@ -371,6 +522,13 @@ catalog of 30 packages whose versions keep moving through their chains. Beacon p
 intervals for five minutes (`DURATION`); the check fails above `LIMIT_MB` (128), when packages are
 missing or no gap is seen, or when a poll job ends in an error. CI runs it natively on amd64 and
 arm64 before publishing.
+
+### Screenshots
+
+The screenshots in this README are taken from the real UI: `test/screenshots/run.sh` starts the
+image next to the fake platform with its demo catalog (`-catalog demo`: a dozen packages with
+readable names), lets the first new versions move, starts a recipe and captures the pages with
+Playwright into `docs/images`. Run it again after a UI change (`BUILD=0` reuses built images).
 
 ### Checking that App-created tags start workflows
 
