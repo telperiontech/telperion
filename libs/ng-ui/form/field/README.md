@@ -40,7 +40,7 @@ utility class on the control overrides them without `!important`:
 ```
 
 `<tp-select>` from `@telperion/elements/select` is a field control too. Import
-`SelectValueAccessorDirective` from `@telperion/ng-pack/forms` (6.2+) next to `FieldModule` to
+`SelectValueAccessorDirective` from `@telperion/ng-pack/forms` (6.4+) next to `FieldModule` to
 bind it with `ngModel`; the field reads its validation like any control and draws its focus ring
 while the select's combobox has focus. Like every field control, it is named by the field's label
 (see [Labelling](#labelling)):
