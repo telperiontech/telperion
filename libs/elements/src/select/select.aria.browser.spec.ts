@@ -153,6 +153,23 @@ describe("<tp-select> accessibility", () => {
 
       expect(combobox.ariaDescribedByElements).toEqual([document.getElementById("hint")]);
     });
+
+    it("has no aria-invalid by default", async () => {
+      const { combobox } = await setup(`<tp-select aria-label="Fruit">${FRUITS}</tp-select>`);
+
+      expect(combobox.hasAttribute("aria-invalid")).toBe(false);
+    });
+
+    it("forwards aria-invalid on the host", async () => {
+      const { select, combobox } = await setup(`<tp-select aria-label="Fruit" aria-invalid="true">${FRUITS}</tp-select>`);
+
+      expect(combobox.getAttribute("aria-invalid")).toBe("true");
+
+      select.removeAttribute("aria-invalid");
+      await select.updateComplete;
+
+      expect(combobox.hasAttribute("aria-invalid")).toBe(false);
+    });
   });
 
   describe("axe-core", () => {

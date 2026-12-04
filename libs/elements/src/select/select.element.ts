@@ -56,9 +56,9 @@ declare global {
      * `End` / type-ahead), `Enter` / `Space` open and pick, `Escape` and
      * `Tab` close. The combobox is named by `<label for>`, a wrapping
      * `<label>`, or `aria-label` / `aria-labelledby` on the host;
-     * `aria-describedby` on the host reaches it too. Content slotted into
-     * `button` sits inside the combobox, so it must not be interactive
-     * itself (use a `<span>`, not a `<button>`).
+     * `aria-describedby` and `aria-invalid` on the host reach it too.
+     * Content slotted into `button` sits inside the combobox, so it must not
+     * be interactive itself (use a `<span>`, not a `<button>`).
      *
      * @attr value       - Comma-joined list of selected `<tp-option>` values
      *                     (read-only; derived from `selectedOptions`).
@@ -316,6 +316,14 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   private hostDescribedBy: string | null = null;
 
   /**
+   * Host `aria-invalid`, forwarded to the combobox. The host attribute is the
+   * source (e.g. a form field sets it while it shows its error), not the
+   * element's own validity.
+   */
+  @property({ attribute: "aria-invalid" })
+  private hostInvalid: string | null = null;
+
+  /**
    * Provides this `<tp-select>` instance to descendants via `@lit/context`,
    * so consumers (e.g. `<tp-selected-content>`) can find it across any
    * number of shadow DOM boundaries — not just light-DOM ancestors.
@@ -506,6 +514,7 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
         aria-disabled=${this.disabled ? "true" : nothing}
         aria-required=${this.required ? "true" : nothing}
         aria-label=${name ?? nothing}
+        aria-invalid=${this.hostInvalid ?? nothing}
         .ariaDescribedByElements=${SelectElement.referenced(this, this.hostDescribedBy)}
         .ariaActiveDescendantElement=${this.open ? this[ACTIVE_OPTION].get() : null}
         @keydown=${this.#handleKeydown}
