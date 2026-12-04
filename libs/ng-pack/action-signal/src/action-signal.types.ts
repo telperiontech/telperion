@@ -131,6 +131,7 @@ export type ActionResult<Input, Result> = ActionSuccess<Input, Result> | ActionF
  * - `message` — `error` as a message for the user (the `messages` option's text for its status,
  *   else `describeHttpError`), or `null`
  * - `result` — how the last run ended, or `null`
+ * - `started` — emits the input of each run as it starts, before its request is sent
  * - `succeeded` — emits the result of each successful run
  * - `settled` — emits how each run ended
  */
@@ -142,6 +143,17 @@ export type ActionSignal<Input, Result> = Signal<Result | undefined> & {
   readonly error: Signal<unknown>;
   readonly message: Signal<string | null>;
   readonly result: Signal<ActionResult<Input, Result> | null>;
+  readonly started: Observable<Input>;
   readonly succeeded: Observable<Result>;
   readonly settled: Observable<ActionResult<Input, Result>>;
 };
+
+/**
+ * The input type of an {@link ActionSignal}; of a union of actions, the union of their inputs
+ */
+export type ActionInput<A> = A extends ActionSignal<infer Input, unknown> ? Input : never;
+
+/**
+ * The result type of an {@link ActionSignal}; of a union of actions, the union of their results
+ */
+export type ActionValue<A> = A extends ActionSignal<unknown, infer Result> ? Result : never;

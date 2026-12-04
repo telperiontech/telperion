@@ -1,3 +1,4 @@
+import { isActionSuccess } from './action-result';
 import type { ActionFailure, ActionResult, ActionStrategy } from './action-signal.types';
 
 /**
@@ -43,7 +44,7 @@ export function reduceActionState<Input, Result>(strategy: ActionStrategy) {
         const index = state.inputs.indexOf(result.input);
         const inputs = index === -1 ? state.inputs : state.inputs.filter((_, at) => at !== index);
 
-        return 'value' in result
+        return isActionSuccess(result)
           ? { inputs, result, failure: null, value: result.value }
           : { ...state, inputs, result, failure: result };
       }

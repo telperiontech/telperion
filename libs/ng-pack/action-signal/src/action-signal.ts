@@ -37,6 +37,7 @@ import type {
   ActionSuccess,
   RejectTryCatchResult,
 } from './action-signal.types';
+import { isActionSuccess } from './action-result';
 import { type ActionEvent, initialActionState, reduceActionState } from './action-state';
 
 type Flatten = <Input, Event>(project: (input: Input) => ObservableInput<Event>) => OperatorFunction<Input, Event>;
@@ -163,8 +164,12 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
       return failed ? statusMessage(failed.error, messages) ?? describeHttpError(failed.error) : null;
     }),
     result: computed(() => state().result),
+    started: events$.pipe(
+      filter(event => event.type === 'start'),
+      map(({ input }) => input),
+    ),
     succeeded: settled.pipe(
-      filter((result): result is ActionSuccess<Input, Result> => 'value' in result),
+      filter(isActionSuccess),
       map(({ value }) => value),
     ),
     settled,
