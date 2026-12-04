@@ -3,7 +3,7 @@ import { Directive, signal } from "@angular/core";
 import { FocusWatcher, provideFocusWatcher } from "./focus-watcher";
 
 @Directive({
-  selector: 'input,textarea',
+  selector: 'input,textarea,select',
   providers: [provideFocusWatcher(InputFocusWatcherDirective)],
   host: {
     "(focus)": "hasFocus.set(true)",

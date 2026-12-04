@@ -39,6 +39,22 @@ utility class on the control overrides them without `!important`:
 </tui-field>
 ```
 
+`<tp-select>` from `@telperion/elements/select` is a field control too. Import
+`SelectValueAccessorDirective` from `@telperion/ng-pack/forms` (6.2+) next to `FieldModule` to
+bind it with `ngModel`; the field reads its validation like any control and draws its focus ring
+while the select's combobox has focus. Like every field control, it is named by the field's label
+(see [Labelling](#labelling)):
+
+```html
+<tui-field label="Camera">
+  <tp-select name="camera" [ngModel]="selected" (ngModelChange)="pick($event)" required>
+    @for (camera of cameras(); track camera.deviceId) {
+      <tp-option [value]="camera.deviceId">{{ camera.label }}</tp-option>
+    }
+  </tp-select>
+</tui-field>
+```
+
 `tui-check-field` does not style its control: checkboxes and radios keep their
 native size, and the label text next to them needs no padding. Its `label` is
 drawn next to the control; for richer text, leave `label` out and project it:
@@ -119,6 +135,23 @@ choices instead of characters.
 the field still shows the label, hint and focus ring, but it cannot read
 validation state, so error messages, the invalid style and the required `*`
 marker are not shown.
+
+## Labelling
+
+`tui-field`'s `label` is drawn as a `<legend>`, which on its own names only the
+group. `FieldModule` therefore gives the projected control (`<input>`,
+`<textarea>`, `<select>` or `<tp-select>`) an `aria-labelledby` pointing at the
+legend, so screen readers and axe-core read the field's label as the control's
+name. The required `*` is `aria-hidden`; the control's own `required` says it.
+
+- A control with its own static `aria-label` or `aria-labelledby` keeps that
+  name (a bound `[attr.aria-label]` is not seen, so prefer the static attribute
+  or the field label).
+- `tui-check-field` wraps its control in a `<label>`, and `tui-check-group` /
+  `tui-choice-field` name their fieldset: their controls get no
+  `aria-labelledby`.
+- The labelling comes from `FieldLabelledControlDirective`, which `FieldModule`
+  exports; it does nothing outside a `tui-field`.
 
 ## Theming
 

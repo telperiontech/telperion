@@ -11,6 +11,10 @@ import { FieldInfoComponent } from "./info.component";
  * The wrapper draws the border and focus ring, so it strips the projected control's own border and
  * outline and gives it the padding (`px-3 py-2`). Those control styles sit in `:where()`, which has
  * no specificity: a utility class on the control itself (e.g. `class="px-1"`) overrides them.
+ *
+ * The `label` names the projected control (`aria-labelledby` pointing at the legend; see
+ * {@link FieldLabelledControlDirective}). The required `*` is hidden from assistive technology,
+ * which hears `required` from the control itself.
  */
 @Component({
   selector: "tui-field",
@@ -18,10 +22,10 @@ import { FieldInfoComponent } from "./info.component";
   providers: [provideServiceDirective(FieldService, FieldComponent)],
   template: `
     <fieldset class="flex flex-col gap-1">
-      <legend class="text-sm font-medium mb-1">
+      <legend class="text-sm font-medium mb-1" [id]="labelId">
         {{ label() }}
         @if (isRequired()) {
-          <span class="text-secondary">*</span>
+          <span class="text-secondary" aria-hidden="true">*</span>
         }
       </legend>
       <div field-input class="
@@ -43,4 +47,8 @@ import { FieldInfoComponent } from "./info.component";
     "[class.focused]": "hasFocus()"
   }
 })
-export class FieldComponent extends BaseFieldComponent { }
+export class FieldComponent extends BaseFieldComponent {
+  private static nextLabelId = 0;
+
+  override readonly labelId = `tui-field-label-${FieldComponent.nextLabelId++}`;
+}

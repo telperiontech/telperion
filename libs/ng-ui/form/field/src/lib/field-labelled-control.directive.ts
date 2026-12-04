@@ -1,0 +1,26 @@
+import { Directive, HostAttributeToken, inject } from "@angular/core";
+
+import { FieldService } from "./field.service";
+
+/**
+ * Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the
+ * field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`,
+ * `<select>` and `<tp-select>` (which forwards it to its combobox).
+ *
+ * A control named by its own static `aria-label` or `aria-labelledby` keeps that name. Outside a
+ * `tui-field` (and in check fields and groups, which name their controls already) it does nothing.
+ */
+@Directive({
+  selector: "input,textarea,select,tp-select",
+  host: {
+    "[attr.aria-labelledby]": "labelledBy"
+  }
+})
+export class FieldLabelledControlDirective {
+  readonly #ownLabel = inject(new HostAttributeToken("aria-label"), { optional: true });
+  readonly #ownLabelledBy = inject(new HostAttributeToken("aria-labelledby"), { optional: true });
+  readonly #fieldLabelId = inject(FieldService, { optional: true })?.labelId ?? null;
+
+  /** The control's own `aria-labelledby`, else the field's label unless it has an `aria-label`. */
+  protected readonly labelledBy = this.#ownLabelledBy ?? (this.#ownLabel === null ? this.#fieldLabelId : null);
+}

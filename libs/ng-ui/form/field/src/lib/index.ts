@@ -1,6 +1,7 @@
 export * from "./field.module";
 export * from "./base-field.component";
 export * from "./field.component";
+export * from "./field-labelled-control.directive";
 export * from "./check-field.component";
 export * from "./check-group.component";
 export * from "./choice-field.component";

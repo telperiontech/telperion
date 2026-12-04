@@ -9,6 +9,7 @@ Helpers that keep template-driven form logic in the template.
 - 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
 - 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component. `tngResetTo="model"` brings back the `[ngModel]` values instead of `null`
 - ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
+- 🔽 **`<tp-select ngModel>`** — `<tp-select>` from `@telperion/elements/select` as a form control: a string (single) or `string[]` (multi), only the user's picks mark it dirty, and `<tui-field>` shows its errors
 - 📋 **`tngModelArray`** — rows of controls as an ordered array (`[{ id, name }, …]`, not an object keyed by row ids), with rows added and removed in the template
 - 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
 
@@ -20,7 +21,7 @@ This is a secondary entry point of `@telperion/ng-pack`. Import from `@telperion
 npm install @telperion/ng-pack
 ```
 
-`@telperion/ng-ui`'s `FieldModule` (1.7+) re-exports every directive of this entry point, so components that use `<tui-field>` get them with the same import. Its `<tui-check-group>` is a `tngCheckList` when it has `ngModel`.
+`@telperion/ng-ui`'s `FieldModule` (1.7+) re-exports the directives of this entry point up to ng-pack 5.4 (all but `SelectValueAccessorDirective`), so components that use `<tui-field>` get them with the same import. Its `<tui-check-group>` is a `tngCheckList` when it has `ngModel`.
 
 ## `ValidSubmitDirective`
 
@@ -197,6 +198,70 @@ and required marker like a `<tui-field>`.
 
 The checkboxes have no `ngModel` of their own. A group of named boolean controls is still an
 `ngModelGroup` of checkboxes with `ngModel`.
+
+## `SelectValueAccessorDirective`
+
+Selectors: `tp-select[ngModel]`, `tp-select[formControl]`, `tp-select[formControlName]`.
+
+The `ControlValueAccessor` for [`<tp-select>`](../../elements/src/select/README.md) from
+`@telperion/elements/select` (9.6 or later), so the web component works in a form like a native
+`<select>`. Import the directive next to `FormsModule` (or `@telperion/ng-ui`'s `FieldModule`) and
+load the element once (`import '@telperion/elements/select';`, with `CUSTOM_ELEMENTS_SCHEMA` in the
+component):
+
+```typescript
+import '@telperion/elements/select';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { SelectValueAccessorDirective } from '@telperion/ng-pack/forms';
+import { FieldModule } from '@telperion/ng-ui/form/field';
+
+@Component({
+  imports: [FieldModule, SelectValueAccessorDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './camera-picker.html',
+})
+export class CameraPicker {
+  readonly selected = signal<string | null>(null);
+}
+```
+
+```html
+<tui-field label="Camera">
+  <tp-select name="camera" [ngModel]="selected" (ngModelChange)="pick($event)" required>
+    @for (camera of cameras(); track camera.deviceId) {
+      <tp-option [value]="camera.deviceId">{{ camera.label }}</tp-option>
+    }
+  </tp-select>
+</tui-field>
+```
+
+`<tui-field>` (from `@telperion/ng-ui/form/field`) shows the required marker, the errors and the focus
+ring as for a native control, and names it by its label (`aria-labelledby` on the `<tp-select>`,
+which the element forwards to its combobox). Outside a field, a `<label for>` names it.
+
+### The value
+
+| `<tp-select>` | Value |
+| --- | --- |
+| single-select (`max` 1, the default) | the selected option's `value`, `''` when none |
+| multi-select (`max` > 1 or `infinite`) | `string[]` of the selected values, in the order they were picked |
+
+- The model value is written to the element's `value` (a list is joined with `,`); `null` (e.g.
+  after `resetForm()`) clears the selection. Values whose `<tp-option>`s are not there yet (e.g.
+  devices still loading) are selected as soon as they arrive.
+- Only the user's picks (mouse or keyboard) call `onChange`: the element marks them with
+  `SelectChangeEvent.userInitiated`, so writing a value never makes the control dirty and
+  `(ngModelChange)` fires only for the user.
+
+### Validation and state
+
+| Feature | How |
+| --- | --- |
+| Nothing selected | `required` (an empty string or empty list) |
+| Custom errors | any validator directive on the `<tp-select>`, shown by `<tui-field>` |
+| Touched | when focus leaves the select, or its list closes |
+| Disabled | the form's `disabled` sets the element's `disabled` |
+| Invalid submit | `tngValidSubmit` focuses it like any control (focus goes to its combobox) |
 
 ## `ModelArrayDirective` and `ModelItemDirective`
 

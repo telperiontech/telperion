@@ -16,6 +16,8 @@ Framework-agnostic, form-associated selectbox built on top of [`<tp-popover>`](.
   - default slot — projects `<tp-option>` children into the popover.
 - `<tp-selected-content>` — drop-in mirror of the current selection, usable anywhere in the descendant composed tree (works across shadow boundaries).
 - Light, signal-driven re-rendering via the `SignalWatcher` mixin — no manual change listeners.
+- Accessible: the WAI-ARIA APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) pattern, full keyboard support with type-ahead, named by `<label>` / `aria-label` / `aria-labelledby`, and checked with axe-core — see [Accessibility](#accessibility).
+- Angular: `ngModel` / `formControl` through `SelectValueAccessorDirective` from [`@telperion/ng-pack/forms`](../../../ng-pack/forms/README.md#selectvalueaccessordirective) — see [Angular forms](#angular-forms).
 
 ## Members
 
@@ -47,7 +49,7 @@ Framework-agnostic, form-associated selectbox built on top of [`<tp-popover>`](.
 
 | Slot          | Purpose                                                                                                                                                                                                                                            |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `button`      | Replaces the default trigger. Embed `<tp-selected-content>` inside if you still want a live label.                                                                                                                                                 |
+| `button`      | Replaces the default trigger content. Embed `<tp-selected-content>` inside if you still want a live label. It sits inside the `role="combobox"` element, so keep it non-interactive (a `<span>` or `<div>`, not a `<button>`).                       |
 | `indicator`   | Replaces the default open/close caret (`▾`) shown inside the trigger button. Rotated 180° while the select is `open`.                                                                                                                              |
 | `popover`     | Replaces the default rendering of the host's children inside the panel. The `<tp-option>` children remain registered in the select context (so they keep driving selection / validation / form submission) — they just aren't displayed any more. |
 | `placeholder` | Replaces the default placeholder span shown by `<tp-selected-content>` when no option is selected. Forwarded by the light-DOM `<slot name="placeholder">` that `<tp-selected-content>` renders, so any direct child of `<tp-select>` carrying `slot="placeholder"` lands here (icon + text, custom markup, …). |
@@ -74,6 +76,8 @@ All parts below sit inside `<tp-select>`'s shadow root, so they're styled with `
 | `--tp-select-selection-color`             | `var(--tp-calc-element-color)`   | Background color of the currently selected option(s). Resolved by the shade-mixer from `color` + `shade`; override to bypass the math.   |
 | `--tp-select-selection-contrast-color`    | `var(--tp-calc-contrast-color)`  | Text color used on top of `--tp-select-selection-color`. Resolved by the shade-mixer for legibility against the highlight.               |
 | `--tp-select-highlight-percent`           | `20%`                            | Hover / press blend strength applied to both unselected and selected options (hover only on devices that can hover).                    |
+| `--tp-select-active-outline-color`        | `currentColor`                   | Outline of the option the keyboard points at (`tp-option:state(active)`).                                                               |
+| `--tp-select-disabled-color`              | `GrayText`                       | Text color of a `disabled` option.                                                                                                       |
 
 The element also inherits the full set of palette tokens from `ShadeMixerLitElement` (`--tp-color-primary`, `--tp-color-success`, &hellip;), which can be overridden globally to re-theme every shade-mixer element at once. See the [theming notes on `<tp-button>`](../button/README.md#theming) &mdash; the same overrides apply here.
 
@@ -97,6 +101,7 @@ The element also inherits the full set of palette tokens from `ShadeMixerLitElem
 | Event    | Type                 | Description                                                                                                                                                            |
 | -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `change` | `SelectChangeEvent`  | Dispatched whenever the selected option set changes. Bubbles, **not** composed (mirrors the native `<select>` `change` event). Not fired on initial mount or when the selection is re-set to the same value. |
+| `toggle` | `ToggleEvent`        | Dispatched on the host when the listbox opens or closes (`newState` is `"open"` / `"closed"`), like the native popover `toggle` event. Does not bubble. |
 
 `SelectChangeEvent extends Event` and exposes:
 
@@ -104,6 +109,7 @@ The element also inherits the full set of palette tokens from `ShadeMixerLitElem
 | ----------------- | -------------------------- | ----------------------------------------------------------------- |
 | `value`           | `string`                   | Joined value of the new selection (same as `tp-select.value`).    |
 | `selectedOptions` | `readonly OptionElement[]` | Snapshot of the currently selected `<tp-option>` elements.        |
+| `userInitiated`   | `boolean`                  | `true` when the user picked by mouse or keyboard; `false` when code changed the selection (`value`, `selectedOptions`, `selectOption()`, a form reset, …). A native `<select>` fires `change` only for the former, so form bindings report only those. |
 
 ```ts
 import { SelectChangeEvent } from '@telperion/elements/select';
@@ -122,6 +128,65 @@ select.addEventListener('change', e => {
 - `required` + empty selection → sets `valueMissing` with a friendly message.
 - `formResetCallback` restores the initial `value` captured at construction.
 - `formStateRestoreCallback` accepts strings and `FormData`.
+- A written `value` whose options are not there yet (loaded later) is kept and applied as they register; a pick by the user replaces it.
+
+### Accessibility
+
+`<tp-select>` follows the WAI-ARIA APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) pattern.
+
+| Element                     | Role and states                                                                                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trigger (`part="button"`)   | `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` (the listbox), `aria-activedescendant` while open, `aria-disabled`, `aria-required`. Focusable (`tabindex="0"`), unless `disabled`. |
+| Panel (`part="popover"`)    | `role="listbox"`, `aria-multiselectable="true"` when `max > 1`.                                                                                            |
+| `<tp-option>`               | `role="option"`, `aria-selected`, `aria-disabled` — set through `ElementInternals`. The active option matches `tp-option:state(active)`.                  |
+
+Everything except the option roles lives in the shadow root, so none of it lands on attributes you set yourself. `<tp-option>` also gets a `role="option"` attribute when it has no `role` of its own, because axe-core (4.10) does not read roles from `ElementInternals` and would otherwise report a listbox without options.
+
+**Keyboard.** Focus stays on the combobox; the active option is pointed at through `aria-activedescendant`.
+
+| Key                                   | Closed                                     | Open                                                                                      |
+| ------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `Enter`, `Space`                      | Opens on the selected (or first) option    | Picks the active option. Single-select: selects it and closes. Multi-select: toggles it (closes once the selection reaches `max`). |
+| `ArrowDown`, `Alt+ArrowDown`, `ArrowUp` | Opens on the selected (or first) option  | `ArrowDown` / `ArrowUp` move the active option (no wrap). `Alt+ArrowUp` picks it (single-select) and closes. |
+| `Home`, `End`                         | Opens on the first / last option           | Moves to the first / last option.                                                         |
+| `Escape`                              | —                                          | Closes without picking; focus stays on the combobox.                                      |
+| `Tab`                                 | —                                          | Closes; focus moves on.                                                                   |
+| Printable characters                  | Opens on the first match                   | Type-ahead: moves to the next option whose label starts with the typed text (500 ms window; `Space` extends the query while typing; repeating one character cycles through its matches). |
+
+`disabled` options are skipped by the keyboard and cannot be picked. Clicking an option keeps focus on the combobox.
+
+**Labelling.** The combobox (and the listbox) take their name from, in order:
+
+1. `aria-labelledby` on `<tp-select>`,
+2. `aria-label` on `<tp-select>`,
+3. a `<label for="…">` pointing at it, or a `<label>` wrapping it (`ElementInternals.labels`; the options' text is left out).
+
+`aria-describedby` on `<tp-select>` reaches the combobox too. Clicking the `<label>` focuses the combobox. The name is set as text (`aria-label` inside the shadow root) so that checkers which do not follow element references across shadow roots see it.
+
+```html
+<label for="camera">Camera</label>
+<tp-select id="camera" name="camera">…</tp-select>
+
+<label>Camera <tp-select name="camera">…</tp-select></label>
+
+<tp-select name="camera" aria-label="Camera">…</tp-select>
+```
+
+### Angular forms
+
+[`@telperion/ng-pack/forms`](../../../ng-pack/forms/README.md#selectvalueaccessordirective) has a `ControlValueAccessor` for `<tp-select>` (`SelectValueAccessorDirective`), so it works with `ngModel`, `formControl` and `formControlName`. With [`<tui-field>`](../../../ng-ui/form/field/README.md) from `@telperion/ng-ui`, the field shows its required marker, errors and focus ring:
+
+```html
+<tui-field label="Camera">
+  <tp-select name="camera" [ngModel]="selected" (ngModelChange)="pick($event)" required>
+    @for (camera of cameras(); track camera.deviceId) {
+      <tp-option [value]="camera.deviceId">{{ camera.label }}</tp-option>
+    }
+  </tp-select>
+</tui-field>
+```
+
+`<tui-field>` (ng-ui 1.8+) names the `<tp-select>` by its label: the select gets `aria-labelledby` pointing at the field's legend and forwards it to its combobox.
 
 ## `<tp-option>`
 
@@ -131,6 +196,9 @@ select.addEventListener('change', e => {
 | ---------- | ------- | -------------------------------------------------------------------------------------------- |
 | `value`    | string  | The submitted value when this option is selected.                                            |
 | `selected` | boolean | Reflects current selection state. **Read-only** — driven by the host, do not set manually.   |
+| `disabled` | boolean | The option cannot be picked, and keyboard navigation skips it.                               |
+
+`internals` exposes the option's `ElementInternals` (role, `aria-selected`, `aria-disabled`, the `active` custom state).
 
 ### Slots
 
@@ -162,7 +230,8 @@ The `part` attributes on the rendered nodes only become real Shadow Parts when t
 
 ```html
 <form>
-  <tp-select name="fruit" required placeholder="Pick a fruit">
+  <label for="fruit">Fruit</label>
+  <tp-select id="fruit" name="fruit" required placeholder="Pick a fruit">
     <tp-option value="apple">Apple</tp-option>
     <tp-option value="banana">Banana</tp-option>
     <tp-option value="cherry">Cherry</tp-option>
@@ -185,10 +254,10 @@ The `part` attributes on the rendered nodes only become real Shadow Parts when t
 <tp-select max="infinite">…</tp-select>
 ```
 
-### Custom trigger button
+### Custom trigger content
 
 ```html
-<tp-select max="infinite">
+<tp-select max="infinite" aria-label="Fruits">
   <div slot="button" class="my-trigger">
     <span>🍇</span>
     <tp-selected-content></tp-selected-content>
