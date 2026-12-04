@@ -445,6 +445,43 @@ second.set("b", 2);
 merge(first, second); // [{key: "a", value: 1}, {key: "b", value: 2}]
 ```
 
+#### [Sharded Map](https://open-source.telperion.tr/js-utils/map/sharded-map)
+An immutable map for reducers that change one entry per event. `set` and `delete` return a new map that copies only the shard holding the key and the shard index, instead of every entry as `new Map(map).set(key, value)` does; unchanged shards are shared between versions. It implements `ReadonlyMap`, so read-only code takes it like a `Map`.
+
+```typescript
+import { ShardedMap } from "@telperion/js-utils/map";
+
+const seats$ = joins$.pipe(
+  scan((seats, { socketId, room }) => seats.set(socketId, room), ShardedMap.empty<string, string>()),
+);
+
+const map = ShardedMap.from([["a", 1]]);
+map.set("b", 2).has("b"); // true
+map.has("b"); // false: earlier versions never change
+map.delete("missing") === map; // true, and so is map.set("a", 1) === map
+new Map(map); // back to a Map
+```
+
+- Options: `shards` (default `ShardedMap.DEFAULT_SHARDS`, 64; about `√size` balances the shard copy and the index copy) and `hash` (default: FNV-1a of `String(key)`). Give object keys a hash of their identity, e.g. `{ hash: (user) => ShardedMap.fnv1a(user.id) }`; without one they all share a shard, which stays correct but copies every entry
+- Keys compare by `SameValueZero`, as in a `Map`. Iteration yields every entry, grouped by shard rather than in insertion order
+
+| Operation | Cost |
+| --- | --- |
+| `get`, `has` | one hash of the key, one `Map` lookup |
+| `set`, `delete` | copies one shard (`size / shards` entries) and the shard index (`shards` slots) |
+| `size` | constant |
+| iteration, `forEach` | `size + shards` |
+
+Micro-benchmark (Node 22, 64 shards, keys like `prj/room-123`; time for one `set` per key, each building on the previous version):
+
+| Keys | `new Map(map).set()` inserts | `ShardedMap` inserts | `new Map(map).set()` updates | `ShardedMap` updates | `n` reads, `Map` / `ShardedMap` |
+| --- | --- | --- | --- | --- | --- |
+| 1,000 | 20 ms | 2.7 ms | 36 ms | 2.9 ms | 0.07 ms / 0.4 ms |
+| 10,000 | 2.8 s | 66 ms | 6.9 s | 99 ms | 0.65 ms / 2.9 ms |
+| 20,000 | 12.6 s | 238 ms | 32.6 s | 405 ms | 1.2 ms / 4.3 ms |
+
+Reads pay for hashing the key; writes no longer grow with the whole map. In a signaling relay that kept rooms and seats this way, a 20,000-socket join storm went from 12.3 s to 0.4 s.
+
 ### Math
 
 #### [Min-Max](https://open-source.telperion.tr/js-utils/modules/_math_min_max_.html)
