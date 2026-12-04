@@ -12,6 +12,7 @@
   "typings": "./index.d.ts",
   "_exports": [
     "to-async-iteratable",
+    "to-readable-stream",
     "from-callback",
     "from-abortable",
     "replay-by-key",

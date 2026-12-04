@@ -18,6 +18,7 @@ This library provides useful utilities for working with RxJS Observables:
 
 - **toAsyncIteratable**: Convert RxJS Observables to AsyncIterables for use with `for await...of` loops
 - **makeAsyncIterator**: Create an AsyncIterator from an Observable
+- **toReadableStream**: Convert an Observable into a web `ReadableStream`, e.g. a `Response` body
 - **pluck**: RxJS operator that emits the value at a (nested) key path of the source object, with every key type-checked
 - **mapTo**: RxJS operator that maps every value to the same constant, shorthand for `map(() => value)`
 - **shareLast**: RxJS operator that shares the last emitted value without reference counting
@@ -82,6 +83,31 @@ const result4 = await asyncIterator.next(); // { value: undefined, done: true }
 
 **Returns:**
 - `AsyncGenerator<T, void, void>` - An async iterator (and async iterable) that yields values from the Observable
+
+### toReadableStream
+
+Converts an Observable into a web `ReadableStream`, e.g. to answer a `fetch` from a Service Worker, Deno, Bun or Node.js with a streamed `Response` body.
+
+- The stream subscribes to the Observable when it is created and enqueues every value.
+- The Observable's error errors the stream; its completion closes it.
+- Cancelling the stream (a reader's `cancel()`, or a client that aborts the response) unsubscribes from the Observable.
+- **No backpressure:** values are queued as the Observable emits them, however slowly the stream is read. Use it for sources a reader keeps up with (events, messages), not to produce data as fast as possible.
+
+```typescript
+import { interval, map, take } from 'rxjs';
+import { toReadableStream } from '@telperion/rx-utils/to-readable-stream';
+
+const body = toReadableStream(interval(1000).pipe(take(3), map(i => `tick ${i}\n`)))
+  .pipeThrough(new TextEncoderStream());
+
+return new Response(body); // ends after three ticks; unsubscribes if the client aborts earlier
+```
+
+**Parameters:**
+- `source: Observable<T>` - The Observable whose values the stream gives out
+
+**Returns:**
+- `ReadableStream<T>`
 
 ### pluck (Operator)
 
