@@ -50,7 +50,14 @@
     "microphone",
     "iframe",
     "iframe-resize",
-    "auto-size"
+    "auto-size",
+    "seo",
+    "meta-tags",
+    "open-graph",
+    "twitter-card",
+    "canonical-url",
+    "prerender",
+    "ssr"
   ],
   "scripts": {
     "ng": "ng"
@@ -59,7 +66,14 @@
     "@angular/common": "*",
     "@angular/core": "*",
     "@angular/forms": "*",
+    "@angular/platform-browser": "*",
+    "@angular/router": "*",
     "rxjs": "*"
+  },
+  "peerDependenciesMeta": {
+    "@angular/router": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@telperion/dom-utils": "^1.2.0",
