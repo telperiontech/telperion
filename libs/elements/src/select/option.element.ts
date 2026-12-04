@@ -2,7 +2,7 @@ import { css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { consume } from "@lit/context";
 
-import { REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
+import { ACTIVE_OPTION, REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { selectContext } from "./select-context";
 import type { SelectElement } from "./select.element";
 import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
@@ -19,6 +19,13 @@ declare global {
      * mutating `tp-select.value`, or by calling
      * `selectOption()`/`deselectOption()`/`toggleOption()` on the host).
      *
+     * Exposes `role="option"`, `aria-selected` and `aria-disabled` through
+     * `ElementInternals`. The only light-DOM ARIA attribute it adds is
+     * `role="option"` when the option has no `role` of its own, because
+     * axe-core does not read roles from `ElementInternals` yet. The option
+     * the keyboard points at while the list is open matches the
+     * `:state(active)` custom state.
+     *
      * @example
      * ```html
      * <tp-select>
@@ -29,6 +36,9 @@ declare global {
      *
      * @attr value    - The submitted value when this option is selected.
      * @attr selected - Reflects current selection state (do not set manually).
+     * @attr disabled - The option cannot be picked, and the keyboard skips it.
+     *
+     * @cssstate active - The keyboard points at this option while the list is open.
      *
      * @slot - Visible label for the option.
      */
@@ -56,6 +66,18 @@ export class OptionElement extends SignalWatcherLitElement {
           &:hover {
             background: color-mix(in oklab, var(--tp-select-option-color, white) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
           }
+        }
+
+        &:state(active) {
+          outline: 2px solid var(--tp-select-active-outline-color, currentColor);
+          outline-offset: -2px;
+        }
+
+        /* Muted, but still readable (AA contrast on the default white): checkers that do not read
+           aria-disabled from ElementInternals do not exempt it from the contrast rules. */
+        &[disabled] {
+          cursor: not-allowed;
+          color: var(--tp-select-disabled-color, GrayText);
         }
 
         &[selected] {
@@ -86,8 +108,23 @@ export class OptionElement extends SignalWatcherLitElement {
 
   [SHOULD_REGISTER_TO_SELECT] = true;
 
+  readonly #internals = this.attachInternals();
+
+  /** Live `ElementInternals` (role, `aria-selected`, `aria-disabled`, the `active` state). */
+  get internals(): ElementInternals {
+    return this.#internals;
+  }
+
   @property({ type: String, reflect: true })
   value = "";
+
+  /** When true, the option cannot be picked and keyboard navigation skips it. */
+  @property({ type: Boolean, reflect: true })
+  disabled = false;
+
+  /** Whether the keyboard points at this option (the combobox's `aria-activedescendant`). */
+  @state()
+  private active = false;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -112,13 +149,39 @@ export class OptionElement extends SignalWatcherLitElement {
    * the disposal-race that `updateEffect` exposes.
    */
   protected override willUpdate(_changed: PropertyValues): void {
-    if (!this[SHOULD_REGISTER_TO_SELECT]) return;
+    // Mirrors in `<tp-selected-content>` show the value inside the combobox: they are no options.
+    if (!this[SHOULD_REGISTER_TO_SELECT]) {
+      this.#internals.role = null;
+      this.removeAttribute("role");
+      return;
+    }
+
+    this.#internals.role = "option";
+    // axe-core (4.10) does not read roles from ElementInternals: without the attribute it reports
+    // the listbox as having no options. An author's own `role` is left alone.
+    if (!this.hasAttribute("role")) this.setAttribute("role", "option");
 
     const next = this.select?.selectedOptions
       .get()
       .some((ref) => ref.deref() === this) ?? false;
 
     this.toggleAttribute("selected", next);
+    this.#internals.ariaSelected = String(next);
+    this.#internals.ariaDisabled = this.disabled ? "true" : null;
+
+    this.active = this.select?.[ACTIVE_OPTION].get() === this;
+    if (this.active) {
+      this.#internals.states.add("active");
+    } else {
+      this.#internals.states.delete("active");
+    }
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has("active") && this.active) {
+      this.scrollIntoView({ block: "nearest" });
+    }
   }
 
   protected override createRenderRoot() {

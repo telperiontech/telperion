@@ -37,6 +37,12 @@ export abstract class BaseFieldComponent {
    */
   readonly lengthUnit: FieldInfoUnit = 'characters';
 
+  /**
+   * The id of the element whose text names the projected control, or `null` when the field does
+   * not name it (a check field wraps its control in a `<label>`; groups name their fieldset).
+   */
+  readonly labelId: string | null = null;
+
   errors = signal<ValidationErrors | null>(null);
   isPristine = signal(true);
   isTouched = signal(false);

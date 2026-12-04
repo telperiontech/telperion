@@ -14,6 +14,7 @@ import { CheckFieldComponent } from "./check-field.component";
 import { CheckGroupComponent } from "./check-group.component";
 import { ChoiceFieldComponent } from "./choice-field.component";
 import { FieldComponent } from "./field.component";
+import { FieldLabelledControlDirective } from "./field-labelled-control.directive";
 import { NATIVE_FOCUS_WATCHERS } from "./focus-watchers";
 
 const DIRECTIVES = [
@@ -26,6 +27,7 @@ const DIRECTIVES = [
   ModelArrayDirective,
   ModelItemDirective,
   ...NATIVE_FOCUS_WATCHERS,
+  FieldLabelledControlDirective,
   FieldComponent,
   CheckFieldComponent,
   CheckGroupComponent,

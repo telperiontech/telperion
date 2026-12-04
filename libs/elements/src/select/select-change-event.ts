@@ -3,6 +3,8 @@ import type { OptionElement } from "./option.element";
 interface SelectChangeEventInit {
   value: string;
   selectedOptions: readonly OptionElement[];
+  /** Whether the user picked by mouse or keyboard (`false` for a programmatic change). */
+  userInitiated?: boolean;
 }
 
 /**
@@ -30,10 +32,18 @@ export class SelectChangeEvent extends Event {
   /** Snapshot of the currently selected `<tp-option>` elements. */
   readonly selectedOptions: readonly OptionElement[];
 
+  /**
+   * Whether the user picked by mouse or keyboard. `false` when code changed the selection
+   * (`value`, `selectedOptions`, `selectOption()`, a form reset, …); a form binding uses it to
+   * report only the user's edits, as a native `<select>` fires `change` only for those.
+   */
+  readonly userInitiated: boolean;
+
   constructor(init: SelectChangeEventInit, eventInit?: EventInit) {
     super("change", { bubbles: true, composed: false, cancelable: false, ...eventInit });
 
     this.value = init.value;
     this.selectedOptions = init.selectedOptions;
+    this.userInitiated = init.userInitiated ?? false;
   }
 }

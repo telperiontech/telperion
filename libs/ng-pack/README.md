@@ -393,6 +393,7 @@ Helpers that keep template-driven form logic in the template.
 - 👆 Invalid submits mark every control as touched (fields show their errors) and focus the first invalid control
 - 🧹 `[tngResetOn]` — resets the form whenever an `Observable` emits (e.g. an action's successes); `tngResetTo="model"` resets to the `[ngModel]` values instead of `null`
 - ☑️ `tngCheckList` + `tngCheckOption` — checkboxes as one control whose value is the list of checked values (`required` = at least one)
+- 🔽 `SelectValueAccessorDirective` — `<tp-select>` (`@telperion/elements/select`) with `ngModel` / `formControl`: a string or `string[]`, dirty only on the user's picks
 - 📋 `tngModelArray` + `tngModelItem` — rows of controls as an ordered array, with rows added and removed in the template
 - 🌊 Built on `outputFromObservable`: the output is a stream derived from `NgForm.ngSubmit`
 
