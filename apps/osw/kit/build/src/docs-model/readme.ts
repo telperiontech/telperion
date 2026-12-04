@@ -68,7 +68,7 @@ function outsideFences(markdown: string, transform: (prose: string) => string): 
 }
 
 /**
- * Prepares README markdown for the docs: drops references to the design notes (they are for
+ * Prepares README markdown for the docs: drops `(see DESIGN.md)` asides (they are for
  * people working on the app), points section anchors and `examples/` at docs routes and
  * other relative paths at GitHub.
  */
@@ -101,8 +101,6 @@ function resolveLink(href: string, { libRoot, workspaceRoot, anchors, exampleRou
 
 	const [path] = href.split('#');
 
-	if (path === 'DESIGN.md') return undefined;
-
 	if (path === 'examples' || path.startsWith('examples/')) return exampleRoute(path.slice('examples/'.length));
 
 	const workspacePath = posix.normalize(posix.join(libRoot, path));
@@ -118,10 +116,15 @@ export function withoutFirstTable(markdown: string): string {
 	return markdown.replace(/^\|.*\|\n(?:\|.*\|\n?)+/m, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** Rows of the first pipe table of `markdown`, without the header */
-export function firstTable(markdown: string): string[][] {
-	const table = /^\|.*\|\n(?:\|.*\|\n?)+/m.exec(markdown)?.[0] ?? '';
+const TABLE = /^\|.*\|\n(?:\|.*\|\n?)+/gm;
 
+/** Rows of the first pipe table of `markdown`, without the header */
+export const firstTable = (markdown: string): string[][] => rowsOf(new RegExp(TABLE.source, 'm').exec(markdown)?.[0] ?? '');
+
+/** Rows of every pipe table of `markdown`, without their headers */
+export const tableRows = (markdown: string): string[][] => [...markdown.matchAll(TABLE)].flatMap(([table]) => rowsOf(table));
+
+function rowsOf(table: string): string[][] {
 	return table
 		.trim()
 		.split('\n')

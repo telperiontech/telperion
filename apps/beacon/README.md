@@ -23,7 +23,10 @@ docker run -d --name beacon -p 7700:7700 -p 7701:7701 \
 ```
 
 Open <http://localhost:7701> and log in with the admin password.
-[examples/beacon.yaml](examples/beacon.yaml) is the config for this repo's own packages.
+
+| File | What it is |
+| --- | --- |
+| [`beacon.yaml`](examples/beacon.yaml) | the config for this repo's own packages |
 
 | Port | Listener | Serves |
 | --- | --- | --- |

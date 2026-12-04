@@ -20,6 +20,7 @@ export {
 	parseReadme,
 	rewriteMarkdown,
 	summaryOf,
+	tableRows,
 	withoutFirstTable,
 	type LinkContext,
 	type Readme,

@@ -1,0 +1,29 @@
+{
+  "name": "osw/beacon",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/beacon/docs-app/src",
+  "projectType": "application",
+  "tags": ["scope:osw", "type:docs-app", "framework:react"],
+  "implicitDependencies": ["beacon", "osw/kit/tokens"],
+  "metadata": { "description": "Docs remote for the Beacon Go image: guides from its README, references from its Go sources. serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin" },
+  "targets": {
+    "serve/app": {
+      "options": { "port": 10531 }
+    },
+    "generate-model": {
+      "inputs": [
+        "{projectRoot}/../README.md",
+        "{projectRoot}/../Dockerfile",
+        "{projectRoot}/../examples/**/*",
+        "{projectRoot}/../cmd/**/*.go",
+        "{projectRoot}/../internal/declare/**/*.go",
+        "{projectRoot}/../internal/observe/**/*.go",
+        "{projectRoot}/scripts/**/*.ts",
+        "{projectRoot}/src/model/**/*.ts",
+        "{workspaceRoot}/apps/osw/kit/build/src/docs-model/**/*.ts",
+        "{workspaceRoot}/apps/osw/kit/docs/src/markdown/heading-id.ts",
+        { "env": "PACKAGE_VERSION" }
+      ]
+    }
+  }
+}
