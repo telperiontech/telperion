@@ -59,6 +59,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `ModelArrayDirective` *class* — The template-driven counterpart of `formArrayName`: collects its {@link ModelItemDirective} rows into an array, in their order on the page, so a form yields `{ options: [{ … }, { … }] }` instead of an object keyed by row ids.
 - `ModelItemDirective` *class* — A row of a {@link ModelArrayDirective}: groups its `ngModel` controls into one item of the array, like an `ngModelGroup` without a name. Its place in the array is its place on the page.
 - `ResetOnDirective` *class* — Resets a template-driven form whenever an `Observable` emits, so "clear the form after it was sent" stays in the template instead of a component method calling `form.resetForm()`.
+- `SelectValueAccessorDirective` *class* — Makes `<tp-select>` (from `@telperion/elements/select`) a form control, so it works with `ngModel`, `formControl` and `formControlName` like a native `<select>`:
 - `ValidSubmitDirective` *class* — Emits a template-driven form's value on each **valid** submit, so the template does not repeat `form.valid && submits.next(form.value)` and an invalid form cannot slip through.
 - `ValueChangeDirective` *class* — Emits a template-driven form's value whenever it changes, so a form that drives something live (a filter, a search, a preview) needs no `(input)` / `(change)` handlers per control and no view query of `NgForm` in the component.
 

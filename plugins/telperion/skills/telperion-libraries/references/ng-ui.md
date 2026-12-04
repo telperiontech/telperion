@@ -17,9 +17,11 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 - `FieldComponent` *class* — Labelled field wrapper for a single control (`ngModel`, or `tui-field-input` without one).
 - `FieldInfoComponent` *class*
 - `FieldInfoUnit` *type* — What a field's length errors count: characters of a text, or checked choices of a group.
+- `FieldLabelledControlDirective` *class* — Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`, `<select>` and `<tp-select>` (which forwards it to its combobox).
 - `FieldModule` *class*
 - `FieldService` *const*
 - `FocusWatcher` *class*
 - `InputFocusWatcherDirective` *class*
 - `NATIVE_FOCUS_WATCHERS` *const*
 - `provideFocusWatcher` *function*
+- `SelectFocusWatcherDirective` *class* — Tells a field when a `<tp-select>` (`@telperion/elements/select`) has focus. Its focus sits on the combobox inside the element's shadow root, so the host sees `focusin` / `focusout` (which bubble out of it) rather than its own `focus` / `blur`.
