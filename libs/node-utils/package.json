@@ -76,6 +76,7 @@
     "nu": "./cli.cjs"
   },
   "dependencies": {
+    "@telperion/js-utils": "^4.1.0",
     "tslib": "*",
     "yargs": "*"
   },

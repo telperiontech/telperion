@@ -1,3 +1,5 @@
+import { withoutTrailingSlash } from '@telperion/js-utils/url/without-trailing-slash';
+
 /**
  * Options of {@link sitemapXml}
  */
@@ -27,7 +29,7 @@ const XML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '
  * @returns The XML document
  */
 export function sitemapXml({ origin, routes, lastmod }: SitemapXmlOptions): string {
-  const base = origin.replace(/\/+$/, '');
+  const base = withoutTrailingSlash(origin);
   const modified = lastmod === undefined ? '' : `<lastmod>${typeof lastmod === 'string' ? lastmod : lastmod.toISOString().slice(0, 10)}</lastmod>`;
   const urls = [...new Set(routes.map(route => (route.startsWith('/') ? route : `/${route}`)))]
     .sort()

@@ -1,6 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { withoutTrailingSlash } from '@telperion/js-utils/url/without-trailing-slash';
+
 import { prerenderedRoutes } from './prerendered-routes';
 import { robotsTxt } from './robots-txt';
 import { matchesRoute, type RoutePattern } from './route-filter';
@@ -64,7 +66,7 @@ export interface WrittenSitemap {
  */
 export async function writeSitemap({ distDir, origin, outDir = join(distDir, 'browser'), exclude = [], lastmod, disallow = [] }: WriteSitemapOptions): Promise<WrittenSitemap> {
   const routes = (await prerenderedRoutes(distDir)).filter(route => !matchesRoute(route, exclude));
-  const sitemapUrl = `${origin.replace(/\/+$/, '')}/sitemap.xml`;
+  const sitemapUrl = `${withoutTrailingSlash(origin)}/sitemap.xml`;
   const files = [
     { path: join(outDir, 'sitemap.xml'), content: sitemapXml({ origin, routes, lastmod }) },
     ...(disallow === false ? [] : [{ path: join(outDir, 'robots.txt'), content: robotsTxt({ sitemap: sitemapUrl, disallow }) }]),
