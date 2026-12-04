@@ -106,6 +106,7 @@ export const libraries: Library[] = [
 		ecosystem: 'browser',
 		icon: 'stream',
 		type: 'npm',
+		docsPath: '/sse',
 	},
 	{
 		name: '@telperion/paintlet',
