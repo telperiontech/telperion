@@ -1,7 +1,7 @@
 /**
  * Generates `docs-model.json` for the osw/beacon docs remote. Beacon is written in Go, so the
  * model is read from its README (guides), its Go sources and Dockerfile (references: settings,
- * commands, config keys) and `examples/`. No Go toolchain is needed.
+ * commands, config keys, automation API, MCP tools) and `examples/`. No Go toolchain is needed.
  *
  * Usage: node -r @swc-node/register apps/beacon/docs-app/scripts/generate-docs-model/main.ts [--out <path>] [--strict]
  *   --strict  exit with an error when the README and the code disagree, or a link does not resolve
@@ -16,10 +16,12 @@ import { readPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go
 import { firstTable, parseReadme, rewriteMarkdown, tableRows, type LinkContext } from '../../../../../apps/osw/kit/build/src/docs-model/readme';
 import { REPO_URL } from '../../../../../apps/osw/kit/docs/src/meta/links';
 import type { DocsModel } from '../../src/model/types';
+import { apiGroups } from './api-routes';
 import { cliReference } from './cli';
+import { mcpTools } from './mcp-tools';
 import { configFileTypes } from './config-file';
 import { envVars } from './env-vars';
-import { anchorRoutes, buildPages, exampleRoute } from './pages';
+import { anchorRoutes, buildPages, exampleRoute, splitSubsections } from './pages';
 
 const WORKSPACE_ROOT = join(__dirname, '../../../../..');
 const APP = 'apps/beacon';
@@ -27,7 +29,7 @@ const APP_ROOT = join(WORKSPACE_ROOT, APP);
 const OUT = argValue('--out') ?? join(APP_ROOT, 'docs-app/src/generated/docs-model.json');
 const strict = process.argv.includes('--strict');
 const problems: string[] = [];
-const readme = parseReadme(readFileSync(join(APP_ROOT, 'README.md'), 'utf8'));
+const readme = splitSubsections(parseReadme(readFileSync(join(APP_ROOT, 'README.md'), 'utf8')));
 const section = (slug: string) => readme.sections.find((candidate) => candidate.slug === slug)?.body ?? '';
 const links: LinkContext = {
 	libRoot: APP,
@@ -39,6 +41,7 @@ const links: LinkContext = {
 };
 const { pages, nav } = buildPages(readme, links);
 const cmd = readPackage(APP_ROOT, 'cmd/beacon');
+const access = readPackage(APP_ROOT, 'internal/access');
 const model: DocsModel = {
 	name: 'Beacon',
 	image: 'telperiontech/beacon',
@@ -51,6 +54,14 @@ const model: DocsModel = {
 	),
 	cli: cliReference(cmd, problems),
 	configFile: configFileTypes(readPackage(APP_ROOT, 'internal/declare'), problems),
+	api: apiGroups(readPackage(APP_ROOT, 'internal/api'), access, problems),
+	// The README's MCP table names the tools in its first column: `overview`, `package`, …
+	mcp: mcpTools(
+		readPackage(APP_ROOT, 'internal/mcp'),
+		access,
+		firstTable(section('mcp-server')).flatMap(([tools = '']) => [...tools.matchAll(/`(\w+)`/g)].map(([, name]) => name)),
+		problems,
+	),
 	// The Quick start's examples table follows its ports table
 	examples: examples(join(APP_ROOT, 'examples'), tableRows(section('quick-start')), problems),
 };
@@ -59,7 +70,8 @@ writeJson(OUT, model);
 
 console.log(
 	`docs-model: ${pages.length} pages, ${model.env.length} variables, ${model.cli.commands.length} commands, ` +
-		`${model.configFile.length} config types, ${model.examples.length} examples (v${model.version}) → ${OUT}`,
+		`${model.configFile.length} config types, ${model.api.reduce((count, group) => count + group.routes.length, 0)} API routes, ` +
+		`${model.mcp.length} MCP tools, ${model.examples.length} examples (v${model.version}) → ${OUT}`,
 );
 problems.forEach((problem) => console.warn(`docs-model: ${problem}`));
 

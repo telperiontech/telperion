@@ -2,9 +2,15 @@ import type { NavGroup, Page, PageKind } from '../../src/model/types';
 import { BASE_PATH } from '../../src/Docs/base-path';
 import { exampleId } from '../../src/model/ids';
 import { rewriteMarkdown, summaryOf, withoutFirstTable, type LinkContext, type Readme, type Section } from '../../../../../apps/osw/kit/build/src/docs-model/readme';
+import { headingId } from '../../../../../apps/osw/kit/docs/src/markdown/heading-id';
 
 /** README sections whose table is replaced by a reference generated from Go */
-const GENERATED_TABLES: Record<string, PageKind> = { settings: 'env', commands: 'cli' };
+const GENERATED_TABLES: Record<string, PageKind> = { settings: 'env', commands: 'cli', 'automation-api': 'api', 'mcp-server': 'mcp' };
+/** README sections whose `###` subsections are pages of their own */
+const SPLIT_SECTIONS = new Set(['api']);
+/** Page titles that differ from the README heading (the API section keeps the admin API once split) */
+const TITLES: Record<string, string> = { api: 'Admin API' };
+const API_ORDER = ['api', 'automation-api', 'mcp-server', 'cli-client'];
 /** Reference pages with no README section: the body comes from Go, the intro is written here */
 const EXTRA_PAGES: Omit<Page, 'summary' | 'headings'>[] = [
 	{
@@ -29,6 +35,29 @@ export const pagePath = (slug: string) => `${BASE_PATH}/${slug}`;
 /** A file below `examples/` on the examples page, or the page itself for `''` */
 export const exampleRoute = (file: string) => (file ? `${pagePath('examples')}#${exampleId(file)}` : pagePath('examples'));
 
+/**
+ * The README with the `###` subsections of `SPLIT_SECTIONS` as sections of their own, right
+ * after their parent: the API section's Automation API, MCP server and CLI client each get a page.
+ */
+export function splitSubsections({ intro, sections }: Readme): Readme {
+	return {
+		intro,
+		sections: sections.flatMap((section) => {
+			if (!SPLIT_SECTIONS.has(section.slug)) return [section];
+
+			const [own, ...subsections] = section.body.split(/^### /m);
+			const children = subsections.map((chunk): Section => {
+				const [titleLine, ...lines] = chunk.split('\n');
+				const title = titleLine.trim();
+
+				return { title, slug: headingId(title), body: lines.join('\n').trim(), headings: [] };
+			});
+
+			return [{ ...section, body: own.trim(), headings: [] }, ...children];
+		}),
+	};
+}
+
 /** Section and subsection anchors of the README → docs routes */
 export function anchorRoutes(sections: Section[]): Map<string, string> {
 	return new Map(
@@ -42,15 +71,17 @@ export function buildPages({ sections }: Readme, links: LinkContext): { pages: P
 		const kind = GENERATED_TABLES[slug] ?? 'guide';
 		const markdown = rewriteMarkdown(kind === 'guide' ? body : withoutFirstTable(body), links);
 
-		return { slug, title, kind, markdown, summary: summaryOf(markdown) || (FALLBACK_SUMMARIES[kind] ?? ''), headings };
+		return { slug, title: TITLES[slug] ?? title, kind, markdown, summary: summaryOf(markdown) || (FALLBACK_SUMMARIES[kind] ?? ''), headings };
 	});
 	const pages = [...readmePages, ...EXTRA_PAGES.map((page) => ({ ...page, summary: summaryOf(page.markdown), headings: [] }))];
-	const guide = readmePages.filter((page) => page.kind === 'guide').map((page) => page.slug);
+	const grouped = new Set([...API_ORDER, ...REFERENCE_ORDER]);
+	const guide = readmePages.filter((page) => !grouped.has(page.slug)).map((page) => page.slug);
 
 	return {
 		pages,
 		nav: [
 			{ title: 'Guide', slugs: guide },
+			{ title: 'API', slugs: API_ORDER },
 			{ title: 'Reference', slugs: REFERENCE_ORDER },
 			{ title: 'Examples', slugs: ['examples'] },
 		],

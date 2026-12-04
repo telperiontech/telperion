@@ -68,6 +68,7 @@ func (s server) start(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]int64{"run": id})
 }
 
+// runs answers the plan runs, newest first, page by page.
 func (s server) runs(w http.ResponseWriter, r *http.Request) {
 	before, limit := paging(r)
 	runs, err := s.Store.ListRuns(r.Context(), before, limit)

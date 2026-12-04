@@ -44,8 +44,10 @@ func (e errRefused) Error() string {
 // maxIdempotencyKey is the longest Idempotency-Key header accepted.
 const maxIdempotencyKey = 200
 
-// previewForToken answers what an action, recipe or plan would do and what
-// of it the token may not start. Nothing is written.
+// previewForToken answers what an action, recipe or plan would do, and in
+// "refusals" what of it the token may not start. The body is the admin API's
+// preview request: {"kind", "package", "bump" or "version", "target"},
+// {"recipe": name} or {"plan": {...}}. Nothing is written.
 func (s server) previewForToken(w http.ResponseWriter, r *http.Request) {
 	var req plan.Request
 	if !readJSON(w, r, &req) {
@@ -63,7 +65,10 @@ func (s server) previewForToken(w http.ResponseWriter, r *http.Request) {
 // startForToken starts a run in one call: the server previews it, checks the
 // token's policy against that preview and starts it, with no confirmation
 // step. With an Idempotency-Key header, a retry answers the run the first
-// call started (200) instead of starting another.
+// call started (200) instead of starting another. The body is the preview
+// request with an optional "expect": the fingerprint of a preview seen
+// before; when the preview is no longer that one, nothing starts (409).
+// Refused steps answer 403 with "refusals", errors 422.
 func (s server) startForToken(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
 	if err != nil {

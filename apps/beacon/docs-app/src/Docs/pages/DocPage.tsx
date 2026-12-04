@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { Markdown } from '@osw/docs';
 import type { Page, PageKind } from '../../model/types';
 import { groupOf, model } from '../model';
-import { CliReference, ConfigFileReference, EnvReference, ExampleList } from '../reference';
+import { ApiReference, CliReference, ConfigFileReference, EnvReference, ExampleList, McpReference } from '../reference';
 import { homePath } from '../routing';
 import { PrevNext } from './PrevNext';
 
@@ -10,6 +10,8 @@ import { PrevNext } from './PrevNext';
 const REFERENCES: Partial<Record<PageKind, ComponentType>> = {
 	env: EnvReference,
 	cli: CliReference,
+	api: ApiReference,
+	mcp: McpReference,
 	'config-file': ConfigFileReference,
 	examples: ExampleList,
 };

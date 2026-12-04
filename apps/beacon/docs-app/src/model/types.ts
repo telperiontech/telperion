@@ -4,7 +4,7 @@
  */
 
 /** How a page's body is rendered: README prose, or a reference generated from Go */
-export type PageKind = 'guide' | 'env' | 'cli' | 'config-file' | 'examples';
+export type PageKind = 'guide' | 'env' | 'cli' | 'config-file' | 'api' | 'mcp' | 'examples';
 
 export interface Page {
 	/** URL segment below the base path */
@@ -88,6 +88,51 @@ export interface ConfigType {
 	fields: ConfigField[];
 }
 
+/** One route of the automation API (`AutomationRoutes` in `internal/api`) */
+export interface ApiRoute {
+	method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+	/** Below `/api/v1/`, e.g. `runs/{id}/cancel` */
+	path: string;
+	/** The token scope it needs; `''` for any token */
+	scope: string;
+	/** What a call takes from the token's rate limit (1, a start 10) */
+	cost: number;
+	/** Handler doc comment, without the handler name */
+	description: string;
+	/** Query parameters the handler reads */
+	query: string[];
+	/** Request headers the handler reads */
+	headers: string[];
+}
+
+export interface ApiGroup {
+	/** First path segment, e.g. `runs` */
+	resource: string;
+	routes: ApiRoute[];
+}
+
+export interface McpInput {
+	name: string;
+	/** JSON type, e.g. `string`, `integer`, `list of strings`, `object` */
+	type: string;
+	required: boolean;
+	/** The field's `jsonschema` description */
+	description: string;
+}
+
+/** One tool of the MCP server (`internal/mcp`) */
+export interface McpTool {
+	name: string;
+	description: string;
+	/** Scopes a token needs to see the tool */
+	scopes: string[];
+	/** Changes nothing (`readOnlyHint`) */
+	readOnly: boolean;
+	/** Can undo or stop work (`destructiveHint`) */
+	destructive: boolean;
+	inputs: McpInput[];
+}
+
 export interface Example {
 	/** Path below `examples/` */
 	path: string;
@@ -109,5 +154,7 @@ export interface DocsModel {
 	env: EnvVar[];
 	cli: Cli;
 	configFile: ConfigType[];
+	api: ApiGroup[];
+	mcp: McpTool[];
 	examples: Example[];
 }
