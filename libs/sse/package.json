@@ -1,7 +1,7 @@
 {
   "name": "@telperion/sse",
   "version": "0.0.0",
-  "description": "Framework-agnostic Server-Sent Events over fetch: a spec-compliant event stream parser and a client with headers, interceptors and Last-Event-ID resume, as RxJS Observables and async iterables",
+  "description": "Framework-agnostic Server-Sent Events over fetch: a spec-compliant event stream parser and writer, a streamed Response for servers and workers, and a client with headers, interceptors and Last-Event-ID resume, as RxJS Observables and async iterables",
   "keywords": [
     "sse",
     "server-sent events",
@@ -30,7 +30,7 @@
   "typings": "./index.d.ts",
   "dependencies": {
     "@telperion/js-utils": "^4.2.0",
-    "@telperion/rx-utils": "^1.10.0",
+    "@telperion/rx-utils": "^1.13.0",
     "rxjs": "*",
     "tslib": "*"
   },
@@ -44,6 +44,10 @@
     "client/stream",
     "parser/",
     "parser/event-stream-parser",
-    "parser/server-sent-event"
+    "parser/server-sent-event",
+    "server/",
+    "server/event-stream-formatter",
+    "server/event-stream-response",
+    "server/outgoing-event"
   ]
 }

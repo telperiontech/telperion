@@ -2,7 +2,7 @@
 
 # @telperion/sse
 
-Framework-agnostic Server-Sent Events over fetch: a spec-compliant event stream parser and a client with headers, interceptors and Last-Event-ID resume, as RxJS Observables and async iterables
+Framework-agnostic Server-Sent Events over fetch: a spec-compliant event stream parser and writer, a streamed Response for servers and workers, and a client with headers, interceptors and Last-Event-ID resume, as RxJS Observables and async iterables
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/sse
 
@@ -27,3 +27,10 @@ Keywords: sse, server-sent events, event-stream, text/event-stream, eventsource,
 - `EventStreamItem` *type* — What the parser reads from an event stream, in order: - `event`: an event was dispatched - `retry`: the stream set the reconnection time (milliseconds) with a `retry` field - `id`: the last event ID changed without an event (an `id` field in a block without `data`)
 - `EventStreamParser` *class* — Parses a `text/event-stream` body as the WHATWG HTML standard describes it ("Parsing an event stream").
 - `ServerSentEvent` *interface* — One event of a `text/event-stream` body
+
+## `@telperion/sse/server`
+
+- `EventStreamFormatter` *class* — Writes the `text/event-stream` format, the write side of `EventStreamParser`: what it writes, the parser reads back as it was sent.
+- `EventStreamResponse` *class* — A streamed `text/event-stream` `Response`, for anything that answers a `fetch` with one: Service Workers, Deno, Bun, Cloudflare Workers, Node.js 20 or later (e.g. Hono, or the `Response` of a web-standard handler).
+- `OutgoingEvent` *interface* — One event as a server writes it. A parsed `ServerSentEvent` is one too.
+- `OutgoingEventStreamItem` *type* — What a server writes to an event stream, in order: - `event`: an event - `retry`: sets the client's reconnection time (milliseconds) - `id`: sets the last event ID without an event - `comment`: a comment, which clients ignore; often sent to keep a connection open

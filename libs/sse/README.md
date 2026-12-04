@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@telperion/sse.svg)](https://www.npmjs.com/package/@telperion/sse)
 [![codecov](https://codecov.io/gh/telperiontech/telperion/graph/badge.svg?token=dz46LY3onk&flag=sse)](https://app.codecov.io/gh/telperiontech/telperion/tree/main?flags%5B0%5D=sse)
 
-Server-Sent Events over `fetch`, framework-agnostic: a spec-compliant event stream parser, and a client with headers, interceptors, reconnection and `Last-Event-ID` resume. Streams are RxJS Observables that `for await` can read too.
+Server-Sent Events over `fetch`, framework-agnostic: a spec-compliant event stream parser and writer, a streamed `Response` for servers and workers, and a client with headers, interceptors, reconnection and `Last-Event-ID` resume. Streams are RxJS Observables that `for await` can read too.
 
 ```bash
 npm install @telperion/sse rxjs
@@ -25,6 +25,7 @@ npm install @telperion/sse rxjs
 | `@telperion/sse` | everything below |
 | `@telperion/sse/client` | `SseClient`, `SseStream`, `SseResponseError`, message, request and option types |
 | `@telperion/sse/parser` | `EventStreamParser`, `ServerSentEvent`, `EventStreamItem` |
+| `@telperion/sse/server` | `EventStreamResponse`, `EventStreamFormatter`, `OutgoingEvent`, `OutgoingEventStreamItem` |
 
 Requires `rxjs` 7, and the global `fetch`, `TextDecoderStream` and web streams (browsers, Node.js 20 or later, Deno, workers).
 
@@ -138,6 +139,45 @@ from(response.body.pipeThrough(new TextDecoderStream()))
 ```
 
 `parse(lastEventId)` starts from a given last event ID.
+
+## Server
+
+`@telperion/sse/server` is the write side: it answers a request with an event stream wherever a handler returns a web `Response`, such as Service Workers, Deno, Bun, Cloudflare Workers or Node.js 20 or later (e.g. Hono). It has no Node.js-only imports.
+
+`EventStreamResponse.from(body$, init?)` returns a streamed `Response` whose body writes the Observable's values as they come: text chunks as they are, and items in the event stream format:
+
+- `{ type: 'event', event: { type?, data, id? } }`: an event; each line of `data` becomes a `data` field
+- `{ type: 'retry', retry }`: sets the client's reconnection time (milliseconds)
+- `{ type: 'id', id }`: sets the last event ID without an event
+- `{ type: 'comment', comment }`: a comment, which clients ignore (e.g. to keep a connection open)
+
+```typescript
+import { EventStreamResponse } from '@telperion/sse/server';
+import { interval, map, merge } from 'rxjs';
+
+self.addEventListener('fetch', event => event.respondWith(
+  EventStreamResponse.from(merge(
+    interval(1000).pipe(map(i => ({ type: 'event' as const, event: { type: 'tick', data: `${i}`, id: i } }))),
+    interval(15000).pipe(map(() => ({ type: 'comment' as const, comment: 'keep-alive' }))),
+  )),
+));
+```
+
+- It sets `content-type: text/event-stream; charset=utf-8` and `cache-control: no-store`, unless the `init` headers set them; the status and other headers come from `init`.
+- The response ends when the Observable completes, and breaks off (a network error, after which `SseClient` reconnects) when it errors. When the client aborts, the Observable is unsubscribed.
+- The Observable is subscribed when the response is created. There is no backpressure: chunks are queued as they come (see [`toReadableStream`](https://github.com/telperiontech/telperion/tree/main/libs/rx-utils#toreadablestream)).
+
+`EventStreamFormatter` writes the format itself; each method returns one block, ending with the blank line that dispatches it: `event({ type?, data, id? })`, `retry(ms)`, `id(id)`, `comment(text)` and `item(item)`. `format()` is the operator symmetric to `EventStreamParser.parse()`, and every item the parser reads can be written back. A value that would break the format (a line break in an event type or ID, a NUL in an ID, a negative or fractional `retry`) throws a `RangeError`.
+
+```typescript
+import { EventStreamFormatter } from '@telperion/sse/server';
+import { of } from 'rxjs';
+
+EventStreamFormatter.event({ type: 'greeting', data: 'hello\nworld', id: 1 });
+// 'event: greeting\ndata: hello\ndata: world\nid: 1\n\n'
+
+of({ type: 'retry' as const, retry: 5000 }).pipe(EventStreamFormatter.format()); // 'retry: 5000\n\n'
+```
 
 ## Angular
 
