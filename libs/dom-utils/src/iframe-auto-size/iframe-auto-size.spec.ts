@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IframeAutoSizeClient } from './iframe-auto-size-client';
@@ -140,6 +141,18 @@ describe('IframeAutoSizeHost', () => {
     await flush();
 
     expect(apply).toHaveBeenCalledWith({ width: 1, height: 2 }, frame);
+  });
+
+  it('answers without a body when apply returns something, e.g. the Observable of a relaying setSize', async () => {
+    host(frame, { channel: 'auth', apply: () => of(undefined) });
+    await flush();
+    const answer = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => undefined);
+
+    receive('auth', { width: 1, height: 2 });
+    await flush();
+
+    expect(answer).toHaveBeenCalled();
+    answer.mock.calls.forEach(([message]) => expect((message as { body?: unknown }).body).toBeUndefined());
   });
 
   it('ignores other channels and other windows', async () => {
