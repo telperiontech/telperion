@@ -1,5 +1,5 @@
 import type { ConfigField, ConfigType } from '../../src/model/types';
-import { docMarkdown, structBody, typeDoc, type GoPackage } from './go-source';
+import { docMarkdown, structBody, typeDoc, type GoPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go-source';
 
 /** Go field type → how it is written in YAML */
 function yamlType(goType: string): string {

@@ -1,6 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import type { Example } from '../../src/model/types';
+
+/** One file below `examples/`; docs models declare the same shape in their React-free types */
+export interface Example {
+	/** Path below `examples/` */
+	path: string;
+	language: string;
+	code: string;
+	/** From the README's Quick start table */
+	description: string;
+}
 
 const LANGUAGES: Record<string, string> = { yml: 'yaml', yaml: 'yaml', toml: 'toml', env: 'dotenv', example: 'dotenv' };
 /** Shiki has no Caddyfile grammar: plain text, like the README's caddyfile fences */

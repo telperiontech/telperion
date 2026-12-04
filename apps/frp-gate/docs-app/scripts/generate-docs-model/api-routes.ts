@@ -1,5 +1,5 @@
 import type { ApiGroup, ApiRoute } from '../../src/model/types';
-import { bracedAt, docMarkdown, funcBody, funcDoc, structBody, type GoPackage } from './go-source';
+import { bracedAt, docMarkdown, funcBody, funcDoc, structBody, type GoPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go-source';
 
 const STATUS: Record<string, number> = { OK: 200, Created: 201, NoContent: 204 };
 const jsonTags = (struct: string) => [...struct.matchAll(/json:"(\w+)/g)].map(([, tag]) => tag);

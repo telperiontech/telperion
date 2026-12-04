@@ -17,10 +17,10 @@ import { apiGroups } from './api-routes';
 import { cliCommands } from './cli';
 import { configFileTypes } from './config-file';
 import { envVars } from './env-vars';
-import { examples } from './examples';
-import { readPackage } from './go-source';
-import { anchorRoutes, buildPages, pagePath } from './pages';
-import { firstTable, parseReadme, rewriteMarkdown, type LinkContext } from './readme';
+import { examples } from '../../../../../apps/osw/kit/build/src/docs-model/examples';
+import { readPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go-source';
+import { anchorRoutes, buildPages, exampleRoute } from './pages';
+import { firstTable, parseReadme, rewriteMarkdown, type LinkContext } from '../../../../../apps/osw/kit/build/src/docs-model/readme';
 
 const WORKSPACE_ROOT = join(__dirname, '../../../../..');
 const LIB = 'apps/frp-gate';
@@ -34,7 +34,7 @@ const links: LinkContext = {
 	libRoot: LIB,
 	workspaceRoot: WORKSPACE_ROOT,
 	anchors: anchorRoutes(readme.sections),
-	examplesPath: pagePath('examples'),
+	exampleRoute,
 	repoUrl: REPO_URL,
 	problems,
 };

@@ -1,6 +1,7 @@
 import type { NavGroup, Page, PageKind } from '../../src/model/types';
 import { BASE_PATH } from '../../src/Docs/base-path';
-import { rewriteMarkdown, summaryOf, withoutFirstTable, type LinkContext, type Readme, type Section } from './readme';
+import { exampleId } from '../../src/model/ids';
+import { rewriteMarkdown, summaryOf, withoutFirstTable, type LinkContext, type Readme, type Section } from '../../../../../apps/osw/kit/build/src/docs-model/readme';
 
 /** README sections whose table is replaced by a reference generated from Go */
 const GENERATED_TABLES: Record<string, PageKind> = { configuration: 'env', 'json-api': 'api' };
@@ -28,6 +29,9 @@ const EXTRA_PAGES: Omit<Page, 'summary' | 'headings'>[] = [
 const REFERENCE_ORDER = ['configuration', 'json-api', 'cli', 'config-file'];
 
 export const pagePath = (slug: string) => `${BASE_PATH}/${slug}`;
+
+/** A file below `examples/` on the examples page, or the page itself for `''` */
+export const exampleRoute = (file: string) => (file ? `${pagePath('examples')}#${exampleId(file)}` : pagePath('examples'));
 
 /** Section and subsection anchors of the README → docs routes */
 export function anchorRoutes(sections: Section[]): Map<string, string> {
