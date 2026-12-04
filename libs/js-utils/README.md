@@ -456,6 +456,21 @@ import { minMax } from "@telperion/js-utils/math";
 const limitedValue = minMax(200, 300, Math.random() * 1000); // Outputs between 200-300
 ```
 
+#### [Nice Ceil](https://open-source.telperion.tr/js-utils/math/nice-ceil)
+Rounds a number up to the next "nice" value, `step × 10ⁿ` with steps 1, 2 and 5 by default, e.g. for the top of a chart axis. Fractions follow the same rule (`0.03` → `0.05`), so clamp the input when the axis should not go below a floor. `0` gives `0`; negative numbers and `NaN` give `NaN`, like the `Math` functions.
+
+```typescript
+import { niceCeil } from "@telperion/js-utils/math";
+
+niceCeil(12);   // 20
+niceCeil(101);  // 200
+niceCeil(6000); // 10000
+niceCeil(0.03); // 0.05
+
+niceCeil(30, [1, 2.5, 5]);          // 50, custom steps
+const axisMax = niceCeil(Math.max(...values, 1)); // never below 1
+```
+
 ### Object
 
 #### [Clone](https://open-source.telperion.tr/js-utils/modules/_object_clone_.html)
@@ -724,6 +739,20 @@ import { escapeHtml } from "@telperion/js-utils/string";
 escapeHtml('<b>"Tom" & \'Jerry\'</b>'); // '&lt;b&gt;&quot;Tom&quot; &amp; &#39;Jerry&#39;&lt;/b&gt;'
 
 const page = `<p title="${escapeHtml(title)}">${escapeHtml(message)}</p>`;
+```
+
+#### [Format Bytes](https://open-source.telperion.tr/js-utils/string/format-bytes)
+Formats a byte count with decimal (SI, 1000-based) units, `B` up to `PB`, in the reader's locale with `Intl.NumberFormat`. The unit is picked after rounding (`999 950` is `1 MB`, not `1,000 kB`), negative counts keep their sign, and `NaN` or infinite values throw a `RangeError`. Binary units (KiB, MiB) are not offered, as Intl has none.
+
+```typescript
+import { formatBytes } from "@telperion/js-utils/string";
+
+formatBytes(512);       // '512 B'
+formatBytes(1500);      // '1.5 kB'
+formatBytes(3_420_000); // '3.4 MB'
+
+formatBytes(3_456_789, { maximumFractionDigits: 2 }); // '3.46 MB'
+formatBytes(1500, { locale: 'de-DE' });               // '1,5 kB'
 ```
 
 #### [Limit](https://open-source.telperion.tr/js-utils/modules/_string_limit_.html)

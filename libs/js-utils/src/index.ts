@@ -28,7 +28,7 @@ export * from '@telperion/js-utils/promise';
 export * from '@telperion/js-utils/rank';
 export * from '@telperion/js-utils/time';
 export * from '@telperion/js-utils/url';
-export { escapeHtml } from '@telperion/js-utils/string';
+export { FormatBytesOptions, escapeHtml, formatBytes } from '@telperion/js-utils/string';
 
 export * from '@telperion/js-utils/compact';
 export * from '@telperion/js-utils/is-falsy';

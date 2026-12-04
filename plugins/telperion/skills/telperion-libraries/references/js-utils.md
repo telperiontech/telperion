@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await
+Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -99,6 +99,7 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 ## `@telperion/js-utils/math`
 
 - `minMax` *function* — * * * Example usage: ```typescript import { minMax } from "@telperion/js-utils/math";
+- `niceCeil` *function* — Gives the smallest `step × 10ⁿ` that is greater than or equal to the value, e.g. for the top of a chart axis. With the default steps that is the next 1, 2 or 5 times a power of ten. Fractions follow the same rule (`0.03` → `0.05`), so clamp the input when the result should not go below a floor: `niceCeil(Math.max(max, 1))`.
 
 ## `@telperion/js-utils/object`
 
@@ -152,6 +153,8 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 ## `@telperion/js-utils/string`
 
 - `escapeHtml` *function* — Escapes `&`, `<`, `>`, `"` and `'` so a string can be put into HTML as text content or as a quoted attribute value
+- `formatBytes` *function* — Formats a byte count with decimal (SI, 1000-based) units in the reader's locale: `B`, `kB`, `MB`, `GB`, `TB` and `PB`, with `Intl.NumberFormat`'s `unit` style.
+- `FormatBytesOptions` *interface* — Options of {@link formatBytes}
 - `limit` *function* — Limits the string to `n` character
 
 ## `@telperion/js-utils/time`
