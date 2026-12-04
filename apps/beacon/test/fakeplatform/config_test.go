@@ -8,19 +8,23 @@ import (
 )
 
 func TestConfigIsValidForBeacon(t *testing.T) {
-	f, err := declare.Parse([]byte(config("http://fake:8080", "/shared/app.pem")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c, err := f.Resolve(declare.Env{
-		Getenv:   func(k string) string { return map[string]string{"COOLIFY_TOKEN": "x"}[k] },
-		ReadFile: func(string) ([]byte, error) { return []byte("key"), nil },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(c.Packages) != len(catalog()) {
-		t.Errorf("packages = %d, want %d", len(c.Packages), len(catalog()))
+	defer func(spec catalogSpec) { selected = spec }(selected)
+	for name, spec := range catalogs {
+		selected = spec
+		f, err := declare.Parse([]byte(config("http://fake:8080", "/shared/app.pem")))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		c, err := f.Resolve(declare.Env{
+			Getenv:   func(k string) string { return map[string]string{"COOLIFY_TOKEN": "x"}[k] },
+			ReadFile: func(string) ([]byte, error) { return []byte("key"), nil },
+		})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(c.Packages) != len(catalog()) {
+			t.Errorf("%s: packages = %d, want %d", name, len(c.Packages), len(catalog()))
+		}
 	}
 }
 

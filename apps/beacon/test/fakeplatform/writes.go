@@ -159,7 +159,7 @@ func routeWrites(mux *http.ServeMux, base string) {
 }
 
 // file is a file on a branch: what was committed, else a package.json that
-// depends on lib-01.
+// depends on the catalog's first package.
 func (ws *writes) file(branch, path string) string {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
@@ -170,7 +170,7 @@ func (ws *writes) file(branch, path string) string {
 		return c
 	}
 	name := strings.TrimSuffix(strings.TrimPrefix(path, "libs/"), "/package.json")
-	return fmt.Sprintf("{\n  \"name\": \"@telperion/%s\",\n  \"peerDependencies\": {\n    \"@telperion/lib-01\": \"^1.0.0\"\n  }\n}\n", name)
+	return fmt.Sprintf("{\n  \"name\": \"@telperion/%s\",\n  \"peerDependencies\": {\n    \"@telperion/%s\": \"^1.0.0\"\n  }\n}\n", name, catalog()[0].name)
 }
 
 func (ws *writes) state(p fakePull) fakePull {

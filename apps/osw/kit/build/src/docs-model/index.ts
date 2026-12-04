@@ -26,3 +26,4 @@ export {
 	type Readme,
 	type Section,
 } from './readme';
+export { ImageBundle } from './images';

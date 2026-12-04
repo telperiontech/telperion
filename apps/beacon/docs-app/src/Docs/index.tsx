@@ -1,3 +1,5 @@
+// First: the remote's public path, before any module builds a URL from it
+import './public-path';
 import { docsRemote } from '@osw/docs';
 import '../styles/docs.css';
 import Docs from './Docs';

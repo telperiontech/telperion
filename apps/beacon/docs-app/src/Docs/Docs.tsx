@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { NotFound, usePageMeta } from '@osw/docs';
+import { ImageSources, NotFound, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { DocsLayout } from './layout';
-import { model } from './model';
+import { imageUrl, model } from './model';
 import { DocPage, OverviewPage } from './pages';
 import { homePath, resolveRoute, type Route } from './routing';
 
@@ -36,8 +36,10 @@ export default function Docs() {
 	usePageMeta(pageTitle(route), route);
 
 	return (
-		<DocsLayout activeSlug={activeSlug(route)}>
-			<Page route={route} />
-		</DocsLayout>
+		<ImageSources.Provider value={imageUrl}>
+			<DocsLayout activeSlug={activeSlug(route)}>
+				<Page route={route} />
+			</DocsLayout>
+		</ImageSources.Provider>
 	);
 }

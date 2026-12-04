@@ -7,12 +7,13 @@
  *   --strict  exit with an error when the README and the code disagree, or a link does not resolve
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 // Relative: plain `node -r @swc-node/register` does not apply tsconfig paths
 import { argValue, writeJson } from '../../../../../apps/osw/kit/build/src/model-cli';
 import { resolveVersion } from '../../../../../apps/osw/kit/build/src/resolve-version';
 import { examples } from '../../../../../apps/osw/kit/build/src/docs-model/examples';
 import { readPackage } from '../../../../../apps/osw/kit/build/src/docs-model/go-source';
+import { ImageBundle } from '../../../../../apps/osw/kit/build/src/docs-model/images';
 import { firstTable, parseReadme, rewriteMarkdown, tableRows, type LinkContext } from '../../../../../apps/osw/kit/build/src/docs-model/readme';
 import { REPO_URL } from '../../../../../apps/osw/kit/docs/src/meta/links';
 import type { DocsModel } from '../../src/model/types';
@@ -29,6 +30,7 @@ const APP_ROOT = join(WORKSPACE_ROOT, APP);
 const OUT = argValue('--out') ?? join(APP_ROOT, 'docs-app/src/generated/docs-model.json');
 const strict = process.argv.includes('--strict');
 const problems: string[] = [];
+const images = new ImageBundle(APP_ROOT);
 const readme = splitSubsections(parseReadme(readFileSync(join(APP_ROOT, 'README.md'), 'utf8')));
 const section = (slug: string) => readme.sections.find((candidate) => candidate.slug === slug)?.body ?? '';
 const links: LinkContext = {
@@ -37,6 +39,7 @@ const links: LinkContext = {
 	anchors: anchorRoutes(readme.sections),
 	exampleRoute,
 	repoUrl: REPO_URL,
+	image: images.add,
 	problems,
 };
 const { pages, nav } = buildPages(readme, links);
@@ -67,6 +70,8 @@ const model: DocsModel = {
 };
 
 writeJson(OUT, model);
+// Next to the model: the README images, bundled with the remote
+images.write(join(dirname(OUT), 'images.ts'));
 
 console.log(
 	`docs-model: ${pages.length} pages, ${model.env.length} variables, ${model.cli.commands.length} commands, ` +

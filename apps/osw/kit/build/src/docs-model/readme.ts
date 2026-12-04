@@ -55,6 +55,8 @@ export interface LinkContext {
 	/** Docs route of a file below `examples/`, or of the examples page for `''` */
 	exampleRoute: (file: string) => string;
 	repoUrl: string;
+	/** `src` in the model of an image below the app folder (see `ImageBundle`); without it, images are reported */
+	image?: (appPath: string) => string;
 	/** Collects links that cannot be resolved */
 	problems: string[];
 }
@@ -80,7 +82,18 @@ export function rewriteMarkdown(markdown: string, context: LinkContext): string 
 			// `(see [DESIGN.md](DESIGN.md#x))` and `; see [DESIGN.md](DESIGN.md#x)`
 			.replace(/\s*\(see\s+\[[^\]]*\]\(DESIGN\.md[^)]*\)\)/g, '')
 			.replace(/[;,]\s*see\s+\[[^\]]*\]\(DESIGN\.md[^)]*\)/g, '')
-			.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (link, label: string, href: string) => {
+			.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (image, alt: string, src: string) => {
+				const target = resolveImage(src, context);
+
+				if (target === undefined) {
+					context.problems.push(`README image "${src}" (${alt}) does not resolve`);
+
+					return '';
+				}
+
+				return `![${alt}](${target})`;
+			})
+			.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g, (link, label: string, href: string) => {
 				const target = resolveLink(href, context);
 
 				if (target === undefined) {
@@ -92,6 +105,17 @@ export function rewriteMarkdown(markdown: string, context: LinkContext): string 
 				return `[${label}](${target})`;
 			}),
 	);
+}
+
+/** An image the remote bundles (a file below the app folder), or an absolute URL */
+function resolveImage(src: string, { libRoot, workspaceRoot, image }: LinkContext): string | undefined {
+	if (/^https?:/.test(src)) return src;
+
+	const appPath = posix.normalize(src);
+
+	if (!image || appPath.startsWith('..') || !existsSync(join(workspaceRoot, libRoot, appPath))) return undefined;
+
+	return image(appPath);
 }
 
 function resolveLink(href: string, { libRoot, workspaceRoot, anchors, exampleRoute, repoUrl }: LinkContext): string | undefined {
