@@ -81,6 +81,9 @@ Use the **explicit `/iife/...` path** so the CDN serves the standalone bundle (s
 
 <!-- The mermaid module (TelperionElements.Mermaid) — not included in elements.js; Mermaid loads from jsDelivr -->
 <script src="https://unpkg.com/@telperion/elements/iife/mermaid/cdn.js"></script>
+
+<!-- The qr module (TelperionElements.Qr) — not included in elements.js; the encoder is bundled in -->
+<script src="https://unpkg.com/@telperion/elements/iife/qr/index.js"></script>
 ```
 
 Each per-module bundle is fully self-contained: side-effect imports register the custom elements as soon as the script is evaluated. jsDelivr (`https://cdn.jsdelivr.net/npm/@telperion/elements/iife/...`) and other npm CDNs work the same way.
@@ -524,6 +527,33 @@ import "@telperion/elements/mermaid";
 ```
 
 [Mermaid Documentation →](./src/mermaid/README.md)
+
+---
+
+### QR code
+
+A QR code for a value (a link, an `otpauth://` URL, …), drawn as one crisp SVG path. The `qrcode` encoder loads lazily, on the first non-empty value.
+
+**Features:**
+- One `<path>` for the dark modules with `shape-rendering="crispEdges"`: sharp at any size, the width comes from CSS
+- `error-correction` (`L` / `M` / `Q` / `H`, default `M`) and `margin` (quiet zone in modules, default 4)
+- `label` exposes the code as one image with an accessible name
+- Black on white by default, themeable with `--tp-qr-color` / `--tp-qr-background`
+- A value too long for the level draws nothing and fires `error` instead of throwing
+
+> `<tp-qr>` is not part of the root `@telperion/elements` import, so pages that never draw a QR code never load the encoder. Import `@telperion/elements/qr` explicitly.
+
+#### JS/TS
+```ts
+import "@telperion/elements/qr";
+```
+
+#### HTML
+```html
+<tp-qr value="https://example.com/pair?code=123" label="Pairing link" style="width: 12rem"></tp-qr>
+```
+
+[QR Code Documentation →](./src/qr/README.md)
 
 ---
 
