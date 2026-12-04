@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT auth and access guards, validation helpers and pagination
+NestJS utilities: JWT, bearer token and access guards, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus
 
 ## `@telperion/nest-pack/access`
 
@@ -23,6 +23,9 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 ## `@telperion/nest-pack/auth`
 
+- `BearerTokenGuardOptions` *interface* — Options of {@link createBearerTokenGuard }
+- `BearerTokenGuardWhenUnset` *type* — How a {@link createBearerTokenGuard } answers while no token is configured:
+- `createBearerTokenGuard` *function* — Creates a guard that lets a request through when its `Authorization: Bearer <token>` header carries one fixed token, e.g. for a Prometheus `/metrics` endpoint or an internal webhook. The token is compared with `safeEqual` of `@telperion/node-utils/crypto`, in constant time and without revealing its length; the scheme is case-insensitive.
 - `createJwtAuthGuard` *function* — Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`:
 - `JwtAuthGuardBaseOptions` *interface* — The options of {@link createJwtAuthGuard } besides the verification
 - `JwtAuthGuardCustomVerifierOptions` *interface* — Verification with a verifier of its own
