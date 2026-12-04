@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size
+Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -95,6 +95,8 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 ## `@telperion/js-utils/map`
 
 - `merge` *function* — Merges two maps
+- `ShardedMap` *class* — An immutable map for reducers that change one entry per event. `set` and `delete` return a new map that copies only the shard holding the key (about `size / shards` entries) and the shard index, instead of every entry as `new Map(map).set(key, value)` does; the unchanged shards are shared between versions. Reads go to a plain `Map`.
+- `ShardedMapOptions` *interface* — Options of a {@link ShardedMap}. Every version derived with `set` and `delete` keeps them.
 
 ## `@telperion/js-utils/math`
 

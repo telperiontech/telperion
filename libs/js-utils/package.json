@@ -69,7 +69,12 @@
     "nice number",
     "axis",
     "format bytes",
-    "file size"
+    "file size",
+    "immutable map",
+    "persistent map",
+    "structural sharing",
+    "sharded map",
+    "fnv-1a"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -159,6 +164,7 @@
     "function/of",
     "map/",
     "map/merge",
+    "map/sharded-map",
     "math/",
     "math/static/min-max",
     "math/static/nice-ceil",
