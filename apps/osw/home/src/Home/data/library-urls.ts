@@ -5,8 +5,8 @@ export const REPO_URL = 'https://github.com/telperiontech/telperion';
 /** npm package page; `library.name` carries the package's current scope */
 export const npmUrl = (library: Library) => `https://www.npmjs.com/package/${library.name}`;
 
-/** Library source folder (and README) in the monorepo */
-export const sourceUrl = (library: Library) => `${REPO_URL}/tree/main/libs/${library.packageName}`;
+/** Library source folder (and README) in the monorepo: npm packages under `libs/`, docker images under `apps/` */
+export const sourceUrl = (library: Library) => `${REPO_URL}/tree/main/${library.type === 'docker' ? 'apps' : 'libs'}/${library.packageName}`;
 
 /** GitHub Container Registry package page for docker libraries */
 export const ghcrUrl = (library: Library) => {

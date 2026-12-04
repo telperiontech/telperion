@@ -24,9 +24,14 @@ docker run -d --name beacon -p 7700:7700 -p 7701:7701 \
 
 Open <http://localhost:7701> and log in with the admin password.
 
+For a server, [`examples/`](examples) has Beacon behind Caddy:
+
 | File | What it is |
 | --- | --- |
+| [`compose.yml`](examples/compose.yml) | Caddy and Beacon |
+| [`Caddyfile`](examples/Caddyfile) | the admin site and the ingest site (webhooks, `/api/v1`, `/mcp`), `/metrics` kept private |
 | [`beacon.yaml`](examples/beacon.yaml) | the config for this repo's own packages |
+| [`.env.example`](examples/.env.example) | the secrets |
 
 | Port | Listener | Serves |
 | --- | --- | --- |

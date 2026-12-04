@@ -1,4 +1,4 @@
-import { CodeBlock, sourceUrl } from '@osw/docs';
+import { CodeBlock, Inline, sourceUrl } from '@osw/docs';
 import { ExternalLink } from '@osw/react';
 import { exampleId } from '../../model/ids';
 import { model } from '../model';
@@ -20,7 +20,7 @@ export function ExampleList() {
 								View on GitHub
 							</ExternalLink>
 						</h2>
-						{example.description && <p className="mt-1 text-sm text-neutral-660">{capitalize(example.description)}.</p>}
+						{example.description && <p className="mt-1 text-sm text-neutral-660"><Inline text={`${capitalize(example.description)}.`} /></p>}
 						<CodeBlock code={example.code} language={example.language} className="mt-3" />
 					</section>
 				);

@@ -3,14 +3,18 @@ import { Code } from '@osw/react';
 import { configId } from '../../model/ids';
 import type { ConfigField, ConfigType } from '../../model/types';
 import { model } from '../model';
+import { pagePath } from '../routing';
 import { Pill } from './Pill';
 
-/** A field's type; one that holds a mapping links to the section that lists its keys */
+/**
+ * A field's type; one that holds a mapping links to the section that lists its keys. The link
+ * names this page: the shell's `<base href="/">` resolves a bare `#id` against the site root.
+ */
 function FieldType({ field }: { field: ConfigField }) {
 	if (field.nested === undefined) return <>{field.type}</>;
 
 	return (
-		<a href={`#${configId(field.nested)}`} className="text-secondary-660 hover:underline">
+		<a href={`${pagePath('config-keys')}#${configId(field.nested)}`} className="text-secondary-660 hover:underline">
 			{field.type}
 		</a>
 	);

@@ -146,6 +146,8 @@ export function summaryOf(markdown: string): string {
 		.find((block) => block && !/^(```|\||#|[-*] |\d+\. )/.test(block)) ?? '';
 	const plain = paragraph
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+		// Autolinks: `<http://localhost:7701>` → the URL
+		.replace(/<(https?:[^>\s]+)>/g, '$1')
 		.replace(/\*\*([^*]+)\*\*/g, '$1')
 		.replace(/`([^`]+)`/g, '$1')
 		.replace(/\s+/g, ' ');

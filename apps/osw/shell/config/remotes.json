@@ -8,6 +8,7 @@
   { "name": "paintlet" },
   { "name": "elements" },
   { "name": "frp-gate" },
+  { "name": "beacon" },
   { "name": "dom-utils" },
   { "name": "messenger" }
 ]
