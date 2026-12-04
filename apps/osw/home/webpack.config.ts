@@ -1,13 +1,15 @@
 import { composePlugins, withNx } from '@nx/webpack';
 import { withReact } from '@nx/react';
 import { withModuleFederation } from '@nx/module-federation/webpack';
-import { configureDevServer, configureExtensions, configureWarnings, overrideMiniCssPluginOptions, overrideTsCompilerOptions } from '@osw/build';
+import { configureDevServer, configureExtensions, configureWarnings, oswShared, overrideMiniCssPluginOptions, overrideTsCompilerOptions } from '@osw/build';
 
 export default composePlugins(
   withNx({extractCss: false}),
   withReact({generateIndexHtml: false}),
   withModuleFederation({
     name: 'osw/home',
+    // Bundles its own copy of the stateless kits (@osw/react, @osw/docs), like the docs remotes
+    shared: oswShared,
     exposes: {
       './Home': './src/Home/index.tsx',
     },

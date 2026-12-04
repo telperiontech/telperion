@@ -2,4 +2,5 @@
 <!-- Pages owned by the shell itself; docs remotes list theirs in their own sitemaps (see robots.txt) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://open-source.telperion.tr/</loc></url>
+  <url><loc>https://open-source.telperion.tr/ai</loc></url>
 </urlset>
