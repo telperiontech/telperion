@@ -40,4 +40,8 @@ export * from './date';
 //
 // `<tp-mermaid>` is left out for the same reason: Mermaid is large. Import it
 // from `@telperion/elements/mermaid` or load `iife/mermaid/cdn.js`.
+//
+// `<tp-qr>` is left out too: the all-in-one IIFE would inline its lazily
+// loaded `qrcode` encoder. Import it from `@telperion/elements/qr` or load
+// `iife/qr/index.js`.
 

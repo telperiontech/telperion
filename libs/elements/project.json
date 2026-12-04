@@ -28,7 +28,8 @@
           "code/index": "src/code/index.ts",
           "code/cdn": "src/code/code-cdn-element.ts",
           "mermaid/index": "src/mermaid/index.ts",
-          "mermaid/cdn": "src/mermaid/mermaid-cdn-element.ts"
+          "mermaid/cdn": "src/mermaid/mermaid-cdn-element.ts",
+          "qr/index": "src/qr/index.ts"
         },
         "formats": {
           "esm": { "perFile": true, "flat": true },
@@ -50,7 +51,8 @@
               "date/index": {},
               "copy/index": {},
               "code/cdn": { "name": "TelperionElements.Code" },
-              "mermaid/cdn": { "name": "TelperionElements.Mermaid" }
+              "mermaid/cdn": { "name": "TelperionElements.Mermaid" },
+              "qr/index": {}
             }
           },
           "types": { "dts": true, "dcts": true }

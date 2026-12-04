@@ -2,11 +2,11 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, and lazily loaded Mermaid diagrams themed by CSS variables.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
-Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart
+Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode
 
 ## `@telperion/elements`
 
@@ -121,6 +121,12 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `PortalElement` *class*
 - `PortalOutletElement` *class*
 - `PortalOutletFallbackElement` *class*
+
+## `@telperion/elements/qr`
+
+- `QrElement` *class* — `<tp-qr>` &mdash; a QR code for `value`, drawn as SVG.
+- `QrErrorCorrection` *type* — Error correction level of `<tp-qr>`: how much of the symbol may be damaged or covered and still scan. `L` ~7%, `M` ~15%, `Q` ~25%, `H` ~30%. Higher levels hold less data and draw more modules.
+- `QrErrorEventDetail` *interface* — `detail` of the `error` event of `<tp-qr>`.
 
 ## `@telperion/elements/router`
 
