@@ -38,3 +38,7 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 
 - `makeAsyncIterator` *function* — Creates an AsyncIterator from an Observable.
 - `toAsyncIteratable` *function* — Converts an RxJS Observable into an AsyncIterable.
+
+## `@telperion/rx-utils/to-readable-stream`
+
+- `toReadableStream` *function* — Converts an Observable into a web `ReadableStream`, e.g. a `Response` body or a stream to pipe elsewhere.
