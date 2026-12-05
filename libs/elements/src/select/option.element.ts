@@ -74,10 +74,12 @@ export class OptionElement extends SignalWatcherLitElement {
         }
 
         /* Muted, but still readable (AA contrast on the default white): checkers that do not read
-           aria-disabled from ElementInternals do not exempt it from the contrast rules. */
+           aria-disabled from ElementInternals do not exempt it from the contrast rules.
+           A fixed gray (Chromium's GrayText, 5.1:1 on white), not GrayText itself: WebKit's
+           GrayText is lighter and fails AA. */
         &[disabled] {
           cursor: not-allowed;
-          color: var(--tp-select-disabled-color, GrayText);
+          color: var(--tp-select-disabled-color, #6d6d6d);
         }
 
         &[selected] {

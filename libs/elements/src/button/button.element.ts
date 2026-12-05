@@ -117,7 +117,7 @@ export class ButtonElement extends ShadeMixerLitElement {
 
           &[disabled] {
             --tp-button-color: color-mix(in oklab, var(--tp-calc-element-color) 50%, var(--tp-color-white) 50%);
-            --tp-button-contrast-color: rgb(from var(--tp-calc-contrast-color) r g b / 50%);
+            --tp-button-contrast-color: color-mix(in oklab, var(--tp-calc-contrast-color) 50%, transparent);
             pointer-events: none;
             cursor: not-allowed;
           }

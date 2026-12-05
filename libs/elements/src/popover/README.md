@@ -98,4 +98,4 @@ tp-popover {
 
 ## Browser support
 
-Requires native Popover API and CSS Anchor Positioning. In engines that do not yet support `anchor()` / `position-try-fallbacks`, the popover still opens but placement degrades to the browser default.
+Requires the native Popover API (Safari / iOS 17, Chrome 114, Firefox 125). Placement uses CSS Anchor Positioning (Safari 26, Chrome 125, Firefox 147); the anchor sides come from attribute selectors, not typed `attr()`, so every engine with anchor positioning places the popover. In engines without it the popover still opens, but placement degrades to the browser default (centered in the viewport).
