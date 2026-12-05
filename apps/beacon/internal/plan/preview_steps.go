@@ -115,6 +115,10 @@ func (pl *planner) notes(ctx context.Context, p catalog.Package, ps model.PlanSt
 			return
 		}
 		sp.Notes, sp.notesBasis = rel.Markdown(), shas(rel)
+		if theirs := rel.OnlyTheirs(); len(theirs) > 0 && !pl.updatedInPlan(p.Name) {
+			pl.warn("%s: the notes of %s list no commit of its own: %s touched %s but %s scoped to other packages "+
+				"(add %s to the scope, or edit the notes)", ps.Key, p.Name, commitsOf(theirs), p.Path, isAre(len(theirs)), p.Name)
+		}
 	case hosted:
 		text, ok, err := host.PreviewNotes(ctx, req)
 		if err != nil {

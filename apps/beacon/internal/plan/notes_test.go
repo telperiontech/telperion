@@ -2,6 +2,7 @@ package plan
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -152,5 +153,24 @@ func TestTheNotesLeaveOutTheCommitsOfTheRepoSOtherPackages(t *testing.T) {
 	}
 	if n := p.Steps[0].Notes; !strings.Contains(n, "- a feature ([#7]") || strings.Contains(n, "a fix of app") {
 		t.Errorf("notes =\n%s\nwant lib's feature without app's fix", n)
+	}
+}
+
+func TestNotesOfOnlyOtherPackagesWarn(t *testing.T) {
+	h := newHarness(t)
+	packageNotes(t, h)
+	h.plat.listed = []adapter.Commit{{SHA: "cfd28638eb", Message: "fix(app): place popovers"}}
+	p, err := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true})
+	if err != nil || len(p.Errors) > 0 {
+		t.Fatalf("preview = %+v %v", p, err)
+	}
+	want := "lib: the notes of lib list no commit of its own: cfd2863 fix(app) touched libs/lib but is scoped to other packages"
+	if !slices.ContainsFunc(p.Warnings, func(w string) bool { return strings.HasPrefix(w, want) }) {
+		t.Errorf("warnings = %v, want %q", p.Warnings, want)
+	}
+
+	h.plat.listed = []adapter.Commit{{SHA: "cfd28638eb", Message: "fix(app,lib): place popovers"}}
+	if p, _ := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "lib", Bump: "minor", Notes: true}); slices.ContainsFunc(p.Warnings, func(w string) bool { return strings.Contains(w, "no commit of its own") }) {
+		t.Errorf("warned with a commit scoped to lib too: %v", p.Warnings)
 	}
 }

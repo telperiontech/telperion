@@ -48,7 +48,17 @@ GitHub cannot filter generated notes or a compare page by path, so Beacon writes
   fires. Ticked, the request asks for the notes
   (`notes: true`), and the preview of a release step carries the notes it would release: with
   `notes: package` the ones Beacon writes, with `notes: generate` the ones GitHub generates from the
-  package's previous tag (`generate-notes`, which creates nothing). Recipes and plans release fast.
+  package's previous tag (`generate-notes`, which creates nothing). Recipes and plans release fast
+  in the UI.
+- The MCP `preview` and `start` tools always ask for the notes: they are written when the step
+  fires whether or not the preview shows them, so an AI session shows the person the notes they
+  are agreeing to, recipes and plans included. Both tools send the same request, so their
+  fingerprints agree.
+- With `notes: package`, when a release has commits in its path but every one of them is scoped to
+  other packages only (so its notes list nothing of its own), the preview warns and names those
+  commits: a change of the package was likely committed under another package's scope. Fix the
+  scope (e.g. `fix(elements,dom-utils)`) or edit the notes. A package updated by an
+  `update-deps` step of the plan is not warned about.
 - The fingerprint includes what the notes were written from: the commits Beacon's notes list, or a
   hash of GitHub's notes. A commit or pull request landing in between moves the preview.
 - For a step with `needs`, the preview's notes are as of the branch head now.

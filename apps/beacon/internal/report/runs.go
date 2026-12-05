@@ -104,6 +104,11 @@ func Preview(p plan.Preview, refusals []string) string {
 			b.WriteString("\n" + title + ":\n- " + strings.Join(items, "\n- ") + "\n")
 		}
 	}
+	for _, st := range p.Steps {
+		if st.Notes != "" {
+			fmt.Fprintf(&b, "\nRelease notes of %s:\n%s", st.Key, strings.TrimRight(st.Notes, "\n")+"\n")
+		}
+	}
 	list("Errors (it cannot start)", p.Errors)
 	list("Warnings", p.Warnings)
 	list("This token may not start it", refusals)

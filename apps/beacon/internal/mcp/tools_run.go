@@ -25,10 +25,14 @@ type what struct {
 	Plan   *model.Plan `json:"plan,omitempty" jsonschema:"an ad-hoc plan of steps (instead of an action or recipe)"`
 }
 
+// request is the request to preview or start. It asks for the release
+// notes: they are written when the step fires whether or not the preview
+// shows them, so the person sees them before agreeing. Preview and start
+// send the same request, so their fingerprints agree.
 func (w what) request() plan.Request {
 	r := plan.Request{
 		Kind: model.StepType(w.Kind), Package: w.Package, Bump: w.Bump, Version: w.Version, Target: w.Target,
-		Recipe: w.Recipe, Plan: w.Plan,
+		Recipe: w.Recipe, Plan: w.Plan, Notes: true,
 	}
 	if len(w.Deploy) > 0 {
 		r.Deploy = map[string]bool{}

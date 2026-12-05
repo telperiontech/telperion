@@ -46,18 +46,39 @@ const (
 	otherTitle    = "Other changes"
 )
 
-// Markdown writes the notes.
-func (r Release) Markdown() string {
-	groups, theirs := map[string][]Entry{}, 0
+// split sorts the commits into the package's own entries and those of other
+// packages; commits that are not Conventional Commits are in neither.
+func (r Release) split() (own, theirs []Entry) {
 	for _, c := range r.Commits {
 		e, ok := Parse(c)
 		switch {
 		case !ok:
 		case r.theirs(e):
-			theirs++
+			theirs = append(theirs, e)
 		default:
-			groups[title(e)] = append(groups[title(e)], e)
+			own = append(own, e)
 		}
+	}
+	return own, theirs
+}
+
+// OnlyTheirs is the commits of other packages when the release has none of
+// its own: they touched Path, but their scope leaves this package out, so
+// the notes list nothing. Nil when the release has commits of its own or
+// none at all.
+func (r Release) OnlyTheirs() []Entry {
+	if own, theirs := r.split(); len(own) == 0 {
+		return theirs
+	}
+	return nil
+}
+
+// Markdown writes the notes.
+func (r Release) Markdown() string {
+	own, theirs := r.split()
+	groups := map[string][]Entry{}
+	for _, e := range own {
+		groups[title(e)] = append(groups[title(e)], e)
 	}
 	var b strings.Builder
 	titles := []string{breakingTitle}
@@ -75,7 +96,7 @@ func (r Release) Markdown() string {
 		b.WriteString("\n")
 	}
 	if b.Len() == 0 {
-		b.WriteString(r.nothing(theirs) + "\n\n")
+		b.WriteString(r.nothing(len(theirs)) + "\n\n")
 	}
 	if r.Partial {
 		b.WriteString("_These are the newest changes only; the full diff has them all._\n\n")
