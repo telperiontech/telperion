@@ -79,16 +79,34 @@ export class IconElement extends LitElement {
         --tp-icon-fill: 1;
       }
 
+      /* The axes as numbers: from the --tp-icon-*-attr properties the element writes on itself,
+         from typed attr() where the engine has it (only Chromium; elsewhere attr() would make
+         font-variation-settings invalid). @supports tests a real property: a custom one accepts
+         any value. */
       tp-icon[grade] {
-        --tp-icon-grade: attr(grade type(<number>));
+        --tp-icon-grade: var(--tp-icon-grade-attr, 0);
       }
 
       tp-icon[weight] {
-        --tp-icon-weight: attr(weight type(<number>));
+        --tp-icon-weight: var(--tp-icon-weight-attr, 400);
       }
 
       tp-icon[optical-size] {
-        --tp-icon-opsz: attr(optical-size type(<number>));
+        --tp-icon-opsz: var(--tp-icon-opsz-attr, 24);
+      }
+
+      @supports (width: attr(x type(<length>))) {
+        tp-icon[grade] {
+          --tp-icon-grade: attr(grade type(<number>), 0);
+        }
+
+        tp-icon[weight] {
+          --tp-icon-weight: attr(weight type(<number>), 400);
+        }
+
+        tp-icon[optical-size] {
+          --tp-icon-opsz: attr(optical-size type(<number>), 24);
+        }
       }
 
       tp-icon:not([family="material"]) > svg {
@@ -165,6 +183,11 @@ export class IconElement extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    // The axes as numbers for the variation settings in engines without typed attr()
+    if (changed.has("grade")) this.style.setProperty("--tp-icon-grade-attr", String(this.grade));
+    if (changed.has("weight")) this.style.setProperty("--tp-icon-weight-attr", String(this.weight));
+    if (changed.has("opticalSize")) this.style.setProperty("--tp-icon-opsz-attr", String(this.opticalSize));
+
     if (
       !changed.has("family") &&
       !changed.has("slug") &&

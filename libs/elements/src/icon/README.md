@@ -123,7 +123,7 @@ Renders a single glyph from the Material Symbols font family.
 | `filled`        | boolean                                               | `false`      | Sets the `FILL` axis to `1`. Reflected. |
 | `grade`         | number (-25..200)                                     | `0`          | Material Symbols `GRAD` axis. Reflected. |
 | `weight`        | number (100..700)                                     | `400`        | Material Symbols `wght` axis. Reflected. |
-| `optical-size`  | number (20..48)                                       | `24`         | Material Symbols `opsz` axis. Reflected. Property name: `opticalSize`. |
+| `optical-size`  | number (20..48)                                       | `24`         | Material Symbols `opsz` axis. Reflected. Property name: `opticalSize`. The three axes reach `font-variation-settings` through typed `attr()` where the engine has it, and through `--tp-icon-*-attr` properties the element writes on itself elsewhere (Safari, Firefox). |
 | `slug`          | string                                                | &mdash;      | Icon name for every family but `material`. Reflected. |
 | `loading`       | boolean                                               | `false`      | Reflected while an icon-set icon (Simple Icons, theSVG, a registered set) is being resolved, including while its set is not registered yet. |
 | `errored`       | boolean                                               | `false`      | Reflected after the icon failed to load. |

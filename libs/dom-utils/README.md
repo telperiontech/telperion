@@ -25,7 +25,8 @@ pnpm add @telperion/dom-utils
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
 - 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
-- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack` and `elementSize` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable per-file deep imports (`@telperion/dom-utils/get-parents`, `@telperion/dom-utils/events`, …)
 - 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators); only `@telperion/dom-utils/iframe-auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
@@ -128,7 +129,7 @@ type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleSheet };
 
 ### Async iterators
 
-`events`, `mediaDevices`, `userMediaTrack` and `elementSize` turn browser APIs into async generators. They share these rules:
+`events`, `mediaDevices`, `userMediaTrack`, `elementSize` and `anchorPosition` turn browser APIs into async generators. They share these rules:
 
 - Each takes an optional `{ signal }`. Aborting it ends the iteration at once, even while a `next()` is waiting, and releases what it holds (listeners, observers, tracks).
 - `break`, `return()` (also before the first `next()` or while one is pending) and `throw()` release the same way.
@@ -195,6 +196,31 @@ for await (const { width, height } of elementSize(panel, { signal, box: 'content
 ```
 
 `function elementSize(element: Element, options?: { signal?: AbortSignal; box?: ResizeObserverBoxOptions }): AsyncGenerator<{ width: number; height: number }>` (`box` defaults to `border-box`)
+
+#### `anchorPosition`
+
+Places a floating element next to its anchor, for engines without CSS anchor positioning (Safari before 26, Firefox before 147): the current position first, then a new one whenever either element is resized, anything scrolls or the window is resized. Positions are `left` / `top` values for `position: fixed` (e.g. a popover in the top layer). The element's own margins still apply and push it away from the anchor edge they face, as with CSS insets.
+
+```typescript
+import { anchorPosition } from '@telperion/dom-utils/anchor-position';
+
+// Centered below the button: the menu's top edge on the button's bottom edge
+const below = { inline: { floating: 'center', anchor: 'center' }, block: { floating: 'start', anchor: 'end' } } as const;
+
+if (!CSS.supports('anchor-name: --a')) {
+  for await (const { x, y } of anchorPosition(menu, button, below, { signal })) {
+    menu.style.left = `${x}px`;
+    menu.style.top = `${y}px`;
+  }
+}
+```
+
+`function anchorPosition(floating: HTMLElement, anchor: Element, placement: AnchorPlacement, options?: { signal?: AbortSignal }): AsyncGenerator<AnchoredPosition>`
+
+- `placement` names, per axis, which point of the floating element (`start` / `center` / `end`) meets which point of the anchor.
+- When the placement does not fit in the viewport, it flips like `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`; `AnchoredPosition.placement` is the one used.
+- Horizontal writing modes; a right-to-left `direction` mirrors the inline axis.
+- `placeAnchored(layout, placement)` is the pure calculation, for measurements you take yourself.
 
 ---
 
