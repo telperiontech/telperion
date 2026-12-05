@@ -95,15 +95,19 @@ export class PopoverElement extends LitElement {
   static override styles = (() => {
     const style = css`
       tp-popover {
-        --tp-popover-inline-position: attr(data-ti type(*));
-        --tp-popover-block-position: attr(data-tb type(*));
         inset: auto;
         translate: var(--tp-popover-translate-x, 0) var(--tp-popover-translate-y, 0);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
 
-        &[data-tb="middle"] {
-          --tp-popover-block-position: center;
-        }
+        /* The target edge as an anchor() side. Attribute selectors rather than typed attr(),
+           which only Chromium has: in other engines anchor(var(…)) would be invalid and the
+           popover would fall back to the center of the viewport. */
+        &[data-ti="start"] { --tp-popover-inline-position: start; }
+        &[data-ti="center"] { --tp-popover-inline-position: center; }
+        &[data-ti="end"] { --tp-popover-inline-position: end; }
+        &[data-tb="top"] { --tp-popover-block-position: top; }
+        &[data-tb="middle"] { --tp-popover-block-position: center; }
+        &[data-tb="bottom"] { --tp-popover-block-position: bottom; }
 
         &[data-pi="start"],
         &[data-pi="center"] {

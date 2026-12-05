@@ -79,10 +79,18 @@
       },
       "dependsOn": ["test/prepare/browser"]
     },
+    "test/browser/webkit": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.browser.config.ts --browser.name=webkit --passWithNoTests",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["test/prepare/browser"]
+    },
     "test/prepare/browser": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "pnpm exec playwright install chromium",
+        "command": "pnpm exec playwright install chromium webkit",
         "cwd": "{projectRoot}"
       },
       "cache": true,

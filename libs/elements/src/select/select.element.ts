@@ -237,8 +237,10 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
           opacity: 0.6;
         }
 
+        /* Every nested selector starts with "&": Safari before 17.2 drops a nested rule that
+           starts with a type selector. */
         :host([open]) {
-          [pseudo="indicator"] {
+          & [pseudo="indicator"] {
             transform: rotateX(180deg);
           }
         }
@@ -250,7 +252,7 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
           align-items: center;
           padding: 0.25em 0.5em;
 
-          tp-selected-content {
+          & tp-selected-content {
             margin-inline-end: 0.5em;
           }
         }

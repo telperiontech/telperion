@@ -61,7 +61,7 @@ export class SelectedContentElement extends SignalWatcherLitElement {
       tp-selected-content {
         display: inline-block;
 
-        tp-option {
+        & tp-option {
           display: inline-block;
 
           &:not(:last-of-type)::after {

@@ -136,7 +136,11 @@ describe("<tp-button type=submit> implicit submission", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it.each(["checkbox", "radio", "range", "color", "file"])("leaves Enter in an input of type %s alone", async type => {
+  // Only the types the engine has: without one the input is a text field, where Enter does
+  // submit (Playwright's Windows WebKit has no color input)
+  const engineHas = (type: string) => Object.assign(document.createElement("input"), { type }).type === type;
+
+  it.each(["checkbox", "radio", "range", "color", "file"].filter(engineHas))("leaves Enter in an input of type %s alone", async type => {
     const { form, submits } = await setup(`
       <form>
         <input name="field" type="${type}" />

@@ -61,8 +61,21 @@ The shade-mixer mixin auto-injects the following defaults onto `:root`. Re-decla
   --tp-color-danger: hsl(0 70% 50%);
   --tp-color-warning: hsl(45 100% 50%);
   --tp-color-neutral: color-mix(in oklab, var(--tp-color-white) 50%, var(--tp-color-black) 50%);
+
+  /* Text color on each palette color, for engines that cannot compute it (Safari 17) */
+  --tp-color-on-contrast: var(--tp-color-white);
+  --tp-color-on-primary: var(--tp-color-black);
+  --tp-color-on-secondary: var(--tp-color-black);
+  --tp-color-on-tertiary: var(--tp-color-black);
+  --tp-color-on-quaternary: var(--tp-color-black);
+  --tp-color-on-success: var(--tp-color-black);
+  --tp-color-on-danger: var(--tp-color-white);
+  --tp-color-on-warning: var(--tp-color-black);
+  --tp-color-on-neutral: var(--tp-color-black);
 }
 ```
+
+When you change a palette color, set its `--tp-color-on-*` token too if the text color should flip: newer engines compute it, Safari 17 reads the token.
 
 Examples:
 
@@ -89,12 +102,16 @@ Need a brand color or status that isn&rsquo;t in the default palette? Add a sing
 ```css
 tp-button[color="brand"] {
   --tp-element-color: hsl(265 75% 45%);
+  --tp-element-on-color: var(--tp-color-white);
 }
 
 tp-button[color="info"] {
   --tp-element-color: hsl(200 85% 50%);
+  --tp-element-on-color: var(--tp-color-black);
 }
 ```
+
+`--tp-element-on-color` is the text color for engines that cannot compute the contrast color (Safari 17); it defaults to `--tp-color-on-primary`.
 
 Use it like any other color:
 
@@ -226,4 +243,12 @@ import "@telperion/elements/button";
 
 ## Browser support
 
-Form-associated custom elements (`ElementInternals` + `static formAssociated`) require Chromium 77+, Firefox 98+, and Safari 16.4+. Color rendering uses modern CSS (`color-mix`, `attr()` typed values, `contrast-color()`) inherited from `ShadeMixerLitElement`; in older engines the button still works but the palette resolution may degrade.
+Supported from Safari / iOS 17 and Chrome 114 (Firefox 125). The shade-mixer colors are written in layers: the base works in all of these, and newer CSS takes over where the engine has it.
+
+| Step     | Base (every supported engine)                         | Where supported                                                                 |
+| -------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Shade    | `--tp-shade`, written on the host from `shade`        | `attr(shade type(<number>))`                                                    |
+| Mixer    | `[mixer="black"]` / `[mixer="white"]` selectors       | &mdash;                                                                         |
+| Contrast | The palette's `--tp-color-on-*` token (fixed per color) | Computed from the luminance with relative color syntax (Safari 18+, Chrome 119+); `contrast-color()` |
+
+Only the contrast color differs between the layers: in an engine without relative color syntax (Safari 17) it comes from `--tp-color-on-<color>` (or `--tp-element-on-color` for a custom token) and does not follow `shade`.

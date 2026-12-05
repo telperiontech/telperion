@@ -6,6 +6,9 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 /**
  * Specs that need a real browser (`*.browser.spec.ts`): form-associated custom elements,
  * constructable stylesheets and native form submission, which jsdom does not implement.
+ *
+ * Runs in Chromium; `nx run elements:test/browser/webkit` runs the same specs in WebKit
+ * (`--browser.name=webkit`), the engine of every browser on iOS.
  */
 export default defineConfig(() => ({
   root: __dirname,
