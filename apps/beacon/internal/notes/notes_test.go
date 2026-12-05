@@ -113,4 +113,16 @@ func TestOnlyCommitsOfOtherPackages(t *testing.T) {
 	if got := r.Markdown(); !strings.HasPrefix(got, "No changes of its own; the commits in `libs/messenger` are other packages'.\n\n") {
 		t.Errorf("Markdown =\n%s", got)
 	}
+	if got := r.OnlyTheirs(); len(got) != 1 || got[0].SHA != "2222222bbbb" {
+		t.Errorf("OnlyTheirs = %+v, want the ts-utils commit", got)
+	}
+
+	r.Commits = append(r.Commits, adapter.Commit{SHA: "3333333cccc", Message: "fix(messenger): a fix of its own"})
+	if got := r.OnlyTheirs(); got != nil {
+		t.Errorf("OnlyTheirs with a commit of its own = %+v", got)
+	}
+	r.Commits = nil
+	if got := r.OnlyTheirs(); got != nil {
+		t.Errorf("OnlyTheirs with no commits = %+v", got)
+	}
 }

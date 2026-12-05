@@ -3,6 +3,7 @@ package plan
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
@@ -30,6 +31,28 @@ func releaseNotes(ctx context.Context, plat Platform, cat catalog.Catalog, p cat
 		Tag: req.Tag, PreviousTag: req.PreviousTag, Path: p.Path,
 		Package: p.Name, Others: cat.Siblings(p), CommitRange: rng,
 	}, nil
+}
+
+// commitsOf names commits in a warning: short SHA and header, e.g.
+// "cfd2863 fix(elements)".
+func commitsOf(es []notes.Entry) string {
+	out := make([]string, 0, len(es))
+	for _, e := range es {
+		sha := e.SHA
+		if len(sha) > 7 {
+			sha = sha[:7]
+		}
+		out = append(out, fmt.Sprintf("%s %s(%s)", sha, e.Type, e.Scope))
+	}
+	return strings.Join(out, ", ")
+}
+
+// isAre is the verb for n commits.
+func isAre(n int) string {
+	if n == 1 {
+		return "is"
+	}
+	return "are"
 }
 
 // shas are the commits a release's notes list, for the fingerprint.
