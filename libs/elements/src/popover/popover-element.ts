@@ -4,6 +4,7 @@ import { customElement, property } from "lit/decorators.js";
 import { uniqueId } from "@telperion/js-utils/unique-id";
 import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
 import { DEFAULT_POSITION, parsePosition } from "./position";
+import { AnchorFallbackController } from "./anchor-fallback";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -134,6 +135,14 @@ export class PopoverElement extends LitElement {
         &[data-pb="bottom"] {
           inset-block-end: anchor(var(--tp-popover-block-position));
         }
+
+        /* Without anchor positioning the anchor() rules above are dropped: AnchorFallbackController
+           writes the position, centering and flipping included, so the translate goes. */
+        @supports not (anchor-name: --a) {
+          top: var(--tp-popover-fallback-y, auto);
+          left: var(--tp-popover-fallback-x, auto);
+          translate: none;
+        }
       }
     `;
 
@@ -160,6 +169,9 @@ export class PopoverElement extends LitElement {
 
   /** Per-instance anchor id (without the leading `--`). */
   readonly #anchorId = uniqueId("tp-popover");
+
+  /** Places the popover in engines without CSS anchor positioning; `null` where CSS does it */
+  protected readonly anchorFallback = AnchorFallbackController.needed ? new AnchorFallbackController(this) : null;
 
   /** Currently resolved anchor element (if any). */
   #anchorEl: HTMLElement | null = null;

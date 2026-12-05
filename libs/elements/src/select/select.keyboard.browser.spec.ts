@@ -133,6 +133,15 @@ describe("<tp-select> keyboard", () => {
       const active = [...select.querySelectorAll("tp-option")].filter(option => option.matches(":state(active)"));
       expect(active.map(option => option.value)).toEqual(["apricot"]);
     });
+
+    it("marks the active option with data-active, for engines without custom states", async () => {
+      const { select, press } = await setup();
+      await press("Enter");
+      await press("ArrowDown");
+
+      const active = [...select.querySelectorAll("tp-option[data-active]")] as HTMLElement[];
+      expect(active.map(option => option.getAttribute("value"))).toEqual(["apricot"]);
+    });
   });
 
   describe("picking", () => {

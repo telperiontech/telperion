@@ -98,4 +98,7 @@ tp-popover {
 
 ## Browser support
 
-Requires the native Popover API (Safari / iOS 17, Chrome 114, Firefox 125). Placement uses CSS Anchor Positioning (Safari 26, Chrome 125, Firefox 147); the anchor sides come from attribute selectors, not typed `attr()`, so every engine with anchor positioning places the popover. In engines without it the popover still opens, but placement degrades to the browser default (centered in the viewport).
+Requires the native Popover API (Safari / iOS 17, Chrome 114, Firefox 125).
+
+- **With CSS Anchor Positioning** (Safari 26, Chrome 125, Firefox 147): placement is pure CSS. The anchor sides come from attribute selectors, not typed `attr()`, so every engine with anchor positioning places the popover.
+- **Without it** (Safari 17–18, Firefox before 147): the `anchor()` rules are dropped and a small fallback takes over. While the popover is open it follows the anchor with [`anchorPosition`](../../../dom-utils/README.md#anchorposition) from `@telperion/dom-utils` (on resize, scroll and window resize) and writes `--tp-popover-fallback-x` / `-y`, which a `@supports not (anchor-name: …)` rule uses as `left` / `top`. It reads the same `position` and keeps `margin`, and it always flips like the default `position-try-fallbacks` (a `position-try-fallbacks` override has no effect there).

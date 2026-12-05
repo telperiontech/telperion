@@ -76,7 +76,7 @@ All parts below sit inside `<tp-select>`'s shadow root, so they're styled with `
 | `--tp-select-selection-color`             | `var(--tp-calc-element-color)`   | Background color of the currently selected option(s). Resolved by the shade-mixer from `color` + `shade`; override to bypass the math.   |
 | `--tp-select-selection-contrast-color`    | `var(--tp-calc-contrast-color)`  | Text color used on top of `--tp-select-selection-color`. Resolved by the shade-mixer for legibility against the highlight.               |
 | `--tp-select-highlight-percent`           | `20%`                            | Hover / press blend strength applied to both unselected and selected options (hover only on devices that can hover).                    |
-| `--tp-select-active-outline-color`        | `currentColor`                   | Outline of the option the keyboard points at (`tp-option:state(active)`).                                                               |
+| `--tp-select-active-outline-color`        | `currentColor`                   | Outline of the option the keyboard points at (`tp-option[data-active]`).                                                               |
 | `--tp-select-disabled-color`              | `#6d6d6d`                        | Text color of a `disabled` option.                                                                                                       |
 
 The element also inherits the full set of palette tokens from `ShadeMixerLitElement` (`--tp-color-primary`, `--tp-color-success`, &hellip;), which can be overridden globally to re-theme every shade-mixer element at once. See the [theming notes on `<tp-button>`](../button/README.md#theming) &mdash; the same overrides apply here.
@@ -138,7 +138,7 @@ select.addEventListener('change', e => {
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Trigger (`part="button"`)   | `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` (the listbox), `aria-activedescendant` while open, `aria-disabled`, `aria-required`. Focusable (`tabindex="0"`), unless `disabled`. |
 | Panel (`part="popover"`)    | `role="listbox"`, `aria-multiselectable="true"` when `max > 1`.                                                                                            |
-| `<tp-option>`               | `role="option"`, `aria-selected`, `aria-disabled` — set through `ElementInternals`. The active option matches `tp-option:state(active)`.                  |
+| `<tp-option>`               | `role="option"`, `aria-selected`, `aria-disabled` — set through `ElementInternals`. The active option matches `tp-option:state(active)` (Safari 17.4+) and `tp-option[data-active]`. |
 
 Everything except the option roles lives in the shadow root, so none of it lands on attributes you set yourself. `<tp-option>` also gets a `role="option"` attribute when it has no `role` of its own, because axe-core (4.10) does not read roles from `ElementInternals` and would otherwise report a listbox without options.
 

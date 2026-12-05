@@ -24,7 +24,7 @@ declare global {
      * `role="option"` when the option has no `role` of its own, because
      * axe-core does not read roles from `ElementInternals` yet. The option
      * the keyboard points at while the list is open matches the
-     * `:state(active)` custom state.
+     * `:state(active)` custom state (Safari 17.4+) and carries `data-active`.
      *
      * @example
      * ```html
@@ -38,7 +38,8 @@ declare global {
      * @attr selected - Reflects current selection state (do not set manually).
      * @attr disabled - The option cannot be picked, and the keyboard skips it.
      *
-     * @cssstate active - The keyboard points at this option while the list is open.
+     * @attr data-active - The keyboard points at this option while the list is open (do not set manually).
+     * @cssstate active - The keyboard points at this option while the list is open (Safari 17.4+).
      *
      * @slot - Visible label for the option.
      */
@@ -68,7 +69,9 @@ export class OptionElement extends SignalWatcherLitElement {
           }
         }
 
-        &:state(active) {
+        /* The attribute, not :state(active): a selector the engine does not know (Safari before
+           17.4) would drop the rule. The state stays for consumers' own styles. */
+        &[data-active] {
           outline: 2px solid var(--tp-select-active-outline-color, currentColor);
           outline-offset: -2px;
         }
@@ -124,8 +127,11 @@ export class OptionElement extends SignalWatcherLitElement {
   @property({ type: Boolean, reflect: true })
   disabled = false;
 
-  /** Whether the keyboard points at this option (the combobox's `aria-activedescendant`). */
-  @state()
+  /**
+   * Whether the keyboard points at this option (the combobox's `aria-activedescendant`). Reflected
+   * as `data-active` for the styles: the `active` custom state needs Safari 17.4.
+   */
+  @property({ type: Boolean, reflect: true, attribute: "data-active" })
   private active = false;
 
   override connectedCallback(): void {
@@ -172,10 +178,11 @@ export class OptionElement extends SignalWatcherLitElement {
     this.#internals.ariaDisabled = this.disabled ? "true" : null;
 
     this.active = this.select?.[ACTIVE_OPTION].get() === this;
+    // No CustomStateSet before Safari 17.4: the data-active attribute is all there is
     if (this.active) {
-      this.#internals.states.add("active");
+      this.#internals.states?.add("active");
     } else {
-      this.#internals.states.delete("active");
+      this.#internals.states?.delete("active");
     }
   }
 

@@ -2,16 +2,27 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices and element sizes, iframe auto-sizing, and adopting constructed stylesheets into the document
+DOM utility functions for web development: async iterators over events, media devices and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover
 
 ## `@telperion/dom-utils/adopt-document-styles`
 
 - `AdoptableStyle` *type* — A style {@link adoptDocumentStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
 - `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`).
+
+## `@telperion/dom-utils/anchor-position`
+
+- `AnchorAxisPlacement` *interface* — Which point of the floating element meets which point of the anchor on one axis
+- `AnchoredPosition` *interface* — The position of a floating element, as `left` / `top` in CSS pixels for `position: fixed`
+- `AnchorLayout` *interface* — What {@link placeAnchored} measures from the page
+- `AnchorPlacement` *interface* — How a floating element is placed next to its anchor, per axis
+- `anchorPosition` *function* — Iterates the position of a floating element next to its anchor with `for await`: a fallback for engines without CSS anchor positioning (Safari before 26, Firefox before 147).
+- `AnchorPositionOptions` *interface* — Options of {@link anchorPosition}
+- `AnchorSide` *type* — Where an edge lies on one axis: the start edge, the middle or the end edge (left / center / right inline in a left-to-right page, top / middle / bottom on the block axis)
+- `placeAnchored` *function* — Places a floating element next to its anchor, the way CSS anchor positioning with `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` does: the placement as given if it fits in the viewport, otherwise the first flipped one that fits, otherwise the one given.
 
 ## `@telperion/dom-utils/dom-clone`
 
