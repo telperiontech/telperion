@@ -37,7 +37,10 @@ type StepPreview struct {
 	Action     string   `json:"action"` // what it does, in words
 	Major      bool     `json:"major,omitempty"`
 	Unreleased *int     `json:"unreleased,omitempty"` // commits since the latest tag
-	Waits      []string `json:"waits,omitempty"`      // locks and limits it would wait for
+	Waits      []string `json:"waits,omitempty"`      // locks, limits and prerequisite workflows it would wait for
+	// Requires are its prerequisite workflows, checked at the commit it would
+	// tag (or re-run the build of).
+	Requires []model.Check `json:"requires,omitempty"`
 	// notesBasis is what the previewed notes (in Step.Notes) were written
 	// from: the commits they list, or a hash of the host's notes. When it
 	// changes, so does the fingerprint.
@@ -149,7 +152,7 @@ func (pl *planner) action(ctx context.Context, ps model.PlanStep) {
 	case ps.Type == model.StepDeploy:
 		pl.deploy(p, ps)
 	case ps.Type == model.StepRerun:
-		pl.rerun(p, ps)
+		pl.rerun(ctx, p, ps)
 	default:
 		pl.fail("unknown action %q (release, deploy or rerun)", ps.Type)
 	}
@@ -190,7 +193,7 @@ func (pl *planner) add(ps model.PlanStep, sp StepPreview) {
 	if len(ps.Needs) > 0 {
 		sp.State = model.StepWaiting
 	}
-	sp.Waits = pl.waits(sp.Step)
+	sp.Waits = append(sp.Waits, pl.waits(sp.Step)...)
 	pl.preview.Steps = append(pl.preview.Steps, sp)
 }
 

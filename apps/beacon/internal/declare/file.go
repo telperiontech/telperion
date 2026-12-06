@@ -70,6 +70,7 @@ type ProjectFile struct {
 	Branch   string                 `yaml:"branch,omitempty"` // default: the repo's default branch
 	Release  *ReleaseFile           `yaml:"release,omitempty"`
 	CI       *CIFile                `yaml:"ci,omitempty"`
+	Requires *[]RequireFile         `yaml:"requires,omitempty"` // prerequisite workflows of every package
 	Packages map[string]PackageFile `yaml:"packages"`
 }
 
@@ -82,6 +83,15 @@ type PackageFile struct {
 	CI       *CIFile       `yaml:"ci,omitempty"`
 	Artifact *ArtifactFile `yaml:"artifact,omitempty"`
 	Deploy   []DeployFile  `yaml:"deploy,omitempty"`
+	// Requires replaces the project's list; [] turns it off.
+	Requires *[]RequireFile `yaml:"requires,omitempty"`
+}
+
+// RequireFile is a workflow a package's build depends on, e.g. one that
+// builds the base image its Dockerfile starts FROM: a release waits until it
+// is up to date for the commit it tags, and stops when it failed.
+type RequireFile struct {
+	GitHubActions *GitHubActionsFile `yaml:"github-actions,omitempty"`
 }
 
 // ArtifactFile binds the published stage: npm or oci.

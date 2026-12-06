@@ -134,7 +134,21 @@ func exportPackage(p catalog.Package) PackageFile {
 			pf.Deploy = append(pf.Deploy, DeployFile{Target: d.Target, Coolify: &CoolifyAppFile{App: d.Coolify.App}})
 		}
 	}
+	pf.Requires = exportRequires(p.Requires)
 	return pf
+}
+
+// exportRequires writes a package's own list: the file it exports has no
+// project defaults, so no list means none.
+func exportRequires(reqs []catalog.Requirement) *[]RequireFile {
+	if len(reqs) == 0 {
+		return nil
+	}
+	out := make([]RequireFile, 0, len(reqs))
+	for _, q := range reqs {
+		out = append(out, RequireFile{GitHubActions: &GitHubActionsFile{Workflow: q.GitHubActions.Workflow}})
+	}
+	return &out
 }
 
 func unlessDefault(v, def string) string {

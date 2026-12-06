@@ -68,7 +68,7 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 			ps.Key, p.Name, lastStage(p))
 	}
 	tag := m.Tag(version)
-	_, exists := refs.Tag(tag)
+	tagged, exists := refs.Tag(tag)
 	sp := StepPreview{Step: model.Step{
 		Type: model.StepRelease, Package: p.Name, Bump: ps.Bump, Version: version, From: latest,
 		Tag: tag, Until: until, Branch: branch, Commit: commit, Adopted: exists, NoBatch: ps.NoBatch,
@@ -80,6 +80,9 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 	case exists:
 		sp.Action = "follow the existing tag " + tag + " (nothing is created)"
 		pl.warn("%s: the tag %s exists already: Beacon follows its chain instead of releasing again", ps.Key, tag)
+		if pl.cells(p, version)[model.Built].State == model.Failed { // its failed build is re-run
+			pl.requirements(ctx, p, ps, &sp, branch, tagged.Commit)
+		}
 	default:
 		req := adapter.ReleaseRequest{Package: p, Version: version, Tag: tag, Bump: sp.Bump, PreviousTag: latestTag, Branch: branch, Commit: commit}
 		sp.Action = trig.Describe(req)
@@ -88,6 +91,7 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 			req.Commit = head // a step with needs: the notes as of now
 			pl.notes(ctx, p, ps, trig, req, &sp)
 		}
+		pl.requirements(ctx, p, ps, &sp, branch, head)
 		if latest != "" && semver.CompareStrings(version, latest) <= 0 {
 			pl.warn("%s: %s is not newer than the latest release %s", ps.Key, version, latest)
 		}
@@ -262,7 +266,7 @@ func (pl *planner) deploy(p catalog.Package, ps model.PlanStep) {
 	pl.add(ps, sp)
 }
 
-func (pl *planner) rerun(p catalog.Package, ps model.PlanStep) {
+func (pl *planner) rerun(ctx context.Context, p catalog.Package, ps model.PlanStep) {
 	if _, ok := pl.plat.Rerunner(p); !ok {
 		pl.fail("%s's CI cannot be re-run (needs GitHub Actions and the GitHub App)", p.Name)
 		return
@@ -276,6 +280,7 @@ func (pl *planner) rerun(p catalog.Package, ps model.PlanStep) {
 		Type: model.StepRerun, Package: p.Name, Version: ps.Version, Tag: m.Tag(ps.Version), Until: lastStage(p),
 	}}
 	sp.Action = fmt.Sprintf("re-run the failed jobs of %s for %s", p.CI.GitHubActions.Workflow, sp.Tag)
+	pl.rerunRequirements(ctx, p, ps, &sp)
 	pl.add(ps, sp)
 }
 

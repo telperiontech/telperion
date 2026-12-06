@@ -17,6 +17,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubcontents"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubdispatch"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubrelease"
+	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubworkflow"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/gitsource"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/httpcheck"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/npm"
@@ -47,6 +48,7 @@ type Set struct {
 	hook      webhook.Trigger
 	files     githubcontents.Committer
 	commits   adapter.CommitLister // nil without a GitHub App, like Changes
+	prereqs   *githubworkflow.Checker
 }
 
 // New builds the adapters. Without a GitHub App in the catalog, GitHub is
@@ -76,6 +78,7 @@ func New(c catalog.Catalog, client *platform.Client) (*Set, error) {
 		dispatch:  githubdispatch.Trigger{API: api},
 		hook:      webhook.Trigger{Client: client},
 		files:     githubcontents.Committer{API: api},
+		prereqs:   githubworkflow.New(api),
 	}
 	if c.GitHub != nil {
 		cmp := githubcompare.Changes{API: api, WebURL: webURL}
@@ -182,6 +185,12 @@ func (s *Set) ChangeLister(p catalog.Package) (adapter.ChangeLister, bool) {
 // repos, with the App or anonymously.
 func (s *Set) ReleaseLister(p catalog.Package) (adapter.ReleaseLister, bool) {
 	return s.releases, p.Repo.GitHub != ""
+}
+
+// Prerequisite checks the workflows the package's build depends on
+// (requires): GitHub repos, with the App or anonymously (it only reads).
+func (s *Set) Prerequisite(p catalog.Package) (adapter.PrerequisiteChecker, bool) {
+	return s.prereqs, p.Repo.GitHub != ""
 }
 
 // Deployer deploys the package to a target, if the target's runtime can.

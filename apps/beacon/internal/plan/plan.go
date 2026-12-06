@@ -45,6 +45,9 @@ type Platform interface {
 	CommitLister(p catalog.Package) (adapter.CommitLister, bool)
 	// ChangeLister counts the unreleased commits a release preview shows.
 	ChangeLister(p catalog.Package) (adapter.ChangeLister, bool)
+	// Prerequisite checks the workflows a package's build depends on
+	// (requires) before a release tags or a failed build is re-run.
+	Prerequisite(p catalog.Package) (adapter.PrerequisiteChecker, bool)
 }
 
 // Env is the planner's and runner's world.
@@ -72,6 +75,10 @@ const (
 	// StallTimeout: a running step with no observed progress for this long
 	// failed. A paused step (a pull request waiting for its merge) has none.
 	StallTimeout = 2 * time.Hour
+	// ExpectTimeout: a step waiting for a prerequisite workflow whose run is
+	// expected (a commit changed its paths) failed when no run started by
+	// then.
+	ExpectTimeout = 10 * time.Minute
 )
 
 func (e Env) now() time.Time {

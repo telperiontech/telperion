@@ -122,9 +122,9 @@ func (r *Runner) fireRelease(ctx context.Context, w *world, run *model.Run, p ca
 		r.fail(w, st, "the package has no release trigger")
 		return nil
 	}
-	if _, exists := refs.Tag(st.Tag); exists {
+	if tag, exists := refs.Tag(st.Tag); exists {
 		st.Adopted, st.Detail = true, "the tag "+st.Tag+" exists; following it"
-		if r.rerunFailedBuild(ctx, w, p, st) {
+		if r.rerunFailedBuild(ctx, w, run, p, st, tag.Commit) {
 			r.running(w, st)
 		}
 		return nil
@@ -134,6 +134,9 @@ func (r *Runner) fireRelease(ctx context.Context, w *world, run *model.Run, p ca
 		// dispatch or webhook may have gone out. Never send it twice.
 		st.Detail = "Beacon restarted while firing; watching for the tag"
 		r.running(w, st)
+		return nil
+	}
+	if !r.requirementsMet(ctx, w, run, p, st, st.Branch, commit) {
 		return nil
 	}
 	req := adapter.ReleaseRequest{
@@ -166,11 +169,17 @@ func (r *Runner) fireRelease(ctx context.Context, w *world, run *model.Run, p ca
 }
 
 // rerunFailedBuild: an adopted tag whose build failed (e.g. a resumed
-// release) has its failed jobs re-run, where the CI can; where it cannot,
-// the step fails (re-run it in the CI, then resume). false: it failed.
-func (r *Runner) rerunFailedBuild(ctx context.Context, w *world, p catalog.Package, st *model.Step) bool {
+// release) has its failed jobs re-run, where the CI can, once the
+// prerequisites are up to date for the tag's commit; where it cannot, the
+// step fails (re-run it in the CI, then resume). An adopted tag whose build
+// did not fail is not checked: it was tagged already. false: it failed, or
+// waits for a prerequisite.
+func (r *Runner) rerunFailedBuild(ctx context.Context, w *world, run *model.Run, p catalog.Package, st *model.Step, commit string) bool {
 	if versionCells(p, w.states[p.Name], st.Version)[model.Built].State != model.Failed {
 		return true
+	}
+	if !r.requirementsMet(ctx, w, run, p, st, st.Branch, commit) {
+		return false
 	}
 	rr, ok := w.plat.Rerunner(p)
 	if !ok {

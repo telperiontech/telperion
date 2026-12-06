@@ -38,6 +38,10 @@ func (fakePlatform) Committer(catalog.Package) (adapter.Committer, bool) { retur
 func (fakePlatform) CommitLister(catalog.Package) (adapter.CommitLister, bool) {
 	return nil, false
 }
+func (fakePlatform) Prerequisite(catalog.Package) (adapter.PrerequisiteChecker, bool) {
+	return nil, false
+}
+
 func (fakePlatform) ChangeLister(catalog.Package) (adapter.ChangeLister, bool) {
 	return nil, false
 }
