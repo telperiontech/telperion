@@ -45,6 +45,7 @@ func main() {
 	mux.HandleFunc("GET /healthz", func(rw http.ResponseWriter, _ *http.Request) { _, _ = rw.Write([]byte("ok\n")) })
 	routeGit(mux, w)
 	routeGitHub(mux, w)
+	routeBase(mux, w)
 	routeCompare(mux)
 	routeWrites(mux, *base)
 	routeCoolifyDeploys(mux)

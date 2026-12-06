@@ -19,9 +19,9 @@ func message(i int, scope string) string {
 	return fmt.Sprintf("perf(%s): cache the parsed value (#%d)", scope, 100+i)
 }
 
-// routeCompare: unreleased changes and the commits of release notes. Each
-// package is a few commits ahead of its latest tag; libraries (which have a
-// path) see some of them.
+// routeCompare: unreleased changes, the commits of release notes and the
+// files the base workflow's check reads. Each package is a few commits ahead
+// of its latest tag; libraries (which have a path) see some of them.
 func routeCompare(mux *http.ServeMux) {
 	commits := func(n int, scope string) []map[string]any {
 		out := make([]map[string]any, 0, n)
@@ -37,7 +37,9 @@ func routeCompare(mux *http.ServeMux) {
 			writeJSON(rw, r, map[string]any{"ahead_by": n, "total_commits": n, "commits": []any{}})
 			return
 		}
-		writeJSON(rw, r, map[string]any{"ahead_by": n, "total_commits": n, "commits": commits(n, r.PathValue("repo"))})
+		writeJSON(rw, r, map[string]any{
+			"status": "ahead", "ahead_by": n, "total_commits": n, "commits": commits(n, r.PathValue("repo")), "files": changedFiles(base),
+		})
 	})
 	mux.HandleFunc("GET /api/repos/{owner}/{repo}/commits", func(rw http.ResponseWriter, r *http.Request) {
 		path := r.URL.Query().Get("path")

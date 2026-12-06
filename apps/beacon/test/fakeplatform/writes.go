@@ -158,9 +158,12 @@ func routeWrites(mux *http.ServeMux, base string) {
 	})
 }
 
-// file is a file on a branch: what was committed, else a package.json that
-// depends on the catalog's first package.
+// file is a file on a branch: the base workflow, what was committed, else a
+// package.json that depends on the catalog's first package.
 func (ws *writes) file(branch, path string) string {
+	if path == ".github/workflows/"+baseWorkflowFile {
+		return baseWorkflowYAML
+	}
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
 	if c, ok := ws.files[branch+"\x00"+path]; ok {
