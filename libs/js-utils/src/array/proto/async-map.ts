@@ -5,7 +5,7 @@ declare global {
     /**
      * #### Async Map
      *
-     * Maps an array asynchronously
+     * Maps an array with a mapper that may return a value or a promise
      *
      * * * *
      * Example:
@@ -15,16 +15,16 @@ declare global {
      * const array = [1, 2, 3];
      *
      * const mapped = await array.asyncMap(async value => await addOneAfterASecond(value)); // [2, 3, 4]
-     *
+     * const doubled = await array.asyncMap(value => value * 2); // [2, 4, 6]
      * ```
      * * * *
-     * @param mapper Callback async function to map the array
-     * @return A promise contains asynchronusly mapped array result
+     * @param callbackFn Callback to map each item, returning the mapped value or a promise of it
+     * @return A promise of the mapped array
      */
-    asyncMap<U>(callbackFn: (value: T, index: number, array: T[]) => Promise<U>): Promise<U[]>;
+    asyncMap<U>(callbackFn: (value: T, index: number, array: T[]) => U | Promise<U>): Promise<U[]>;
   }
 }
 
-Array.prototype.asyncMap = async function<T, U>(this: T[], callbackFn: (value: T, index: number, array: T[]) => Promise<U>): Promise<U[]> {
+Array.prototype.asyncMap = async function<T, U>(this: T[], callbackFn: (value: T, index: number, array: T[]) => U | Promise<U>): Promise<U[]> {
   return await asyncMap(this, callbackFn);
 };
