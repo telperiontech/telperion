@@ -12,8 +12,19 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 - Announces `role="button"` and toggles `aria-disabled` automatically
 - Palette-driven color via `color` (`primary`, `secondary`, `success`, &hellip;) and `shade` (`0`&ndash;`1000`); `mixer` is auto-derived from `shade`
 - Light-DOM rendering &mdash; consumer CSS / Tailwind / design tokens apply directly
+- Icon + text out of the box: content is an inline flex row, centred vertically with a `0.5em` gap, so `<tp-button><tp-icon>add</tp-icon> Add</tp-button>` needs no extra classes
 - Smooth focus, hover, and active transitions handled in pure CSS
 - Touch-friendly: hover styles apply only where the pointer can hover (`@media (hover: hover)`), so nothing sticks after a tap; pressing shows the active color everywhere; the focus ring shows for keyboard focus only (`:focus-visible`); no tap highlight, double-tap zoom delay, or text selection on long press
+
+## Layout
+
+`<tp-button>` lays out its content as an inline flex row (`display: inline-flex; align-items: center; justify-content: center; gap: 0.5em`), so an icon next to text sits on the text's centre line instead of its baseline:
+
+```html
+<tp-button variant="outline"><tp-icon>person_add</tp-icon> Invite member</tp-button>
+```
+
+A button with only text looks the same as an inline block: same size, no extra spacing. The layout is declared in `@layer base`, so utility classes override it, e.g. `class="flex w-full"` for a full-width button or `class="gap-1 justify-start"` to change the spacing and alignment.
 
 ## Attributes
 
