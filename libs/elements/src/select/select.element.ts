@@ -8,7 +8,7 @@ import { debounceWithKey } from "@telperion/js-utils/function/debounce";
 import { selectContext } from "./select-context";
 import { SelectedContentElement } from "./selected-content.element";
 import { OptionElement } from "./option.element";
-import { ACTIVE_OPTION, REGISTER_OPTION, UNREGISTER_OPTION } from "./internal-props";
+import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, UNREGISTER_OPTION } from "./internal-props";
 import { SelectChangeEvent } from "./select-change-event";
 import { SelectKeyboard, type SelectKeyIntent } from "./select-keyboard";
 import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
@@ -57,6 +57,9 @@ declare global {
      * `Tab` close. The combobox is named by `<label for>`, a wrapping
      * `<label>`, or `aria-label` / `aria-labelledby` on the host;
      * `aria-describedby` and `aria-invalid` on the host reach it too.
+     * The active option is outlined only while the keyboard drives the list
+     * (like `:focus-visible`): opening it by mouse or touch shows no outline,
+     * a key press shows it, a pointer press or hover hides it again.
      * Content slotted into `button` sits inside the combobox, so it must not
      * be interactive itself (use a `<span>`, not a `<button>`).
      *
@@ -298,6 +301,12 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   /** The option the keyboard points at while the listbox is open; read by `<tp-option>`. */
   readonly [ACTIVE_OPTION] = signal<OptionElement | null>(null);
 
+  /**
+   * Whether the active option is shown, like `:focus-visible`: a key press on the combobox shows it,
+   * a pointer press or move hides it, and closing the listbox resets it. Read by `<tp-option>`.
+   */
+  readonly [ACTIVE_VISIBLE] = signal(false);
+
   /** The selection the user made last (by mouse or keyboard); a `change` to it is user-initiated. */
   #userSelection: WeakRef<OptionElement>[] | null = null;
 
@@ -520,6 +529,7 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
         .ariaDescribedByElements=${SelectElement.referenced(this, this.hostDescribedBy)}
         .ariaActiveDescendantElement=${this.open ? this[ACTIVE_OPTION].get() : null}
         @keydown=${this.#handleKeydown}
+        @pointerdown=${this.#hideActive}
         @focus=${this.#handleFocus}>
         <slot name="button">
           <tp-selected-content part="selected-content"></tp-selected-content>
@@ -536,6 +546,8 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
         position="start to start / bottom"
         target="[pseudo=button]"
         @mousedown=${this.#handlePopoverPress}
+        @pointerdown=${this.#hideActive}
+        @pointermove=${this.#handlePopoverPointerMove}
         @click=${this.#handlePopoverClick}
         @toggle=${this.#handlePopoverToggle}
         part="popover">
@@ -780,8 +792,22 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
     if (!SelectElement.pressesFocusable(e)) e.preventDefault();
   }
 
+  /** A pointer is in use: the active option is no longer shown (until the next key press). */
+  #hideActive(): void {
+    this[ACTIVE_VISIBLE].set(false);
+  }
+
+  /**
+   * Hovering the options hides the active option. Only real moves count: browsers also fire moves
+   * with no movement when the list opens or scrolls under a resting pointer.
+   */
+  #handlePopoverPointerMove(e: PointerEvent): void {
+    if (e.movementX || e.movementY) this.#hideActive();
+  }
+
   #handlePopoverToggle(e: ToggleEvent): void {
     this.open = e.newState === "open";
+    this[ACTIVE_VISIBLE].set(this.open && this[ACTIVE_VISIBLE].get());
     this[ACTIVE_OPTION].set(
       this.open
         ? this[ACTIVE_OPTION].get() ?? SelectKeyboard.step(this.#navigableOptions, null, "selected") ?? null
@@ -803,6 +829,8 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
 
     // Tab still moves focus on; every other handled key is the select's own.
     if (intent.kind !== "close" || intent.refocus) e.preventDefault();
+
+    this[ACTIVE_VISIBLE].set(true);
 
     this.#perform(intent);
   }

@@ -2,7 +2,7 @@ import { css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { consume } from "@lit/context";
 
-import { ACTIVE_OPTION, REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
+import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { selectContext } from "./select-context";
 import type { SelectElement } from "./select.element";
 import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
@@ -25,6 +25,10 @@ declare global {
      * axe-core does not read roles from `ElementInternals` yet. The option
      * the keyboard points at while the list is open matches the
      * `:state(active)` custom state (Safari 17.4+) and carries `data-active`.
+     * It is outlined only while the keyboard drives the list (like
+     * `:focus-visible`), when it also matches `:state(active-visible)` and
+     * carries `data-active-visible`; opening the list by mouse or touch, or
+     * hovering it, shows no outline.
      *
      * @example
      * ```html
@@ -39,7 +43,10 @@ declare global {
      * @attr disabled - The option cannot be picked, and the keyboard skips it.
      *
      * @attr data-active - The keyboard points at this option while the list is open (do not set manually).
+     * @attr data-active-visible - This option is active and the keyboard drives the list, so it is
+     *                             outlined, like `:focus-visible` (do not set manually).
      * @cssstate active - The keyboard points at this option while the list is open (Safari 17.4+).
+     * @cssstate active-visible - This option is active and the keyboard drives the list (Safari 17.4+).
      *
      * @slot - Visible label for the option.
      */
@@ -69,9 +76,11 @@ export class OptionElement extends SignalWatcherLitElement {
           }
         }
 
-        /* The attribute, not :state(active): a selector the engine does not know (Safari before
-           17.4) would drop the rule. The state stays for consumers' own styles. */
-        &[data-active] {
+        /* Only while the keyboard drives the list, like :focus-visible: no outline after opening it
+           by mouse or touch. The attribute, not :state(active-visible): a selector the engine does
+           not know (Safari before 17.4) would drop the rule. The state stays for consumers' own
+           styles. */
+        &[data-active-visible] {
           outline: 2px solid var(--tp-select-active-outline-color, currentColor);
           outline-offset: -2px;
         }
@@ -134,6 +143,13 @@ export class OptionElement extends SignalWatcherLitElement {
   @property({ type: Boolean, reflect: true, attribute: "data-active" })
   private active = false;
 
+  /**
+   * Whether this option is active and the keyboard drives the list, so it is outlined (like
+   * `:focus-visible`). Reflected as `data-active-visible`, mirrored by the `active-visible` state.
+   */
+  @property({ type: Boolean, reflect: true, attribute: "data-active-visible" })
+  private activeVisible = false;
+
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -178,11 +194,17 @@ export class OptionElement extends SignalWatcherLitElement {
     this.#internals.ariaDisabled = this.disabled ? "true" : null;
 
     this.active = this.select?.[ACTIVE_OPTION].get() === this;
-    // No CustomStateSet before Safari 17.4: the data-active attribute is all there is
-    if (this.active) {
-      this.#internals.states?.add("active");
+    this.activeVisible = this.active && (this.select?.[ACTIVE_VISIBLE].get() ?? false);
+    this.#setState("active", this.active);
+    this.#setState("active-visible", this.activeVisible);
+  }
+
+  /** No CustomStateSet before Safari 17.4: the `data-*` attributes are all there is then. */
+  #setState(name: string, on: boolean): void {
+    if (on) {
+      this.#internals.states?.add(name);
     } else {
-      this.#internals.states?.delete("active");
+      this.#internals.states?.delete(name);
     }
   }
 
