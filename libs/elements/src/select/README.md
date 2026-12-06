@@ -76,7 +76,7 @@ All parts below sit inside `<tp-select>`'s shadow root, so they're styled with `
 | `--tp-select-selection-color`             | `var(--tp-calc-element-color)`   | Background color of the currently selected option(s). Resolved by the shade-mixer from `color` + `shade`; override to bypass the math.   |
 | `--tp-select-selection-contrast-color`    | `var(--tp-calc-contrast-color)`  | Text color used on top of `--tp-select-selection-color`. Resolved by the shade-mixer for legibility against the highlight.               |
 | `--tp-select-highlight-percent`           | `20%`                            | Hover / press blend strength applied to both unselected and selected options (hover only on devices that can hover).                    |
-| `--tp-select-active-outline-color`        | `currentColor`                   | Outline of the option the keyboard points at (`tp-option[data-active]`).                                                               |
+| `--tp-select-active-outline-color`        | `currentColor`                   | Outline of the option the keyboard points at, shown only while the keyboard drives the list (`tp-option[data-active-visible]`).        |
 | `--tp-select-disabled-color`              | `#6d6d6d`                        | Text color of a `disabled` option.                                                                                                       |
 
 The element also inherits the full set of palette tokens from `ShadeMixerLitElement` (`--tp-color-primary`, `--tp-color-success`, &hellip;), which can be overridden globally to re-theme every shade-mixer element at once. See the [theming notes on `<tp-button>`](../button/README.md#theming) &mdash; the same overrides apply here.
@@ -138,7 +138,7 @@ select.addEventListener('change', e => {
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Trigger (`part="button"`)   | `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` (the listbox), `aria-activedescendant` while open, `aria-disabled`, `aria-required`. Focusable (`tabindex="0"`), unless `disabled`. |
 | Panel (`part="popover"`)    | `role="listbox"`, `aria-multiselectable="true"` when `max > 1`.                                                                                            |
-| `<tp-option>`               | `role="option"`, `aria-selected`, `aria-disabled` — set through `ElementInternals`. The active option matches `tp-option:state(active)` (Safari 17.4+) and `tp-option[data-active]`. |
+| `<tp-option>`               | `role="option"`, `aria-selected`, `aria-disabled` — set through `ElementInternals`. The active option matches `tp-option:state(active)` (Safari 17.4+) and `tp-option[data-active]`; while the keyboard drives the list it also matches `tp-option:state(active-visible)` and `tp-option[data-active-visible]`. |
 
 Everything except the option roles lives in the shadow root, so none of it lands on attributes you set yourself. `<tp-option>` also gets a `role="option"` attribute when it has no `role` of its own, because axe-core (4.10) does not read roles from `ElementInternals` and would otherwise report a listbox without options.
 
@@ -154,6 +154,8 @@ Everything except the option roles lives in the shadow root, so none of it lands
 | Printable characters                  | Opens on the first match                   | Type-ahead: moves to the next option whose label starts with the typed text (500 ms window; `Space` extends the query while typing; repeating one character cycles through its matches). |
 
 `disabled` options are skipped by the keyboard and cannot be picked. Clicking an option keeps focus on the combobox.
+
+**Active option outline.** Like `:focus-visible`, the active option is outlined only while the keyboard drives the list. Opening it by mouse or touch shows no outline (the active option is still set, so `aria-activedescendant` points at the selected option); the first key press on the combobox (opening it with `Enter` / `Space` / `ArrowDown`, moving, type-ahead) shows it, and a pointer press or hover over the list hides it again. Style `tp-option[data-active-visible]` (or `:state(active-visible)`) to change the indicator; `tp-option[data-active]` marks the active option whatever moved it.
 
 **Labelling.** The combobox (and the listbox) take their name from, in order:
 
@@ -197,8 +199,10 @@ Everything except the option roles lives in the shadow root, so none of it lands
 | `value`    | string  | The submitted value when this option is selected.                                            |
 | `selected` | boolean | Reflects current selection state. **Read-only** — driven by the host, do not set manually.   |
 | `disabled` | boolean | The option cannot be picked, and keyboard navigation skips it.                               |
+| `data-active` | boolean | The option the combobox points at (`aria-activedescendant`) while the list is open. **Read-only.** |
+| `data-active-visible` | boolean | The active option while the keyboard drives the list, so it is outlined (like `:focus-visible`). **Read-only.** |
 
-`internals` exposes the option's `ElementInternals` (role, `aria-selected`, `aria-disabled`, the `active` custom state).
+`internals` exposes the option's `ElementInternals` (role, `aria-selected`, `aria-disabled`, the `active` and `active-visible` custom states).
 
 ### Slots
 
