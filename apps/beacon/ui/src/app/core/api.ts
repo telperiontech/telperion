@@ -210,11 +210,22 @@ export interface Step {
   finished?: string;
 }
 
+/** A prerequisite workflow's state for the commit a release tags (internal/model Check). */
+export interface Check {
+  workflow: string;
+  state: State;
+  detail: string;
+  url?: string;
+  sha?: string;
+}
+
 export interface StepPreview extends Step {
   action: string;
   major?: boolean;
   unreleased?: number;
   waits?: string[];
+  /** The prerequisite workflows the release waits for; pending ones are also in waits, failed ones in the errors. */
+  requires?: Check[];
 }
 
 export interface Preview {

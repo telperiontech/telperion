@@ -74,6 +74,7 @@
                 <dt>done when</dt><dd>{{ s.until }}</dd>
               }
             </dl>
+            <bcn-requirement-chips [checks]="s.requires" />
             @for (w of s.waits ?? []; track w) {
               <p class="mt-1 text-xs text-warning">Waits: {{ w }}</p>
             }
