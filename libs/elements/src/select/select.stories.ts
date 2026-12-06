@@ -387,11 +387,30 @@ export const ProgrammaticApi: Story = {
 };
 
 /**
+ * The library's default look, without the demo styles: a full-width trigger,
+ * a framed panel at least as wide as the trigger and a tinted selection. The
+ * second select overrides a few `--tp-select-*` variables.
+ */
+export const DefaultStyles: Story = {
+  render: () => html`
+    <div style="display: grid; gap: 1rem; max-width: 24rem; font-family: system-ui, sans-serif">
+      <tp-select style="width: 100%" aria-label="Default" value="banana">${fruitOptions}</tp-select>
+      <tp-select
+        style="width: 100%; --tp-select-panel-radius: 0; --tp-select-panel-shadow: none; --tp-select-selection-percent: 100%; --tp-select-selection-contrast-color: var(--tp-calc-contrast-color)"
+        aria-label="Overridden"
+        color="primary"
+        value="banana"
+      >${fruitOptions}</tp-select>
+    </div>
+  `,
+};
+
+/**
  * Themed selection highlight via the shared shade-mixer system.
  *
  * `<tp-select>` extends `ShadeMixerLitElement`, so the `color` and `shade`
- * attributes feed `--tp-select-selection-color` and
- * `--tp-select-selection-contrast-color` automatically &mdash; the same tokens
+ * attributes tint the selected option (`--tp-select-selection-color`, the
+ * color faded to `--tp-select-selection-percent`) &mdash; the same tokens
  * `<tp-button>` uses. Tweak the controls in the toolbar to preview every
  * palette token at any shade.
  */
@@ -410,8 +429,8 @@ export const ShadeMixerPlayground: Story = {
 
 /**
  * Every palette token rendered side by side at the current `shade`. The
- * selected option in each cell shows how `--tp-select-selection-color` and
- * its contrast color resolve for that token.
+ * selected option in each cell shows how `--tp-select-selection-color`
+ * resolves for that token.
  */
 export const ColorPalette: Story = {
   render: (args) => html`

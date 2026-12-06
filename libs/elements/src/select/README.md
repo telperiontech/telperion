@@ -9,7 +9,8 @@ Framework-agnostic, form-associated selectbox built on top of [`<tp-popover>`](.
 - FIFO eviction when a new selection would exceed `max`; auto-trims when `max` is shrunk.
 - Lower-bound floor via the `min` attribute — user-driven deselection is ignored once the selection size hits `min`.
 - Auto-closes the popover when a new selection fills the quota; stays open while accumulating in multi-select.
-- Palette-driven highlight color via the shared shade-mixer mixin — `color` (`primary`, `secondary`, …), `shade` (`0`–`1000`), and the auto-derived `mixer` flow into `--tp-select-selection-color` and `--tp-select-selection-contrast-color`.
+- Palette-driven highlight color via the shared shade-mixer mixin — `color` (`primary`, `secondary`, …), `shade` (`0`–`1000`), and the auto-derived `mixer` tint the selected option (`--tp-select-selection-color`).
+- Framed default look (full-width trigger, panel at least as wide as the trigger, background, border, radius, shadow), every value a `--tp-select-*` variable in `@layer base` — see [CSS custom properties](#css-custom-properties).
 - Composable through three slots:
   - `slot="button"` — replace the trigger.
   - `slot="popover"` — replace the panel rendering while keeping `<tp-option>` children registered in the select context.
@@ -70,14 +71,75 @@ All parts below sit inside `<tp-select>`'s shadow root, so they're styled with `
 
 ### CSS custom properties
 
-| Property                                  | Default                          | Description                                                                                                                              |
-| ----------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--tp-select-option-color`                | `white`                          | Background color of each `<tp-option>` in the popover.                                                                                   |
-| `--tp-select-selection-color`             | `var(--tp-calc-element-color)`   | Background color of the currently selected option(s). Resolved by the shade-mixer from `color` + `shade`; override to bypass the math.   |
-| `--tp-select-selection-contrast-color`    | `var(--tp-calc-contrast-color)`  | Text color used on top of `--tp-select-selection-color`. Resolved by the shade-mixer for legibility against the highlight.               |
-| `--tp-select-highlight-percent`           | `20%`                            | Hover / press blend strength applied to both unselected and selected options (hover only on devices that can hover).                    |
-| `--tp-select-active-outline-color`        | `currentColor`                   | Outline of the option the keyboard points at, shown only while the keyboard drives the list (`tp-option[data-active-visible]`).        |
-| `--tp-select-disabled-color`              | `#6d6d6d`                        | Text color of a `disabled` option.                                                                                                       |
+Every value of the default look is a `--tp-select-*` custom property. None is declared by the element: each is read with its default as the fallback, so you can set it on the select itself or on any ancestor (`:root`, a theme wrapper, …). Defaults come from the shared palette (`--tp-color-white`, `--tp-color-contrast`, `--tp-color-black`), so re-theming the palette re-themes the select too.
+
+**Trigger**
+
+| Property                              | Default                     | Description                                                                 |
+| ------------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
+| `--tp-select-button-background`       | `var(--tp-color-white)`     | Background of the trigger (`::part(button)`). It fills the host's width.     |
+| `--tp-select-button-padding`          | `0.25em 0.5em`              | Padding of the trigger.                                                     |
+
+**Panel** (`::part(popover)`)
+
+| Property                              | Default                                                                         | Description                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `--tp-select-panel-background`        | `var(--tp-color-white)`                                                         | Panel background.                                                                                       |
+| `--tp-select-panel-text-color`        | `var(--tp-color-contrast)`                                                      | Text color inside the panel.                                                                            |
+| `--tp-select-panel-border`            | `1px solid color-mix(in oklab, var(--tp-color-contrast) 20%, transparent)`      | Panel border (the `border` shorthand).                                                                  |
+| `--tp-select-panel-radius`            | `0.375em`                                                                       | Panel corner radius.                                                                                    |
+| `--tp-select-panel-shadow`            | `0 0.25em 0.75em color-mix(in oklab, var(--tp-color-black) 15%, transparent)`   | Panel `box-shadow`. `none` removes it.                                                                  |
+| `--tp-select-panel-padding`           | `0.25em 0`                                                                      | Padding around the option list.                                                                         |
+| `--tp-select-panel-gap`               | `0.25em`                                                                        | Space between the trigger and the panel (`margin-block`).                                               |
+| `--tp-select-panel-min-width`         | `var(--tp-popover-anchor-width)` (the trigger's width)                          | Minimum panel width. The panel grows past it for longer options.                                        |
+| `--tp-select-panel-max-height`        | `20em`                                                                          | Maximum panel height; the list scrolls beyond it.                                                       |
+
+**Options**
+
+| Property                                  | Default                                                                      | Description                                                                                                                              |
+| ----------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--tp-select-option-color`                | `transparent`                                                                | Background of each `<tp-option>`. Transparent, so the panel background shows through.                                                    |
+| `--tp-select-option-padding`              | `0.25em 0.5em`                                                               | Padding of each `<tp-option>`.                                                                                                           |
+| `--tp-select-selection-color`             | `color-mix(in oklab, var(--tp-calc-element-color) var(--tp-select-selection-percent), transparent)` | Background of the selected option(s). Derived from `color` + `shade`; set it to bypass the math.                   |
+| `--tp-select-selection-percent`           | `15%`                                                                        | How strong the selection tint is: `100%` is the solid `color`.                                                                           |
+| `--tp-select-selection-contrast-color`    | `currentColor`                                                               | Text color of the selected option(s). Set `var(--tp-calc-contrast-color)` for a solid selection (see below).                            |
+| `--tp-select-highlight-color`             | `var(--tp-color-contrast)`                                                   | Color blended into an option on hover / press.                                                                                           |
+| `--tp-select-highlight-percent`           | `10%`                                                                        | Hover / press blend strength applied to both unselected and selected options (hover only on devices that can hover).                    |
+| `--tp-select-active-outline-color`        | `currentColor`                                                               | Outline of the option the keyboard points at, shown only while the keyboard drives the list (`tp-option[data-active-visible]`).        |
+| `--tp-select-disabled-color`              | `#6d6d6d`                                                                    | Text color of a `disabled` option.                                                                                                       |
+
+**Why a tint, not a solid bar.** `color` defaults to `contrast` like every shade-mixer element, and `--tp-color-contrast` is black by default, so a solid selection was a black bar. The selected option is now the `color` faded to 15% over the panel: light gray by default, light blue with `color="primary"`, and still readable with the panel's own text color. The tint is see-through, so it also works on a dark panel background.
+
+#### Overriding
+
+All default styles sit in `@layer base`, so any unlayered rule of yours wins without `!important`: variables, `::part()` rules and plain `tp-option` rules alike.
+
+```css
+/* Theme every select at once */
+:root {
+  --tp-select-panel-background: #1f2937;
+  --tp-select-panel-text-color: #f9fafb;
+  --tp-select-panel-border: 1px solid #374151;
+  --tp-select-panel-radius: 0.5rem;
+  --tp-select-panel-max-height: 16rem;
+}
+
+/* Or style the parts directly */
+tp-select.compact::part(popover) {
+  box-shadow: none;
+  padding: 0;
+}
+
+tp-select.compact tp-option {
+  padding: 0.125rem 0.375rem;
+}
+
+/* The solid selection of earlier versions */
+tp-select.solid {
+  --tp-select-selection-percent: 100%;
+  --tp-select-selection-contrast-color: var(--tp-calc-contrast-color);
+}
+```
 
 The element also inherits the full set of palette tokens from `ShadeMixerLitElement` (`--tp-color-primary`, `--tp-color-success`, &hellip;), which can be overridden globally to re-theme every shade-mixer element at once. See the [theming notes on `<tp-button>`](../button/README.md#theming) &mdash; the same overrides apply here.
 
@@ -311,6 +373,9 @@ Current selection:
 
 <!-- Darkened (shade > 500) -->
 <tp-select color="danger" shade="800" placeholder="Bold danger">…</tp-select>
+
+<!-- Solid instead of a tint -->
+<tp-select color="primary" style="--tp-select-selection-percent: 100%; --tp-select-selection-contrast-color: var(--tp-calc-contrast-color)">…</tp-select>
 
 <!-- Custom token -->
 <style>

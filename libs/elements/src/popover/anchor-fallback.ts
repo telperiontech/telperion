@@ -16,7 +16,9 @@ export interface AnchorFallbackHost extends ReactiveControllerHost, HTMLElement 
  *
  * While the popover is open it follows the anchor with `anchorPosition` from
  * `@telperion/dom-utils` and writes the result to `--tp-popover-fallback-x` / `-y`, which the
- * popover's `@supports not (anchor-name: …)` rule uses as `left` / `top`. The placement comes from
+ * popover's `@supports not (anchor-name: …)` rule uses as `left` / `top`, and the anchor's width to
+ * `--tp-popover-fallback-anchor-width`, which stands in for `anchor-size(width)` in
+ * `--tp-popover-anchor-width`. The placement comes from
  * the same `data-pi` / `data-ti` / `data-pb` / `data-tb` attributes the CSS rules read, and flips
  * like the default `position-try-fallbacks`.
  */
@@ -90,6 +92,8 @@ export class AnchorFallbackController implements ReactiveController {
     for await (const { x, y } of anchorPosition(this.#host, anchor, placement, { signal: following.signal })) {
       this.#host.style.setProperty("--tp-popover-fallback-x", `${x}px`);
       this.#host.style.setProperty("--tp-popover-fallback-y", `${y}px`);
+      // A new position follows every resize of the anchor, so its width stays current too
+      this.#host.style.setProperty("--tp-popover-fallback-anchor-width", `${anchor.getBoundingClientRect().width}px`);
     }
   }
 }

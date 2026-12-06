@@ -68,6 +68,16 @@ tp-popover {
 }
 ```
 
+### Matching the anchor's width
+
+The popover exposes its anchor's width as `--tp-popover-anchor-width` (`anchor-size(width)`, or the measured width where the fallback places it), e.g. for a dropdown at least as wide as its trigger:
+
+```css
+tp-popover.menu {
+  min-inline-size: var(--tp-popover-anchor-width);
+}
+```
+
 ## Examples
 
 ```html
@@ -101,4 +111,4 @@ tp-popover {
 Requires the native Popover API (Safari / iOS 17, Chrome 114, Firefox 125).
 
 - **With CSS Anchor Positioning** (Safari 26, Chrome 125, Firefox 147): placement is pure CSS. The anchor sides come from attribute selectors, not typed `attr()`, so every engine with anchor positioning places the popover.
-- **Without it** (Safari 17–18, Firefox before 147): the `anchor()` rules are dropped and a small fallback takes over. While the popover is open it follows the anchor with [`anchorPosition`](../../../dom-utils/README.md#anchorposition) from `@telperion/dom-utils` (on resize, scroll and window resize) and writes `--tp-popover-fallback-x` / `-y`, which a `@supports not (anchor-name: …)` rule uses as `left` / `top`. It reads the same `position` and keeps `margin`, and it always flips like the default `position-try-fallbacks` (a `position-try-fallbacks` override has no effect there).
+- **Without it** (Safari 17–18, Firefox before 147): the `anchor()` rules are dropped and a small fallback takes over. While the popover is open it follows the anchor with [`anchorPosition`](../../../dom-utils/README.md#anchorposition) from `@telperion/dom-utils` (on resize, scroll and window resize) and writes `--tp-popover-fallback-x` / `-y`, which a `@supports not (anchor-name: …)` rule uses as `left` / `top`, and `--tp-popover-fallback-anchor-width`, which stands in for `anchor-size(width)` in `--tp-popover-anchor-width`. It reads the same `position` and keeps `margin`, and it always flips like the default `position-try-fallbacks` (a `position-try-fallbacks` override has no effect there).

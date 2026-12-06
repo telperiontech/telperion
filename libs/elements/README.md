@@ -280,7 +280,8 @@ Form-associated, framework-agnostic selectbox built on `<tp-popover>`. Single-se
 - Three slots: `slot="button"` (replace trigger), `slot="popover"` (replace panel content while keeping `<tp-option>` children registered for selection / validation / submission), and the default slot (option list)
 - `<tp-selected-content>` works anywhere in the descendant composed tree &mdash; including across shadow DOM boundaries
 - Signal-driven re-rendering via the `SignalWatcher` mixin &mdash; no manual change listeners
-- Palette-driven selection highlight via the shared shade-mixer mixin: pick a `color` token (`primary`, `secondary`, `success`, &hellip;) and tune intensity with `shade` (`0`&ndash;`1000`); flows into `--tp-select-selection-color` / `--tp-select-selection-contrast-color`
+- Palette-driven selection highlight via the shared shade-mixer mixin: pick a `color` token (`primary`, `secondary`, `success`, &hellip;) and tune intensity with `shade` (`0`&ndash;`1000`); tints the selected option (`--tp-select-selection-color`)
+- Framed default look (full-width trigger, panel at least as wide as the trigger), every value a `--tp-select-*` variable in `@layer base`, so variables, `::part()` and plain `tp-option` rules override it without `!important`
 
 #### JS/TS
 ```ts

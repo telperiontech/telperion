@@ -57,54 +57,66 @@ declare global {
 @customElement("tp-option")
 export class OptionElement extends SignalWatcherLitElement {
   static styles = (() => {
+    // Every `--tp-select-*` variable is read with its default as the fallback, so it can be set on the
+    // option, the select or any ancestor. In `@layer base`, so a consumer's unlayered rules win.
+    // The option is transparent by default: the panel's background shows through, and the hover and
+    // selection tints are see-through colors that work on any panel background.
     const style = css`
-      tp-option:not([part="selected-content-option"]) {
-        display: block;
-        cursor: pointer;
-        background: var(--tp-select-option-color, white);
-        -webkit-tap-highlight-color: transparent;
+      @layer base {
+        tp-option:not([part="selected-content-option"]) {
+          /* The selection tint: the select's shade-mixer color, faded by --tp-select-selection-percent. */
+          --tp-select-calc-option-color: var(--tp-select-option-color, transparent);
+          --tp-select-calc-selection-color: var(--tp-select-selection-color, color-mix(in oklab, var(--tp-calc-element-color, var(--tp-color-contrast)) var(--tp-select-selection-percent, 15%), transparent));
+          --tp-select-calc-highlight-percent: var(--tp-select-highlight-percent, 10%);
 
-        /* Highlight while pressed everywhere; on hover only where a pointer can hover,
-           so the highlight does not stick after a tap on touch screens. */
-        &:active {
-          background: color-mix(in oklab, var(--tp-select-option-color, white) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
-        }
+          display: block;
+          cursor: pointer;
+          padding: var(--tp-select-option-padding, 0.25em 0.5em);
+          background: var(--tp-select-calc-option-color);
+          -webkit-tap-highlight-color: transparent;
 
-        @media (hover: hover) {
-          &:hover {
-            background: color-mix(in oklab, var(--tp-select-option-color, white) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
-          }
-        }
-
-        /* Only while the keyboard drives the list, like :focus-visible: no outline after opening it
-           by mouse or touch. The attribute, not :state(active-visible): a selector the engine does
-           not know (Safari before 17.4) would drop the rule. The state stays for consumers' own
-           styles. */
-        &[data-active-visible] {
-          outline: 2px solid var(--tp-select-active-outline-color, currentColor);
-          outline-offset: -2px;
-        }
-
-        /* Muted, but still readable (AA contrast on the default white): checkers that do not read
-           aria-disabled from ElementInternals do not exempt it from the contrast rules.
-           A fixed gray (Chromium's GrayText, 5.1:1 on white), not GrayText itself: WebKit's
-           GrayText is lighter and fails AA. */
-        &[disabled] {
-          cursor: not-allowed;
-          color: var(--tp-select-disabled-color, #6d6d6d);
-        }
-
-        &[selected] {
-          background: var(--tp-select-selection-color, #0078d4);
-          color: var(--tp-select-selection-contrast-color, white);
-
+          /* Highlight while pressed everywhere; on hover only where a pointer can hover,
+             so the highlight does not stick after a tap on touch screens. */
           &:active {
-            background: color-mix(in oklab, var(--tp-select-selection-color, #0078d4) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
+            background: color-mix(in oklab, var(--tp-select-calc-option-color) calc(100% - var(--tp-select-calc-highlight-percent)), var(--tp-select-highlight-color, var(--tp-color-contrast)) var(--tp-select-calc-highlight-percent));
           }
 
           @media (hover: hover) {
             &:hover {
-              background: color-mix(in oklab, var(--tp-select-selection-color, #0078d4) calc(100% - var(--tp-select-highlight-percent, 20%)), black var(--tp-select-highlight-percent, 20%));
+              background: color-mix(in oklab, var(--tp-select-calc-option-color) calc(100% - var(--tp-select-calc-highlight-percent)), var(--tp-select-highlight-color, var(--tp-color-contrast)) var(--tp-select-calc-highlight-percent));
+            }
+          }
+
+          /* Only while the keyboard drives the list, like :focus-visible: no outline after opening it
+             by mouse or touch. The attribute, not :state(active-visible): a selector the engine does
+             not know (Safari before 17.4) would drop the rule. The state stays for consumers' own
+             styles. */
+          &[data-active-visible] {
+            outline: 2px solid var(--tp-select-active-outline-color, currentColor);
+            outline-offset: -2px;
+          }
+
+          /* Muted, but still readable (AA contrast on the default white): checkers that do not read
+             aria-disabled from ElementInternals do not exempt it from the contrast rules.
+             A fixed gray (Chromium's GrayText, 5.1:1 on white), not GrayText itself: WebKit's
+             GrayText is lighter and fails AA. */
+          &[disabled] {
+            cursor: not-allowed;
+            color: var(--tp-select-disabled-color, #6d6d6d);
+          }
+
+          &[selected] {
+            background: var(--tp-select-calc-selection-color);
+            color: var(--tp-select-selection-contrast-color, currentColor);
+
+            &:active {
+              background: color-mix(in oklab, var(--tp-select-calc-selection-color) calc(100% - var(--tp-select-calc-highlight-percent)), var(--tp-select-highlight-color, var(--tp-color-contrast)) var(--tp-select-calc-highlight-percent));
+            }
+
+            @media (hover: hover) {
+              &:hover {
+                background: color-mix(in oklab, var(--tp-select-calc-selection-color) calc(100% - var(--tp-select-calc-highlight-percent)), var(--tp-select-highlight-color, var(--tp-color-contrast)) var(--tp-select-calc-highlight-percent));
+              }
             }
           }
         }

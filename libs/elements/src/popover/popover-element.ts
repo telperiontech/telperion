@@ -99,6 +99,9 @@ export class PopoverElement extends LitElement {
         inset: auto;
         translate: var(--tp-popover-translate-x, 0) var(--tp-popover-translate-y, 0);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        /* The anchor's width, e.g. for min-inline-size: var(--tp-popover-anchor-width).
+           AnchorFallbackController writes the fallback where there is no anchor-size(). */
+        --tp-popover-anchor-width: var(--tp-popover-fallback-anchor-width, anchor-size(width));
 
         /* The target edge as an anchor() side. Attribute selectors rather than typed attr(),
            which only Chromium has: in other engines anchor(var(…)) would be invalid and the
