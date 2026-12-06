@@ -41,6 +41,20 @@ describe.skipIf(!CSS.supports("anchor-name: --a"))("<tp-popover> placement", () 
     expect(popover.left).toBeCloseTo(anchor.left, 0);
   });
 
+  it("exposes the anchor's width as --tp-popover-anchor-width", async () => {
+    document.body.innerHTML = `
+      <button id="anchor" style="inline-size: 120px; block-size: 40px">Anchor</button>
+      <tp-popover target="#anchor" position="start to start / top to bottom"
+        style="margin: 0; padding: 0; border: 0; min-inline-size: var(--tp-popover-anchor-width)">x</tp-popover>
+    `;
+
+    const popover = document.querySelector("tp-popover") as PopoverElement;
+    await popover.updateComplete;
+    popover.showPopover();
+
+    expect(popover.getBoundingClientRect().width).toBeCloseTo(120, 0);
+  });
+
   it("centers on the anchor's middle", async () => {
     const { anchor, popover } = await open("end to start / middle to middle");
     expect(popover.right).toBeCloseTo(anchor.left, 0);

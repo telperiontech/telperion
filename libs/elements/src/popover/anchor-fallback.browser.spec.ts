@@ -64,6 +64,18 @@ describe("AnchorFallbackController", () => {
     expect(rect.top).toBeCloseTo(anchor.bottom, 0);
   });
 
+  it("writes the anchor's width, which --tp-popover-anchor-width then holds", async () => {
+    const { popover } = await open("start to start / top to bottom");
+    const anchor = document.getElementById("anchor")!;
+
+    expect(popover.style.getPropertyValue("--tp-popover-fallback-anchor-width")).toBe("120px");
+    expect(getComputedStyle(popover).getPropertyValue("--tp-popover-anchor-width")).toBe("120px");
+
+    anchor.style.inlineSize = "200px";
+    await frames();
+    expect(popover.style.getPropertyValue("--tp-popover-fallback-anchor-width")).toBe("200px");
+  });
+
   it("follows the anchor while open and stops once closed", async () => {
     const { popover } = await open("start to start / top to bottom");
     const anchor = document.getElementById("anchor")!;

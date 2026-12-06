@@ -81,10 +81,10 @@ declare global {
      * @attr color       - Palette token from the shared shade-mixer system
      *                     (`primary`, `secondary`, `success`, … or any
      *                     custom token defined via `--tp-element-color`).
-     *                     Drives the selected-option highlight color
-     *                     (`--tp-select-selection-color`) and its contrast
-     *                     text color. Inherited from
-     *                     `ShadeMixerLitElement`.
+     *                     Drives the selected-option tint
+     *                     (`--tp-select-selection-color`: the color faded
+     *                     to `--tp-select-selection-percent`). Inherited
+     *                     from `ShadeMixerLitElement`.
      * @attr shade       - `0`–`1000` (default `500`). Lightens (`<500`,
      *                     mixes white) or darkens (`>500`, mixes black) the
      *                     resolved `color` before it feeds the selection
@@ -152,6 +152,32 @@ declare global {
      *                                     `tp-select::part(selected-content-option)`
      *                                     to style them.
      *
+     * Default styles sit in `@layer base` and read every value from a
+     * `--tp-select-*` variable with its default as the fallback, so the
+     * variables can be set on the select or any ancestor, and unlayered
+     * `::part()` / `tp-option` rules win without `!important`.
+     *
+     * @cssprop [--tp-select-button-background=var(--tp-color-white)] - Trigger background.
+     * @cssprop [--tp-select-button-padding=0.25em 0.5em] - Trigger padding.
+     * @cssprop [--tp-select-panel-background=var(--tp-color-white)] - Panel background.
+     * @cssprop [--tp-select-panel-text-color=var(--tp-color-contrast)] - Panel text color.
+     * @cssprop [--tp-select-panel-border=1px solid color-mix(in oklab, var(--tp-color-contrast) 20%, transparent)] - Panel border.
+     * @cssprop [--tp-select-panel-radius=0.375em] - Panel corner radius.
+     * @cssprop [--tp-select-panel-shadow=0 0.25em 0.75em color-mix(in oklab, var(--tp-color-black) 15%, transparent)] - Panel shadow.
+     * @cssprop [--tp-select-panel-padding=0.25em 0] - Padding around the option list.
+     * @cssprop [--tp-select-panel-gap=0.25em] - Space between the trigger and the panel.
+     * @cssprop [--tp-select-panel-min-width=var(--tp-popover-anchor-width)] - Minimum panel width (the trigger's width).
+     * @cssprop [--tp-select-panel-max-height=20em] - Maximum panel height; the list scrolls beyond it.
+     * @cssprop [--tp-select-option-color=transparent] - Option background.
+     * @cssprop [--tp-select-option-padding=0.25em 0.5em] - Option padding.
+     * @cssprop --tp-select-selection-color - Selected-option background; defaults to `color` faded to `--tp-select-selection-percent`.
+     * @cssprop [--tp-select-selection-percent=15%] - Strength of the selection tint (`100%` is the solid `color`).
+     * @cssprop [--tp-select-selection-contrast-color=currentColor] - Selected-option text color.
+     * @cssprop [--tp-select-highlight-color=var(--tp-color-contrast)] - Color blended into an option on hover / press.
+     * @cssprop [--tp-select-highlight-percent=10%] - Hover / press blend strength.
+     * @cssprop [--tp-select-active-outline-color=currentColor] - Outline of the keyboard-active option.
+     * @cssprop [--tp-select-disabled-color=#6d6d6d] - Text color of a disabled option.
+     *
      * @fires change - {@link SelectChangeEvent} dispatched when the selected
      *                 option set changes. Bubbles, not composed (mirrors the
      *                 native `<select>` `change` event). Not fired on initial
@@ -218,12 +244,10 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   }
 
   static styles = (() => {
+    // The `--tp-select-*` variables are not declared here: every use reads them with its default as
+    // the fallback, so a consumer can set them on the select or on any ancestor (e.g. `:root`).
     const variables = css`
       ${ShadeMixerLitElement.shadedElementStyles}
-      --tp-select-option-color: white;
-      --tp-select-selection-color: var(--tp-calc-element-color);
-      --tp-select-highlight-percent: 20%;
-      --tp-select-selection-contrast-color: var(--tp-calc-contrast-color);
     `;
 
     const shadowStyles = css`
@@ -248,12 +272,16 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
           }
         }
 
+        /* Fills the host, so a wide select opens a wide panel: the panel is anchored to the button. */
         [pseudo="button"] {
-          background: white;
+          flex: 1 1 auto;
+          min-inline-size: 0;
+          box-sizing: border-box;
+          background: var(--tp-select-button-background, var(--tp-color-white));
           cursor: pointer;
           display: inline-flex;
           align-items: center;
-          padding: 0.25em 0.5em;
+          padding: var(--tp-select-button-padding, 0.25em 0.5em);
 
           & tp-selected-content {
             margin-inline-end: 0.5em;
@@ -264,9 +292,20 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
           margin-inline-start: auto;
         }
 
+        /* At least as wide as the button (--tp-popover-anchor-width), framed like a menu. */
         tp-popover {
-          border: none;
-          padding: 0;
+          box-sizing: border-box;
+          min-inline-size: var(--tp-select-panel-min-width, var(--tp-popover-anchor-width, auto));
+          max-block-size: var(--tp-select-panel-max-height, 20em);
+          overflow: auto;
+          margin: 0;
+          margin-block: var(--tp-select-panel-gap, 0.25em);
+          padding: var(--tp-select-panel-padding, 0.25em 0);
+          color: var(--tp-select-panel-text-color, var(--tp-color-contrast));
+          background: var(--tp-select-panel-background, var(--tp-color-white));
+          border: var(--tp-select-panel-border, 1px solid color-mix(in oklab, var(--tp-color-contrast) 20%, transparent));
+          border-radius: var(--tp-select-panel-radius, 0.375em);
+          box-shadow: var(--tp-select-panel-shadow, 0 0.25em 0.75em color-mix(in oklab, var(--tp-color-black) 15%, transparent));
         }
       }`;
 
