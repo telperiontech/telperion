@@ -154,6 +154,41 @@ describe("<tp-select> accessibility", () => {
       expect(combobox.ariaDescribedByElements).toEqual([document.getElementById("hint")]);
     });
 
+    it("renders while detached, resolving aria-labelledby and aria-describedby in its own subtree", async () => {
+      const { select, combobox } = await setup(`
+        <div id="picker">
+          <span id="label">Fruit</span><p id="hint">Pick one</p>
+          <tp-select aria-labelledby="label" aria-describedby="hint">${FRUITS}</tp-select>
+        </div>`);
+      const picker = document.getElementById("picker")!;
+
+      picker.remove();
+      select.setAttribute("aria-labelledby", "label hint");
+      await select.updateComplete;
+
+      expect(combobox.getAttribute("aria-label")).toBe("Fruit Pick one");
+      expect(combobox.ariaDescribedByElements).toEqual([picker.querySelector("#hint")]);
+    });
+
+    it("renders while detached when the referenced ids are outside its subtree", async () => {
+      const { select, combobox } = await setup(`
+        <span id="label">Fruit</span><p id="hint">Pick one</p>
+        <tp-select aria-labelledby="label" aria-describedby="hint">${FRUITS}</tp-select>`);
+
+      select.remove();
+      select.requestUpdate();
+      await select.updateComplete;
+
+      expect(combobox.hasAttribute("aria-label")).toBe(false);
+      expect(combobox.ariaDescribedByElements ?? []).toEqual([]);
+    });
+
+    it("resolves ids that need escaping", async () => {
+      const { combobox } = await setup(`<span id="a.b:1">Fruit</span><tp-select aria-labelledby="a.b:1">${FRUITS}</tp-select>`);
+
+      expect(combobox.getAttribute("aria-label")).toBe("Fruit");
+    });
+
     it("has no aria-invalid by default", async () => {
       const { combobox } = await setup(`<tp-select aria-label="Fruit">${FRUITS}</tp-select>`);
 
