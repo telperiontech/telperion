@@ -136,6 +136,13 @@ projects:
         deploy:
           - cdevents: { environment: staging }
 
+notify:                     # optional: report finished runs (see Notifications below)
+  web_url: https://beacon.example.com     # links to the run's page
+  alertmanager:
+    - name: home
+      url: http://alertmanager.example.com:9093
+      labels: { receiver: ntfy }          # added to every alert, for routing
+
 recipes:                    # saved plans, see Plans below
   - name: gate-wave
     fail-fast: true         # a failed step cancels the steps that have not started
@@ -349,6 +356,56 @@ flowchart LR
   artifact coordinates in the config, `pkg:generic/<package>@<version>` by Beacon's package name.
   Events that map to no package are recorded in the audit log as `cdevents.unmatched`. A poll that
   disagrees wins at its next run.
+
+## Notifications
+
+A plan run that finishes (done, failed or cancelled) is reported to every Alertmanager in
+`notify.alertmanager`, so its routes and receivers (ntfy, mail, chat) deliver it. Each run is one
+alert, POSTed to `<url>/api/v2/alerts`:
+
+| | |
+|---|---|
+| labels | `alertname: BeaconRun`, `run: <id>`, `state: done \| failed \| cancelled`, `severity: info \| warning \| critical` (done, cancelled, failed), `recipe` when started from one, plus the configured `labels` |
+| annotations | `summary` (`<run title>: <state>`), `description` (a line per step: ✓ done, ✗ failed, ⊘ cancelled, – skipped, with the detail of those not done), `url` (with `web_url`) |
+| `startsAt` / `endsAt` | now / now + `resolve_after` (default `1h`, at least `1m`; longer than the route's `group_wait`) |
+
+```yaml
+notify:
+  web_url: https://beacon.example.com
+  alertmanager:
+    - name: home
+      url: http://alertmanager.example.com:9093   # the base URL, without /api/v2
+      token_env: BEACON_ALERTMANAGER_TOKEN        # optional: a bearer token for a proxy in front,
+      # or basic auth: username: beacon, password_env (or password_file): BEACON_ALERTMANAGER_PASSWORD
+      on: [done, failed, cancelled]               # the default
+      labels: { receiver: ntfy }
+      resolve_after: 1h
+```
+
+The alert fires once and resolves by itself, so give its receiver `send_resolved: false` for one
+message per run. Put its route first, so routes on `severity` (e.g. info as mail only) do not catch
+it, and keep it out of inhibit rules that compare labels Beacon does not set (`equal: [job]`
+matches two alerts without a `job`). A route for it on the Alertmanager side:
+
+```yaml
+route:
+  routes:
+    - matchers: [alertname="BeaconRun"]
+      receiver: ntfy
+      group_by: [run]          # one message per run
+      group_wait: 10s
+      repeat_interval: 24h
+receivers:
+  - name: ntfy
+    webhook_configs:
+      - url: https://ntfy.example.com/beacon?template=alertmanager   # ntfy's built-in Alertmanager template
+        send_resolved: false
+```
+
+The database is the outbox: a finished run stays unreported until every Alertmanager it goes to
+took it, and is retried every minute, so a restart or an Alertmanager that is down loses nothing.
+After 6 hours it is dropped with an error in the log. A resumed run is reported again when it
+finishes again. Runs that finished before the upgrade that added notifications are not sent.
 
 ## Commands
 

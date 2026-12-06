@@ -75,7 +75,7 @@ func (s *Store) FinishRun(ctx context.Context, run int64, state model.RunState) 
 
 // ReopenRun sets a finished run running again (resume).
 func (s *Store) ReopenRun(ctx context.Context, run int64) error {
-	_, err := s.q.ExecContext(ctx, "UPDATE plan_runs SET state = ?, finished = 0 WHERE id = ?", model.RunRunning, run)
+	_, err := s.q.ExecContext(ctx, "UPDATE plan_runs SET state = ?, finished = 0, notified = 0 WHERE id = ?", model.RunRunning, run)
 	return err
 }
 

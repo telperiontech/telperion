@@ -63,6 +63,20 @@ projects:
           - http-check: { url: "https://docs.example.com/version.json", version: { json: /version } }
           - cdevents: { environment: staging }
 
+notify:
+  web_url: https://beacon.example.com/
+  alertmanager:
+    - name: home
+      url: https://alertmanager.example.com/
+      token_env: AM_TOKEN
+      labels: { receiver: ntfy }
+    - name: failures
+      url: "http://alertmanager:9093"
+      username: beacon
+      password_file: /run/secrets/am-password
+      on: [failed, cancelled]
+      resolve_after: 30m
+
 recipes:
   - name: gate-wave
     fail-fast: true
@@ -76,9 +90,12 @@ recipes:
 func testEnv() Env {
 	return Env{
 		Getenv: func(k string) string {
-			return map[string]string{"COOLIFY_TOKEN": "t", "HOOK_SECRET": "h", "CDEVENTS_TOKEN": "c", "RELEASE_BOT_TOKEN": "r"}[k]
+			return map[string]string{"COOLIFY_TOKEN": "t", "HOOK_SECRET": "h", "CDEVENTS_TOKEN": "c", "RELEASE_BOT_TOKEN": "r", "AM_TOKEN": "a"}[k]
 		},
 		ReadFile: func(p string) ([]byte, error) {
+			if p == "/run/secrets/am-password" {
+				return []byte("pw"), nil
+			}
 			if p == "/run/secrets/reader" {
 				return []byte("bcn_reader"), nil
 			}
@@ -186,6 +203,17 @@ projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
 projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
 		"token duplicate": `automation: {tokens: [{name: t, token_env: HOOK_SECRET, scopes: [read]}, {name: t, token_env: HOOK_SECRET, scopes: [read]}]}
 projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
+		"alertmanager bad url":        `notify: {alertmanager: [{name: a, url: "alertmanager:9093"}]}`,
+		"alertmanager bad outcome":    `notify: {alertmanager: [{name: a, url: "http://am:9093", on: [running]}]}`,
+		"alertmanager own label":      `notify: {alertmanager: [{name: a, url: "http://am:9093", labels: {severity: page}}]}`,
+		"alertmanager bad label":      `notify: {alertmanager: [{name: a, url: "http://am:9093", labels: {"re-ceiver": x}}]}`,
+		"alertmanager short":          `notify: {alertmanager: [{name: a, url: "http://am:9093", resolve_after: 10s}]}`,
+		"alertmanager no secret":      `notify: {alertmanager: [{name: a, url: "http://am:9093", token_env: UNSET}]}`,
+		"alertmanager no password":    `notify: {alertmanager: [{name: a, url: "http://am:9093", username: u}]}`,
+		"alertmanager no username":    `notify: {alertmanager: [{name: a, url: "http://am:9093", password_env: AM_TOKEN}]}`,
+		"alertmanager token and user": `notify: {alertmanager: [{name: a, url: "http://am:9093", token_env: AM_TOKEN, username: u, password_env: AM_TOKEN}]}`,
+		"alertmanager duplicate":      `notify: {alertmanager: [{name: a, url: "http://am:9093"}, {name: a, url: "http://am:9094"}]}`,
+		"notify bad web url":          `notify: {web_url: beacon.example.com}`,
 		"cdevents unknown": `cdevents: {sources: [{name: s, token_env: HOOK_SECRET, packages: [nope]}]}
 projects: [{name: a, repo: o/r, packages: {x: {}}}]`,
 	}
@@ -226,7 +254,7 @@ func TestApplyExportRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(res.Changes); got != 1+1+2+4+1+2+1 { // github, target, 2 projects, 4 packages, cdevents source, 2 tokens, recipe
+	if got := len(res.Changes); got != 1+1+2+4+1+2+1+1 { // github, target, 2 projects, 4 packages, cdevents source, 2 tokens, notify, recipe
 		t.Errorf("changes = %v", res.Changes)
 	}
 	if again, _ := Apply(ctx, st, c, false); len(again.Changes) != 0 {

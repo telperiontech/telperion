@@ -19,6 +19,7 @@ type Catalog struct {
 	CDEvents []CDEventsSource `json:"cdevents,omitempty"`
 	Tokens   []APIToken       `json:"tokens,omitempty"` // API tokens declared in the config file
 	Recipes  []model.Plan     `json:"recipes,omitempty"`
+	Notify   *Notify          `json:"notify,omitempty"` // where finished runs are reported
 }
 
 // SecretRef names where a secret comes from: an environment variable or a file.

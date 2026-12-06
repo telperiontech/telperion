@@ -23,6 +23,13 @@ github:
 #   sources:
 #     - { name: home-ci, token_env: BEACON_CDEVENTS_HOME_CI }
 
+# Report finished plan runs to a Prometheus Alertmanager (e.g. routed to
+# ntfy); one alert per run, see the README's Notifications section.
+# notify:
+#   web_url: https://beacon.example.com
+#   alertmanager:
+#     - { name: home, url: "http://alertmanager:9093", labels: { receiver: ntfy } }
+
 projects:
   - name: telperion
     repo: telperiontech/telperion

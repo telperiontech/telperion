@@ -107,3 +107,8 @@ A later phase lets the UI create and edit packages, targets and recipes as unman
 the managed ones from the file, with the frp-gate rules (the UI refuses edits of managed rows;
 `export` turns UI rows into YAML to commit). Until then the file is the only way to configure Beacon,
 and the UI only reads it.
+- **Notifications**: `notify` holds `web_url` (Beacon's admin UI, for links) and `alertmanager`, a
+  list of `{ name, url, token_env | token_file, on, labels, resolve_after }`. It is kept as the
+  `catalog.notify` setting and diffed as one item (`notify settings`). Labels Beacon sets
+  (`alertname`, `run`, `state`, `recipe`, `severity`) cannot be configured. See the README's
+  Notifications section.
