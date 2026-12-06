@@ -49,6 +49,10 @@ declare global {
  * The element renders into the **light DOM** so global CSS, Tailwind utilities, and consumer
  * tokens apply directly.
  *
+ * The content is laid out as an inline flex row: children (e.g. a `<tp-icon>` next to text) are
+ * centred vertically with a `0.5em` gap. The layout lives in `@layer base`, so utility classes
+ * (`flex`, `w-full`, `gap-2`, `justify-start`, &hellip;) override it.
+ *
  * @element tp-button
  *
  * @attr {"solid" | "outline" | "ghost" | "text"} [variant="solid"] - Visual treatment.
@@ -90,7 +94,12 @@ export class ButtonElement extends ShadeMixerLitElement {
           --tp-button-active-mixer-color: transparent;
           --tp-button-active-mixer-percentage: 10%;
           --tp-button-active-color: color-mix(in oklab, var(--tp-button-color) var(--tp-button-active-mixer-percentage), var(--tp-button-active-mixer-color) calc(100% - var(--tp-button-active-mixer-percentage)));
-          display: inline-block;
+          /* Content (e.g. a <tp-icon> next to text) is centred on one line with a small gap.
+             In the base layer, so utility classes such as flex, w-full or gap-2 still win. */
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5em;
           border: 1px solid transparent;
           cursor: pointer;
           outline-offset: 1em;
