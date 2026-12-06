@@ -10,6 +10,7 @@ import { Subject, catchError, exhaustMap, map, merge, of, startWith, tap } from 
 
 import { ActionRequest, Preview } from '../core/api';
 import { PlanGraph } from '../shared/plan-graph';
+import { RequirementChips } from './requirement-chips';
 
 /** What came of the last confirmation. */
 type Outcome =
@@ -32,7 +33,7 @@ interface Confirmation {
  */
 @Component({
   selector: 'bcn-action-preview',
-  imports: [FieldModule, PlanGraph],
+  imports: [FieldModule, PlanGraph, RequirementChips],
   templateUrl: './action-preview.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
