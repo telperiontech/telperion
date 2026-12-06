@@ -193,6 +193,7 @@ func (r *resolver) pkg(path, name string, p ProjectFile, repo catalog.Repo, tag 
 		ci = f.CI
 	}
 	out.CI = r.ci(path+".ci", ci, name, repo)
+	out.Requires = r.requires(path, p, f, out)
 	if f.Artifact != nil {
 		out.Artifact = r.artifact(path+".artifact", *f.Artifact)
 	}

@@ -41,6 +41,7 @@ projects:
 			case "coolify":
 				fmt.Fprintf(&b, "        deploy:\n          - coolify-main: { app: %s }\n", p.name)
 			}
+			fmt.Fprintf(&b, "        requires: [{ github-actions: { workflow: %s } }]\n", baseWorkflowFile)
 		}
 	}
 	fmt.Fprintf(&b, `

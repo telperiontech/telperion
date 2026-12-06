@@ -28,16 +28,35 @@ type fakePlatform struct {
 	commits    int
 	prs        []adapter.FileChange
 	prState    adapter.PRState
-	ranges     []string         // from...to of the listed release commits
-	listed     []adapter.Commit // what they list; nil: one feature commit
-	generated  int              // host notes previewed
-	prMerged   string           // appended to the host notes: a pull request merged since
-	changes    map[string]int   // unreleased commits by package; nil: no change lister
-	changesErr error            // what counting them answers instead
-	jobs       []model.Job      // the jobs of every CI run
-	jobAsks    []string         // the runs whose jobs were asked for
-	published  map[string]bool  // version → on the registry (the version check); nil: no checker
-	checks     []string         // the versions checked
+	ranges     []string               // from...to of the listed release commits
+	listed     []adapter.Commit       // what they list; nil: one feature commit
+	generated  int                    // host notes previewed
+	prMerged   string                 // appended to the host notes: a pull request merged since
+	changes    map[string]int         // unreleased commits by package; nil: no change lister
+	changesErr error                  // what counting them answers instead
+	jobs       []model.Job            // the jobs of every CI run
+	jobAsks    []string               // the runs whose jobs were asked for
+	published  map[string]bool        // version → on the registry (the version check); nil: no checker
+	checks     []string               // the versions checked
+	prereq     map[string]model.Check // commit → its prerequisite check; nil: no checker; a commit not in it: ok
+	prereqErr  error                  // what checking answers instead
+	prereqAsks []string               // the commits checked
+}
+
+func (f *fakePlatform) Prerequisite(catalog.Package) (adapter.PrerequisiteChecker, bool) {
+	return fakePrereq{f}, f.prereq != nil
+}
+
+type fakePrereq struct{ f *fakePlatform }
+
+func (c fakePrereq) Check(_ context.Context, _ catalog.Package, q catalog.Requirement, _, commit string) (model.Check, error) {
+	c.f.prereqAsks = append(c.f.prereqAsks, commit)
+	out, ok := c.f.prereq[commit]
+	if !ok {
+		out = model.Check{State: model.OK, Detail: "built at " + short(commit), SHA: commit}
+	}
+	out.Workflow = q.Name()
+	return out, c.f.prereqErr
 }
 
 func (f *fakePlatform) VersionChecker(p catalog.Package) (adapter.VersionChecker, bool) {

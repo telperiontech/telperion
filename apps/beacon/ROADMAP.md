@@ -116,6 +116,20 @@ tokens, limited to what they need, and are named in the audit log.
 Before Phase 4, because its GitHub sign-in adds one more principal to the same permission model.
 Left for later: GitHub Actions OIDC callers, OAuth for MCP clients.
 
+## Phase 3.z: prerequisite workflows
+
+See [design/plans.md](design/plans.md#prerequisite-workflows). A package may `require` workflows its
+build depends on (the base image its Dockerfile starts `FROM`); a release does not tag, and a failed
+build is not re-run, until they are up to date for the commit.
+
+- `requires: [{ github-actions: { workflow: … } }]` on projects and packages (a package's list
+  replaces the project's, `[]` turns it off). (Built.)
+- The `githubworkflow` adapter: up to date when no file the workflow's `on.push` path filter matches
+  changed since its last successful run; `ok`, `pending` (running or expected) or `failed`. (Built.)
+- The preview lists the checks per step (`requires`), pending as a warning and a wait, failed as an
+  error; the runner waits (`ExpectTimeout` when an expected run never starts) or fails the step.
+  (Built.)
+
 ## Phase 4: setup comfort
 
 - `catalog: nx` discovery (project.json + publish workflow tag patterns), artifact suggestions.

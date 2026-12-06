@@ -90,6 +90,9 @@ func (r *Runner) fire(ctx context.Context, w *world, run *model.Run, p catalog.P
 			r.fail(w, st, "the package's CI cannot be re-run")
 			return nil
 		}
+		if !r.rerunReady(ctx, w, run, p, st) {
+			return nil
+		}
 		fired, err := rr.Rerun(ctx, p, st.Tag)
 		if err != nil {
 			r.fail(w, st, "re-run: "+err.Error())

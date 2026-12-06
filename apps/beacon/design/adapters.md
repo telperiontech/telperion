@@ -95,6 +95,7 @@ Version computation (next version from the latest tag and a bump) happens in Bea
 | --- | --- | --- |
 | `github-actions` (MVP) | List workflow runs of the package's publish workflow, `event=push`, `branch=<tag>`; `status` + `conclusion` | Re-run failed jobs (`Rerunner`). Logs only as a link (or fetched for display). `workflow_run` webhooks make it instant. |
 | `gitlab-ci`, `jenkins`, `gitea-actions` | Pipelines / builds by ref | Later. |
+| `github-actions` prerequisite (`requires`) | `PrerequisiteChecker`: the workflow file at the commit (contents API, its `on.push` filters), its runs on the branch (any event but pull requests, conditional), the compare from its last successful run's commit (`status`, `files`, `commits`) | Says whether a workflow the build depends on is up to date for the commit a release tags: `ok`, `pending` (running or expected) or `failed`; see [plans.md](plans.md#prerequisite-workflows). Own GitHub path-filter matcher, no dependency. |
 | none | | Allowed: a package whose CI is not observable goes from `tagged` to `published` directly, or reports `built` by CDEvents. |
 
 ### Artifact
@@ -159,7 +160,7 @@ registry does not have.
 | --- | --- | --- |
 | Source | `git`, `github` | `gitlab`, `gitea` |
 | Trigger | `github-release`, `github-dispatch`, `webhook` | `gitlab-pipeline`, `jenkins`, `git-tag` |
-| CI | `github-actions` | `gitlab-ci`, `jenkins`, `gitea-actions` |
+| CI | `github-actions` (and as a prerequisite) | `gitlab-ci`, `jenkins`, `gitea-actions` |
 | Artifact | `npm`, `oci` | ECR, PyPI, Maven, ... |
 | Runtime | `coolify`, `http-check` | `dokploy`, `portainer`, `kubernetes` |
 | Inbound | GitHub webhooks, CDEvents | GitLab/Gitea webhooks |

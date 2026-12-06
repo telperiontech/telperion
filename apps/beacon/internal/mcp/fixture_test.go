@@ -122,6 +122,10 @@ func (fakePlatform) Deployer(catalog.Package, string) (adapter.Deployer, catalog
 }
 func (fakePlatform) Committer(catalog.Package) (adapter.Committer, bool)       { return nil, false }
 func (fakePlatform) CommitLister(catalog.Package) (adapter.CommitLister, bool) { return nil, false }
+func (fakePlatform) Prerequisite(catalog.Package) (adapter.PrerequisiteChecker, bool) {
+	return nil, false
+}
+
 func (fakePlatform) ChangeLister(catalog.Package) (adapter.ChangeLister, bool) { return nil, false }
 
 // fakeDeployLogs: a finished deployment with a coloured line and a hidden one.

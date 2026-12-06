@@ -29,6 +29,7 @@ type Runner struct {
 	lastStatus map[string]time.Time // owned by Run
 	lastJobs   map[string]time.Time // owned by Run: when a step's CI jobs were last asked for
 	lastChecks map[string]time.Time // owned by Run: when a step's version was last checked on its registry
+	expecting  map[string]time.Time // owned by Run: since when a step's expected prerequisite run has not started
 }
 
 // op is a change asked for from outside (cancel, resume), done by Run.
@@ -50,6 +51,7 @@ func (r *Runner) init() {
 		r.lastStatus = map[string]time.Time{}
 		r.lastJobs = map[string]time.Time{}
 		r.lastChecks = map[string]time.Time{}
+		r.expecting = map[string]time.Time{}
 		if r.Interval == 0 {
 			r.Interval = 5 * time.Second
 		}
@@ -145,6 +147,7 @@ type world struct {
 	states map[string]*store.PackageState
 	runs   []model.Run
 	now    time.Time
+	checks map[string]checked // prerequisite checks of this pass
 }
 
 // pass advances every active run and returns how many are active.
@@ -281,6 +284,7 @@ func (r *Runner) finishStep(ctx context.Context, run *model.Run, st *model.Step)
 	delete(r.lastStatus, statusKey(run.ID, st.Key))
 	delete(r.lastJobs, statusKey(run.ID, st.Key))
 	delete(r.lastChecks, statusKey(run.ID, st.Key))
+	delete(r.expecting, expectKey(run.ID, st))
 	return r.Store.Audit(ctx, "plan.step."+string(st.State), fmt.Sprintf("run %d", run.ID), st.Key+": "+st.Detail)
 }
 

@@ -72,7 +72,21 @@ type Package struct {
 	CI       *CI       `json:"ci,omitempty"`
 	Artifact *Artifact `json:"artifact,omitempty"`
 	Deploy   []Deploy  `json:"deploy,omitempty"`
+	// Requires are workflows its build depends on: a release waits until
+	// they are up to date for the commit it tags.
+	Requires []Requirement `json:"requires,omitempty"`
 }
+
+// Requirement is a prerequisite of a package's build: exactly one field is
+// set.
+type Requirement struct {
+	// GitHubActions: a workflow of the package's repo (e.g. one that builds
+	// the base image its Dockerfile starts FROM) is up to date for the commit.
+	GitHubActions *GitHubActions `json:"githubActions,omitempty"`
+}
+
+// Name names the requirement in messages: the workflow file.
+func (q Requirement) Name() string { return q.GitHubActions.Workflow }
 
 // CI binds the built stage: GitHub Actions runs are polled; with CDEvents the
 // stage is only reported (build events pushed to /cdevents).

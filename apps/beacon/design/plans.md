@@ -83,6 +83,9 @@ the same join key as everywhere else. Steps never receive arbitrary outputs from
   already exists, or the version is already published or running, it adopts that instead of firing
   again. The version of a retried release is the one computed at the first attempt (stored on the
   step), so a retry never skips a version.
+- **Prerequisite workflows.** A package may `require` workflows its build depends on (see
+  below); a release does not tag, and a failed build is not re-run, until they are up to date for
+  that commit.
 - **No automatic rollback.** A published npm version cannot be taken back in practice; a deploy can
   be rolled back by hand with a `deploy` action to the older version.
 - **Restart safety.** Plan state is in SQLite. Before firing, a step stores its trigger intent
@@ -96,7 +99,8 @@ Every plan, including a one-click action, opens a preview before it starts:
 - every version change (`4.1.0 → 4.2.0`), **majors highlighted** and confirmed separately;
 - every tag and the commit it will point at; every dependency range change and whether it is a
   commit or a PR;
-- every deploy and its target; expected waits on locks and concurrency limits;
+- every deploy and its target; expected waits on locks, concurrency limits and prerequisite
+  workflows (each step lists its checks under `requires`);
 - steps that will be adopted because their result already exists;
 - validation errors: cycles, unknown packages, a `deploy` on a target without a deployer, a step whose
   package has no trigger.
@@ -104,6 +108,62 @@ Every plan, including a one-click action, opens a preview before it starts:
 The preview is computed by the same code that runs the plan (`Trigger.Plan` and the plan validator),
 with no writes. Starting the plan re-checks it; if the state moved (a new tag appeared), the user
 sees the new preview instead of a silent change.
+
+### Prerequisite workflows
+
+In repos like a monorepo with a base image, a push to `main` that changes the lockfile starts
+`publish-base.yml`, which builds `…-base:latest`; the apps' Dockerfiles start `FROM` it, resolved
+in the build the release tag starts. Tagging before the base is built builds the app on the old
+base. A package declares such workflows with `requires` ([config.md](config.md)), and Beacon checks
+them before it creates a tag, and before it re-runs a failed build (an adopted tag whose build
+failed included; an adopted tag whose build did not fail is not checked, it was tagged already).
+Deploy steps are not checked: the base is baked in when the image is built.
+
+The check asks about files, not runs, since a commit without a run is either one the workflow's
+path filter skips or one whose run has not started yet:
+
+> The workflow is up to date for commit C ⇔ between the commit of its last successful run on the
+> branch and C, no file its `on.push` path filter matches changed.
+
+Every answer is one of the chain's states:
+
+| Case | State |
+| --- | --- |
+| No `push` trigger, or its branch filter leaves out C's branch | `ok` ("does not run on pushes to main") |
+| Its last successful run built C (or the compare is identical) | `ok` |
+| Files changed since, none matching its paths (it was not started) | `ok` ("no changes to its paths since abc1234") |
+| A matching file changed; the newest run for a commit in between (or C) is queued or running | `pending` |
+| A matching file changed and no run started for any of those commits | `pending` ("expected a run for abc1234, none started yet") |
+| That newest run failed or was cancelled | `failed` |
+| No successful run on the branch, or C is behind or diverged from the last one | `failed` |
+| The compare lists 300 files (it may be cut) | counts as matching |
+
+Runs of every event count (a `workflow_dispatch` run builds the base too), pull request runs do
+not. The path filter is GitHub's syntax (`*`, `**`, `?`, `+`, `[]`, `!`, the last match wins),
+read from the workflow file at C.
+
+- **Preview.** Each step lists its checks under `requires` (`workflow`, `state`, `detail`, `url`,
+  `sha`). A pending one is a warning and a wait (the plan can start; the step waits), a failed one
+  an error ("publish-base.yml failed for abc1234: re-run it, then preview again"), a check that
+  cannot be read a warning (it is checked again when the step fires). A release with `needs`
+  (`update-deps → release`) tags the head when it fires: it is checked at the current head and
+  again then, with a warning, since the commit `update-deps` writes may start the workflow.
+- **Fingerprint.** Unchanged: a failed check is an error, and errors are part of the fingerprint
+  (their text holds the workflow and a short sha, no run id, link or time), so a workflow that
+  fails between the preview and the start makes the start fail with "state changed". A pending
+  check turning `ok` changes nothing the user confirmed, so checks and waits are not part of it.
+- **Runner.** After reading the commit under the repo lock, each release step checks its
+  prerequisites (once per pass per repo, workflow and commit). `ok` fires; `pending` leaves the
+  step in `triggering` with "waits for publish-base.yml (…)" (no progress, so `StallTimeout`, 2 h,
+  bounds the wait), and a run that is expected but has not started within `ExpectTimeout` (10 min)
+  fails the step; `failed` fails it ("…: re-run it, then resume"), and resuming checks again. A
+  check that cannot be read is retried on the next pass. Re-run steps check at their tag's commit.
+- **Batches.** The check is per step: when one step of a same-repo batch waits and another fires,
+  they may tag different commits. Packages that share a base share its check, so they wait
+  together.
+- **Cost.** The workflow file is read once per commit, a compare once per pair of commits, and
+  the runs list is a conditional request (a 304 does not count against the rate limit). The
+  GitHub App needs no new permission (Actions and Contents read).
 
 ## What plans are not
 

@@ -78,6 +78,25 @@ recipes:
   reference (`catalog.tokens` setting). Tokens created in the UI are rows of `api_tokens`, which
   `apply` never touches; the UI refuses a name the file uses. Package limits may be globs
   (`ng-*`); recipe limits name the file's recipes.
+- **As built in Phase 3.z**, `requires` lists workflows a package's build depends on (the
+  workflow that builds the base image its Dockerfile starts `FROM`), like the deploy list keyed by
+  adapter: `requires: [{ github-actions: { workflow: publish-base.yml } }]`. On a project it is the
+  default of its packages; a package's own list **replaces** it, and `requires: []` turns it off
+  (a package without the key inherits). Each workflow is a file name of the package's GitHub repo,
+  listed once, other than the package's own CI workflow; `{package}` is filled in. Plans check them
+  before a release tags (see [plans.md](plans.md#prerequisite-workflows)). Since parsing is strict,
+  deploy a Beacon that knows `requires` before a config file uses it.
+
+  ```yaml
+  projects:
+    - name: app
+      repo: example-org/app
+      requires:
+        - github-actions: { workflow: publish-base.yml }
+      packages:
+        app-api: { … }                 # inherits publish-base.yml
+        app-sdk: { requires: [], … }   # an npm library: no base image
+  ```
 - **Validation** checks every reference (targets, packages in recipes, CDEvents sources and token
   limits), tag
   patterns that would match the same tag for two packages, recipes with cycles.
