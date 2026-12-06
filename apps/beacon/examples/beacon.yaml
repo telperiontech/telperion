@@ -37,6 +37,12 @@ projects:
     # the head of the default branch; the tag starts {package}.publish.yml.
     release: { github-release: { notes: generate } }
     ci: { github-actions: { workflow: "{package}.publish.yml" } }
+    # Workflows the packages' builds depend on, e.g. one that builds the base
+    # image their Dockerfiles start FROM (started by lockfile changes): a
+    # release waits until it is up to date for the commit it tags, and stops
+    # when it failed. A package's own list replaces this one; [] turns it off.
+    # requires:
+    #   - github-actions: { workflow: publish-base.yml }
     packages:
       dom-utils: { path: libs/dom-utils, artifact: { npm: "@telperion/dom-utils" } }
       elements: { path: libs/elements, artifact: { npm: "@telperion/elements" } }

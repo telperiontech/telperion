@@ -202,6 +202,15 @@ flowchart LR
   (`url`, `secret_env`/`secret_file`; see [Actions](#actions)).
 - `path` is the package's folder: the unreleased-changes count only includes commits that touch
   it. Without it every commit on the branch counts.
+- **Prerequisite workflows** (`requires:`, project default, a package's own list replaces it,
+  `requires: []` turns it off): workflows of the repo the package's build depends on, e.g. the one
+  that builds the base image its Dockerfile starts `FROM`:
+  `requires: [{ github-actions: { workflow: publish-base.yml } }]`. Before a release tags a commit
+  (or a failed build is re-run), Beacon checks each one: up to date when no file its `on.push`
+  path filter matches changed since its last successful run. A running or expected run makes the
+  step wait (the preview shows it as a warning; an expected run that does not start within 10
+  minutes fails the step), a failed one stops it (an error in the preview; re-run the workflow,
+  then resume). See [design/plans.md](design/plans.md#prerequisite-workflows).
 - Without a `github` block GitHub is read anonymously (60 requests an hour; polling slows down to
   fit), unreleased changes are not counted, and nothing can be written to GitHub.
 - **GitHub App permissions:** Metadata read, Contents and Actions read (observing) or read and
