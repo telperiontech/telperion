@@ -128,7 +128,8 @@ Left for later: GitHub Actions OIDC callers, OAuth for MCP clients.
 - Source/CI/trigger: GitLab, Gitea, Jenkins, `git-tag` push for non-GitHub hosts.
 - Runtime: Dokploy, Portainer, Kubernetes.
 - Artifact: ECR and other registries as asked for.
-- Outbound CDEvents (Beacon as a producer); notifications when a gap gets old.
+- Outbound CDEvents (Beacon as a producer); notifications when a gap gets old (finished runs are
+  already reported to Alertmanager, `notify.alertmanager`).
 
 ## Later ideas
 

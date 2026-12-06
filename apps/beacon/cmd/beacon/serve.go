@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/alertmanager"
 	"github.com/telperiontech/telperion/apps/beacon/internal/api"
 	"github.com/telperiontech/telperion/apps/beacon/internal/bind"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
@@ -18,6 +19,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/ingest"
 	"github.com/telperiontech/telperion/apps/beacon/internal/mcp"
 	"github.com/telperiontech/telperion/apps/beacon/internal/metrics"
+	"github.com/telperiontech/telperion/apps/beacon/internal/notify"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
 	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
@@ -111,6 +113,15 @@ func serve() error {
 		if err := runner.Run(ctx, notices); err != nil {
 			log.Error("plan runner stopped", "err", err)
 			stop()
+		}
+	}()
+	// Finished runs go to notify.alertmanager, from the store as an outbox.
+	notifier := &notify.Notifier{Store: st, Sender: alertmanager.Sender{Client: client}, Log: log}
+	runNotices, unsubscribeRuns := broker.Subscribe()
+	defer unsubscribeRuns()
+	go func() {
+		if err := notifier.Run(ctx, runNotices); err != nil {
+			log.Error("notifier stopped", "err", err)
 		}
 	}()
 	go pruneLoop(ctx, st, log)

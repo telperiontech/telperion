@@ -22,6 +22,7 @@ type File struct {
 	Automation *AutomationFile       `yaml:"automation,omitempty"`
 	Projects   []ProjectFile         `yaml:"projects"`
 	Recipes    []RecipeFile          `yaml:"recipes,omitempty"`
+	Notify     *NotifyFile           `yaml:"notify,omitempty"`
 }
 
 // GitHubFile is the GitHub App Beacon reads (and releases) through.

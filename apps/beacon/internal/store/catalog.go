@@ -16,6 +16,7 @@ const (
 	keyGitHub     = "catalog.github"
 	keyCDEvents   = "catalog.cdevents"
 	keyTokens     = "catalog.tokens"
+	keyNotify     = "catalog.notify"
 	keyCatalogRev = "catalog.rev"
 )
 
@@ -35,6 +36,12 @@ func (s *Store) LoadCatalog(ctx context.Context) (catalog.Catalog, error) {
 	}
 	if _, err := s.setting(ctx, keyCDEvents, &c.CDEvents); err != nil {
 		return c, err
+	}
+	var n catalog.Notify
+	if found, err := s.setting(ctx, keyNotify, &n); err != nil {
+		return c, err
+	} else if found {
+		c.Notify = &n
 	}
 	if c.Targets, err = loadSpecs[catalog.Target](ctx, s.q, "SELECT spec FROM targets ORDER BY name"); err != nil {
 		return c, err
@@ -94,7 +101,7 @@ func (s *Store) SaveCatalog(ctx context.Context, c catalog.Catalog) error {
 	for _, stmt := range []string{
 		"DELETE FROM packages WHERE managed = 1", "DELETE FROM projects WHERE managed = 1",
 		"DELETE FROM targets WHERE managed = 1",
-		"DELETE FROM settings WHERE key IN ('" + keyGitHub + "', '" + keyCDEvents + "', '" + keyTokens + "')",
+		"DELETE FROM settings WHERE key IN ('" + keyGitHub + "', '" + keyCDEvents + "', '" + keyTokens + "', '" + keyNotify + "')",
 	} {
 		if _, err := s.q.ExecContext(ctx, stmt); err != nil {
 			return err
@@ -112,6 +119,11 @@ func (s *Store) SaveCatalog(ctx context.Context, c catalog.Catalog) error {
 	}
 	if len(c.CDEvents) > 0 {
 		if err := s.putJSON(ctx, "INSERT INTO settings (key, value) VALUES (?, ?)", keyCDEvents, c.CDEvents); err != nil {
+			return err
+		}
+	}
+	if c.Notify != nil {
+		if err := s.putJSON(ctx, "INSERT INTO settings (key, value) VALUES (?, ?)", keyNotify, c.Notify); err != nil {
 			return err
 		}
 	}

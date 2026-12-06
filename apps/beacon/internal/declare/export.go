@@ -13,7 +13,10 @@ import (
 // output applies back with no changes; package settings are written per
 // package (the project-level defaults of the original file are not kept).
 func Export(c catalog.Catalog) ([]byte, error) {
-	f := File{GitHub: exportGitHub(c.GitHub), CDEvents: exportCDEvents(c.CDEvents), Automation: exportTokens(c.Tokens)}
+	f := File{
+		GitHub: exportGitHub(c.GitHub), CDEvents: exportCDEvents(c.CDEvents), Automation: exportTokens(c.Tokens),
+		Notify: exportNotify(c.Notify),
+	}
 	if len(c.Targets) > 0 {
 		f.Targets = map[string]TargetFile{}
 	}

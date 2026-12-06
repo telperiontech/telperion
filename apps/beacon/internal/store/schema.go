@@ -2,7 +2,15 @@ package store
 
 // migrations are applied in order (go-kit sqlitex, PRAGMA user_version).
 // Never edit a released migration: append a new one.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9}
+
+// schemaV9: whether a finished run was reported (notify.alertmanager). Runs
+// that finished before are taken as reported, so an upgrade sends nothing old.
+const schemaV9 = `
+ALTER TABLE plan_runs ADD COLUMN notified INTEGER NOT NULL DEFAULT 0;
+UPDATE plan_runs SET notified = 1 WHERE state != 'running';
+CREATE INDEX plan_runs_unnotified ON plan_runs (id) WHERE notified = 0;
+`
 
 // schemaV8: idempotency keys of the automation API's starts, per token: the
 // request's hash and, once it started, its run. Kept 24 hours.
