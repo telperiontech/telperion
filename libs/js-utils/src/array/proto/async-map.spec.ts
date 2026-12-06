@@ -1,4 +1,3 @@
-
 import './async-map';
 import '../../promise/static/timeout';
 import { asyncMap } from '../async-map';
@@ -17,5 +16,24 @@ describe('Array Async Map Proto Function', () => {
     ]);
 
     expect(first).toEqual(second);
+  });
+
+  it('should accept a synchronous mapper', async () => {
+    const result: string[] = await [1, 2, 3].asyncMap(value => `${value}`);
+
+    expect(result).toEqual(['1', '2', '3']);
+  });
+
+  it('should pass index and the array to the mapper', async () => {
+    const source = ['a', 'b'];
+    const result = await source.asyncMap((value, index, array) => `${value}${index}${array.length}`);
+
+    expect(result).toEqual(['a02', 'b12']);
+  });
+
+  it('should reject when the mapper throws', async () => {
+    await expect([1].asyncMap(() => {
+      throw new Error('proto failure');
+    })).rejects.toThrow('proto failure');
   });
 });

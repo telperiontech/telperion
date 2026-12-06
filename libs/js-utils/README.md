@@ -49,10 +49,10 @@ controller.abort(); // stops this listener only
 ### Array
 
 #### [Async Map](https://open-source.telperion.tr/js-utils/modules/_array_async_map_.html)
-Maps an array asynchronously
+Maps an array, or a promise of an array, with a mapper that may return a value or a promise
 
 ```typescript
-import { asyncMap } "@telperion/js-utils/array";
+import { asyncMap } from "@telperion/js-utils/array";
 
 const array = [1, 2, 3];
 
@@ -61,6 +61,10 @@ const result = await asyncMap(array, async value => {
 });
 
 console.log(result); // [2, 3, 4]
+
+// A promised array and a synchronous mapper work too:
+const names = await asyncMap(fetchUsers(), user => user.name);
+// same as (await fetchUsers()).map(user => user.name)
 ```
 
 #### [Compact](https://open-source.telperion.tr/js-utils/modules/_array_compact_.html)

@@ -15,7 +15,7 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 ## `@telperion/js-utils/array`
 
 - `arrayize` *function* — Encapsulates a non array value with an array that contains it unless the value is already an array
-- `asyncMap` *function* — Maps an array asynchronously
+- `asyncMap` *function* — Maps an array, or a promise of an array, with a mapper that may return a value or a promise
 - `compact` *function* — Filters falsy values of the given array * does not modify the original array * Values to be filtered: `[undefined, null, "", 0, false, NaN]`
 - `difference` *function* — Gets the difference of the two arrays or sets
 - `findByKey` *function* — Finds an object in an array by matching the value set on the key
