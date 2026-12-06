@@ -83,6 +83,14 @@ type ChangeLister interface {
 	Unreleased(ctx context.Context, pkg catalog.Package, tag, branch string) (model.Unreleased, error)
 }
 
+// PrerequisiteChecker says whether a workflow a package's build depends on
+// is up to date for a commit: ok, pending (running or expected) or failed.
+// branch is the branch the commit is on. Every outcome is a model.Check; the
+// error is for a failure to read.
+type PrerequisiteChecker interface {
+	Check(ctx context.Context, pkg catalog.Package, req catalog.Requirement, branch, commit string) (model.Check, error)
+}
+
 // ReleaseRequest is one release to start. Beacon computed the version and the
 // tag, and read the commit (the branch head) under the repo lock.
 type ReleaseRequest struct {
