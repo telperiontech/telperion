@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc
 
 ## `@telperion/node-utils/crypto`
 
@@ -66,8 +66,10 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 ## `@telperion/node-utils/pg`
 
 - `ConnectionEndedError` *class* — Errors the streams of a {@link PgNotifications } when its connection ends without an error event, e.g. when the server closes it. Available as `PgNotifications.ConnectionEndedError`.
+- `PgAdvisoryLocks` *class* — Postgres transaction-level advisory locks (`pg_advisory_xact_lock`) on string keys
 - `PgConnect` *type* — Opens a new, dedicated connection for {@link PgNotifications}
 - `PgNotifications` *class* — Postgres `LISTEN` as observables, over one dedicated connection
+- `PgStatement` *interface* — An SQL statement and its parameters, in the shape of `pg`'s `QueryConfig`: run it with `client.query(statement)` on a `pg` client, or with `manager.query(statement.text, statement.values)` on a TypeORM `EntityManager`
 
 ## `@telperion/node-utils/promtext`
 
