@@ -75,6 +75,7 @@ func newServersWith(t *testing.T, limits *ratelimit.Limiter) (admin, automation 
 		Tokens:     token.Service{Store: st},
 		Limits:     limits,
 		LogEvery:   10 * time.Millisecond,
+		Version:    "1.2.3",
 		Changelogs: changelog.Env{Store: st, Platform: func(catalog.Catalog) (changelog.Platform, error) { return fakeReleases{}, nil }},
 	}
 	h := New(opts)
@@ -124,6 +125,29 @@ func TestLoginAndOverview(t *testing.T) {
 	}
 	if resp, _ := c.Get(srv.URL + "/api/packages/nope"); resp.StatusCode != http.StatusNotFound {
 		t.Errorf("unknown package = %d", resp.StatusCode)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	srv, _, _ := newServer(t)
+	c := client(t)
+
+	if resp, _ := c.Get(srv.URL + "/api/version"); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anonymous version = %d", resp.StatusCode)
+	}
+	if resp, _ := c.Post(srv.URL+"/api/login", "application/json", strings.NewReader(`{"password": "a long admin password"}`)); resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("login = %d", resp.StatusCode)
+	}
+	resp, err := c.Get(srv.URL + "/api/version")
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("version = %v %v", resp, err)
+	}
+	var v struct {
+		Version string `json:"version"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&v)
+	if v.Version != "1.2.3" {
+		t.Errorf("version = %q", v.Version)
 	}
 }
 

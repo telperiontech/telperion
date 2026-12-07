@@ -450,6 +450,7 @@ and AI sessions use the [automation API](#automation-api) with a scoped token in
 | `PUT /api/recipes/{name}`, `DELETE /api/recipes/{name}` | Saves (a plan as the body; `422` with its problems) or deletes a recipe saved in Beacon; a file recipe answers `409` |
 | `POST /api/recipes/yaml` | A plan → `{"yaml"}`: its `recipes:` section for the config file |
 | `GET /api/status` | The poll jobs: tier, last and next poll, last error |
+| `GET /api/version` | `{"version"}`: the running Beacon's version (`dev` in a local build); the UI shows it in its footer |
 | `GET /api/audit?before=&limit=&source=&actor=` | Logins, config applies, tokens, runs, unmatched CDEvents; `source` filters exactly, `actor` by prefix (e.g. `token:`) |
 | `GET /api/tokens` | API tokens: the config file's and the UI's, with hint, scopes, limits, dates and state; never the token |
 | `POST /api/tokens` | `{"name", "policy": {"scopes", "packages", "recipes", "kinds", "targets"}, "expiresInDays"}` → `201 {"token", "secret"}`: the secret only in this answer; `422` with the problems |
