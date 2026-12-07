@@ -17,11 +17,12 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `parseTrustProxy`, `substituteEnv` | |
+| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
-| `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
+| `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
+| `@telperion/node-utils/license` | `LicenseKey`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
 | `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
@@ -29,7 +30,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
-The root entry point does not include `event-loop`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
+The root entry point does not include `license`, `event-loop`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
 
 ## File System
 
@@ -119,6 +120,7 @@ const env = validateEnv(process.env); // outside NestJS: env.CORS_ORIGIN is stri
 | `EnvField.number(fallback?)` | a finite number: `5432`, `0.5`, `1e3` | `undefined` | `must be a number` |
 | `EnvField.boolean(fallback?)` | `true`/`false` in any case, `1`/`0` | `undefined` | `must be true or false` |
 | `EnvField.list(fallback = [])` | comma-separated items, trimmed, empty ones dropped | `[]` | |
+| `EnvField.identities(fallback = [])` | comma-separated emails or `<issuer URL>\|<subject>` identities, as an [`IdentityAllowlist`](#identity-allowlist) | an empty list | `must be a comma-separated list of emails or <issuer URL>\|<subject> identities` |
 
 - Any `(value: string | undefined) => T` function is a parser. It gets the trimmed value, or `undefined` when the variable is unset, empty or whitespace only. To report a value it can't read, it throws `new EnvFieldError('must be …')`, reported as `'<NAME> must be …'`; any other error is reported as `'<NAME> is invalid'`, so a value in an error message never reaches the log
 - Types are derived from the rules when they are written inline in the `defineEnv` call: `required` variables are `string`, variables only required in production or only checked as `secrets` are optional `string`s, fields have their parser's type. Rules kept in a variable typed `EnvRules` give no names
@@ -136,6 +138,22 @@ if (trustProxy !== undefined) {
   app.set('trust proxy', trustProxy);
 }
 ```
+
+### Identity Allowlist
+`EnvField.identities()` reads a list of people from one variable (e.g. the administrators of an instance): comma-separated emails or OpenID Connect identities written as `<issuer URL>|<subject>`. It returns an `IdentityAllowlist` whose `includes({ email, issuer, subject })` matches emails case-insensitively and identities exactly; any field may be missing or `null`. An identity is the stronger form: an email is only as trustworthy as the provider that asserts it, while issuer and subject name one account of one provider. An entry that is neither makes the variable invalid, and the message never contains it.
+
+```typescript
+import { defineEnv, EnvField } from '@telperion/node-utils/env';
+
+const env = defineEnv({ fields: { ADMINS: EnvField.identities() } })(process.env);
+// ADMINS=ops@example.com, https://idp.example.com|248289761001
+
+env.ADMINS.includes({ email: 'Ops@Example.com' }); // true
+env.ADMINS.includes({ email: 'dev@example.com', issuer: 'https://idp.example.com', subject: '248289761001' }); // true
+env.ADMINS.size; // 2; 0 when the variable is unset
+```
+
+`IdentityAllowlist.from(entries)` builds one from a list without the environment.
 
 ### Substitute Env
 Replaces `${NAME}` references in every string of a parsed configuration (e.g. YAML) with environment variables. It works on the parsed value, so comments are ignored and a value can't change the structure. Only `${NAME}` is recognized: bcrypt hashes like `$2b$10$...` are untouched. Unset or empty variables throw one `EnvValidationError` that names each of them, never a value.
@@ -292,6 +310,48 @@ if (!safeEqual(presentedSecret, client.clientSecret)) {
   throw new UnauthorizedException();
 }
 ```
+
+## License Keys
+
+### License Key
+Offline license keys: `base64url(payload).base64url(signature)`, the payload being JSON and the signature Ed25519 over its bytes. The app verifies them with public keys only, so no license server is needed. Requires `rxjs` (7) for `recheck`.
+
+The payload always has `validUntil` and `issuedAt` in seconds since the epoch (like JWT `exp` / `iat`); the rest is yours, read by the `parse` you pass after the signature verified.
+
+```typescript
+import { LicenseKey, LicenseError, type LicenseTerms } from '@telperion/node-utils/license';
+
+interface License extends LicenseTerms {
+  customer: string;
+}
+
+// Vendor side, once: keep the private key (PKCS#8 PEM) secret, ship the public key (raw 32 bytes, base64url) with the app
+const { publicKey, privateKey } = LicenseKey.generateKeyPair();
+const key = LicenseKey.sign<License>({ customer: 'Acme', issuedAt: 1_790_000_000, validUntil: 1_830_000_000 }, privateKey);
+
+// App side
+const options = {
+  trustedKeys: [PUBLIC_KEY],
+  parse: (payload: LicenseTerms & Record<string, unknown>): License => {
+    if (typeof payload['customer'] !== 'string') throw new Error('customer must be a string');
+    return payload as License;
+  },
+};
+
+const license = LicenseKey.verify(process.env['LICENSE_KEY'], options); // throws LicenseError
+
+// A running process notices expiry: emits the first LicenseError, then completes
+LicenseKey.recheck(process.env['LICENSE_KEY'], options, 24 * 60 * 60 * 1000).subscribe((error) => shutDown(error.problem));
+```
+
+`verify` throws a `LicenseError` whose `problem` says why, and whose message never contains the key:
+
+| `problem` | When |
+| --- | --- |
+| `malformed` | unset, or not two base64url segments with a 64-byte signature |
+| `untrusted` | the signature verifies with none of `trustedKeys` (tampered, or signed with another key) |
+| `invalid-payload` | signed, but not a JSON object with numeric `validUntil` and `issuedAt`, or `parse` threw (its message is kept) |
+| `expired` | `validUntil` is not after `now` (default `Date.now()`; in `recheck`, the scheduler's time) |
 
 ## Sitemap
 
