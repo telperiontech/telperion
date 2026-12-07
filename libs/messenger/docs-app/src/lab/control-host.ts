@@ -1,7 +1,8 @@
+import { LabHost } from '@osw/lab/frame';
 import { Listen } from '@telperion/messenger';
-import { IframeMessageHost, type UpcomingMessage } from '@telperion/messenger/iframe';
+import type { UpcomingMessage } from '@telperion/messenger/iframe';
 import { EMPTY, merge, throwError } from 'rxjs';
-import { LabChannel, Scenario, type ScenarioCall } from '../scenarios';
+import { LabChannels, Scenario, type ScenarioCall } from '../scenarios';
 import { Wire } from '../wire';
 import type { WorkerDemo } from './worker-demo';
 
@@ -9,11 +10,11 @@ import type { WorkerDemo } from './worker-demo';
  * The lab's plumbing towards the docs page, with plain decorators so it is not recorded itself:
  * streams the wire events of the lab and its worker, and runs the worker demo's requests.
  */
-export class ControlHost extends IframeMessageHost {
+export class ControlHost extends LabHost {
 	readonly #worker?: WorkerDemo;
 
 	constructor(worker?: WorkerDemo) {
-		super(LabChannel.control);
+		super(LabChannels.control);
 
 		this.#worker = worker;
 	}

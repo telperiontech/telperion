@@ -3,6 +3,7 @@ import { composePlugins, withNx } from '@nx/webpack';
 import { withReact } from '@nx/react';
 import { withModuleFederation } from '@nx/module-federation/webpack';
 import { configureDevServer } from './dev';
+import { keepLabUrl } from './lab';
 import { oswShared } from './shared-libraries';
 import { configureExtensions, configureWarnings, overrideMiniCssPluginOptions, overrideTsCompilerOptions } from './webpack-utils';
 
@@ -39,6 +40,9 @@ export function docsRemoteConfig(name: string, ...customize: Customize[]) {
 
 			// Served as https://<remote>.<base> through the frp-gate tunnel (HMR socket, host checks)
 			configureDevServer(config, name.replace(/^osw\//, ''));
+
+			// A lab frame's URL (`@osw/lab/page`) resolves next to the remote's own chunk
+			keepLabUrl(config);
 
 			customize.forEach((step) => step(config));
 

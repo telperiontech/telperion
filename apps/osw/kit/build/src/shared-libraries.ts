@@ -4,7 +4,16 @@
  * from a remote built before an export existed (e.g. `@osw/react`'s `Diagram`) and render as
  * `undefined`. Navigation state lives in `@osw/core`, which stays shared.
  */
-const BUNDLED_KIT_LIBRARIES = ['@osw/api', '@osw/docs', '@osw/react', '@osw/stories', '@osw/stories/core'];
+const BUNDLED_KIT_LIBRARIES = [
+	'@osw/api',
+	'@osw/docs',
+	// `LabUrl` resolves the lab next to the chunk it is bundled in: a copy from another remote would point to that remote's lab
+	'@osw/lab',
+	'@osw/lab/page',
+	'@osw/react',
+	'@osw/stories',
+	'@osw/stories/core',
+];
 
 /**
  * Packages whose entry points must come from one unsplit copy. `rxjs/testing`'s `TestScheduler`

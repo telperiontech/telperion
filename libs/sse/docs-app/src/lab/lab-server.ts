@@ -1,35 +1,21 @@
-import { defer, filter, fromEvent, map, merge, of, shareReplay, switchMap, take, type Observable } from 'rxjs';
+import { LabServiceWorker } from '@osw/lab/frame';
+import type { Observable } from 'rxjs';
 import type { LabRecord } from '../scenarios';
 
-/**
- * The lab's Service Worker, seen from the lab page: registers it, says when it controls the page
- * (only then do the page's requests reach it), and relays what it reports.
- */
+/** The lab's Service Worker, the event stream server, seen from the lab page */
 export class LabServer {
-	/** The worker controlling this page, once there is one */
-	static readonly ready$: Observable<ServiceWorker> = defer(() =>
+	static readonly #worker = new LabServiceWorker<LabRecord>(() =>
 		navigator.serviceWorker.register(new URL('./server/service-worker.ts', import.meta.url), { scope: './' }),
-	).pipe(
-		switchMap(() =>
-			merge(of(null), fromEvent(navigator.serviceWorker, 'controllerchange')).pipe(
-				map(() => navigator.serviceWorker.controller),
-				filter((controller): controller is ServiceWorker => controller !== null),
-				take(1),
-			),
-		),
-		shareReplay(1),
 	);
 
+	/** The worker controlling this page, once there is one */
+	static readonly ready$: Observable<ServiceWorker> = LabServer.#worker.ready$;
+
 	/** What the server reports about this page's requests */
-	static readonly records$: Observable<LabRecord> = fromEvent<MessageEvent<LabRecord>>(navigator.serviceWorker, 'message').pipe(
-		map((event) => event.data),
-	);
+	static readonly records$: Observable<LabRecord> = LabServer.#worker.reports$;
 
 	/** Breaks this page's open connections, as a network failure would */
 	static drop(): Observable<void> {
-		return LabServer.ready$.pipe(
-			take(1),
-			map((controller) => controller.postMessage('drop')),
-		);
+		return LabServer.#worker.post('drop');
 	}
 }

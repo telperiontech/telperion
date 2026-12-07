@@ -1,5 +1,5 @@
 import { IframeMessageHost, type UpcomingMessage } from '@telperion/messenger/iframe';
-import { LabChannel, Scenario } from '../scenarios';
+import { LabChannels, Scenario } from '../scenarios';
 import { Wire } from '../wire';
 
 /**
@@ -8,7 +8,7 @@ import { Wire } from '../wire';
  */
 export class IframeDemoHost extends IframeMessageHost {
 	constructor() {
-		super(LabChannel.demo);
+		super(LabChannels.demo);
 	}
 
 	@Wire.Listen('echo')

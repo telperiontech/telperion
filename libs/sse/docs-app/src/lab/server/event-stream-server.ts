@@ -1,8 +1,8 @@
+import { LabServiceWorkerScope } from '@osw/lab/server';
 import { EventStreamResponse } from '@telperion/sse/server';
 import {
 	dematerialize,
 	filter,
-	fromEvent,
 	map,
 	materialize,
 	merge,
@@ -14,8 +14,6 @@ import {
 } from 'rxjs';
 import { LabRecords, Scenario, type LabRecord, type ScenarioName, type ServerAttempt } from '../../scenarios';
 
-declare const self: ServiceWorkerGlobalScope;
-
 /**
  * The demo's event stream server, inside the lab's Service Worker: answers the lab's requests to
  * `events/<scenario>` with the scenario's script, and reports what it does to the lab page.
@@ -25,7 +23,7 @@ export class EventStreamServer {
 	static readonly drop = 'drop';
 
 	static async respond(name: ScenarioName, request: Request, clientId: string): Promise<Response> {
-		const report = (record: LabRecord) => void self.clients.get(clientId).then((client) => client?.postMessage(record));
+		const report = (record: LabRecord) => LabServiceWorkerScope.report(clientId, record);
 		const attempt: ServerAttempt = {
 			method: request.method,
 			lastEventId: request.headers.get('last-event-id'),
@@ -57,8 +55,8 @@ export class EventStreamServer {
 
 	/** The body, broken off with a network error once the lab page posts {@link EventStreamServer.drop} */
 	static #droppable(body$: Observable<string>, clientId: string): Observable<string> {
-		const drops$ = fromEvent<ExtendableMessageEvent>(self, 'message').pipe(
-			filter((event) => event.data === EventStreamServer.drop && (event.source as Client | null)?.id === clientId),
+		const drops$ = LabServiceWorkerScope.messages$(clientId).pipe(
+			filter((message) => message === EventStreamServer.drop),
 			take(1),
 			map((): ObservableNotification<string> => ({ kind: 'E', error: new Error('Dropped by the demo') })),
 		);

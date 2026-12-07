@@ -6,76 +6,14 @@
   "tags": ["scope:osw", "type:docs-app", "framework:react"],
   "implicitDependencies": ["sse", "messenger", "osw/kit/tokens", "osw/kit/api"],
   "metadata": {
-    "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin. Below: the lab (live demos in an iframe on the remote's own origin, answered by a Service Worker)."
+    "description": "Docs remote; serve, build, generate-model and build/lab (the live demos' lab page, see @osw/lab) targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin."
   },
   "targets": {
-    "serve": {
-      "dependsOn": ["generate-model", "build/lab"],
-      "options": {
-        "commands": [
-          {
-            "command": "nx run osw/sse:build/tailwind-config -- --watch",
-            "readyWhen": "Sass is watching for changes"
-          },
-          "nx run osw/sse:build/lab:development --watch",
-          "nx run osw/sse:serve/app"
-        ]
-      }
-    },
     "serve/app": {
       "options": { "port": 10533 }
     },
-    "build": {
-      "dependsOn": [
-        "osw/sse:generate-model",
-        "osw/sse:build/tailwind-config",
-        "osw/sse:build/lab",
-        "osw/sse:build/app"
-      ]
-    },
     "build/app": {
-      "dependsOn": ["generate-model", "build/tailwind-config", "build/lab"],
-      "options": {
-        "compiler": "swc",
-        "assets": [
-          "libs/sse/docs-app/src/assets",
-          {
-            "input": "dist/osw/sse-lab",
-            "glob": "**/*",
-            "output": "lab"
-          }
-        ]
-      }
-    },
-    "build/lab": {
-      "executor": "@nx/webpack:webpack",
-      "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
-      "options": {
-        "compiler": "swc",
-        "outputPath": "dist/osw/sse-lab",
-        "index": "libs/sse/docs-app/src/lab/index.html",
-        "baseHref": "./",
-        "main": "libs/sse/docs-app/src/lab/main.ts",
-        "tsConfig": "libs/sse/docs-app/tsconfig.lab.json",
-        "webpackConfig": "libs/sse/docs-app/webpack.lab.config.ts"
-      },
-      "configurations": {
-        "development": {
-          "extractLicenses": false,
-          "optimization": false,
-          "sourceMap": true,
-          "vendorChunk": true
-        },
-        "production": {
-          "optimization": true,
-          "outputHashing": "all",
-          "sourceMap": false,
-          "namedChunks": false,
-          "extractLicenses": true,
-          "vendorChunk": false
-        }
-      }
+      "options": { "compiler": "swc" }
     }
   }
 }

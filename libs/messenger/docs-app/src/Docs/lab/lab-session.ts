@@ -1,9 +1,9 @@
+import { LabClient, type LabLink } from '@osw/lab/page';
 import { Request } from '@telperion/messenger';
 import { IframeMessageClient } from '@telperion/messenger/iframe';
-import { defer, merge, share, timer, type Observable } from 'rxjs';
-import { LabChannel, Scenario, type ScenarioCall, type ScenarioClient } from '../../scenarios';
+import { merge, type Observable } from 'rxjs';
+import { LabChannels, Scenario, type LabDemo, type ScenarioCall, type ScenarioClient } from '../../scenarios';
 import { Wire, type RealmWireEvent } from '../../wire';
-import type { LabDemo } from './lab-url';
 
 /** The client end of the iframe demo, on the docs page; the lab frame is the host */
 class PageDemoClient extends IframeMessageClient implements ScenarioClient {
@@ -29,7 +29,7 @@ class PageDemoClient extends IframeMessageClient implements ScenarioClient {
 }
 
 /** The page's end of the lab plumbing. Plain `@Request`: it is not recorded */
-class ControlClient extends IframeMessageClient {
+export class ControlClient extends LabClient {
 	@Request('wire')
 	wire(): Observable<RealmWireEvent> {
 		return null!;
@@ -52,19 +52,13 @@ export class LabSession {
 	/** Sends one scenario request: from the page itself (iframe demo) or from the lab to its worker */
 	readonly run: (call: ScenarioCall) => Observable<unknown> | Promise<unknown>;
 
-	/** `frame` resolves once the lab frame has loaded, so no request is posted before it listens */
-	constructor(demo: LabDemo, frame: Promise<HTMLIFrameElement>) {
-		const control = new ControlClient(LabChannel.control, frame);
+	/** `lab` posts the plumbing's requests once the frame has loaded, so none is posted before it listens */
+	constructor(demo: LabDemo, lab: LabLink<ControlClient>) {
+		// The wire request is sent only once something reads the wire
+		this.wire$ = LabClient.lazy(() => merge(Wire.events$.pipe(Wire.inRealm('page')), lab.client.wire()));
 
-		this.wire$ = merge(
-			Wire.events$.pipe(Wire.inRealm('page')),
-			// The request is sent when called: only once something reads the wire
-			defer(() => control.wire()),
-			// A grace period: StrictMode's re-subscription must not send a second wire request
-		).pipe(share({ resetOnRefCountZero: () => timer(1000) }));
+		const client = demo === 'iframe' ? new PageDemoClient(LabChannels.demo, lab.frame) : undefined;
 
-		const client = demo === 'iframe' ? new PageDemoClient(LabChannel.demo, frame) : undefined;
-
-		this.run = client ? (call) => Scenario.run(client, call) : (call) => control.runInWorker(call);
+		this.run = client ? (call) => Scenario.run(client, call) : (call) => lab.client.runInWorker(call);
 	}
 }
