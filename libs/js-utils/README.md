@@ -368,6 +368,20 @@ import { hmacSha256 } from "@telperion/js-utils/crypto";
 const valid = bytesEqual(hexToBytes(h1), await hmacSha256(secret, [`${ts}:`, rawBody]));
 ```
 
+#### [JWT Chain](https://open-source.telperion.tr/js-utils/crypto/jwt-chain)
+Verifies a chain of Ed25519 (`EdDSA`) JWTs offline: the first link is signed by a root key, each later link by the key the previous link yields. `fold(jwts, seed, step)` checks every link (three JSON segments, `alg` is `EdDSA`, a `kid` in the header or claims matches the signer's `kid` when it has one, then the signature) and lets `step` turn the signer and the verified link into the next signer. Failures reject with a `JwtChain.Error` carrying a `reason` and the link's `index`. Successful verifications are cached per key, `kid` and JWT until `clear()`.
+
+```typescript
+import { JwtChain } from "@telperion/js-utils/crypto";
+
+const jwtChain = new JwtChain();
+
+const last = await jwtChain.fold(jwts, { key: ROOT_KEY_BASE64, kid: 'root' }, (signer, link, { last }) => ({
+  key: String(link.claims['key'] ?? signer.key),
+  kid: link.claims['sub'] as string | undefined,
+}));
+```
+
 ### Error
 
 #### [Describe Error](https://open-source.telperion.tr/js-utils/error/describe-error)
@@ -602,12 +616,14 @@ deepest(c, 'x'); // {x: null} (a)
 ### Promise
 
 #### [Chain](https://open-source.telperion.tr/js-utils/modules/_promise_chain_.html)
-Chains promises in a sequential order
+Runs steps one after another, each receiving the previous step's value: a fold over sync and async steps. The first step receives `seed`; with no steps the result is `seed`. A rejection stops the chain. Without a seed, the steps run in order and the first one receives `null`.
 
 ```typescript
 import { chain } from '@telperion/js-utils/promise';
 
-const lastResult = await chain([() => getUserDetails(), ({photoUrl}) => getUserPhoto(photoUrl)]);
+const total = await chain([(n) => n + 1, async (n) => n * 2], 1); // 4
+
+const lastResult = await chain([() => saveDraft(), () => publish()]);
 ```
 
 #### [Never](https://open-source.telperion.tr/js-utils/modules/_promise_never_.html)
