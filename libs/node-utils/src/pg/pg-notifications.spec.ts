@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 
 import pg from 'pg';
-import type { Observable } from 'rxjs';
+import { type Observable, of } from 'rxjs';
 
 import { ConnectionEndedError } from './connection-ended-error';
 import { PgNotifications } from './pg-notifications';
@@ -251,6 +251,93 @@ describe('PgNotifications', () => {
 
     expect(client.queries).toEqual(['LISTEN "say ""hi""; DROP TABLE x"']);
     expect(quoted.values).toEqual([null, 'hello']);
+  });
+
+  describe('liveQuery', () => {
+    /**
+     * Lets a retry with `retryDelay: 0` run
+     */
+    const elapse = () => new Promise(resolve => setTimeout(resolve, 5));
+
+    it('should read once LISTEN is in place, then again on each notification with its payload', async () => {
+      const read = jest.fn((payload: string | null) => Promise.resolve(`row after ${payload}`));
+      const live = record(notifications.liveQuery('settings', read));
+
+      await flush();
+      client.notify('settings', 'saved');
+      await flush();
+
+      expect(read.mock.calls).toEqual([[null], ['saved']]);
+      expect(live.values).toEqual(['row after null', 'row after saved']);
+    });
+
+    it('should share one read between subscribers and replay the last result', async () => {
+      const read = jest.fn(() => Promise.resolve('row'));
+      const settings$ = notifications.liveQuery('settings', read);
+      const first = record(settings$);
+
+      await flush();
+
+      const late = record(settings$);
+
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(first.values).toEqual(['row']);
+      expect(late.values).toEqual(['row']);
+    });
+
+    it('should drop a read in flight when a newer notification arrives', async () => {
+      const reads: ((row: string) => void)[] = [];
+      const live = record(notifications.liveQuery('settings', () => new Promise<string>(resolve => reads.push(resolve))));
+
+      await flush();
+      client.notify('settings', '1');
+      reads[0]?.('stale');
+      reads[1]?.('fresh');
+      await flush();
+
+      expect(live.values).toEqual(['fresh']);
+    });
+
+    it('should listen and read again after the connection fails, instead of erroring', async () => {
+      const read = jest.fn(() => Promise.resolve('row'));
+      const live = record(notifications.liveQuery('settings', read, { retryDelay: 0 }));
+
+      await flush();
+      client.emit('error', new Error('connection reset'));
+      await elapse();
+
+      expect(live.errors).toEqual([]);
+      expect(connect).toHaveBeenCalledTimes(2);
+      expect(live.values).toEqual(['row', 'row']);
+    });
+
+    it('should retry after a failed read', async () => {
+      const read = jest.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue('row');
+      const live = record(notifications.liveQuery('settings', read, { retryDelay: 0 }));
+
+      await elapse();
+
+      expect(live.errors).toEqual([]);
+      expect(live.values).toEqual(['row']);
+    });
+
+    it('should stop listening after the last subscriber left', async () => {
+      const live = record(notifications.liveQuery('settings', () => of('row')));
+
+      await flush();
+      live.subscription.unsubscribe();
+      await flush();
+
+      expect(client.queries).toContain('UNLISTEN "settings"');
+      expect(client.end).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('notification', () => {
+    it('should be a pg_notify statement with the channel and payload as parameters', () => {
+      expect(PgNotifications.notification('settings', 'id:1')).toEqual({ text: 'SELECT pg_notify($1, $2)', values: ['settings', 'id:1'] });
+      expect(PgNotifications.notification('settings').values).toEqual(['settings', '']);
+    });
   });
 
   describe('connector', () => {

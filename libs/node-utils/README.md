@@ -25,9 +25,10 @@ Utility functions for Node.js development
 | `@telperion/node-utils/license` | `LicenseKey`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
-| `@telperion/node-utils/pg` | `PgNotifications` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
+| `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, type `PgStatement` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/redis` | `RedisPubSub` | `ioredis` 5 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
+| `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
 The root entry point does not include `license`, `event-loop`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
@@ -499,6 +500,44 @@ notifications.listen('orders').pipe(
 
 **Reading without gaps**: read the current state when `null` arrives. Everything committed before it is in the database, and everything committed after it will be notified. Postgres delivers notifications only after commit and may fold identical ones together, so treat a notification as "something changed, read on", not as the change itself.
 
+### Live Query
+`notifications.liveQuery(channel, read, { retryDelay? })` keeps the result of `read` live: it reads once `LISTEN` is in place, then again after each notification of the channel. Use it for state every instance of an app keeps in memory, e.g. settings an admin changes.
+
+```typescript
+const settings$ = notifications.liveQuery('settings', () => settingsRepository.findOneBy({ id: 1 }));
+
+// where settings are saved, in the same transaction:
+const { text, values } = PgNotifications.notification('settings');
+await manager.query(text, values); // or client.query(PgNotifications.notification('settings')) with pg
+```
+
+- `read(payload)` gets the notification's payload (`null` for the first read) and returns a promise or an observable; a newer notification cancels a read in flight
+- When the connection or a read fails, it listens and reads again after `retryDelay` ms (default 1000); the stream does not error
+- Subscribers share one read per notification and get the last result at once; it stops listening after the last one leaves
+- `PgNotifications.notification(channel, payload = '')` is the `pg_notify` statement (`PgStatement`, see below). Run it in the transaction that makes the change: Postgres delivers it after commit, and not at all after a rollback
+
+### Advisory Locks
+Transaction-level advisory locks (`pg_advisory_xact_lock`) on string keys, for changes that check something and then write, e.g. "add a member unless the organization reached its limit": while one transaction holds the organization's lock, a second request at the same moment waits instead of passing the same check. Requires `rxjs` (7) for `transaction`.
+
+```typescript
+import { PgAdvisoryLocks } from '@telperion/node-utils/pg';
+
+// TypeORM: a DataSource or an EntityManager
+PgAdvisoryLocks.transaction(dataSource, [`organization:${organizationId}`], manager =>
+  manager.query('INSERT INTO members (…) SELECT … WHERE (SELECT count(*) FROM members WHERE …) < $3 RETURNING *', [/* … */]),
+).subscribe(rows => …);
+
+// pg: first statement of a transaction you opened
+await client.query(PgAdvisoryLocks.statement([`organization:${organizationId}`]));
+```
+
+- `PgAdvisoryLocks.transaction(database, keys, work, { isolationLevel? })` returns a cold `Observable`: each subscription opens a transaction, takes the locks, runs `work(session)` (a promise or an observable) and commits with its last value; it rolls back when `work` errors. `database` is a TypeORM `DataSource` or `EntityManager`, or anything with `transaction(isolationLevel, work)` whose session has `query(text, values)`. The isolation level is `'READ COMMITTED'` by default
+- `PgAdvisoryLocks.statement(keys)` is the locking statement alone, for other drivers
+- Keys are hashed to 64-bit lock ids (`hashtextextended(key, 0)`); prefix them (`organization:<id>`) so unrelated keys don't share a lock by accident
+- A call's locks are taken in one query, distinct and sorted, so two calls that share keys never deadlock. They are released when the transaction ends
+
+`PgStatement` is `{ text, values }`, the shape of `pg`'s `QueryConfig`: pass it to `client.query` as it is, or as `manager.query(text, values)` in TypeORM.
+
 ## Redis
 
 ### Redis Pub/Sub
@@ -574,6 +613,26 @@ await stream.close();
 - `close()`: aborts the request; resolves once reading has stopped
 
 Waiting needs no test framework and does not poll. Events are parsed as the SSE standard says (by `EventStreamParser` of `@telperion/sse`): `event` (default `'message'`), multi-line `data`, and `id`, the last event ID, which carries over to later events (`''` before the first one) as in `EventSource`; comments (`: keep-alive`) and blocks without `data` are skipped, and any line ending is accepted.
+
+### Memory Mail Transport
+A nodemailer transport that keeps every mail in memory instead of sending it: no network, no SMTP server.
+
+```typescript
+import { MemoryMailTransport } from '@telperion/node-utils/testing/mail';
+import { createTransport } from 'nodemailer';
+
+const mails = new MemoryMailTransport();
+const module = await Test.createTestingModule({ imports: [AppModule] })
+  .overrideProvider(MAIL_TRANSPORT).useValue(createTransport(mails))
+  .compile();
+
+// … invite someone …
+expect(mails.sent.at(-1)).toMatchObject({ to: 'carol@example.com', subject: 'Invitation' });
+```
+
+- `sent` holds every mail in order, as the options given to `sendMail` (the transporter's defaults merged in)
+- `sendMail` resolves with the mail's `envelope` and `messageId`, like an SMTP transport
+- It does not import `nodemailer`. `sent` is typed with the common fields (`from`, `to`, `cc`, `bcc`, `subject`, `text`, `html`); use `new MemoryMailTransport<SendMailOptions>()` for all of them
 
 ### TypeORM Memory Repository
 Just enough of a TypeORM `Repository` for unit tests, keeping rows in an array. Requires `typeorm` (0.3 or 1.x) in your project.
