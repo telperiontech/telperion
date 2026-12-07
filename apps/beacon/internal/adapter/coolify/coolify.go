@@ -44,12 +44,14 @@ type application struct {
 	ImageTag string `json:"docker_registry_image_tag"` // the configured tag: the next deployment's, not the running one
 }
 
-// tag is version in the application's tag style ("v" prefix or not).
-func (app application) tag(version string) string {
-	if strings.HasPrefix(app.ImageTag, "v") {
+// tag is the image tag of version on the application: the deploy's
+// template; by default the bare version, with a "v" prefix when the
+// application's tag has one.
+func (app application) tag(t catalog.ImageTag, version string) string {
+	if t == "" && strings.HasPrefix(app.ImageTag, "v") {
 		return "v" + version
 	}
-	return version
+	return t.Tag(version)
 }
 
 // Running returns the version the application runs: that of its newest
@@ -57,6 +59,8 @@ func (app application) tag(version string) string {
 // is not it: Deploy sets the tag before the deployment starts, and Coolify
 // keeps it when it rolls a failed deployment back. When the newest ended
 // deployment did not finish, its version is reported failed as well.
+// Versions are read from image tags through the deploy's tag template: an
+// application that runs a tag outside it runs no version of the package.
 func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) ([]model.Obs, error) {
 	ro, err := rt.rollout(ctx, d)
 	if err != nil {
@@ -65,15 +69,20 @@ func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) ([]
 	if ro.Running == "" {
 		return nil, errors.New("the application reports no image tag (is it a Docker image application?)")
 	}
+	tags := d.Coolify.Tag.Matcher()
+	running, ok := tags.Version(ro.Running)
+	if !ok {
+		return nil, fmt.Errorf("the application runs image tag %q, which does not fit %q", ro.Running, d.Coolify.Tag.Tag("{version}"))
+	}
 	obs := []model.Obs{{
-		Package: pkg, Version: ro.Running, Stage: model.Deployed, Target: d.Target, State: appState(ro.App),
+		Package: pkg, Version: running, Stage: model.Deployed, Target: d.Target, State: appState(ro.App),
 		Detail: ro.App.Status, Exclusive: true,
 	}}
 	if f := ro.Failed; f != nil {
-		if v := f.version(); v != "" && v != ro.Running {
+		if v, ok := tags.Version(f.tag()); ok && v != running {
 			obs = append(obs, model.Obs{
 				Package: pkg, Version: v, Stage: model.Deployed, Target: d.Target, State: model.Failed,
-				Detail: "deployment " + f.Status + "; " + ro.Running + " runs", URL: rt.link(d, f.Path), Ref: f.UUID,
+				Detail: "deployment " + f.Status + "; " + running + " runs", URL: rt.link(d, f.Path), Ref: f.UUID,
 			})
 		}
 	}

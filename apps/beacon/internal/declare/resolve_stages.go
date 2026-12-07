@@ -94,18 +94,22 @@ func (r *resolver) deploy(path string, d DeployFile, c catalog.Catalog) catalog.
 			HTTPCheck: &catalog.HTTPCheck{URL: h.URL, Version: catalog.VersionSource(h.Version)},
 		}
 	}
-	app := ""
+	app := CoolifyAppFile{}
 	if d.Coolify != nil {
-		app = d.Coolify.App
+		app = *d.Coolify
 	}
+	tag := catalog.ImageTag(app.Tag)
 	t, ok := c.Target(d.Target)
 	switch {
 	case !ok:
 		r.fail(path, "unknown target %q (define it under targets)", d.Target)
-	case t.Coolify != nil && app == "":
+	case t.Coolify != nil && app.App == "":
 		r.fail(path, "a Coolify target needs app: <application uuid>")
 	}
-	return catalog.Deploy{Target: d.Target, Coolify: &catalog.CoolifyApp{App: app}}
+	if err := tag.Validate(); err != nil {
+		r.fail(path+".tag", "%v", err)
+	}
+	return catalog.Deploy{Target: d.Target, Coolify: &catalog.CoolifyApp{App: app.App, Tag: tag}}
 }
 
 func (r *resolver) versionSource(path string, v VersionFile) {

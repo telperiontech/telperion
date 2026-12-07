@@ -51,6 +51,9 @@ func routeOCI(mux *http.ServeMux, w world) {
 		for _, k := range w.versions(p) {
 			if w.published(p, k) {
 				tags = append(tags, version(k))
+				if p.edition != "" {
+					tags = append(tags, p.imageTag(k))
+				}
 			}
 		}
 		last := r.URL.Query().Get("last")

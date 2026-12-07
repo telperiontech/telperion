@@ -24,6 +24,7 @@ type fakePkg struct {
 	kind    kind
 	base    int    // versions that existed before start
 	deploy  string // "http", "coolify" or ""
+	edition string // image tag suffix its Coolify app runs, e.g. "-community"; also publishes the bare tag
 	amd64   bool   // image index without arm64
 	bigDocs bool   // a multi-MB npm packument
 }
@@ -71,6 +72,9 @@ func rssPackages() []fakePkg {
 		case i <= 6:
 			p.deploy = "coolify"
 		}
+		if i == 6 {
+			p.edition = "-community"
+		}
 		out = append(out, p)
 	}
 	for i := 1; i <= 2; i++ {
@@ -115,6 +119,9 @@ func (w world) versions(p fakePkg) []int {
 }
 
 func version(k int) string { return fmt.Sprintf("1.%d.0", k) }
+
+// imageTag is the tag of version k that p's Coolify app runs.
+func (p fakePkg) imageTag(k int) string { return version(k) + p.edition }
 
 // failed: every seventh version's build fails.
 func failed(k int) bool { return k%7 == 6 }

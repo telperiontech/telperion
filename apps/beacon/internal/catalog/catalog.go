@@ -135,7 +135,8 @@ type Deploy struct {
 
 // CoolifyApp is an application on a Coolify target.
 type CoolifyApp struct {
-	App string `json:"app"` // application uuid
+	App string   `json:"app"`           // application uuid
+	Tag ImageTag `json:"tag,omitempty"` // the image tag it runs; "" is the bare version
 }
 
 // HTTPCheck reads the running version from a URL.

@@ -97,6 +97,29 @@ recipes:
         app-api: { … }                 # inherits publish-base.yml
         app-sdk: { requires: [], … }   # an npm library: no base image
   ```
+- **Image tag templates.** A Coolify deploy entry may say which image tag the application runs:
+  `tag` is a template with one `{version}`, e.g. for an image that publishes `<version>` and
+  `<version>-community` per release:
+
+  ```yaml
+  packages:
+    app:
+      artifact: { oci: ghcr.io/example-org/app }
+      deploy:
+        - coolify-main: { app: "<coolify app uuid>", tag: "{version}-community" }
+  ```
+
+  Deploy writes the rendered tag (`1.4.0-community`) as `docker_registry_image_tag`; the running
+  version is read back through it (`1.4.0-community` → `1.4.0`), and a tag that does not fit the
+  template (`1.4.0`, `latest`) is no version of the package: the target's observation fails with
+  that tag instead of showing a stray version. Its first deploy writes the template's tag even for
+  the version that runs. The `oci` artifact counts a version as published only when every tag its
+  Coolify deploys run is in the repository (the bare `{version}` for a deploy without `tag`), and
+  checks the platforms of each; other tags of the image (the bare one, when no deploy runs it) are
+  ignored. Without `tag` nothing changes: the bare version, with a `v` prefix when the
+  application's tag already has one, read back with or without `v`. Validation: exactly one
+  `{version}`, and the rendered tag must be a valid image tag. Since parsing is strict, deploy a
+  Beacon that knows `tag` before a config file uses it.
 - **Validation** checks every reference (targets, packages in recipes, CDEvents sources and token
   limits), tag
   patterns that would match the same tag for two packages, recipes with cycles.

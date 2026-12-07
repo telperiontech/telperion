@@ -3,6 +3,7 @@ package coolify
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
@@ -150,18 +151,85 @@ func TestFailedDeploymentKeepsANewerTag(t *testing.T) {
 	}
 }
 
-func TestDeploymentVersion(t *testing.T) {
+func TestDeploymentTag(t *testing.T) {
 	for _, c := range []struct {
 		dep  deployment
 		want string
 	}{
-		{deployment{ImageTag: "v1.2.0"}, "1.2.0"},
-		{deployment{Logs: `[{"output":"Starting deployment of registry.example.com:5000/acme/svc:v1.2.3 to localhost."}]`}, "1.2.3"},
+		{deployment{ImageTag: "v1.2.0"}, "v1.2.0"},
+		{deployment{Logs: `[{"output":"Starting deployment of registry.example.com:5000/acme/svc:v1.2.3-community to localhost."}]`}, "v1.2.3-community"},
 		{deployment{Logs: `[{"output":"Starting deployment of registry.example.com:5000/acme/svc to localhost."}]`}, ""},
 		{deployment{Logs: `not json`}, ""},
 	} {
-		if got := c.dep.version(); got != c.want {
-			t.Errorf("version(%+v) = %q, want %q", c.dep, got, c.want)
+		if got := c.dep.tag(); got != c.want {
+			t.Errorf("tag(%+v) = %q, want %q", c.dep, got, c.want)
 		}
+	}
+}
+
+// With a tag template, Deploy writes the rendered tag and Running reads the
+// version back through it.
+func TestTagTemplate(t *testing.T) {
+	f := &fakeCoolify{tag: "1.3.1-community", status: "running:healthy", history: []fakeDeployment{
+		{uuid: "d1", status: "finished", version: "1.3.1-community"},
+	}}
+	rt, d := f.runtime(t)
+	d.Coolify.Tag = "{version}-community"
+	ctx := context.Background()
+
+	if obs, err := rt.Running(ctx, "svc", d); err != nil || len(obs) != 1 || obs[0].Version != "1.3.1" {
+		t.Fatalf("running = %+v %v, want 1.3.1", obs, err)
+	}
+	if ref, err := rt.Deploy(ctx, "svc", d, "1.3.1"); err != nil || ref.ID != "" || len(f.patches) != 0 {
+		t.Errorf("deploying the running version = %+v %v (patches %v), want adopted", ref, err, f.patches)
+	}
+	ref, err := rt.Deploy(ctx, "svc", d, "1.4.0")
+	if err != nil || ref.ID == "" || f.tag != "1.4.0-community" {
+		t.Fatalf("deploy = %+v %v (tag %s), want 1.4.0-community", ref, err, f.tag)
+	}
+	f.history[0].status = "failed"
+	obs, err := rt.Running(ctx, "svc", d)
+	if err != nil || len(obs) != 2 || obs[0].Version != "1.3.1" || obs[1].Version != "1.4.0" || obs[1].Detail != "deployment failed; 1.3.1 runs" {
+		t.Fatalf("after the rollback: %+v %v", obs, err)
+	}
+	if st, detail, err := rt.DeployStatus(ctx, d, ref); err != nil || st != model.Failed || detail != "failed; image tag set back to 1.3.1-community" {
+		t.Errorf("status = %s %q %v", st, detail, err)
+	}
+	if f.tag != "1.3.1-community" {
+		t.Errorf("tag = %s, want set back to 1.3.1-community", f.tag)
+	}
+}
+
+// Moving an application onto a template: the plain tag it runs is no version
+// of the template, and the first deploy writes the template's tag even for
+// the version that runs.
+func TestTagTemplateOnAForeignTag(t *testing.T) {
+	f := &fakeCoolify{tag: "1.3.1", status: "running:healthy", history: []fakeDeployment{
+		{uuid: "d1", status: "finished", version: "1.3.1"},
+	}}
+	rt, d := f.runtime(t)
+	d.Coolify.Tag = "{version}-community"
+	ctx := context.Background()
+
+	if obs, err := rt.Running(ctx, "svc", d); err == nil || !strings.Contains(err.Error(), `"1.3.1"`) {
+		t.Errorf("running = %+v %v, want an error naming the tag", obs, err)
+	}
+	if ref, err := rt.Deploy(ctx, "svc", d, "1.3.1"); err != nil || ref.ID == "" || f.tag != "1.3.1-community" {
+		t.Errorf("deploy = %+v %v (tag %s), want a deployment of 1.3.1-community", ref, err, f.tag)
+	}
+}
+
+// Without a template, the application's "v" tag style is kept.
+func TestDefaultTagStyle(t *testing.T) {
+	f := &fakeCoolify{tag: "v1.3.1", status: "running:healthy", history: []fakeDeployment{
+		{uuid: "d1", status: "finished", version: "v1.3.1"},
+	}}
+	rt, d := f.runtime(t)
+	ctx := context.Background()
+	if obs, err := rt.Running(ctx, "svc", d); err != nil || obs[0].Version != "1.3.1" {
+		t.Errorf("running = %+v %v, want 1.3.1", obs, err)
+	}
+	if _, err := rt.Deploy(ctx, "svc", d, "1.4.0"); err != nil || f.tag != "v1.4.0" {
+		t.Errorf("deploy: %v (tag %s), want v1.4.0", err, f.tag)
 	}
 }

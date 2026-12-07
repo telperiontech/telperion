@@ -49,7 +49,7 @@ projects:
         release: { github-dispatch: { workflow: release.yml, inputs: { what: "{package}@{version}" } } }
         artifact: { oci: ghcr.io/telperiontech/frp-gate }
         deploy:
-          - coolify-main: { app: abc123 }
+          - coolify-main: { app: abc123, tag: "{version}-community" }
           - http-check: { url: "https://gate.example.com/healthz", version: { header: X-Version } }
 
   - name: elsewhere
@@ -134,7 +134,7 @@ func TestResolveExample(t *testing.T) {
 	}
 	gate, _ := c.Package("frp-gate")
 	if gate.Artifact.OCI.Registry != "ghcr.io" || gate.Artifact.OCI.Name != "telperiontech/frp-gate" ||
-		len(gate.Deploy) != 2 || gate.Deploy[1].Target != "gate.example.com" {
+		len(gate.Deploy) != 2 || gate.Deploy[1].Target != "gate.example.com" || gate.Deploy[0].Coolify.Tag != "{version}-community" {
 		t.Errorf("frp-gate = %+v", gate)
 	}
 	site, _ := c.Package("site")
@@ -161,7 +161,13 @@ func TestResolveExample(t *testing.T) {
 
 func TestResolveErrors(t *testing.T) {
 	cases := map[string]string{
-		"unknown key":    `projects: [{name: a, repo: o/r, packages: {a: {artifakt: {}}}}]`,
+		"unknown key": `projects: [{name: a, repo: o/r, packages: {a: {artifakt: {}}}}]`,
+		"image tag without version": `targets: {t: {coolify: {url: "https://c.example.com", token_env: COOLIFY_TOKEN}}}
+projects: [{name: a, repo: o/r, packages: {a: {deploy: [{t: {app: x, tag: community}}]}}}]`,
+		"image tag twice": `targets: {t: {coolify: {url: "https://c.example.com", token_env: COOLIFY_TOKEN}}}
+projects: [{name: a, repo: o/r, packages: {a: {deploy: [{t: {app: x, tag: "{version}-{version}"}}]}}}]`,
+		"image tag not a tag": `targets: {t: {coolify: {url: "https://c.example.com", token_env: COOLIFY_TOKEN}}}
+projects: [{name: a, repo: o/r, packages: {a: {deploy: [{t: {app: x, tag: "{version}/community"}}]}}}]`,
 		"unknown target": `projects: [{name: a, repo: o/r, packages: {a: {deploy: [{nowhere: {app: x}}]}}}]`,
 		"missing secret": `targets: {t: {coolify: {url: "https://c.example.com", token_env: UNSET}}}
 projects: [{name: a, repo: o/r, packages: {a: {}}}]`,

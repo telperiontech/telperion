@@ -68,7 +68,7 @@ projects:
         path: apps/frp-gate
         artifact: { oci: { image: ghcr.io/telperiontech/frp-gate, platforms: [linux/amd64, linux/arm64] } }
         # deploy:
-        #   - coolify-main: { app: "<coolify application uuid>" }
+        #   - coolify-main: { app: "<coolify application uuid>" }   # tag: "{version}-community" picks another image tag
         #   - http-check: { url: "https://gate.example.com/healthz", version: { header: X-Version } }
       beacon:
         path: apps/beacon

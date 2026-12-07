@@ -1,16 +1,20 @@
 // Package oci reports the published versions of an image on a
 // distribution-spec registry (ghcr.io, Docker Hub, Harbor, ...): its tags,
-// paginated, through the registry's bearer token flow. For the newest version
-// it checks that every expected platform (linux/amd64, linux/arm64, ...) is in
-// the image index.
+// paginated, through the registry's bearer token flow. A version is published
+// when every tag its deploy targets run is (catalog.Package.ImageTags: by
+// default the bare version, with or without "v"; "{version}-community" when a
+// Coolify deploy says so). For the newest version it checks that every
+// expected platform (linux/amd64, linux/arm64, ...) is in each tag's index.
 package oci
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -36,11 +40,11 @@ type Artifact struct {
 var _ adapter.Artifact = (*Artifact)(nil)
 
 type platformCheck struct {
-	version string
+	tags    string // the checked tags, joined
 	missing []string
 }
 
-// Versions lists the image's version tags ("1.2.3" or "v1.2.3").
+// Versions lists the versions whose every image tag is in the repository.
 func (a *Artifact) Versions(ctx context.Context, pkg catalog.Package) ([]model.Obs, error) {
 	if pkg.Artifact == nil || pkg.Artifact.OCI == nil {
 		return nil, nil
@@ -51,49 +55,86 @@ func (a *Artifact) Versions(ctx context.Context, pkg catalog.Package) ([]model.O
 	if err != nil {
 		return nil, err
 	}
+	versions := published(pkg.ImageTags(), tags)
 	var out []model.Obs
-	newest := ""
-	for _, t := range tags {
-		v := strings.TrimPrefix(t, "v")
-		if _, ok := semver.Parse(v); !ok {
-			continue
-		}
-		out = append(out, model.Obs{Package: pkg.Name, Version: v, Stage: model.Published, State: model.OK, URL: pageURL(o, t)})
-		if newest == "" || semver.CompareStrings(v, strings.TrimPrefix(newest, "v")) > 0 {
-			newest = t
+	newest := -1
+	for i, v := range versions {
+		out = append(out, model.Obs{Package: pkg.Name, Version: v.version, Stage: model.Published, State: model.OK, URL: pageURL(o, v.tags[0])})
+		if newest < 0 || semver.CompareStrings(v.version, versions[newest].version) > 0 {
+			newest = i
 		}
 	}
-	if newest == "" || len(o.Platforms) == 0 {
+	if newest < 0 || len(o.Platforms) == 0 {
 		return out, nil
 	}
-	missing, err := a.missingPlatforms(ctx, reg, pkg.Name, newest)
+	missing, err := a.missingPlatforms(ctx, reg, pkg.Name, versions[newest].tags)
 	if err != nil {
 		return nil, err
 	}
 	if len(missing) > 0 {
-		for i := range out {
-			if out[i].Version == strings.TrimPrefix(newest, "v") {
-				out[i].State, out[i].Detail = model.Failed, "missing "+strings.Join(missing, ", ")
-			}
-		}
+		out[newest].State, out[newest].Detail = model.Failed, "missing "+strings.Join(missing, ", ")
 	}
 	return out, nil
 }
 
-func (a *Artifact) missingPlatforms(ctx context.Context, reg registry, pkg, tag string) ([]string, error) {
+// imageVersion is a published version and its tags, one per template.
+type imageVersion struct {
+	version string
+	tags    []string
+}
+
+// published reads versions from tags through each template and keeps those
+// that every template has a tag of, in the order of the tags.
+func published(templates []catalog.ImageTag, tags []string) []imageVersion {
+	matchers := make([]catalog.ImageTagMatcher, len(templates))
+	for i, t := range templates {
+		matchers[i] = t.Matcher()
+	}
+	var order []string
+	found := map[string][]string{}
+	for _, tag := range tags {
+		for i, m := range matchers {
+			v, ok := m.Version(tag)
+			if !ok {
+				continue
+			}
+			if found[v] == nil {
+				found[v] = make([]string, len(matchers))
+				order = append(order, v)
+			}
+			found[v][i] = cmp.Or(found[v][i], tag)
+		}
+	}
+	var out []imageVersion
+	for _, v := range order {
+		if !slices.Contains(found[v], "") {
+			out = append(out, imageVersion{version: v, tags: found[v]})
+		}
+	}
+	return out
+}
+
+// missingPlatforms are the expected platforms that the index of one of the
+// tags lacks.
+func (a *Artifact) missingPlatforms(ctx context.Context, reg registry, pkg string, tags []string) ([]string, error) {
+	key := strings.Join(tags, " ")
 	a.mu.Lock()
 	c, ok := a.checked[pkg]
 	a.mu.Unlock()
-	if ok && c.version == tag {
+	if ok && c.tags == key {
 		return c.missing, nil
 	}
-	have, err := reg.platforms(ctx, tag)
-	if err != nil {
-		return nil, err
+	indexes := make([]map[string]bool, len(tags))
+	for i, tag := range tags {
+		have, err := reg.platforms(ctx, tag)
+		if err != nil {
+			return nil, err
+		}
+		indexes[i] = have
 	}
 	var missing []string
 	for _, p := range reg.o.Platforms {
-		if !have[p] {
+		if slices.ContainsFunc(indexes, func(have map[string]bool) bool { return !have[p] }) {
 			missing = append(missing, p)
 		}
 	}
@@ -101,7 +142,7 @@ func (a *Artifact) missingPlatforms(ctx context.Context, reg registry, pkg, tag 
 	if a.checked == nil {
 		a.checked = map[string]platformCheck{}
 	}
-	a.checked[pkg] = platformCheck{version: tag, missing: missing}
+	a.checked[pkg] = platformCheck{tags: key, missing: missing}
 	a.mu.Unlock()
 	return missing, nil
 }

@@ -39,7 +39,7 @@ projects:
 			case "http":
 				fmt.Fprintf(&b, "        deploy:\n          - http-check: { url: \"%s/run/%s/version.json\", version: { json: /version } }\n", base, p.name)
 			case "coolify":
-				fmt.Fprintf(&b, "        deploy:\n          - coolify-main: { app: %s }\n", p.name)
+				fmt.Fprintf(&b, "        deploy:\n          - coolify-main: { app: %s, tag: \"{version}%s\" }\n", p.name, p.edition)
 			}
 			fmt.Fprintf(&b, "        requires: [{ github-actions: { workflow: %s } }]\n", baseWorkflowFile)
 		}

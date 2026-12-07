@@ -105,7 +105,7 @@ func routeRuntime(mux *http.ServeMux, w world) {
 			writeJSON(rw, r, map[string]string{"status": "exited", "docker_registry_image_tag": ""})
 			return
 		}
-		writeJSON(rw, r, map[string]string{"status": "running:healthy", "docker_registry_image_tag": version(k)})
+		writeJSON(rw, r, map[string]string{"status": "running:healthy", "docker_registry_image_tag": p.imageTag(k)})
 	})
 	// The deployment history the way Coolify 4.7 serves it: the record has no
 	// image tag, its first log line names the image. A running application has
@@ -120,7 +120,7 @@ func routeRuntime(mux *http.ServeMux, w world) {
 		k, running := w.running(p)
 		if ok && running && r.URL.Query().Get("skip") == "0" {
 			logs, _ := json.Marshal([]map[string]any{
-				{"output": "Starting deployment of ghcr.io/acme/" + p.name + ":" + version(k) + " to localhost.", "type": "stdout"},
+				{"output": "Starting deployment of ghcr.io/acme/" + p.name + ":" + p.imageTag(k) + " to localhost.", "type": "stdout"},
 			})
 			uuid := fmt.Sprintf("dep-%s-%d", p.name, k)
 			deployments = append(deployments, map[string]any{
