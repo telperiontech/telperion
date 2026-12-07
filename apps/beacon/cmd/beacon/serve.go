@@ -93,7 +93,7 @@ func serve() error {
 	apiOptions := api.Options{
 		Views: views, Store: st, Broker: broker, Status: sched.Status, Plans: plans, Changelogs: changelogs, Runner: runner,
 		Tokens: tokens, Limits: api.TokenLimiter(),
-		UI: web.Handler(), Log: log,
+		UI: web.Handler(), Log: log, Version: version,
 		Auth: &session.Auth{Password: cfg.AdminPassword, Key: key, Cookie: "beacon_session", AllowBasic: true},
 	}
 	ingestMux.Handle("/api/v1/", api.NewAutomation(apiOptions))

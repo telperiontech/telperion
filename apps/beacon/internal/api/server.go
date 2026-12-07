@@ -40,6 +40,9 @@ type Options struct {
 	Tokens token.Service
 	UI     http.Handler
 	Log    *slog.Logger
+	// Version is the running binary's version ("dev" in a local build), shown
+	// in the UI's footer.
+	Version string
 	// LogEvery is how often a watched deployment's log is read; default 3 s.
 	LogEvery time.Duration
 }
@@ -61,6 +64,7 @@ func New(o Options) http.Handler {
 	api.HandleFunc("GET /api/packages/{name}/changelog.md", s.changelogMarkdown)
 	api.HandleFunc("GET /api/audit", s.audit)
 	api.HandleFunc("GET /api/status", s.status)
+	api.HandleFunc("GET /api/version", s.version)
 	api.HandleFunc("GET /api/events", s.stream)
 	api.HandleFunc("POST /api/actions/preview", s.preview)
 	api.HandleFunc("POST /api/actions", s.start)
