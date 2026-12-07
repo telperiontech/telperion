@@ -143,7 +143,8 @@ not. The path filter is GitHub's syntax (`*`, `**`, `?`, `+`, `[]`, `!`, the las
 read from the workflow file at C.
 
 - **Preview.** Each step lists its checks under `requires` (`workflow`, `state`, `detail`, `url`,
-  `sha`). A pending one is a warning and a wait (the plan can start; the step waits), a failed one
+  `sha`); the text preview (MCP, CLI) shows each under its step in every state, `ok` included
+  ("requires publish-base.yml: ok (no changes to its paths since 1a1cdcc)"). A pending one is a warning and a wait (the plan can start; the step waits), a failed one
   an error ("publish-base.yml failed for abc1234: re-run it, then preview again"), a check that
   cannot be read a warning (it is checked again when the step fires). A release with `needs`
   (`update-deps → release`) tags the head when it fires: it is checked at the current head and
