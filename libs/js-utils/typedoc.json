@@ -5,6 +5,7 @@
     "./src/boolean/index.ts",
     "./src/error/index.ts",
     "./src/function/index.ts",
+    "./src/lattice/index.ts",
     "./src/map/index.ts",
     "./src/math/index.ts",
     "./src/object/index.ts",

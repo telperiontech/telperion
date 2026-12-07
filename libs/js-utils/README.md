@@ -447,6 +447,59 @@ const base = [1, 2, 5, {}, "x", "y"];
 base.map(of('hi')); // ["hi", "hi", "hi", "hi", "hi", "hi"]
 ```
 
+### Lattice
+
+Values ordered from wide to narrow, where `meet` gives the narrower of two and `join` the wider: limits that a plan, an organization and a team each narrow, visibility levels, allow and deny lists, feature flags, or merging replicas (a CRDT merge is a `join`). Domain words (settings, policy, entitlements) stay in the app; the library only knows the structure.
+
+#### [Lattice](https://open-source.telperion.tr/js-utils/lattice/lattice)
+`meet`, `join`, `equals` and `accepts` (for values of unknown origin, e.g. stored JSON), with `within(ceiling, value)` (`value ≤ ceiling`), `meetAll` / `joinAll`, `meetSourced` (the narrowest value and the source of the last value that narrowed it), `dual()` (the order reversed) and `refine(description, accepts)` (fewer values, e.g. whole numbers ≥ 2).
+
+Built in: `Lattice.and` (`false` narrower) and `Lattice.or` (`true` narrower) for flags, `Lattice.min` (smaller narrower, `Infinity` no limit) and `Lattice.max`, `Lattice.order([...])` (listed widest first), `Lattice.intersection()` (allow lists: fewer items narrower) and `Lattice.union()` (deny lists: more items narrower), and `Lattice.record({...})`, which combines lattices key by key (a missing key is no limit), so records of records are lattices too. Write your own with `new Lattice({ description, meet, join, accepts, equals? })`; `meet` and `join` must be associative, commutative and idempotent.
+
+```typescript
+import { Lattice } from "@telperion/js-utils/lattice";
+
+const limits = Lattice.record({
+  members: Lattice.min,
+  guests: Lattice.and,
+  sharing: Lattice.order(['public', 'organization', 'private']),
+  fileTypes: Lattice.intersection<string>(),
+});
+
+limits.meet({ members: 50, sharing: 'public' }, { members: 10, guests: false }); // { members: 10, sharing: 'public', guests: false }
+limits.within({ members: 20 }, { members: 10 }); // true
+Lattice.min.meetSourced([{ value: 100, source: 'env' }, { value: 20, source: 'plan' }]); // { value: 20, source: 'plan' }
+```
+
+#### [Lattice Chain](https://open-source.telperion.tr/js-utils/lattice/lattice-chain)
+Values set at several levels, widest first (instance → organization → team), where each level may only narrow the ones above. Every key is defined once with its lattice, its default and the levels that may set it (all by default); each level's values come as a layer, and several layers may share a level with their own `source` (e.g. an organization's plan and its admin).
+
+```typescript
+import { Lattice, LatticeChain } from "@telperion/js-utils/lattice";
+
+const settings = new LatticeChain(['instance', 'organization', 'team'], {
+  'members.max': { lattice: Lattice.min, default: Infinity, levels: ['organization'] },
+  'guests.allowed': { lattice: Lattice.and, default: true },
+});
+
+const layers = [
+  { level: 'instance', values: { 'guests.allowed': true } },
+  { level: 'organization', source: 'plan', values: { 'members.max': 10 } },
+  { level: 'organization', values: { 'members.max': 50, 'guests.allowed': false } },
+] as const;
+
+settings.effective(layers); // { 'members.max': 10, 'guests.allowed': false }
+settings.explain('members.max', layers); // { value: 10, source: 'plan' }
+settings.problems('organization', { 'members.max': 20 }, layers.slice(0, 2));
+// [{ key: 'members.max', reason: 'wider', limit: { value: 10, source: 'plan' } }]
+LatticeChain.merge({ 'members.max': 50 }, { 'members.max': null }); // {}: null removes a value
+```
+
+- `effective(layers)` and `value(key, layers)`: the meet of the values each key's levels set, or its default. Values from other levels, or that the key's lattice does not accept, are ignored
+- `explain(key, layers)`: the value and the layer that limits it (its `source`, else its level; `null` when the default holds), e.g. to show "limited by your plan" on a disabled option
+- `problems(level, patch, above)`: why a change cannot be stored, against the layers above the level: `unknown` key, `level` may not set it, `type` (with the lattice's description as `expected`) or `wider` than the `limit`. `null` values are allowed: they remove a value
+- `LatticeChain.merge(values, patch)`: a level's values after a change
+
 ### Map
 
 #### [Merge](https://open-source.telperion.tr/js-utils/modules/_map_merge_.html)
