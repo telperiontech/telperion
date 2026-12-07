@@ -204,13 +204,17 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   /** Elements that take focus themselves; a press on one inside the panel may move focus there. */
   private static FOCUSABLE = "input, textarea, select, button, a[href], [tabindex], [contenteditable]";
 
-  /** The elements an ID reference list (`aria-labelledby`, …) on `host` points at, in its tree. */
+  /**
+   * The elements an ID reference list (`aria-labelledby`, …) on `host` points at, in its tree.
+   * The root is a Document or ShadowRoot while connected and the top Element of the subtree while
+   * detached (the signal watcher may re-render then); `querySelector` works on all three.
+   */
   private static referenced(host: Element, ids: string | null): Element[] | null {
-    const root = host.getRootNode() as Document | ShadowRoot;
+    const root = host.getRootNode() as ParentNode;
     const elements = (ids ?? "")
       .split(/\s+/)
       .filter(Boolean)
-      .map(id => root.getElementById(id))
+      .map(id => root.querySelector(`#${CSS.escape(id)}`))
       .filter((element): element is HTMLElement => element !== null);
 
     return elements.length ? elements : null;
