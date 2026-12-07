@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
+Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -64,6 +64,7 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 - `getSubtle` *function* — Returns the Web Crypto `SubtleCrypto` of the current environment, or throws a clear error when there is none
 - `HmacInput` *type* — Input {@link hmacSha256} signs: text is UTF-8 encoded
 - `hmacSha256` *function* — Computes the HMAC-SHA256 (RFC 2104) of data with Web Crypto
+- `JwtChain` *class* — Verifies a chain of Ed25519 (`EdDSA`) JWTs offline: the first link is signed by a trusted root key, and every later link by the key the previous link yields. What a link means (which claims are allowed where, which key it hands on) is up to the caller's `step`; the chain only decodes and verifies.
 
 ## `@telperion/js-utils/error`
 
@@ -127,7 +128,7 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 
 ## `@telperion/js-utils/promise`
 
-- `chain` *function* — Chains promises in a sequential order
+- `chain` *function* — Runs steps one after another, each receiving the value the previous step resolved with: a fold over (a)synchronous steps. The first step receives `seed`, and the result is the last step's value, or `seed` when there are no steps. A step that throws or rejects stops the chain, and later steps never run.
 - `never` *function* — Creates a promise which never resolves
 - `NEVER` *const* — A promise which never resolves
 - `NullishRejectionError` *class* — Put in the error slot of {@link tryCatch} when a promise rejects with `null` or `undefined`, because `null` in the error slot means success.

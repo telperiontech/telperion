@@ -4,7 +4,8 @@ declare global {
   export interface PromiseConstructor {
     /**
      * #### Chain
-     * Chains promises in a sequential order
+     * Runs steps one after another, each receiving the previous step's value (a fold starting from `seed`).
+     * Without a seed, the steps run in order and the result is the last step's value.
      */
     chain: typeof chain;
   }
