@@ -8,11 +8,11 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rea
 
 ## `@telperion/react-utils/form`
 
-- `Field` *function*
-- `Form` *function*
-- `FormForwarded` *const*
-- `FormProps` *interface*
-- `FormRef` *interface*
+- `Field` *function* — A field of the surrounding {@link Form }: registers a control in its `react-hook-form` context, with validation rules by name (`'email'`, `'required'`) or as `react-hook-form` rules.
+- `Form` *function* — A `<form>` on top of `react-hook-form`: provides the form context its {@link Field }s register in, validates on every change, and reports the form's value through `onChange` and `onSubmit`.
+- `FormForwarded` *const* — {@link Form} with a ref: the ref receives a {@link FormRef} to set field values from outside.
+- `FormProps` *interface* — The props of {@link Form}: the attributes of a `<form>` element, and the form's value callbacks.
+- `FormRef` *interface* — What a ref to {@link FormForwarded} exposes: sets a field's value from outside the form.
 
 ## `@telperion/react-utils/hooks`
 
@@ -29,22 +29,25 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rea
 - `useAuthAutoFetch` *function* — A custom hook for making HTTP requests with Bearer token and automatically fetching data. It automatically refreshes the token if it is expired.
 - `useAuthFetch` *function* — A custom hook for making HTTP requests with bearer token. It automatically refreshes the token if it is expired.
 - `useAutoFetch` *function* — A custom hook for making HTTP requests with fetch and automatically fetching data.
-- `useConstant` *function*
+- `useConstant` *function* — A value created once, on the first render, and the same on every render after.
 - `useDebouncedEffect` *function* — Hook that runs an effect debounced.
-- `useExistingPromiseCall` *function*
+- `useExistingPromiseCall` *function* — A function that calls `func` only when no earlier call is still pending: while one is, callers get the pending promise. Concurrent calls share one call; the next call after it settles starts a new one.
 - `useFetch` *function* — A custom hook for making HTTP requests with fetch.
 - `useInterval` *function* — Hook to run a callback at a fixed interval.
 - `useObjectMemo` *function* — Hook that memoizes an object.
 - `useObservable` *function* — The latest value of `observable` as React state: `initial` until it emits. Subscribes on mount and resubscribes when `observable` changes, so pass a stable instance.
-- `usePrevious` *function*
-- `useSubscribe` *function*
-- `useUniqueId` *function*
+- `usePrevious` *function* — The value `value` had on the previous render: `undefined` on the first one.
+- `useSubscribe` *function* — Subscribes to `observable` while the component is mounted, and again whenever `deps` change.
+- `useUniqueId` *function* — A unique ID, created once per component instance: for `id`/`htmlFor` pairs, ARIA attributes and keys.
 
 ## `@telperion/react-utils/storage`
 
-- `LocalStorageContext` *const*
-- `LocalStorageContextProvider` *function*
-- `SessionStorageContext` *const*
-- `SessionStorageContextProvider` *function*
-- `useLocalStorage` *function*
-- `useSessionStorage` *function*
+- `LocalStorageContext` *const* — The localStorage-backed reactive storage that {@link useLocalStorage} reads; provided by {@link LocalStorageContextProvider}
+- `LocalStorageContextProvider` *function* — Provides one `ReactiveWebLocalStorage` (from `@telperion/reactive-storage`) to the components below it. Its data stays until it is removed, across reloads and browser restarts.
+- `SessionStorageContext` *const* — The sessionStorage-backed reactive storage that {@link useSessionStorage} reads; provided by {@link SessionStorageContextProvider}
+- `SessionStorageContextProvider` *function* — Provides one `ReactiveWebSessionStorage` (from `@telperion/reactive-storage`) to the components below it. Its data lasts as long as the tab.
+- `StorageContextProps` *interface* — The props of {@link LocalStorageContextProvider } and {@link SessionStorageContextProvider }.
+- `StorageItem` *type* — An item of a stored list: what `push` adds and `drop` removes
+- `useLocalStorage` *function* — A key of a localStorage store as React state, from the storage of the nearest {@link LocalStorageContextProvider}.
+- `useSessionStorage` *function* — A key of a sessionStorage store as React state, from the storage of the nearest {@link SessionStorageContextProvider}.
+- `useStorage` *function* — A key of a reactive storage store as React state: the value, a setter, and the store's other operations. The value follows every change made through the same storage instance, from any component.
