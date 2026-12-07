@@ -1,4 +1,5 @@
 import { EnvFieldError } from './env-field-error';
+import { IdentityAllowlist } from './identity-allowlist';
 
 /**
  * Reads one environment variable for {@link defineEnv} fields
@@ -70,6 +71,20 @@ export abstract class EnvField {
    */
   static list(fallback: readonly string[] = []): EnvParser<string[]> {
     return value => (value === undefined ? [...fallback] : value.split(',').map(item => item.trim()).filter(Boolean));
+  }
+
+  /**
+   * A comma-separated list of emails or `<issuer URL>|<subject>` OpenID Connect identities (e.g. `'ops@example.com,
+   * https://idp.example.com|248289761001'`), as an {@link IdentityAllowlist}: `includes({ email, issuer, subject })`
+   * matches emails case-insensitively and identities exactly. Any other entry is a problem: `must be a
+   * comma-separated list of emails or <issuer URL>|<subject> identities`
+   *
+   * @param fallback The entries of an unset variable; by default nobody
+   */
+  static identities(fallback: readonly string[] = []): EnvParser<IdentityAllowlist> {
+    const list = EnvField.list(fallback);
+
+    return (value) => IdentityAllowlist.from(list(value));
   }
 
   static #finite(value: number): number {
