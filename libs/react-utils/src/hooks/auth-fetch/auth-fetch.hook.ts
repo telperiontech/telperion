@@ -39,7 +39,7 @@ export function useAuthFetch<
     if (err) {
       if (!refreshTokens) throw err;
 
-      if (!isTokenExpiredError(err)) throw err;
+      if (!(await isTokenExpiredError(err))) throw err;
 
       const [refreshTokenErr, newToken] = await tryCatch(refreshTokens());
 
