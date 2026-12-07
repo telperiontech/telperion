@@ -131,7 +131,7 @@ func exportPackage(p catalog.Package) PackageFile {
 		case d.CDEvents:
 			pf.Deploy = append(pf.Deploy, DeployFile{CDEvents: &CDEventsDeployFile{Environment: d.Target}})
 		default:
-			pf.Deploy = append(pf.Deploy, DeployFile{Target: d.Target, Coolify: &CoolifyAppFile{App: d.Coolify.App}})
+			pf.Deploy = append(pf.Deploy, DeployFile{Target: d.Target, Coolify: &CoolifyAppFile{App: d.Coolify.App, Tag: string(d.Coolify.Tag)}})
 		}
 	}
 	pf.Requires = exportRequires(p.Requires)

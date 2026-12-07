@@ -227,6 +227,11 @@ flowchart LR
   newest ended deployment failed, was cancelled or skipped, its version is shown failed on the
   target, and Beacon sets the image tag back to the running version, so the same version can be
   deployed again.
+- **Image tag templates:** a Coolify deploy writes the bare version as the image tag (keeping a
+  `v` prefix the application already uses). For an image that publishes several tags per
+  release, `tag` picks one: `- coolify-main: { app: "<uuid>", tag: "{version}-community" }`
+  deploys `1.4.0-community`, reads it back as `1.4.0`, and the version counts as published once
+  that tag is in the registry. See [design/config.md](design/config.md).
 
 ## Actions
 

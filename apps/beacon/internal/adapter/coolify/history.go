@@ -31,10 +31,10 @@ type deployment struct {
 // startLine is the log line that names the image a deployment starts.
 var startLine = regexp.MustCompile(`^Starting deployment of (\S+) to `)
 
-// version is the version the deployment deploys; "" when it does not say.
-func (dep deployment) version() string {
+// tag is the image tag the deployment deploys; "" when it does not say.
+func (dep deployment) tag() string {
 	if dep.ImageTag != "" {
-		return strings.TrimPrefix(dep.ImageTag, "v")
+		return dep.ImageTag
 	}
 	var lines []struct {
 		Output string `json:"output"`
@@ -46,7 +46,7 @@ func (dep deployment) version() string {
 		if m := startLine.FindStringSubmatch(l.Output); m != nil {
 			ref := m[1]
 			if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
-				return strings.TrimPrefix(ref[i+1:], "v")
+				return ref[i+1:]
 			}
 			return ""
 		}
@@ -67,12 +67,12 @@ func (dep deployment) state() model.State {
 	return model.Pending
 }
 
-// rollout is what runs on an application: the version of its newest finished
-// deployment, and the newest ended deployment when it did not finish after
+// rollout is what runs on an application: the image tag of its newest
+// finished deployment, and the newest ended deployment when it did not finish after
 // that (Coolify rolled it back).
 type rollout struct {
 	App     application
-	Running string      // the version that runs
+	Running string      // the image tag that runs
 	Failed  *deployment // nil when the newest ended deployment finished
 }
 
@@ -102,7 +102,7 @@ func (rt Runtime) rollout(ctx context.Context, d catalog.Deploy) (rollout, error
 		for _, dep := range page.Deployments {
 			switch dep.state() {
 			case model.OK:
-				ro.Running = dep.version()
+				ro.Running = dep.tag()
 			case model.Failed:
 				if ro.Failed == nil {
 					ro.Failed = &dep
@@ -117,7 +117,7 @@ func (rt Runtime) rollout(ctx context.Context, d catalog.Deploy) (rollout, error
 		}
 	}
 	if ro.Running == "" {
-		ro.Running = strings.TrimPrefix(app.ImageTag, "v")
+		ro.Running = app.ImageTag
 	}
 	return ro, nil
 }

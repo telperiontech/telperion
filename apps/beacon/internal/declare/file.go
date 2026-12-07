@@ -117,6 +117,7 @@ type VersionFile struct {
 // CoolifyAppFile is an application on a Coolify target.
 type CoolifyAppFile struct {
 	App string `yaml:"app"`
+	Tag string `yaml:"tag,omitempty"` // image tag template, e.g. "{version}-community"; default the bare version
 }
 
 // ParseFile reads and strictly parses a config file.

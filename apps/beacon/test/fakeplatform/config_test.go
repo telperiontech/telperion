@@ -44,3 +44,28 @@ func TestTimeline(t *testing.T) {
 		t.Error("an image service runs nothing")
 	}
 }
+
+// svc-06's Coolify app runs "{version}-community"; the registry has both tags.
+func TestEditionTag(t *testing.T) {
+	defer func(spec catalogSpec) { selected = spec }(selected)
+	selected = catalogs["rss"]
+	f, err := declare.Parse([]byte(config("http://fake:8080", "/shared/app.pem")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := f.Resolve(declare.Env{
+		Getenv:   func(k string) string { return map[string]string{"COOLIFY_TOKEN": "x"}[k] },
+		ReadFile: func(string) ([]byte, error) { return []byte("key"), nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, _ := c.Package("svc-06")
+	if got := pkg.ImageTags(); len(got) != 1 || got[0].Tag("1.2.0") != "1.2.0-community" {
+		t.Errorf("svc-06 image tags = %q", got)
+	}
+	p, _ := find("svc-06")
+	if v, ok := pkg.ImageTags()[0].Matcher().Version(p.imageTag(3)); !ok || v != version(3) {
+		t.Errorf("svc-06 runs %q, read as %q %v", p.imageTag(3), v, ok)
+	}
+}
