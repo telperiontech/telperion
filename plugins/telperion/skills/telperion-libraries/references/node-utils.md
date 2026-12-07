@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, postgres, pg, listen, notify, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc
 
 ## `@telperion/node-utils/crypto`
 
@@ -41,6 +41,7 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `EnvRuleSet` *interface* — Rules of a set of environment variables
 - `EnvValidationError` *class* — Thrown by a validator of {@link defineEnv } with every problem the environment has
 - `EnvValidator` *interface* — Validates an environment and returns it with the types of {@link TypedEnv}; the variables the rules don't name keep their type. Fits NestJS `ConfigModule.forRoot({ validate })`.
+- `IdentityAllowlist` *class* — A list of people, by email or by OpenID Connect identity, as read by {@link EnvField.identities } (e.g. the administrators of an instance)
 - `parseTrustProxy` *function* — Reads a `TRUST_PROXY` environment variable as the value of Express' `trust proxy` setting
 - `SecretRule` *interface* — Checks for a secret environment variable, applied when the variable is set (list it in {@link EnvRules.required} as well to require it)
 - `substituteEnv` *function* — Replaces `${NAME}` references in every string of a parsed configuration with environment variables
@@ -52,6 +53,15 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `eventLoopDelay` *function* — The event-loop delay of this process per window, as an Observable. Each subscription enables a `monitorEventLoopDelay` histogram, emits its percentiles, `max` and `mean` (in seconds) at the end of every window and resets it, so each emission covers its own window only; unsubscribing disables the histogram. Values have the sampling resolution subtracted, so an idle loop reads about 0 and a loop blocked for 200 ms shows a `max` of about 0.2.
 - `EventLoopDelay` *type* — Event-loop delay over one window, in seconds: the requested percentiles as `p<percentile>`, plus `max` and `mean`
 - `EventLoopDelayOptions` *interface* — Options of {@link eventLoopDelay}
+
+## `@telperion/node-utils/license`
+
+- `LicenseError` *class* — A license key that cannot be used. The message never contains the key itself.
+- `LicenseKey` *class* — Offline license keys: `base64url(payload).base64url(signature)`, the payload being JSON and the signature Ed25519 over its bytes. Verified with public keys only (shipped with the app), so no license server is needed.
+- `LicenseKeyPair` *interface* — A newly generated signing key pair (see {@link LicenseKey.generateKeyPair})
+- `LicenseProblem` *type* — Why a license key was refused: - `malformed`: not `base64url(payload).base64url(signature)`, or unset - `untrusted`: the signature does not verify with any trusted public key (tampered, or signed with another key) - `invalid-payload`: signed, but the payload is not JSON with numeric terms, or not the shape the caller expects - `expired`: `validUntil` has passed
+- `LicenseTerms` *interface* — The fields every license payload has, both in seconds since the Unix epoch (like JWT `exp` / `iat`)
+- `LicenseVerifyOptions` *interface* — How {@link LicenseKey.verify} checks a key
 
 ## `@telperion/node-utils/pg`
 
