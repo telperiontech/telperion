@@ -25,8 +25,11 @@
   --tp-color-warning: var(--color-warning);
   --tp-color-neutral: var(--color-neutral);
 
+  // @telperion/ng-ui's fields default to --tp-color-white and leave the dark theme to the app:
+  // in the dark scheme they take the surface of Beacon's cards (white / neutral-900).
   @media (prefers-color-scheme: dark) {
     --tp-color-contrast: var(--color-neutral-150);
+    --tui-field-background: var(--color-neutral-900);
   }
 }
 
