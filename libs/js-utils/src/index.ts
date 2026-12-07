@@ -21,6 +21,7 @@ export * from '@telperion/js-utils/class';
 export * from '@telperion/js-utils/crypto';
 export * from '@telperion/js-utils/error';
 export * from '@telperion/js-utils/function';
+export * from '@telperion/js-utils/lattice';
 export * from '@telperion/js-utils/map';
 export * from '@telperion/js-utils/math';
 export { ChangedProperties, ChangesPatch, changedProperties, changesToPatch, clone, deepest, deepFreeze, jsonEqual, map } from '@telperion/js-utils/object';

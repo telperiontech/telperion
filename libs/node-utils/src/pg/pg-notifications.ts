@@ -1,7 +1,25 @@
 import pg from 'pg';
-import { concat, defer, filter, finalize, from, fromEvent, map, merge, mergeMap, type Observable, of, shareReplay, switchMap, throwError } from 'rxjs';
+import {
+  concat,
+  defer,
+  filter,
+  finalize,
+  from,
+  fromEvent,
+  map,
+  merge,
+  mergeMap,
+  type Observable,
+  type ObservableInput,
+  of,
+  retry,
+  shareReplay,
+  switchMap,
+  throwError,
+} from 'rxjs';
 
 import { ConnectionEndedError } from './connection-ended-error';
+import type { PgStatement } from './pg-statement';
 
 /**
  * Opens a new, dedicated connection for {@link PgNotifications}
@@ -43,6 +61,11 @@ export class PgNotifications {
    * @see ConnectionEndedError
    */
   static readonly ConnectionEndedError = ConnectionEndedError;
+
+  /**
+   * How long {@link liveQuery} waits by default before listening again after a failure, in ms
+   */
+  static readonly #RETRY_DELAY = 1000;
 
   readonly #client$: Observable<pg.Client>;
   readonly #channels = new Map<string, Observable<string | null>>();
@@ -86,6 +109,46 @@ export class PgNotifications {
   }
 
   /**
+   * The result of `read`, read again on every notification of the channel: a live view of what the channel's
+   * notifiers change, e.g. a settings row that every instance of an app keeps in memory.
+   *
+   * - Reads once `LISTEN` is in place, then after each notification; a newer notification cancels a read in flight.
+   * - When the connection fails it listens and reads again after `retryDelay`, so a restart of the database
+   *   only delays updates.
+   * - Subscribers share one read per notification and get the last result at once. Unsubscribing the last one
+   *   stops listening.
+   *
+   * ```typescript
+   * const settings$ = notifications.liveQuery('settings', () => settings.findOneBy({ id: 1 }));
+   *
+   * // where settings are saved, in the saving transaction:
+   * const { text, values } = PgNotifications.notification('settings');
+   * await manager.query(text, values);
+   * ```
+   *
+   * @param channel The channel name, as for {@link listen}
+   * @param read Reads the current state; gets the notification's payload (`null` for the first read)
+   */
+  liveQuery<T>(channel: string, read: (payload: string | null) => ObservableInput<T>, options: PgNotifications.LiveQueryOptions = {}): Observable<T> {
+    return this.listen(channel).pipe(
+      switchMap(payload => read(payload)),
+      retry({ delay: options.retryDelay ?? PgNotifications.#RETRY_DELAY }),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+  }
+
+  /**
+   * The statement that notifies a channel (`pg_notify`). Run it in the transaction that makes the change: Postgres
+   * delivers the notification once the transaction commits, and not at all when it rolls back.
+   *
+   * @param channel The channel name, as for {@link listen}
+   * @param payload Passed to `read` of {@link liveQuery} and emitted by {@link listen}
+   */
+  static notification(channel: string, payload = ''): PgStatement {
+    return { text: 'SELECT pg_notify($1, $2)', values: [channel, payload] };
+  }
+
+  /**
    * Creates the shared stream of a channel, which removes itself when it has no subscribers left
    */
   #open(channel: string): Observable<string | null> {
@@ -124,5 +187,20 @@ export class PgNotifications {
    */
   static #quote(identifier: string): string {
     return `"${identifier.replaceAll('"', '""')}"`;
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-namespace -- the options type belongs to PgNotifications
+export namespace PgNotifications {
+  /**
+   * Options of {@link PgNotifications.liveQuery}
+   */
+  export interface LiveQueryOptions {
+    /**
+     * How long to wait before listening and reading again after the connection or a read failed, in ms
+     *
+     * @default 1000
+     */
+    readonly retryDelay?: number;
   }
 }
