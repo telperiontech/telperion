@@ -1,0 +1,30 @@
+name: OSW / React Utils Docs / Publish
+
+# Deploys the react-utils docs remote (https://open-source.telperion.tr/react-utils).
+# - Called by react-utils.publish.yml after every npm release, with that release's version.
+# - Pushing an `osw-react-utils-vX.Y.Z` tag redeploys UI-only changes; the version shown is
+#   then the latest `react-utils-v*` tag.
+
+on:
+  push:
+    tags:
+      - 'osw-react-utils-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      package-version:
+        description: react-utils version the docs are generated for
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/osw-deploy.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      project: osw/react-utils
+      site: osw-react-utils
+      sitemap: https://react-utils.open-source.telperion.tr/sitemap.xml
+      package-version: ${{ inputs.package-version }}
+    secrets: inherit

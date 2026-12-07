@@ -7,15 +7,23 @@ import { printClass, printFunctions, printTypeLike, printVariable } from './prin
 interface RawDeclaration {
 	name: string;
 	kind: DeclarationKind;
+	/** `export default`: imported without braces */
+	defaultExport?: true;
 	/** Nodes whose leading comments may hold the doc, in source order */
 	docNodes: ts.Node[];
 	signatures: string[];
 	members?: DocsMember[];
 }
 
+const hasModifier = (node: ts.Statement, kind: ts.SyntaxKind) =>
+	!!(ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((modifier) => modifier.kind === kind));
+
 function isExported(node: ts.Statement): boolean {
-	return !!(ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
+	return hasModifier(node, ts.SyntaxKind.ExportKeyword);
 }
+
+/** `{ defaultExport: true }` for an `export default` declaration, nothing otherwise */
+const exportShape = (node: ts.Statement) => (hasModifier(node, ts.SyntaxKind.DefaultKeyword) ? { defaultExport: true as const } : {});
 
 function collect(sourceFile: ts.SourceFile, checker: ts.TypeChecker): RawDeclaration[] {
 	const functions = new Map<string, ts.FunctionDeclaration[]>();
@@ -27,7 +35,7 @@ function collect(sourceFile: ts.SourceFile, checker: ts.TypeChecker): RawDeclara
 
 			if (!functions.has(name)) {
 				functions.set(name, []);
-				declarations.push({ name, kind: 'function', docNodes: [], signatures: [] });
+				declarations.push({ name, kind: 'function', docNodes: [], signatures: [], ...exportShape(statement) });
 			}
 			functions.get(name)!.push(statement);
 		} else if (ts.isClassDeclaration(statement) && statement.name) {
@@ -37,6 +45,7 @@ function collect(sourceFile: ts.SourceFile, checker: ts.TypeChecker): RawDeclara
 				docNodes: [statement],
 				signatures: [printClass(statement, checker)],
 				members: extractMembers(statement, checker),
+				...exportShape(statement),
 			});
 		} else if (ts.isVariableStatement(statement)) {
 			for (const declaration of statement.declarationList.declarations) {
@@ -60,11 +69,11 @@ function collect(sourceFile: ts.SourceFile, checker: ts.TypeChecker): RawDeclara
 	return declarations;
 }
 
-function toDocsDeclaration({ name, kind, docNodes, signatures, members }: RawDeclaration): DocsDeclaration {
+function toDocsDeclaration({ name, kind, defaultExport, docNodes, signatures, members }: RawDeclaration): DocsDeclaration {
 	const raw = docNodes.map(leadingJsDoc).find(Boolean);
 	const { title, ...doc } = parseJsDoc(raw);
 
-	return { name, kind, title: title ?? name, signatures, ...doc, ...(members?.length ? { members } : {}) };
+	return { name, kind, title: title ?? name, signatures, ...doc, ...(members?.length ? { members } : {}), ...(defaultExport ? { defaultExport } : {}) };
 }
 
 /** Every exported declaration of a module, documented */
@@ -76,8 +85,8 @@ export function extractDeclarations(sourceFile: ts.SourceFile, checker: ts.TypeC
 const camelCase = (fileName: string) => fileName.replace(/\.[\w-]+$/, '').replace(/-(\w)/g, (_, char: string) => char.toUpperCase());
 
 /** The declaration a module is named after (`smart-map` → `SmartMap`), else its first function or class */
-export function pickPrimary(declarations: DocsDeclaration[], baseName: string): DocsDeclaration | undefined {
-	const expected = camelCase(baseName);
+export function pickPrimary(declarations: DocsDeclaration[], baseName: string, configured?: string): DocsDeclaration | undefined {
+	const expected = configured ?? camelCase(baseName);
 
 	return (
 		declarations.find((declaration) => declaration.name === expected) ??

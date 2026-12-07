@@ -1,0 +1,224 @@
+/*
+ * A lab frame holds one demo inside a docs page, which draws the frame's border. Plain CSS on the
+ * docs' neutral palette: the lab is a separate build, without the remote's Tailwind utilities.
+ */
+:root {
+	color-scheme: light;
+	font: 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif;
+	color: #404040;
+	background: #fafafa;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	padding: 16px;
+}
+
+h3 {
+	margin: 0 0 8px;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: #737373;
+}
+
+p {
+	margin: 0;
+}
+
+code,
+.lab-code {
+	font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.lab-grid {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	align-items: start;
+}
+
+.lab-card {
+	display: grid;
+	gap: 10px;
+	padding: 14px;
+	border: 1px solid #e5e5e5;
+	border-radius: 10px;
+	background: #fff;
+}
+
+.lab-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.lab-footer {
+	margin-top: 12px;
+}
+
+.lab-form {
+	display: grid;
+	gap: 12px;
+}
+
+.lab-value {
+	font-size: 24px;
+	font-weight: 600;
+	color: #171717;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-muted {
+	color: #737373;
+	font-size: 13px;
+}
+
+.lab-error {
+	color: #b91c1c;
+	font-size: 12px;
+}
+
+.lab-label {
+	display: grid;
+	gap: 4px;
+	font-size: 13px;
+	font-weight: 500;
+	color: #262626;
+}
+
+.lab-input {
+	flex: 1;
+	min-width: 0;
+	padding: 6px 10px;
+	border: 1px solid #d4d4d4;
+	border-radius: 6px;
+	font: inherit;
+	background: #fff;
+}
+
+.lab-input:focus-visible,
+.lab-button:focus-visible {
+	outline: 2px solid #6366f1;
+	outline-offset: 1px;
+}
+
+.lab-button {
+	padding: 6px 12px;
+	border: 0;
+	border-radius: 6px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	color: #fff;
+	background: #4f46e5;
+	cursor: pointer;
+}
+
+.lab-button:hover {
+	background: #4338ca;
+}
+
+.lab-button-quiet {
+	color: #404040;
+	background: #f5f5f5;
+	border: 1px solid #e5e5e5;
+}
+
+.lab-button-quiet:hover {
+	background: #e5e5e5;
+}
+
+.lab-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 13px;
+}
+
+.lab-list,
+.lab-log,
+.lab-widgets {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lab-list {
+	max-height: 180px;
+	overflow: auto;
+}
+
+.lab-log li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px;
+	font-size: 13px;
+}
+
+.lab-widgets li {
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: #f5f5f5;
+}
+
+.lab-method {
+	font-size: 11px;
+	font-weight: 600;
+	color: #4f46e5;
+}
+
+.lab-status {
+	padding: 0 6px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.lab-status-2xx {
+	color: #15803d;
+	background: #dcfce7;
+}
+
+.lab-status-4xx,
+.lab-status-5xx {
+	color: #b91c1c;
+	background: #fee2e2;
+}
+
+.lab-facts {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 4px 16px;
+	margin: 0;
+}
+
+.lab-facts dt {
+	font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+	color: #737373;
+}
+
+.lab-facts dd {
+	margin: 0;
+	font-weight: 600;
+	color: #171717;
+}
+
+.lab-code {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: #f5f5f5;
+	white-space: pre-wrap;
+}

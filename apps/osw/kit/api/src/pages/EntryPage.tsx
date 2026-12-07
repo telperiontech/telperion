@@ -1,12 +1,17 @@
 import { Code, ExternalLink, Icon } from '@osw/react';
-import { CodeLine, namedImport, sourceUrl, typeImport } from '@osw/docs';
+import { CodeLine, defaultImport, namedImport, sourceUrl, typeImport } from '@osw/docs';
 import { useApiDocs } from '../config';
 import { DeclarationDetails, entryKinds, ExtensionSection, GlobalsSection, KindBadge } from '../entry';
-import type { DeclarationKind, DocsEntry } from '../model';
+import type { DeclarationKind, DocsDeclaration, DocsEntry } from '../model';
 
 const sectionTitle = 'mt-12 text-lg font-semibold tracking-tight';
 /** Kinds that exist only at the type level, so the import line uses `import type` */
 const TYPE_ONLY: DeclarationKind[] = ['type', 'interface'];
+/** The line that imports the entry's primary declaration from its module */
+const importLine = (primary: DocsDeclaration, from: string) =>
+	primary.defaultExport
+		? defaultImport(primary.name, from)
+		: (TYPE_ONLY.includes(primary.kind) ? typeImport : namedImport)([primary.name], from);
 
 export function EntryPage({ entry }: { entry: DocsEntry }) {
 	const { name, overviewPath, docsPath, getCategory, entryShowcase: Showcase } = useApiDocs();
@@ -30,7 +35,7 @@ export function EntryPage({ entry }: { entry: DocsEntry }) {
 				{primary.summary && <p className="mt-3 text-base leading-relaxed text-neutral-660">{primary.summary}</p>}
 				<div className="mt-5 flex flex-wrap items-center gap-3">
 					<div className="min-w-0 flex-1">
-						<CodeLine code={(TYPE_ONLY.includes(primary.kind) ? typeImport : namedImport)([primary.name], entry.importPath)} language="ts" />
+						<CodeLine code={importLine(primary, entry.importPath)} language="ts" />
 					</div>
 					<ExternalLink
 						href={sourceUrl(entry.sourcePath)}

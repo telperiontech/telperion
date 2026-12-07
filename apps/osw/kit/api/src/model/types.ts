@@ -28,6 +28,8 @@ export interface DocsDeclaration {
 	see: string[];
 	/** Documented public members of a class, own ones first, then inherited ones */
 	members?: DocsMember[];
+	/** Exported as the module's `export default` */
+	defaultExport?: true;
 }
 
 export type MemberKind = 'constructor' | 'method' | 'property' | 'accessor';

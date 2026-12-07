@@ -1,12 +1,11 @@
-import { useState } from 'react';
 import { Panel, PanelAction } from '@osw/docs';
+import { LabFrame, useLabLink } from '@osw/lab/page';
 import { useConstant } from '@telperion/react-utils/hooks/constant.hook';
 import { useObservable } from '@telperion/react-utils/hooks/observable.hook';
 import { useSubscribe } from '@telperion/react-utils/hooks/subscribe.hook';
 import { catchError, EMPTY, from, mergeMap, Subject } from 'rxjs';
-import { Scenario, type ScenarioCall } from '../../scenarios';
-import { LabSession } from './lab-session';
-import { labUrl, type LabDemo } from './lab-url';
+import { LabChannels, LabDemos, Scenario, type LabDemo, type ScenarioCall } from '../../scenarios';
+import { ControlClient, LabSession } from './lab-session';
 import { ScenarioForm } from './ScenarioForm';
 import { WireLog } from './wire-log';
 import { WireTable } from './WireTable';
@@ -21,8 +20,8 @@ const ROUTES: Record<LabDemo, { client: string; host: string }> = {
  * client, answered by its host in another realm, and every step is listed in the wire log.
  */
 export function LiveDemo({ demo }: { demo: LabDemo }) {
-	const [frame] = useState(() => Promise.withResolvers<HTMLIFrameElement>());
-	const session = useConstant(() => new LabSession(demo, frame.promise));
+	const lab = useLabLink((frame) => new ControlClient(LabChannels.control, frame));
+	const session = useConstant(() => new LabSession(demo, lab));
 	const sends$ = useConstant(() => new Subject<ScenarioCall>());
 	const clears$ = useConstant(() => new Subject<void>());
 	const log = useObservable(useConstant(() => WireLog.of(session.wire$, clears$)), []);
@@ -51,12 +50,7 @@ export function LiveDemo({ demo }: { demo: LabDemo }) {
 						<ScenarioForm key={name} name={name} onSend={(call) => sends$.next(call)} />
 					))}
 				</div>
-				<iframe
-					src={labUrl(demo)}
-					title={`messenger ${demo} lab`}
-					onLoad={(event) => frame.resolve(event.currentTarget)}
-					className="block h-16 w-full rounded-b-xl border-0 border-t border-dashed border-neutral-110 bg-neutral-10"
-				/>
+				<LabFrame link={lab} params={{ [LabDemos.param]: demo }} title={`messenger ${demo} lab`} className="bg-neutral-10" />
 			</Panel>
 
 			<Panel

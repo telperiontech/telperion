@@ -6,76 +6,14 @@
   "tags": ["scope:osw", "type:docs-app", "framework:react"],
   "implicitDependencies": ["messenger", "osw/kit/tokens", "osw/kit/api"],
   "metadata": {
-    "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin. Below: the lab (live demos in an iframe on the remote's own origin)."
+    "description": "Docs remote; serve, build, generate-model and build/lab (the live demos' lab page, see @osw/lab) targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin."
   },
   "targets": {
-    "serve": {
-      "dependsOn": ["generate-model", "build/lab"],
-      "options": {
-        "commands": [
-          {
-            "command": "nx run osw/messenger:build/tailwind-config -- --watch",
-            "readyWhen": "Sass is watching for changes"
-          },
-          "nx run osw/messenger:build/lab:development --watch",
-          "nx run osw/messenger:serve/app"
-        ]
-      }
-    },
     "serve/app": {
       "options": { "port": 10532 }
     },
-    "build": {
-      "dependsOn": [
-        "osw/messenger:generate-model",
-        "osw/messenger:build/tailwind-config",
-        "osw/messenger:build/lab",
-        "osw/messenger:build/app"
-      ]
-    },
     "build/app": {
-      "dependsOn": ["generate-model", "build/tailwind-config", "build/lab"],
-      "options": {
-        "compiler": "swc",
-        "assets": [
-          "libs/messenger/docs-app/src/assets",
-          {
-            "input": "dist/osw/messenger-lab",
-            "glob": "**/*",
-            "output": "lab"
-          }
-        ]
-      }
-    },
-    "build/lab": {
-      "executor": "@nx/webpack:webpack",
-      "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
-      "options": {
-        "compiler": "swc",
-        "outputPath": "dist/osw/messenger-lab",
-        "index": "libs/messenger/docs-app/src/lab/index.html",
-        "baseHref": "./",
-        "main": "libs/messenger/docs-app/src/lab/main.ts",
-        "tsConfig": "libs/messenger/docs-app/tsconfig.lab.json",
-        "webpackConfig": "libs/messenger/docs-app/webpack.lab.config.ts"
-      },
-      "configurations": {
-        "development": {
-          "extractLicenses": false,
-          "optimization": false,
-          "sourceMap": true,
-          "vendorChunk": true
-        },
-        "production": {
-          "optimization": true,
-          "outputHashing": "all",
-          "sourceMap": false,
-          "namedChunks": false,
-          "extractLicenses": true,
-          "vendorChunk": false
-        }
-      }
+      "options": { "compiler": "swc" }
     }
   }
 }

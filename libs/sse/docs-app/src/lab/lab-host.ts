@@ -1,5 +1,6 @@
+import { LabHost as LabFrameHost } from '@osw/lab/frame';
 import { Listen } from '@telperion/messenger';
-import { IframeMessageHost, type UpcomingMessage } from '@telperion/messenger/iframe';
+import type { UpcomingMessage } from '@telperion/messenger/iframe';
 import type { SseMessage } from '@telperion/sse';
 import { catchError, concat, concatWith, defer, map, merge, of, share, Subject, switchMap, take, type Observable } from 'rxjs';
 import { LAB_CHANNEL, LabRecords, type LabRecord, type ScenarioName } from '../scenarios';
@@ -10,7 +11,7 @@ import { ScenarioClients } from './scenario-clients';
  * The lab's end of the docs page's requests: runs one scenario at a time with a real `SseClient`
  * against the Service Worker, and streams the timeline of both ends to the page.
  */
-export class LabHost extends IframeMessageHost {
+export class LabHost extends LabFrameHost {
 	readonly #runs = new Subject<ScenarioName | null>();
 
 	/** The client's records of the current run; a new run, or a stop, ends the previous one */
