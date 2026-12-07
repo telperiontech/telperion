@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
+Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -162,6 +162,8 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 
 ## `@telperion/js-utils/time`
 
+- `addMonths` *function* — Moves a date by whole calendar months in UTC, keeping the time of day. When the target month is shorter, the day clamps to its last day (31 January + 1 month → 28 or 29 February), instead of rolling over into the next month as `Date#setUTCMonth` does. Returns a new `Date` and leaves the input unchanged.
+- `addYears` *function* — Moves a date by whole calendar years in UTC, keeping the time of day; it does not add 365-day blocks. 29 February clamps to 28 February in a common year (not 1 March, as `Date#setUTCFullYear` gives). Returns a new `Date` and leaves the input unchanged.
 - `days` *function* — Converts days to milliseconds
 - `DurationUnit` *type* — A unit {@link parseDuration} accepts: `ms`, `s`, `m`, `h`, `d` or `w`
 - `exponentialBackoff` *function* — Creates a delay function for retries: `min(max, initial × factor^(attempt − 1))` milliseconds, optionally with jitter.

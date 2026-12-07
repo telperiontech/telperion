@@ -890,6 +890,27 @@ import { years } from "@telperion/js-utils/time";
 const licenseExpiry = Date.now() + years(1); // ~1 year from now
 ```
 
+#### [Add Months](https://open-source.telperion.tr/js-utils/time/add-months)
+Moves a date by whole calendar months in UTC, keeping the time of day. When the target month is shorter, the day clamps to its last day instead of rolling over into the next month. Returns a new `Date`; negative values move backwards, fractions are truncated.
+
+```typescript
+import { addMonths } from "@telperion/js-utils/time";
+
+addMonths(new Date('2025-01-31T09:30:00Z'), 1); // 2025-02-28T09:30:00Z
+addMonths(new Date('2025-01-31T09:30:00Z'), 2); // 2025-03-31T09:30:00Z
+```
+
+#### [Add Years](https://open-source.telperion.tr/js-utils/time/add-years)
+Moves a date by whole calendar years in UTC, keeping the time of day; unlike `Date.now() + years(n)` it does not add 365-day blocks. 29 February becomes 28 February in a common year (not 1 March). Returns a new `Date`; negative values move backwards, fractions are truncated.
+
+```typescript
+import { addYears } from "@telperion/js-utils/time";
+
+addYears(new Date('2025-06-15T12:00:00Z'), 3); // 2028-06-15T12:00:00Z
+addYears(new Date('2024-02-29T12:00:00Z'), 1); // 2025-02-28T12:00:00Z
+addYears(new Date('2024-02-29T12:00:00Z'), 4); // 2028-02-29T12:00:00Z
+```
+
 #### [Parse Duration](https://open-source.telperion.tr/js-utils/time/parse-duration)
 Parses a `<number><unit>` string into milliseconds. Units: `ms`, `s`, `m`, `h`, `d`, `w`. The amount must be a non-negative whole number (write `90m`, not `1.5h`); whitespace around the value is ignored. Throws on anything else.
 
