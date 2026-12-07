@@ -98,6 +98,9 @@ func Preview(p plan.Preview, refusals []string) string {
 			line += "; waits for " + strings.Join(st.Waits, ", ")
 		}
 		b.WriteString(line + "\n")
+		for _, c := range st.Requires {
+			b.WriteString("  " + CheckLine(c) + "\n")
+		}
 	}
 	list := func(title string, items []string) {
 		if len(items) > 0 {
@@ -117,6 +120,19 @@ func Preview(p plan.Preview, refusals []string) string {
 	}
 	fmt.Fprintf(&b, "\nfingerprint: %s\n", p.Fingerprint)
 	return strings.TrimLeft(b.String(), "\n")
+}
+
+// CheckLine is a step's prerequisite workflow check, in every state:
+// "requires publish-base.yml: ok (no changes to its paths since 1a1cdcc)".
+func CheckLine(c model.Check) string {
+	s := fmt.Sprintf("requires %s: %s", c.Workflow, c.State)
+	if c.Detail != "" {
+		s += " (" + c.Detail + ")"
+	}
+	if c.URL != "" {
+		s += " " + c.URL
+	}
+	return s
 }
 
 // Recipes is the recipes with their steps.
