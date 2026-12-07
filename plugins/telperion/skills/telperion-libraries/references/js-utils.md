@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
+Keywords: lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -88,6 +88,11 @@ Keywords: object, json equal, changed properties, diff, patch, deep clone, array
 ## `@telperion/js-utils/is-truthy`
 
 - `isTruthy` *function* — * * * Example usage: ```typescript import { isTruthy } from "@telperion/js-utils";
+
+## `@telperion/js-utils/lattice`
+
+- `Lattice` *class* — A lattice over the values of `T`: `meet` gives the narrower of two values, `join` the wider one. Use it wherever values are layered and each layer may only narrow (or only widen) what the one above allows: limits a plan sets for an organization and the organization for a team, visibility levels, feature flags, allow and deny lists, or merging replicas (a CRDT merge is a `join`).
+- `LatticeChain` *class* — Values set at several levels, from the widest to the narrowest (e.g. instance → organization → team), where each level may only narrow what the levels above allow. Every key is defined once, with its {@link Lattice}, its default and the levels that may set it; each level's values come as a layer, widest first. The chain gives the effective values, which layer limits each one, and what is wrong with a change a level wants to store.
 
 ## `@telperion/js-utils/limit`
 
