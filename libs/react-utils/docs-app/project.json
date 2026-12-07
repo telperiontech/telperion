@@ -1,0 +1,19 @@
+{
+  "name": "osw/react-utils",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/react-utils/docs-app/src",
+  "projectType": "application",
+  "tags": ["scope:osw", "type:docs-app", "framework:react"],
+  "implicitDependencies": ["react-utils", "messenger", "osw/kit/tokens", "osw/kit/api"],
+  "metadata": {
+    "description": "Docs remote; serve, build, generate-model and build/lab (the live demos' lab page, see @osw/lab) targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin."
+  },
+  "targets": {
+    "serve/app": {
+      "options": { "port": 10534 }
+    },
+    "build/app": {
+      "options": { "compiler": "swc" }
+    }
+  }
+}

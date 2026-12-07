@@ -1,0 +1,6 @@
+{
+  "name": "@osw/react-utils-docs",
+  "private": true,
+  "description": "osw docs remote for @telperion/react-utils. Resets the workspace's module type so the CommonJS generator scripts run under @swc-node/register.",
+  "type": "commonjs"
+}

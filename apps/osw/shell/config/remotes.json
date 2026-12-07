@@ -11,5 +11,6 @@
   { "name": "beacon" },
   { "name": "dom-utils" },
   { "name": "messenger" },
-  { "name": "sse" }
+  { "name": "sse" },
+  { "name": "react-utils" }
 ]

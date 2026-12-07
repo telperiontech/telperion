@@ -126,6 +126,7 @@ export const libraries: Library[] = [
 		ecosystem: 'frameworks',
 		icon: 'animation',
 		type: 'npm',
+		docsPath: '/react-utils',
 	},
 	{
 		name: '@telperion/ng-pack',
