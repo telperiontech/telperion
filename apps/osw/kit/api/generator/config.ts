@@ -24,6 +24,11 @@ export interface ApiModelConfig {
 	 * `{ 'static/async-iterator': 'to-async-iteratable' }`. Others are matched by file name.
 	 */
 	extensionBases?: Record<string, string>;
+	/**
+	 * The declaration a module is documented as, when its file name does not name it, e.g.
+	 * `{ 'hooks/fetch/fetch.hook': 'useFetch' }`. Others are matched by file name.
+	 */
+	primaries?: Record<string, string>;
 	/** Module ids (relative to `src`, no extension) of internal helpers that are not entry points, e.g. `['json-parse']` */
 	exclude?: string[];
 }

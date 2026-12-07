@@ -10,7 +10,7 @@ import { getSourceFile } from './program';
 function buildEntry(module: ModuleFile, program: ts.Program, config: ApiModelConfig): DocsEntry | undefined {
 	const sourceFile = getSourceFile(program, config.workspaceRoot, module.sourcePath);
 	const declarations = extractDeclarations(sourceFile, program.getTypeChecker());
-	const primary = pickPrimary(declarations, module.baseName);
+	const primary = pickPrimary(declarations, module.baseName, config.primaries?.[module.id]);
 
 	if (!primary) return undefined;
 

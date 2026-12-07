@@ -16,7 +16,9 @@ export interface ModuleFile {
 	baseName: string;
 }
 
-const IGNORED = /(\.spec|\.test|\.d)\.ts$/;
+const IGNORED = /(\.spec|\.test|\.d)\.tsx?$/;
+/** Source modules: TypeScript, with or without JSX */
+const SOURCE = /\.tsx?$/;
 
 function walk(workspaceRoot: string, dir: string): string[] {
 	return readdirSync(join(workspaceRoot, dir), { withFileTypes: true }).flatMap((dirent) => {
@@ -24,12 +26,12 @@ function walk(workspaceRoot: string, dir: string): string[] {
 
 		if (dirent.isDirectory()) return walk(workspaceRoot, path);
 
-		return dirent.name.endsWith('.ts') && !IGNORED.test(dirent.name) && dirent.name !== 'index.ts' ? [path] : [];
+		return SOURCE.test(dirent.name) && !IGNORED.test(dirent.name) && dirent.name.replace(SOURCE, '') !== 'index' ? [path] : [];
 	});
 }
 
 function toModuleFile(sourcePath: string, config: ApiModelConfig): ModuleFile {
-	const id = posix.relative(sourceRoot(config), sourcePath).replace(/\.ts$/, '');
+	const id = posix.relative(sourceRoot(config), sourcePath).replace(SOURCE, '');
 	const segments = id.split('/');
 	const baseName = segments[segments.length - 1];
 	const folder = segments.length > 1 ? segments[segments.length - 2] : '';
