@@ -10,3 +10,5 @@
 /* Classes used by the shared docs kits */
 @source "../../../../../apps/osw/kit/api/src";
 @source "../../../../../apps/osw/kit/docs/src";
+/* The lab frame (@osw/lab/page) */
+@source "../../../../../apps/osw/kit/lab/src/page";

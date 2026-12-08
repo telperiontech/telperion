@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ApiGuide } from '@osw/api';
+import { LiveDemo } from '../lab';
 import { GUIDE_CATALOG, type GuideId } from './catalog';
 import actions from './content/actions.md';
 import api from './content/api.md';
@@ -12,11 +13,11 @@ import { GuideArticle } from './GuideArticle';
 
 /** Each guide's markdown, and the live demos its `<!-- demo: <name> -->` markers place */
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
-	fetching: { source: fetching, demos: {} },
+	fetching: { source: fetching, demos: { fetch: <LiveDemo demo="fetch" /> } },
 	actions: { source: actions, demos: {} },
 	forms: { source: forms, demos: {} },
 	api: { source: api, demos: {} },
-	storage: { source: storage, demos: {} },
+	storage: { source: storage, demos: { storage: <LiveDemo demo="storage" /> } },
 	templates: { source: templates, demos: {} },
 	'app-config': { source: appConfig, demos: {} },
 };

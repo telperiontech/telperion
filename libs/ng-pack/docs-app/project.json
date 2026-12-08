@@ -3,10 +3,10 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/ng-pack/docs-app/src",
   "projectType": "application",
-  "tags": ["scope:osw", "type:docs-app", "framework:react"],
-  "implicitDependencies": ["ng-pack", "osw/kit/tokens", "osw/kit/api"],
+  "tags": ["scope:osw", "type:docs-app", "framework:react", "lab:angular"],
+  "implicitDependencies": ["ng-pack", "messenger", "osw/kit/tokens", "osw/kit/api"],
   "metadata": {
-    "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin. generate-model reads every secondary entry point (<lib>/<entry>/src), not <lib>/src."
+    "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin; the lab page (lab:angular) is an Angular app, its Service Worker built apart by build/lab-server. generate-model reads every secondary entry point (<lib>/<entry>/src), not <lib>/src."
   },
   "targets": {
     "serve/app": {
