@@ -272,6 +272,24 @@ describe('actionSignal', () => {
     expect(remove.message()).toBe('board is locked');
   });
 
+  it('words errors by the code of their body with codes, before messages', async () => {
+    const remove = actionSignal({
+      request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
+      messages: { 409: 'Conflict' },
+      codes: { LOCKED: ({ by }) => `${String(by)} is editing this board` },
+    }, injector);
+
+    remove.run('a');
+    backend.expectOne('/api/boards/a').flush({ code: 'LOCKED', message: 'locked', by: 'Ada' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(remove.message()).toBe('Ada is editing this board');
+
+    remove.run('b');
+    backend.expectOne('/api/boards/b').flush({ code: 'OTHER', message: 'other' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(remove.message()).toBe('Conflict');
+  });
+
   it('still settles a succeeded run when a reload destroys its injector', async () => {
     const host = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
     const boards = fetcherSignal<string[]>({ url: '/api/boards', fallback: [] }, injector);

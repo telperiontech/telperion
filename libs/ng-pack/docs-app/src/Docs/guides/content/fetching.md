@@ -44,6 +44,10 @@ readonly members = fetcherSignal<Member[]>({
 
 `:name` placeholders in `url` are filled from `params`, URL-encoded. `queryParams` takes a plain object or `HttpParams`.
 
+<!-- demo: fetch -->
+
+A Service Worker plays the API in this demo. Typing in the search sends one request per pause; its log shows each request the list made. Adding a book is an [`actionSignal`](./actions) run with `reloads: [this.books]`: the button stays busy until the list has the new book. Add a title twice to see the server's error as `message()`.
+
 ## When to load again
 
 - `skip: true` (a value or a signal) sends nothing while it holds, e.g. while there are no ids to ask for.
@@ -55,3 +59,26 @@ readonly status = fetcherSignal<Status[]>({ url: '/api/status', fallback: [], re
 ```
 
 For requests a user starts (POST, PATCH, DELETE), use [`actionSignal`](./actions): it reloads the fetchers that show the changed data.
+
+## Paged lists
+
+For a list endpoint of [`@telperion/nest-pack/pagination`](https://github.com/telperiontech/telperion/tree/main/libs/nest-pack) (`?page&pageSize&search` → `{ items, total, page, pageSize }`), `PagedQuery` of [`@telperion/ng-pack/pagination`](../pagination/paged-query) keeps the search and the page: the search is trimmed and debounced, and a new search starts over at page 1.
+
+```ts
+protected readonly query = new PagedQuery();
+
+protected readonly members = fetcherSignal<Page<Member> | null>({
+  url: '/api/members',
+  queryParams: this.query.queryParams,
+  fallback: null,
+});
+```
+
+```html
+<form role="search" (tngValueChange)="query.searches.next($event)">
+  <tui-field label="Search"><input type="search" name="search" ngModel></tui-field>
+</form>
+<tui-pager [query]="query" [page]="members()" />
+```
+
+`tui-pager` comes from `@telperion/ng-ui/pager`; any pager that sets `query.page` works the same.

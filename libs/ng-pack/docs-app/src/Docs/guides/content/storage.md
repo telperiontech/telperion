@@ -20,6 +20,10 @@ export class ThemeToggle {
 
 A key that was never set, or was deleted, reads `undefined`.
 
+<!-- demo: storage -->
+
+Both components read the `items` key of the `todos` store. Push and drop items, then hide the second component and show it again: the new instance reads the saved list. Reloading the page keeps it too.
+
 ## Setup
 
 Provide each storage once, with an optional app name that prefixes every key:

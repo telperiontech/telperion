@@ -153,6 +153,26 @@ without a value sends the request without a token.
 
 Add it with `withInterceptors([apiInterceptor])`. It needs `provideApi()`.
 
+### `apiHeadersInterceptor(options): HttpInterceptorFn`
+
+Adds headers to the requests of one service, e.g. the tenant or organization the user works in. The headers
+are read for each request in the interceptor's injection context, so a signal (or a function that injects
+one) keeps them current. Other services, anonymous (`@`) requests and full URLs pass as they are. Put it
+before `apiInterceptor`, which turns the `@@` URL into the full URL.
+
+```ts
+provideHttpClient(withInterceptors([
+  apiHeadersInterceptor({ headers: () => inject(ActiveOrganization).headers() }),
+  apiInterceptor,
+]))
+```
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `headers` | `() => Record<string, string>` | The headers, read per request in an injection context |
+| `service` | `string` | The service whose requests get them; default `''` |
+| `authenticated` | `boolean` | `@@` requests (default `true`) or `@` requests (`false`) |
+
 ### `ApiAuth`
 
 | Member | Description |

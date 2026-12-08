@@ -74,7 +74,8 @@
             "path": "libs/ng-ui/README.md",
             "replace": {
               "./form/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-ui/form",
-              "./form/field/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-ui/form/field"
+              "./form/field/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-ui/form/field",
+              "./pager/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-ui/pager"
             }
           }
         ],

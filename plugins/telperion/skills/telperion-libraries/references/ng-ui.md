@@ -6,7 +6,7 @@ Angular UI element library organized as secondary entry points. Includes form, f
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-ui
 
-Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, secondary-entrypoint, typescript
+Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, secondary-entrypoint, typescript, pagination, pager
 
 ## `@telperion/ng-ui/form/field`
 
@@ -26,3 +26,8 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 - `NATIVE_FOCUS_WATCHERS` *const*
 - `provideFocusWatcher` *function*
 - `SelectFocusWatcherDirective` *class* — Tells a field when a `<tp-select>` (`@telperion/elements/select`) has focus. Its focus sits on the combobox inside the element's shadow root, so the host sees `focusin` / `focusout` (which bubble out of it) rather than its own `focus` / `blur`.
+
+## `@telperion/ng-ui/pager`
+
+- `PagerComponent` *class* — Previous and next buttons for a `PagedQuery` of `@telperion/ng-pack/pagination`, with where the list stands between them (`Page 2 of 5 · 112 in all`). The buttons set the query's page; the summary and their disabled states follow the page the server answered (`null` before it did).
+- `PagerSummary` *interface* — Where a pager stands, for its summary

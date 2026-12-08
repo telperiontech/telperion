@@ -8,7 +8,7 @@ Angular UI element library organized as ng-packagr secondary entry points.
 pnpm add @telperion/ng-ui @telperion/ng-pack
 ```
 
-`@telperion/ng-pack` (`^5.3.0 || ^6.0.0`) is a peer dependency, so the app and `ng-ui` share one copy of
+`@telperion/ng-pack` (`^6.5.0`) is a peer dependency, so the app and `ng-ui` share one copy of
 its injection tokens and directives. npm 7+ and pnpm install it automatically when it is missing.
 
 ## Entry points
@@ -17,6 +17,7 @@ its injection tokens and directives. npm 7+ and pnpm install it automatically wh
 | ------------------------------- | ---------------------------------------- |
 | `@telperion/ng-ui`              | Library version constant                 |
 | `@telperion/ng-ui/form`         | (placeholder for future form-level APIs) |
+| `@telperion/ng-ui/pager`        | `PagerComponent` (`tui-pager`): previous / next buttons for a `PagedQuery` of `@telperion/ng-pack/pagination` |
 | `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`: `ValidSubmitDirective`, `ValueChangeDirective`, `ResetOnDirective`, `CheckListDirective`, `CheckOptionDirective`, `ModelArrayDirective`, `ModelItemDirective`) |
 
 ## Usage

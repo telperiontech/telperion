@@ -38,6 +38,41 @@ describe('describeHttpError', () => {
     expect(describeHttpError(response({ status: 422, statusText: 'Unprocessable Entity', error: { message: [] } }))).toBe('422 Unprocessable Entity');
   });
 
+  describe('codes and statuses', () => {
+    const codes = {
+      LAST_OWNER: 'An organization needs at least one owner.',
+      MEMBERS_LIMIT: ({ limit }: { limit?: unknown }) => `The limit is ${limit} members.`,
+    };
+    const refusal = (status: number, body: object) => response({ status, statusText: 'Refused', error: body });
+
+    it('words a known code, as a text or from the body', () => {
+      expect(describeHttpError(refusal(409, { code: 'LAST_OWNER', message: 'last owner' }), { codes })).toBe('An organization needs at least one owner.');
+      expect(describeHttpError(refusal(403, { code: 'MEMBERS_LIMIT', message: 'limit', limit: 10 }), { codes })).toBe('The limit is 10 members.');
+    });
+
+    it('puts a code before the status message', () => {
+      expect(describeHttpError(refusal(409, { code: 'LAST_OWNER' }), { codes, statuses: { 409: 'Conflict' } }))
+        .toBe('An organization needs at least one owner.');
+    });
+
+    it('words an unknown code by its status, then by its body', () => {
+      expect(describeHttpError(refusal(404, { code: 'GONE', message: 'gone' }), { codes, statuses: { 404: 'Not here' } })).toBe('Not here');
+      expect(describeHttpError(refusal(404, { code: 'GONE', message: 'gone' }), { codes })).toBe('gone');
+    });
+
+    it('ignores codes that only the prototype has', () => {
+      expect(describeHttpError(refusal(400, { code: 'toString', message: 'bad' }), { codes })).toBe('bad');
+    });
+
+    it('ignores a code that is not a string', () => {
+      expect(describeHttpError(refusal(400, { code: 404, message: 'bad' }), { codes: { 404: 'number' } })).toBe('bad');
+    });
+
+    it('describes errors without an HTTP response as before', () => {
+      expect(describeHttpError(new Error('boom'), { codes, statuses: { 500: 'x' } })).toBe('boom');
+    });
+  });
+
   it('describes other values with describeError', () => {
     expect(describeHttpError(new Error('Request failed', { cause: new Error('ECONNRESET') }))).toBe('Request failed; caused by: ECONNRESET');
     expect(describeHttpError('plain')).toBe('plain');
