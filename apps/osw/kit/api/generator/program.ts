@@ -24,3 +24,11 @@ export function getSourceFile(program: ts.Program, workspaceRoot: string, source
 
 	return file;
 }
+
+/** What can be imported from a module: the names it exports, through `export *` too (`default` for a default export) */
+export function exportedNames(program: ts.Program, workspaceRoot: string, sourcePath: string): ReadonlySet<string> {
+	const checker = program.getTypeChecker();
+	const symbol = checker.getSymbolAtLocation(getSourceFile(program, workspaceRoot, sourcePath));
+
+	return new Set(symbol ? checker.getExportsOfModule(symbol).map((exported) => exported.name) : []);
+}

@@ -1,0 +1,70 @@
+## Short URLs per service
+
+`provideApi()` names the APIs an app talks to, and `apiInterceptor` sends `HttpClient` requests to them. A URL starting with `@@` carries the access token; one starting with `@` does not (sign-in, token refresh). Any other URL passes through unchanged.
+
+```ts
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { apiInterceptor, provideApi } from '@telperion/ng-pack/http';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHttpClient(withInterceptors([apiInterceptor])),
+    provideApi({
+      services: {
+        '': () => inject(AppConfig).value$.pipe(map((config) => config.apiBaseUrl)), // the default service
+        billing: 'https://billing.example.com',
+      },
+      auth: SessionService,
+    }),
+  ],
+};
+```
+
+| URL | Sent to | Token |
+| --- | --- | --- |
+| `@@/projects` | `<default>/projects` | yes |
+| `@@billing/invoices` | `<billing>/invoices` | yes |
+| `@/auth/login` | `<default>/auth/login` | no |
+
+A base URL may be a string, a signal, a `Promise` or an `Observable`, or a function returning one. Requests wait until it has a value, e.g. while the [runtime config](./app-config) loads.
+
+## The session
+
+`auth` is a service implementing `ApiAuth`. `token()` is read for every request and may be asynchronous, e.g. a token handed over by a microfrontend host.
+
+```ts
+@Injectable({ providedIn: 'root' })
+export class SessionService implements ApiAuth {
+  readonly #http = inject(HttpClient);
+  readonly token = localStorageSignal<string>('session', 'token');
+
+  refresh() {
+    return this.#http.post<{ token: string }>('@/auth/refresh', null, { withCredentials: true }).pipe(
+      map(({ token }) => token),
+      tap((token) => this.token.set(token)),
+    );
+  }
+
+  end() {
+    this.token.delete();
+  }
+}
+```
+
+When an `@@` request fails with an expired token (status 401, or what `expired(error)` says), every request failing meanwhile waits for **one** `refresh()` and is sent again with the new token. Without `refresh`, or when it fails, `end()` is called. Send the refresh itself as an `@` request, so its failure does not start another one.
+
+## Event streams on the same services
+
+`SseClient` from `@telperion/ng-pack/sse-client` opens Server-Sent Events over `fetch`, as `Observable`s. With `withApiServices()` it takes the same `@@` and `@` URLs, sends the token on every connection attempt, and shares the token refresh with `HttpClient`.
+
+```ts
+providers: [
+  provideHttpClient(withInterceptors([apiInterceptor])),
+  provideApi({ services: { '': apiBaseUrl }, auth: SessionService }),
+  provideSseClient(withApiServices()),
+];
+
+readonly notifications$ = inject(SseClient).start('@@/notifications');
+```
+
+Streams reconnect with `Last-Event-ID` after the server ends them, with a growing delay after failures; `withSseReconnect()` changes that. `withSseInterceptors()` adds interceptors that run on every connection attempt, inside the injection context.

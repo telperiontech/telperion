@@ -1,0 +1,57 @@
+## A request as a signal
+
+`fetcherSignal()` sends a request with Angular's `HttpClient` and gives its response as a signal. `fallback` is the value until the first response, and the value after a failed one. `loading()` and `error()` say where the request stands.
+
+```ts
+import { Component } from '@angular/core';
+import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
+
+@Component({
+  selector: 'app-users',
+  template: `
+    @if (users.loading()) {
+      <p>Loading…</p>
+    } @else if (users.error()) {
+      <p>Failed to load users.</p>
+    }
+    @for (user of users(); track user.id) {
+      <li>{{ user.name }}</li>
+    }
+  `,
+})
+export class Users {
+  readonly users = fetcherSignal<User[]>({ url: '/api/users', fallback: [] });
+}
+```
+
+It needs `provideHttpClient()`, and an injection context: a field initializer, or an `injector` option.
+
+## Options from signals
+
+Any option may be a plain value, a `Signal`, an `Observable` or a `Promise`. When one changes, the request is sent again; changes that come together send one request.
+
+```ts
+readonly teamId = input.required<string>();
+readonly query = signal('');
+
+readonly members = fetcherSignal<Member[]>({
+  url: '/api/teams/:team/members',
+  params: computed(() => ({ team: this.teamId() })),
+  queryParams: computed(() => ({ q: this.query() })),
+  fallback: [],
+});
+```
+
+`:name` placeholders in `url` are filled from `params`, URL-encoded. `queryParams` takes a plain object or `HttpParams`.
+
+## When to load again
+
+- `skip: true` (a value or a signal) sends nothing while it holds, e.g. while there are no ids to ask for.
+- `reload()` sends the current request again, and returns a `Promise` of its new value.
+- `reloadOn` does the same on every emission of an `Observable`: a timer, or a server-sent event that says the data changed.
+
+```ts
+readonly status = fetcherSignal<Status[]>({ url: '/api/status', fallback: [], reloadOn: interval(15_000) });
+```
+
+For requests a user starts (POST, PATCH, DELETE), use [`actionSignal`](./actions): it reloads the fetchers that show the changed data.

@@ -12,5 +12,6 @@
   { "name": "dom-utils" },
   { "name": "messenger" },
   { "name": "sse" },
-  { "name": "react-utils" }
+  { "name": "react-utils" },
+  { "name": "ng-pack" }
 ]

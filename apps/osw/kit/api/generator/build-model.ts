@@ -5,11 +5,15 @@ import { extractDeclarations, pickPrimary } from './extract-declarations';
 import { extractExtension } from './extract-extension';
 import { extractGlobals } from './extract-globals';
 import { listModuleFiles, type ModuleFile } from './module-files';
-import { getSourceFile } from './program';
+import { exportedNames, getSourceFile } from './program';
 
 function buildEntry(module: ModuleFile, program: ts.Program, config: ApiModelConfig): DocsEntry | undefined {
 	const sourceFile = getSourceFile(program, config.workspaceRoot, module.sourcePath);
-	const declarations = extractDeclarations(sourceFile, program.getTypeChecker());
+	// Only what the import path exposes: an entry point's barrel may leave a module's helpers out
+	const importable = exportedNames(program, config.workspaceRoot, module.barrelPath);
+	const declarations = extractDeclarations(sourceFile, program.getTypeChecker()).filter((declaration) =>
+		importable.has(declaration.defaultExport ? 'default' : declaration.name),
+	);
 	const primary = pickPrimary(declarations, module.baseName, config.primaries?.[module.id]);
 
 	if (!primary) return undefined;
@@ -17,7 +21,7 @@ function buildEntry(module: ModuleFile, program: ts.Program, config: ApiModelCon
 	return {
 		id: module.id,
 		category: module.category,
-		importPath: `${config.packageName}/${module.id}`,
+		importPath: module.importPath,
 		sourcePath: module.sourcePath,
 		primary,
 		related: declarations.filter((declaration) => declaration !== primary),
@@ -69,7 +73,7 @@ export function buildModel(program: ts.Program, version: string, config: ApiMode
 		.filter((entry): entry is DocsEntry => !!entry);
 
 	for (const module of modules.filter((candidate) => candidate.kind !== 'base')) {
-		const extension = extractExtension(module, getSourceFile(program, config.workspaceRoot, module.sourcePath), config.packageName);
+		const extension = extractExtension(module, getSourceFile(program, config.workspaceRoot, module.sourcePath));
 		const base = findBaseEntry(module, entries, config);
 
 		if (extension && base) base.extensions.push(extension);

@@ -26,7 +26,7 @@ const targetName = (interfaceName: string) => interfaceName.replace(/Constructor
  * module augmentation patches another package's class, so its kind follows the interface:
  * `FooConstructor` is static, any other interface is the instance (prototype).
  */
-export function extractExtension(module: ModuleFile, sourceFile: ts.SourceFile, packageName: string): DocsExtension | undefined {
+export function extractExtension(module: ModuleFile, sourceFile: ts.SourceFile): DocsExtension | undefined {
 	const { global, interfaces } = augmentedInterfaces(sourceFile);
 
 	if (!interfaces.length) return undefined;
@@ -39,7 +39,7 @@ export function extractExtension(module: ModuleFile, sourceFile: ts.SourceFile, 
 		kind: isStatic ? 'static' : 'prototype',
 		target: targetName(interfaces[0].name.text),
 		members: [...new Set(members.map((member) => member.name?.getText() ?? '').filter(Boolean))],
-		importPath: `${packageName}/${module.id}`,
+		importPath: module.importPath,
 		sourcePath: module.sourcePath,
 		signature: interfaces.map(printAugmentation).join('\n'),
 		description: parseJsDoc(raw).description,

@@ -1,0 +1,83 @@
+## Form logic in the template
+
+The `@telperion/ng-pack/forms` directives sit on a template-driven `<form>` (`FormsModule`). The controls are plain `ngModel`s with a `name`; the form's value goes to the component only through an output, and the component derives everything else from it.
+
+## Valid submits: `(tngValidSubmit)`
+
+Emits `NgForm.value` once on a valid submit. On an invalid one it emits nothing, marks every control as touched so the errors show, and focuses the first invalid control.
+
+```ts
+@Component({
+  imports: [FormsModule, ValidSubmitDirective],
+  template: `
+    <form (tngValidSubmit)="submits.next($event)">
+      <input type="email" name="email" ngModel required email />
+      <input type="password" name="password" ngModel required />
+      <button type="submit" [disabled]="busy()">Sign in</button>
+    </form>
+  `,
+})
+export class LoginPage {
+  protected readonly submits = new Subject<LoginRequest>();
+  protected readonly submission = toSignal(this.submits.pipe(exhaustMap((request) => this.#auth.login(request))), {
+    initialValue: { status: 'idle' },
+  });
+  protected readonly busy = computed(() => this.submission().status === 'pending');
+}
+```
+
+The value is typed `any`, as `NgForm.value` is: the component that receives it states its type.
+
+## Live values: `(tngValueChange)`
+
+For a form that drives something as it is edited, such as a filter: it emits the form's value on every change, valid or not, and skips a value equal to the last one.
+
+```html
+<form (tngValueChange)="filters.next($event)">
+  <input type="search" name="actor" ngModel />
+</form>
+```
+
+## Resetting: `[tngResetOn]`
+
+Resets the form on every emission of an `Observable`, e.g. an [`actionSignal`](./actions)'s `succeeded`. With `tngResetTo="model"`, controls get their `[ngModel]` values back instead of `null`, which suits edit forms.
+
+```html
+<form (tngValidSubmit)="save.run($event)" [tngResetOn]="save.succeeded" tngResetTo="model">
+  <input name="name" [ngModel]="board().name" required />
+</form>
+```
+
+## Checkbox lists: `tngCheckList`
+
+A group of checkboxes as one control whose value is the list of checked values (`['c1', 'c3']`). `required` means at least one is checked.
+
+```html
+<fieldset tngCheckList name="collectionIds" [ngModel]="board.collectionIds" required>
+  @for (collection of collections(); track collection.id) {
+    <label><input type="checkbox" tngCheckOption [value]="collection.id" />{{ collection.name }}</label>
+  }
+</fieldset>
+```
+
+## Rows: `tngModelArray`
+
+The template-driven counterpart of `formArrayName`: each `tngModelItem` row is a group without a name, and the rows become an array in their order on the page.
+
+```html
+<div tngModelArray="options">
+  @for (option of options(); track option.id) {
+    <fieldset tngModelItem>
+      <input type="hidden" name="id" [ngModel]="option.id" />
+      <input name="name" [ngModel]="option.name" required />
+    </fieldset>
+  }
+</div>
+<!-- value: { options: [{ id, name }, …] } -->
+```
+
+## `<tp-select>` as a control
+
+`SelectValueAccessorDirective` lets `<tp-select>` from `@telperion/elements/select` take `ngModel` like a native `<select>`: a string, or a `string[]` when it is `multiple`.
+
+With `@telperion/ng-ui`, wrap controls in `<tui-field>`: it reads each control's errors and required state from its `NgModel`.

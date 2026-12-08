@@ -1,0 +1,28 @@
+{
+  "name": "osw/ng-pack",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/ng-pack/docs-app/src",
+  "projectType": "application",
+  "tags": ["scope:osw", "type:docs-app", "framework:react"],
+  "implicitDependencies": ["ng-pack", "osw/kit/tokens", "osw/kit/api"],
+  "metadata": {
+    "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin. generate-model reads every secondary entry point (<lib>/<entry>/src), not <lib>/src."
+  },
+  "targets": {
+    "serve/app": {
+      "options": { "port": 10535 }
+    },
+    "build/app": {
+      "options": { "compiler": "swc" }
+    },
+    "generate-model": {
+      "inputs": [
+        "{projectRoot}/../*/src/**/*.ts",
+        "{projectRoot}/../*/ng-package.json",
+        "{projectRoot}/scripts/**/*.ts",
+        "{workspaceRoot}/apps/osw/kit/api/generator/**/*.ts",
+        { "env": "PACKAGE_VERSION" }
+      ]
+    }
+  }
+}
