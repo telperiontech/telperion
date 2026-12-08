@@ -87,7 +87,8 @@
       "@telperion/ng-pack/pagination": ["libs/ng-pack/pagination/src/index.ts"],
       "@telperion/ng-ui": ["libs/ng-ui/src/index.ts"],
       "@telperion/ng-ui/form": ["libs/ng-ui/form/src/index.ts"],
-      "@telperion/ng-ui/form/field": ["libs/ng-ui/form/field/src/index.ts"]
+      "@telperion/ng-ui/form/field": ["libs/ng-ui/form/field/src/index.ts"],
+      "@telperion/ng-ui/pager": ["libs/ng-ui/pager/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]
