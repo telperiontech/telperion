@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token and access guards, validation helpers and pagination
+NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware
 
 ## `@telperion/nest-pack/access`
 
@@ -25,7 +25,10 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 - `BearerTokenGuardOptions` *interface* — Options of {@link createBearerTokenGuard }
 - `BearerTokenGuardWhenUnset` *type* — How a {@link createBearerTokenGuard } answers while no token is configured:
+- `ClaimBoundVerifierOptions` *interface* — Options of {@link createClaimBoundVerifier }
+- `ClaimBoundVerifierType` *type* — The verifier class {@link createClaimBoundVerifier } returns
 - `createBearerTokenGuard` *function* — Creates a guard that lets a request through when its `Authorization: Bearer <token>` header carries one fixed token, e.g. for a Prometheus `/metrics` endpoint or an internal webhook. The token is compared with `safeEqual` of `@telperion/node-utils/crypto`, in constant time and without revealing its length; the scheme is case-insensitive.
+- `createClaimBoundVerifier` *function* — Creates a {@link JwtAuthGuardVerifier} for `createJwtAuthGuard` that binds a claim of the token to a value taken from the request: a token is accepted only when it verifies and its claim equals the request's value (`Object.is`), otherwise the guard answers **401**. Use it to keep tokens where they were issued, e.g. a tenant's token on the tenant's host, an organization's token on the organization's routes, or a device's token with the device's header.
 - `createJwtAuthGuard` *function* — Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`:
 - `JwtAuthGuardBaseOptions` *interface* — The options of {@link createJwtAuthGuard } besides the verification
 - `JwtAuthGuardCustomVerifierOptions` *interface* — Verification with a verifier of its own
@@ -35,6 +38,13 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `JwtAuthGuardRequest` *interface* — What a {@link createJwtAuthGuard } reads from a request
 - `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
 - `JwtAuthGuardVerifier` *interface* — Verifies tokens for a {@link createJwtAuthGuard } in place of the `JwtService` of `@nestjs/jwt`, e.g. with `jwtVerify` and a JWKS of `jose`. Provide it under the token given as `verifier`.
+
+## `@telperion/nest-pack/host`
+
+- `createHostResolver` *function* — Creates a middleware that resolves every request's host to an entity before guards and routes run, e.g. the tenant of `acme.example.com` in a multi-tenant app or the site of a custom domain:
+- `HostResolverOptions` *interface* — Options of {@link createHostResolver }
+- `HostResolverRequest` *interface* — What a {@link createHostResolver } reads from a request: Express' `hostname` (which honors `trust proxy`), or else the `Host` header (e.g. the raw request Fastify hands to middleware)
+- `HostResolverType` *interface* — The middleware class {@link createHostResolver } returns, with its readers
 
 ## `@telperion/nest-pack/pagination`
 
