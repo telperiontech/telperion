@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
 
 ## `@telperion/ng-pack`
 
@@ -68,6 +68,8 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `ApiAuth` *interface* — The session side of the API: the access token, how to renew it and what to do when the session is over. Implement it in the app's session service and give that class to `provideApi({ auth })`.
 - `ApiBaseUrl` *type* — The base URL of an API service: a value, a `Signal`, a `Promise` or an `Observable`. Requests wait for the first value of a `Promise` or `Observable` (e.g. a runtime config that is still loading).
 - `ApiFailure` *type* — The failure of a request as the `HttpErrorResponse` that `ApiAuth.expired` judges, or nothing for a failure that has no response (e.g. a network error), which never counts as an expired token
+- `apiHeadersInterceptor` *function* — An interceptor that adds headers to the requests of one API service (`@@<service>/…` URLs of `provideApi()`), e.g. the tenant or organization a user works in. Other requests, including those to other services and full URLs, pass as they are. The headers are read for each request, so they follow the signal they come from.
+- `ApiHeadersOptions` *interface* — Options of {@link apiHeadersInterceptor}
 - `apiInterceptor` *const* — Sends `@@<service>/<path>` and `@<service>/<path>` requests to the services of `provideApi()`, with the access token on `@@` requests. When a `@@` request fails because the token expired, the token is renewed once (one refresh for every request failing meanwhile) and the request is sent again; when that is not possible, the session ends. Other URLs pass through.
 - `ApiOptions` *interface* — Options of `provideApi()`
 - `ApiSend` *type* — Sends a request with the access token
@@ -88,6 +90,14 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `userMediaTrackSignal` *function* — A camera or microphone track as a signal, opened for the current constraints.
 - `UserMediaTrackSignal` *interface* — The signal {@link userMediaTrackSignal} returns: the open track, and why opening failed
 - `UserMediaTrackSignalOptions` *interface* — Options of {@link userMediaTrackSignal}
+
+## `@telperion/ng-pack/pagination`
+
+- `Page` *interface* — A page of a paged list endpoint, as JSON: the client side of `Page` of `@telperion/nest-pack/pagination` (`Page.of(items, total, query)`). The items of one page, the count of all matching items, and the page and page size the server answered.
+- `PagedQuery` *class* — The query of a paged list, for a list endpoint that takes `PageQuery` of `@telperion/nest-pack/pagination` (`?page&pageSize&search`): the search a form types (trimmed and debounced), and the page, which starts over at 1 with every new search. Feed `searches` from the search form and the page from a pager (`tui-pager` of `@telperion/ng-ui/pager`), and give `queryParams` to `fetcherSignal`.
+- `PagedQueryOptions` *interface* — Options of a {@link PagedQuery}
+- `PageQuery` *interface* — The query of a paged list endpoint (`?page=2&pageSize=50&search=ada`): the client side of `PageQuery` of `@telperion/nest-pack/pagination`, which defaults `page` to 1 and `pageSize` to 25 (at most 100), and takes a `search` of at most 200 characters.
+- `PageSearch` *interface* — A value of a search form: what `(tngValueChange)` (or `NgForm`'s `valueChanges`) gives for a form with a control named `search`
 
 ## `@telperion/ng-pack/runtime-config`
 
@@ -149,6 +159,10 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `constructFetcher` *function* — Constructs a Fetcher that proxies HttpClient methods and returns a tuple of [error, response]. If the HttpClient method throws an error, it will be caught and returned as the first element of the tuple. If the HttpClient method succeeds, the response will be returned as the second element of the tuple. The tuple is a discriminated union: checking the error narrows the response.
 - `describeHttpError` *function* — Turns a failed request (or any thrown value) into a message to show the user.
 - `DescribeHttpErrorOptions` *interface* — Options of {@link describeHttpError}
+- `DescribeHttpErrorPipe` *class* — `{{ error | describeHttpError }}`: a failed request (or any thrown value) as {@link describeHttpError} words it, with its options as the pipe's argument. Keep the options in one constant of the app, so every template words the same codes the same way.
+- `ErrorCodeBody` *interface* — The body of an error response that names its reason in `code`, with the details the server sent next to it: e.g. `{ code: 'MEMBERS_LIMIT', message: '…', limit: 10 }`
+- `ErrorCodeMessage` *type* — The message of an error code: a text, or a function that words it from the body's details
+- `ErrorCodeMessages` *type* — Messages by the `code` of an error response's body
 - `Fetcher` *type* — Promise-based mirror of `HttpClient`: every method resolves with an `[error, response]` tuple
 - `FetcherError` *type* — Error type of a {@link Fetcher} result when none is given
 - `FetcherMethods` *type* — Promise-based `HttpClient` methods of a {@link Fetcher}

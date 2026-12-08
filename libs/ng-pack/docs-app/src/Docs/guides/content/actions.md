@@ -47,7 +47,7 @@ The form hands its value over on a valid submit, and resets itself after a succe
 </form>
 ```
 
-`message()` is the error as a sentence for the user (see [`describeHttpError`](../utils/describe-http-error)); `messages: { 404: 'This board was deleted' }` words known statuses. `succeeded` and `settled` are `Observable`s of each run's outcome.
+`message()` is the error as a sentence for the user (see [`describeHttpError`](../utils/describe-http-error)); `messages: { 404: 'This board was deleted' }` words known statuses, and `codes: { LAST_OWNER: 'Keep one owner' }` words the error `code` of the response body before them (an entry may be a function of the body's details). `succeeded` and `settled` are `Observable`s of each run's outcome.
 
 ## State from several actions
 

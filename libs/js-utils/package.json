@@ -88,7 +88,9 @@
     "persistent map",
     "structural sharing",
     "sharded map",
-    "fnv-1a"
+    "fnv-1a",
+    "chosen or first",
+    "selection fallback"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -152,6 +154,7 @@
     "array/static/arrayize",
     "array/arrayize",
     "array/async-map",
+    "array/chosen-or-first",
     "array/compact",
     "array/difference",
     "array/find-by-key",

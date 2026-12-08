@@ -1,5 +1,6 @@
 export * from '@telperion/js-utils/array/arrayize';
 export * from '@telperion/js-utils/array/async-map';
+export * from '@telperion/js-utils/array/chosen-or-first';
 export * from '@telperion/js-utils/array/compact';
 export * from '@telperion/js-utils/array/difference';
 export * from '@telperion/js-utils/array/find-by-key';

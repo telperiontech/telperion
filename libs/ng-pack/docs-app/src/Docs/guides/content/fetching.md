@@ -59,3 +59,26 @@ readonly status = fetcherSignal<Status[]>({ url: '/api/status', fallback: [], re
 ```
 
 For requests a user starts (POST, PATCH, DELETE), use [`actionSignal`](./actions): it reloads the fetchers that show the changed data.
+
+## Paged lists
+
+For a list endpoint of [`@telperion/nest-pack/pagination`](https://github.com/telperiontech/telperion/tree/main/libs/nest-pack) (`?page&pageSize&search` → `{ items, total, page, pageSize }`), `PagedQuery` of [`@telperion/ng-pack/pagination`](../pagination/paged-query) keeps the search and the page: the search is trimmed and debounced, and a new search starts over at page 1.
+
+```ts
+protected readonly query = new PagedQuery();
+
+protected readonly members = fetcherSignal<Page<Member> | null>({
+  url: '/api/members',
+  queryParams: this.query.queryParams,
+  fallback: null,
+});
+```
+
+```html
+<form role="search" (tngValueChange)="query.searches.next($event)">
+  <tui-field label="Search"><input type="search" name="search" ngModel></tui-field>
+</form>
+<tui-pager [query]="query" [page]="members()" />
+```
+
+`tui-pager` comes from `@telperion/ng-ui/pager`; any pager that sets `query.page` works the same.

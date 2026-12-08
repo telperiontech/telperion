@@ -277,7 +277,7 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of `fetcherSign
 - 🧩 One `request` returning an `Observable`/`Promise`; its context gives `http` and a `fetcher`, resolved only when read, so `getUserMedia` or a messenger request needs no `HttpClient`
 - 🛡️ Returning a fetcher's `[error, value]` tuple does not compile, so a failed call never passes as a success
 - 📝 `(tngValidSubmit)="invite.run($event)"` and `[tngResetOn]="invite.succeeded"` in template-driven forms
-- 💬 `messages` option: texts by HTTP status for `message`, e.g. `{ 404: 'This board was deleted' }`
+- 💬 `codes` and `messages` options: texts by the body's error `code` and by HTTP status for `message`, e.g. `{ LAST_OWNER: 'Keep one owner' }`, `{ 404: 'This board was deleted' }`
 - 🧷 A run whose request succeeded still reloads and settles when a reload removes its component
 
 #### Quick Start
@@ -312,6 +312,7 @@ An interceptor for apps that talk to one or more APIs with an access token: `@@s
 - 💤 The session is resolved on the first authenticated request, so it may itself send requests while it is constructed
 - ⏳ Base URLs may be `Observable`s or `Promise`s (a runtime config still loading)
 - 🪟 The token may come asynchronously too (a microfrontend host, an iframe, a worker); requests wait for it
+- 🏷️ `apiHeadersInterceptor` adds headers from a signal (a tenant, an organization) to the requests of one service
 
 #### Quick Start
 
@@ -323,6 +324,29 @@ providers: [
 ```
 
 [Full documentation →](./http/README.md)
+
+---
+
+### Pagination
+
+**Import:** `@telperion/ng-pack/pagination`
+
+The client side of `@telperion/nest-pack/pagination`: `PagedQuery` holds a list's search (debounced) and page (back to 1 on a new search) and gives them as `fetcherSignal` query parameters; `Page<T>` and `PageQuery` are the JSON shapes of the server's classes.
+
+#### Quick Start
+
+```typescript
+protected readonly query = new PagedQuery();
+
+protected readonly members = fetcherSignal<Page<Member> | null>({ url: '/api/members', queryParams: this.query.queryParams, fallback: null });
+```
+
+```html
+<form role="search" (tngValueChange)="query.searches.next($event)">…</form>
+<tui-pager [query]="query" [page]="members()" />
+```
+
+[Full documentation →](./pagination/README.md)
 
 ---
 
@@ -463,7 +487,7 @@ Angular utility functions and plugins for enhanced development experience.
 - 🎯 Event modifier syntax for templates (`.pd`, `.sp`)
 - 🔗 Directive-as-service provider utility
 - 🌐 Promise-based HTTP client with tuple error handling
-- 💬 `describeHttpError` — a user-facing message from a failed request (NestJS `{ message }` bodies)
+- 💬 `describeHttpError` (and its pipe) — a user-facing message from a failed request: by the body's error `code`, by status, or from NestJS `{ message }` bodies
 - � Unified `toSignal` — convert values, Promises, or Observables to Signals
 - �📦 Tree-shakeable and type-safe
 - ⚡ Zero dependencies
