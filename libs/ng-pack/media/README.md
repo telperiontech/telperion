@@ -1,6 +1,6 @@
 # @telperion/ng-pack/media
 
-Media devices and camera/microphone tracks as Angular signals, built on the async iterators of `@telperion/dom-utils`.
+Media devices, camera/microphone tracks and the stream that plays them as Angular signals, built on the async iterators of `@telperion/dom-utils`.
 
 ## Motivation
 
@@ -53,3 +53,28 @@ export class MediaService {
 - When the constraints change, the old track is stopped before the new one opens; when the injection context is destroyed, the track is stopped
 
 `userMediaTrackSignal(constraints: Signal<UserMediaTrackConstraints | null | undefined>, options?: { injector?: Injector }): UserMediaTrackSignal`
+
+## `mediaStreamSignal`
+
+The stream that plays the given tracks, for `<video [srcObject]>` or `<audio [srcObject]>`.
+
+```typescript
+import { Component, signal } from '@angular/core';
+import { mediaStreamSignal, userMediaTrackSignal } from '@telperion/ng-pack/media';
+
+@Component({
+  selector: 'app-preview',
+  template: `<video [srcObject]="stream()" autoplay muted></video>`,
+})
+export class Preview {
+  readonly camera = userMediaTrackSignal(signal({ video: true }));
+  readonly microphone = userMediaTrackSignal(signal({ audio: true }));
+  readonly stream = mediaStreamSignal(this.camera, this.microphone);
+}
+```
+
+- `null` tracks are left out; `null` while every track is `null`
+- A new `MediaStream` whenever a track changes; the same one while the tracks stay the same
+- Needs no injection context: it is a plain `computed`
+
+`mediaStreamSignal(...tracks: Signal<MediaStreamTrack | null>[]): Signal<MediaStream | null>`
