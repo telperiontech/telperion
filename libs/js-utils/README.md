@@ -67,6 +67,19 @@ const names = await asyncMap(fetchUsers(), user => user.name);
 // same as (await fetchUsers()).map(user => user.name)
 ```
 
+#### [Chosen Or First](https://open-source.telperion.tr/js-utils/modules/_array_chosen_or_first_.html)
+The item whose key equals the chosen key when the list has it, else the first item, else `null`: e.g. the active workspace from a stored id and the loaded list
+
+```typescript
+import { chosenOrFirst } from "@telperion/js-utils/array";
+
+const workspaces = [{ id: "a" }, { id: "b" }];
+
+chosenOrFirst(workspaces, "b", workspace => workspace.id); // { id: "b" }
+chosenOrFirst(workspaces, "z", workspace => workspace.id); // { id: "a" }
+chosenOrFirst([], "b", (workspace: { id: string }) => workspace.id); // null
+```
+
 #### [Compact](https://open-source.telperion.tr/js-utils/modules/_array_compact_.html)
 Filters falsy values of an array
 
@@ -1012,6 +1025,28 @@ import { withoutTrailingSlash } from "@telperion/js-utils/url";
 
 withoutTrailingSlash('https://api.example.com/'); // 'https://api.example.com'
 withoutTrailingSlash('/docs///'); // '/docs'
+```
+
+#### [With Subdomain](https://open-source.telperion.tr/js-utils/url/with-subdomain)
+Puts a label in front of a URL's host and removes the trailing slash parsing adds; without a label (`null`, `undefined`, `''`) the URL stays as it is, so the instance and its tenants share one code path.
+
+```typescript
+import { withSubdomain } from "@telperion/js-utils/url";
+
+withSubdomain('https://example.com', 'acme'); // 'https://acme.example.com'
+withSubdomain('https://example.com/auth/callback', 'acme'); // 'https://acme.example.com/auth/callback'
+withSubdomain('https://example.com/', null); // 'https://example.com/'
+```
+
+#### [Subdomain Of](https://open-source.telperion.tr/js-utils/url/subdomain-of)
+The inverse of `withSubdomain`: the label of a host under a base domain, `null` for the base domain itself, `undefined` for any other host (another domain, nested subdomains, an invalid DNS label). Case-insensitive.
+
+```typescript
+import { subdomainOf } from "@telperion/js-utils/url";
+
+subdomainOf('acme.example.com', 'example.com'); // 'acme'
+subdomainOf('example.com', 'example.com'); // null
+subdomainOf('a.b.example.com', 'example.com'); // undefined
 ```
 
 ### Etc.

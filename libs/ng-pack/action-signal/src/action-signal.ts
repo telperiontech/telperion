@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
@@ -113,7 +113,7 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
   options: ActionSignalOptions<Input, Result, E> & RejectTryCatchResult<Result>,
   injector: Injector = inject(Injector),
 ): ActionSignal<Input, Result> {
-  const { request, strategy = 'exhaust', reloads = [], runs = EMPTY, messages = {} } = options;
+  const { request, strategy = 'exhaust', reloads = [], runs = EMPTY, messages, codes } = options;
   const destroyRef = injector.get(DestroyRef);
   const context = actionContext<E>(injector);
   // Called inside the run's `defer`: whatever it throws, e.g. a context read without a provider, fails that run
@@ -161,7 +161,7 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     message: computed(() => {
       const failed = failure();
 
-      return failed ? statusMessage(failed.error, messages) ?? describeHttpError(failed.error) : null;
+      return failed ? describeHttpError(failed.error, { codes, statuses: messages }) : null;
     }),
     result: computed(() => state().result),
     started: events$.pipe(
@@ -174,13 +174,6 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     ),
     settled,
   });
-}
-
-/**
- * The `messages` option's text for a failed request's status, if it has one
- */
-function statusMessage(error: unknown, messages: Readonly<Partial<Record<number, string>>>): string | undefined {
-  return error instanceof HttpErrorResponse ? messages[error.status] : undefined;
 }
 
 /**

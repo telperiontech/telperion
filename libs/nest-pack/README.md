@@ -19,9 +19,10 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/nest-pack` | `createAccessGuard` | |
+| `@telperion/nest-pack` | `createAccessGuard`, `createHostResolver` | |
 | `@telperion/nest-pack/access` | `createAccessGuard` | |
-| `@telperion/nest-pack/auth` | `createJwtAuthGuard`, `createBearerTokenGuard` | `@nestjs/jwt` 11 or 12 (optional peer dependency) for `createJwtAuthGuard`, unless the guard has a `verifier` |
+| `@telperion/nest-pack/host` | `createHostResolver` | |
+| `@telperion/nest-pack/auth` | `createJwtAuthGuard`, `createBearerTokenGuard`, `createClaimBoundVerifier` | `@nestjs/jwt` 11 or 12 (optional peer dependency) for `createJwtAuthGuard` and `createClaimBoundVerifier`, unless they have a `verifier` |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
@@ -184,6 +185,29 @@ export class MetricsController {
 | `whenUnset` | `'not-found'` | `'not-found'` or `'unauthorized'` while no token is configured |
 | `unauthorizedMessage` | `'Unauthorized'` | Message of the 401 answer |
 
+### Create Claim Bound Verifier
+
+`createClaimBoundVerifier` makes a verifier for `createJwtAuthGuard` that binds a claim of the token to a value taken from the request. A token passes only when it verifies and `claim(payload)` equals `expected(request)` (`Object.is`); otherwise the guard answers **401**. Use it to keep tokens where they were issued: a tenant's token on the tenant's host, an organization's token on its routes, a device's token with its header.
+
+The token itself is verified with the `JwtService` of `@nestjs/jwt` (with `verifyOptions`), or with the verifier under `verifier`.
+
+```typescript
+import { createClaimBoundVerifier, createJwtAuthGuard } from '@telperion/nest-pack/auth';
+
+export const TenantTokenVerifier = createClaimBoundVerifier<TokenPayload>({
+  claim: payload => payload.tenantId ?? null,
+  expected: request => TenantResolver.of(request)?.id ?? null, // see createHostResolver
+});
+
+export const AuthGuard = createJwtAuthGuard<TokenPayload>({ verifier: TenantTokenVerifier });
+
+@Module({
+  imports: [JwtModule.register({ secret: process.env.JWT_SECRET })],
+  providers: [TenantTokenVerifier, { provide: APP_GUARD, useClass: AuthGuard }],
+})
+export class AppModule {}
+```
+
 ## Access
 
 ### Create Access Guard
@@ -311,6 +335,41 @@ export const OrgAccessGuard = createAccessGuard({
 ```
 
 Each replaces a hand-written guard class with the same steps: reading the metadata, checking the parameter, the 404 and 403 answers, and the parameter decorator.
+
+## Host
+
+### Create Host Resolver
+
+`createHostResolver` creates a middleware that resolves each request's host to an entity before guards and routes run, e.g. the tenant of `acme.example.com` in a multi-tenant app:
+
+- `resolve` gives an entity: it is kept on the request, read with `@Resolver.resolved()` or `Resolver.of(request)`
+- `resolve` gives `null`: a host served without an entity (e.g. the base domain), kept as `null`
+- `resolve` gives `undefined`: **404** `notFound`, before any guard (sign-in included) runs; errors `resolve` throws answer as they are
+
+`resolve` receives the `inject` providers after the host and the request. The host is Express' `request.hostname` (set `trust proxy` behind a proxy) or else the `Host` header without its port, in lower case; `host` reads it otherwise. `property` keeps the entity under a request property of your choice instead of a symbol. `subdomainOf` of `@telperion/js-utils/url` reads the label of a tenant host.
+
+```typescript
+import { createHostResolver } from '@telperion/nest-pack/host';
+
+export const TenantResolver = createHostResolver({
+  inject: [TenantsService],
+  // null for example.com itself, the tenant of <slug>.example.com, undefined (404) for anything else
+  resolve: (host, _request, tenants: TenantsService) => tenants.byHost(host),
+});
+
+@Module({ providers: [TenantsService, TenantResolver] })
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(TenantResolver).exclude('health').forRoutes('*path');
+  }
+}
+
+@Controller('settings')
+export class SettingsController {
+  @Get()
+  settings(@TenantResolver.resolved() tenant: Tenant | null) {}
+}
+```
 
 ## Validation
 

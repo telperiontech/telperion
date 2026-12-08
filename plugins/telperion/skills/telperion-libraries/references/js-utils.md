@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a
+Keywords: lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -16,6 +16,7 @@ Keywords: lattice, meet, join, layered settings, limits, entitlements, object, j
 
 - `arrayize` *function* — Encapsulates a non array value with an array that contains it unless the value is already an array
 - `asyncMap` *function* — Maps an array, or a promise of an array, with a mapper that may return a value or a promise
+- `chosenOrFirst` *function* — The item whose key equals the chosen key when the list has it, else the first item, else `null`. A choice that is not in the list (a stale stored id, a removed item, nothing chosen yet) falls back to the first item without being cleared, so the same choice applies again once the list has it.
 - `compact` *function* — Filters falsy values of the given array * does not modify the original array * Values to be filtered: `[undefined, null, "", 0, false, NaN]`
 - `difference` *function* — Gets the difference of the two arrays or sets
 - `findByKey` *function* — Finds an object in an array by matching the value set on the key
@@ -189,4 +190,6 @@ Keywords: lattice, meet, join, layered settings, limits, entitlements, object, j
 
 - `safeRelativePath` *function* — Guards against open redirects: returns the value when it is a same-origin relative path (e.g. a `next` or `returnTo` query parameter), the fallback otherwise.
 - `SafeRelativePathOptions` *interface* — Options of {@link safeRelativePath}
+- `subdomainOf` *function* — The subdomain label of a host under a base domain, the inverse of `withSubdomain`, e.g. to find the tenant a request's host names
 - `withoutTrailingSlash` *function* — Removes all trailing slashes from a URL or path
+- `withSubdomain` *function* — Puts a label in front of a URL's host, e.g. to derive the URL of a tenant from the URL of the instance

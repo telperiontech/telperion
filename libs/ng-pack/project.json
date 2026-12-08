@@ -85,7 +85,8 @@
               "./runtime-config/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/runtime-config",
               "./media/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/media",
               "./iframe-auto-size/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/iframe-auto-size",
-              "./seo/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/seo"
+              "./seo/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/seo",
+              "./pagination/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/pagination"
             }
           }
         ],

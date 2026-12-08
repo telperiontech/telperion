@@ -10,6 +10,7 @@ import {
 import { ModuleRef, Reflector } from '@nestjs/core';
 
 import type { JwtAuthGuardOptions, JwtAuthGuardRequest, JwtAuthGuardType, JwtAuthGuardVerifier } from './jwt-auth-guard-options';
+import { VerifierSource } from './verifier-source';
 
 /**
  * #### Create JWT Auth Guard
@@ -107,10 +108,7 @@ export function createJwtAuthGuard<Payload extends object, Request extends objec
       private readonly reflector: Reflector,
       source: JwtAuthGuardVerifier<Payload, Request> | ModuleRef,
     ) {
-      this.verifier =
-        verifier === undefined
-          ? () => JwtAuthGuard.jwtServiceVerifier(source as ModuleRef)
-          : () => Promise.resolve(source as JwtAuthGuardVerifier<Payload, Request>);
+      this.verifier = VerifierSource.of(verifier, source, verifyOptions);
     }
 
     static public(): MethodDecorator & ClassDecorator {
@@ -132,16 +130,6 @@ export function createJwtAuthGuard<Payload extends object, Request extends objec
       const header = headers['authorization'];
 
       return (typeof header === 'string' ? /^Bearer +(\S+)$/i.exec(header) : null)?.[1];
-    }
-
-    /**
-     * Verifies with the `JwtService` of `@nestjs/jwt`, imported only here so apps with a `verifier` need not install it.
-     * Looked up in the whole app, as the guard's module only imports `JwtModule`.
-     */
-    private static jwtServiceVerifier(moduleRef: ModuleRef): Promise<JwtAuthGuardVerifier<Payload, Request>> {
-      return import('@nestjs/jwt')
-        .then(({ JwtService }) => moduleRef.get(JwtService, { strict: false }))
-        .then(jwt => ({ verify: token => jwt.verifyAsync<Payload>(token, verifyOptions) }));
     }
 
     canActivate(context: ExecutionContext): boolean | Promise<boolean> {
