@@ -34,6 +34,8 @@ Renders its template while the bound value is falsy: the inverse of `*ngIf`, wit
 <p *tngUnless="loading(); else spinner">Ready</p>
 ```
 
+<!-- demo: templates -->
+
 ## Event modifiers
 
 `provideEventModifiersPlugin()` from `@telperion/ng-pack/utils` adds modifiers to event bindings: `pd` calls `preventDefault()`, `sp` calls `stopPropagation()`, and they chain.

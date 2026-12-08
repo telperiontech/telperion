@@ -15,7 +15,7 @@ export function LiveDemo({ demo }: { demo: DemoName }) {
 		<div className="mt-6">
 			<Panel id={`demo-${demo}`} icon="play_circle" title={copy.title}>
 				<CodeBlock code={copy.code} copyable={false} className="m-4" />
-				<LabFrame link={lab} params={Demo.params(demo)} title={`${copy.title}: live demo`} initialHeight={160} />
+				<LabFrame link={lab} params={Demo.params(demo)} title={`${copy.title}: live demo`} initialHeight={160} allow={copy.allow} />
 			</Panel>
 		</div>
 	);

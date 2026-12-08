@@ -7,6 +7,7 @@ import api from './content/api.md';
 import appConfig from './content/app-config.md';
 import fetching from './content/fetching.md';
 import forms from './content/forms.md';
+import mediaFrames from './content/media-frames.md';
 import storage from './content/storage.md';
 import templates from './content/templates.md';
 import { GuideArticle } from './GuideArticle';
@@ -15,10 +16,11 @@ import { GuideArticle } from './GuideArticle';
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
 	fetching: { source: fetching, demos: { fetch: <LiveDemo demo="fetch" /> } },
 	actions: { source: actions, demos: {} },
-	forms: { source: forms, demos: {} },
-	api: { source: api, demos: {} },
+	forms: { source: forms, demos: { forms: <LiveDemo demo="forms" /> } },
+	api: { source: api, demos: { http: <LiveDemo demo="http" />, sse: <LiveDemo demo="sse" /> } },
 	storage: { source: storage, demos: { storage: <LiveDemo demo="storage" /> } },
-	templates: { source: templates, demos: {} },
+	templates: { source: templates, demos: { templates: <LiveDemo demo="templates" /> } },
+	'media-frames': { source: mediaFrames, demos: { media: <LiveDemo demo="media" />, iframe: <LiveDemo demo="iframe" /> } },
 	'app-config': { source: appConfig, demos: {} },
 };
 

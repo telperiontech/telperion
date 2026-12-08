@@ -53,6 +53,10 @@ export class SessionService implements ApiAuth {
 
 When an `@@` request fails with an expired token (status 401, or what `expired(error)` says), every request failing meanwhile waits for **one** `refresh()` and is sent again with the new token. Without `refresh`, or when it fails, `end()` is called. Send the refresh itself as an `@` request, so its failure does not start another one.
 
+<!-- demo: http -->
+
+The frame starts without a token, so the three `@@` requests fail with 401 and share one refresh before they are sent again. Expire the token on the server and load again: the server log shows the same single refresh.
+
 ## Event streams on the same services
 
 `SseClient` from `@telperion/ng-pack/sse-client` opens Server-Sent Events over `fetch`, as `Observable`s. With `withApiServices()` it takes the same `@@` and `@` URLs, sends the token on every connection attempt, and shares the token refresh with `HttpClient`.
@@ -68,3 +72,7 @@ readonly notifications$ = inject(SseClient).start('@@/notifications');
 ```
 
 Streams reconnect with `Last-Event-ID` after the server ends them, with a growing delay after failures; `withSseReconnect()` changes that. `withSseInterceptors()` adds interceptors that run on every connection attempt, inside the injection context.
+
+<!-- demo: sse -->
+
+The server ends each connection after four events. The client waits the `retry` time the server sent, reconnects with `Last-Event-ID`, and the numbers go on where they stopped. Uncheck the box to close the stream.

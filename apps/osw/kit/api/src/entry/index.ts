@@ -1,3 +1,4 @@
+export { AngularDetails } from './AngularDetails';
 export { DeclarationDetails } from './DeclarationDetails';
 export { ExtensionSection } from './ExtensionSection';
 export { GlobalsSection } from './GlobalsSection';

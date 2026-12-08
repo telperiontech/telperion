@@ -1,5 +1,6 @@
 import * as ts from 'typescript';
-import type { DeclarationKind, DocsDeclaration, DocsMember } from '../src/model/types';
+import type { DeclarationKind, DocsAngular, DocsDeclaration, DocsMember } from '../src/model/types';
+import { AngularMetadata } from './extract-angular';
 import { extractMembers } from './extract-members';
 import { leadingJsDoc, parseJsDoc } from './parse-jsdoc';
 import { printClass, printFunctions, printTypeLike, printVariable } from './print-declaration';
@@ -13,6 +14,7 @@ interface RawDeclaration {
 	docNodes: ts.Node[];
 	signatures: string[];
 	members?: DocsMember[];
+	angular?: DocsAngular;
 }
 
 const hasModifier = (node: ts.Statement, kind: ts.SyntaxKind) =>
@@ -46,6 +48,7 @@ function collect(sourceFile: ts.SourceFile, checker: ts.TypeChecker): RawDeclara
 				signatures: [printClass(statement, checker)],
 				members: extractMembers(statement, checker),
 				...exportShape(statement),
+				...AngularMetadata.shape(statement, checker),
 			});
 		} else if (ts.isVariableStatement(statement)) {
 			for (const declaration of statement.declarationList.declarations) {
@@ -69,11 +72,11 @@ function collect(sourceFile: ts.SourceFile, checker: ts.TypeChecker): RawDeclara
 	return declarations;
 }
 
-function toDocsDeclaration({ name, kind, defaultExport, docNodes, signatures, members }: RawDeclaration): DocsDeclaration {
+function toDocsDeclaration({ name, kind, defaultExport, docNodes, signatures, members, angular }: RawDeclaration): DocsDeclaration {
 	const raw = docNodes.map(leadingJsDoc).find(Boolean);
 	const { title, ...doc } = parseJsDoc(raw);
 
-	return { name, kind, title: title ?? name, signatures, ...doc, ...(members?.length ? { members } : {}), ...(defaultExport ? { defaultExport } : {}) };
+	return { name, kind, title: title ?? name, signatures, ...doc, ...(members?.length ? { members } : {}), ...(defaultExport ? { defaultExport } : {}), ...(angular ? { angular } : {}) };
 }
 
 /** Every exported declaration of a module, documented */

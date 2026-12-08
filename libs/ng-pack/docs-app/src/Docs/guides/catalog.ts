@@ -6,6 +6,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'api', title: 'API services and tokens', summary: 'provideApi: @@service/path URLs, the bearer token and one shared refresh, for HttpClient and SSE streams.' },
 	{ id: 'storage', title: 'Storage signals', summary: 'localStorage, sessionStorage and cookie keys as writable signals that every component sees change, with a live demo.' },
 	{ id: 'templates', title: 'Templates', summary: 'Pipes for maps and objects, element size, unless, event modifiers, host events and signal conversions.' },
+	{ id: 'media-frames', title: 'Media and frames', summary: 'Camera and microphone tracks and the device list as signals, and iframes sized to the page inside them, with live demos.' },
 	{ id: 'app-config', title: 'Runtime config and SEO', summary: 'The deployed environment.json as signals, and head tags that follow the active route.' },
 ] as const;
 
