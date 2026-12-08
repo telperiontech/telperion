@@ -64,6 +64,18 @@ client.connect('/api/events').subscribe(message => {
 
 `events(url, options)` is `connect()` with only the events.
 
+`state(url, options)` folds those messages into what a view shows, starting with `connecting`. `keep` sets how many of the latest events it holds (default `0`):
+
+```typescript
+client.state('/api/ticks', { keep: 5 }).subscribe(({ status, lastEventId, events }) => {
+  // status: { type: 'connecting' } | { type: 'open', response } | { type: 'reconnecting', delay, error? }
+  // lastEventId: the latest event's id, or the `lastEventId` option until one arrives
+  // events: the latest 5 events, newest first
+});
+```
+
+For a `connect()` stream already at hand (e.g. shared), the same fold is an operator: `messages.pipe(SseClient.foldState({ keep: 5 }))`.
+
 ### Options
 
 Each stream takes `fetch` options (headers, method, body, credentials, …; `accept: text/event-stream` and `cache: 'no-store'` unless given), and:

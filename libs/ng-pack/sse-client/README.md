@@ -8,7 +8,7 @@ Angular service for Server-Sent Events with RxJS Observables and HttpClient-insp
 - 🔄 **Reconnection with resume** - reconnects with `Last-Event-ID`, with a growing delay after failures; configurable
 - 🔗 **HttpClient-inspired interceptors** - functional and class-based, run on every connection attempt inside the injection context
 - 🧭 **`provideApi()` URLs** - `@@service/path` streams with the access token and the token refresh shared with `HttpClient` ([API services](#api-services))
-- 🚀 **Observable-based API** - `start()` for data, `events()` for events, `connect()` for the connection state; `for await` works too
+- 🚀 **Observable-based API** - `start()` for data, `events()` for events, `connect()` for connection messages, `state()` (or the `sseStateSignal()` signal) for the folded connection state; `for await` works too
 - 🧹 **Automatic cleanup** - unsubscribing aborts the request
 
 ## Installation
@@ -68,8 +68,33 @@ export class StockTickerComponent {
 | `start<T = string>(url, options?)` | the `data` of `message` events (events without an `event` field) |
 | `events(url, options?)` | every event: `{ type, data, id }` |
 | `connect(url, options?)` | `open`, `event` and `reconnecting` messages, e.g. to show the connection state |
+| `state(url, options?)` | the connection state: status, last event ID and the latest `keep` events |
 
 `options` are `fetch` options (headers, credentials, method, body, …) plus `lastEventId` (resume after this event) and `reconnect` (see below). The streams are cold: each subscription opens its own connection, and unsubscribing (or the `AsyncPipe`) closes it.
+
+### Connection state as a signal
+
+`sseStateSignal(url, options?)` is `state()` of the injected `SseClient` as a signal. Call it in an injection context: the stream opens at once and closes with that context (e.g. the component). It starts with `connecting`; if the stream errors, reading the signal throws.
+
+```typescript
+import { Component } from '@angular/core';
+import { sseStateSignal } from '@telperion/ng-pack/sse-client';
+
+@Component({
+  selector: 'app-ticker',
+  template: `
+    <p>Connection: {{ ticks().status.type }}</p>
+    <ol>
+      @for (tick of ticks().events; track tick.id) {
+        <li>{{ tick.data }}</li>
+      }
+    </ol>
+  `,
+})
+export class TickerComponent {
+  protected readonly ticks = sseStateSignal('/api/ticks', { keep: 6 });
+}
+```
 
 ## Interceptors
 
@@ -224,13 +249,14 @@ The stream itself still fails with the `SseResponseError`, also under `withApiSe
 | `withApiServices()` | `@@`/`@` URLs, token and refresh of `provideApi()` |
 | `withBaseInit(init)` | Default `fetch` options |
 | `withSseReconnect(options \| false)` | Default reconnection options |
-| `SseClient` | The injectable client: `start()`, `events()`, `connect()` |
+| `SseClient` | The injectable client: `start()`, `events()`, `connect()`, `state()` |
+| `sseStateSignal(url, options?)` | The connection state as a signal |
 | `SseInterceptor` | Class-based interceptor interface: `sseIntercept(request, next)` |
 | `SSE_INTERCEPTORS` | Multi token for class-based interceptors |
 | `SSE_RECONNECT` | Token of the default reconnection options |
 | `sseHttpErrorResponse(error)` | A refused stream as an `HttpErrorResponse` with its body, else `null` |
 | `SseResponseError` | Re-exported from `@telperion/sse`: the error of a refused stream |
-| `SseConnectionMessage`, `SseInterceptorFn`, `SseNextFn`, `SseRequest` | Re-exported from `@telperion/sse` |
+| `SseConnectionMessage`, `SseConnectionState`, `SseConnectionStatus`, `SseInterceptorFn`, `SseNextFn`, `SseRequest`, `SseStateOptions` | Re-exported from `@telperion/sse` |
 
 ## License
 

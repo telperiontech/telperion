@@ -13,13 +13,17 @@ Keywords: sse, server-sent events, event-stream, text/event-stream, eventsource,
 - `SseClient` *class* — Server-Sent Events over `fetch`, framework-agnostic. Unlike `EventSource` it sends any `fetch` options (`Authorization` headers, POST bodies), reports why a connection failed, lets interceptors change every connection attempt, and resumes with `Last-Event-ID` on reconnections it controls.
 - `SseClientOptions` *interface* — Options of {@link SseClient }
 - `SseConnectionMessage` *type* — What one connection attempt emits: `open` once the response is accepted, then what the parser reads from its body
+- `SseConnectionState` *interface* — An event stream folded into what a view shows: the connection's status, the last event ID and the latest events
+- `SseConnectionStatus` *type* — Where an event stream's connection stands: - `connecting`: the first connection was not accepted yet - `open`: a connection was accepted; `response` is its `Response` - `reconnecting`: the next connection starts after `delay` milliseconds; `error` is why the last one failed, or `undefined` when the server ended it
 - `SseConnectOptions` *interface* — Options of one stream: `fetch` options, where to resume, and how to reconnect
+- `SseFoldStateOptions` *interface* — Options of {@link SseClient.foldState }
 - `SseInterceptorFn` *type* — Intercepts each connection attempt, reconnections included: it can change the request (add a fresh token, rewrite the URL) or the attempt's messages (log, map errors).
 - `SseMessage` *type* — What an event stream emits over all of its connections: - `open`: a connection was accepted - `event`: an event arrived - `reconnecting`: a connection ended and the next one starts after `delay` milliseconds; `error` is why it failed, or `undefined` when the server ended it
 - `SseNextFn` *type* — Passes a request to the next interceptor, and finally to `fetch`
 - `SseReconnectOptions` *interface* — When and how an event stream reconnects. A connection the server ends is always followed by the next one; a failed one (network error, refused response, broken body) only while `when` allows it.
 - `SseRequest` *interface* — One connection attempt of an event stream, as interceptors see it
 - `SseResponseError` *class* — The server answered an event stream request with something other than an event stream: a status that is not OK, or another content type. By default the client does not reconnect after it, as `EventSource` does not.
+- `SseStateOptions` *interface* — Options of {@link SseClient.state }: the stream's options, and how many of the latest events the state keeps
 - `SseStream` *class* — An Observable that `for await` can also read. Each subscription, and each iteration, opens its own connection; leaving the loop (`break`, `return`, a thrown error) closes it.
 
 ## `@telperion/sse/parser`

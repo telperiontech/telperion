@@ -12,8 +12,11 @@ import {
   merge,
   type Observable,
   of,
+  type OperatorFunction,
   type ReadableStreamLike,
   reduce,
+  scan,
+  startWith,
   switchMap,
   throwError,
   timer,
@@ -24,6 +27,7 @@ import { EventStreamParser } from '../parser/event-stream-parser';
 import type { ServerSentEvent } from '../parser/server-sent-event';
 
 import type { SseClientOptions, SseConnectOptions, SseReconnectOptions } from './client-options';
+import type { SseConnectionState, SseFoldStateOptions, SseStateOptions } from './connection-state';
 import type { SseConnectionMessage, SseMessage } from './message';
 import type { SseInterceptorFn, SseNextFn, SseRequest } from './request';
 import { SseResponseError } from './response-error';
@@ -125,6 +129,43 @@ export class SseClient {
   }
 
   /**
+   * An event stream folded into its connection state: the status (`connecting`, `open`, `reconnecting` with its
+   * delay and error), the last event ID and the latest `keep` events. It starts with `connecting`, then emits a
+   * new state on each message of {@link connect}, and errors and completes as that does.
+   *
+   * ```typescript
+   * client.state('/api/ticks', { keep: 5 }).subscribe(({ status, events }) => {
+   *   console.log(status.type, events.map(event => event.data));
+   * });
+   * ```
+   *
+   * @param url The stream's URL
+   * @param options The options of {@link connect}, and `keep`: how many of the latest events the state keeps
+   */
+  state(url: string | URL, { keep, ...options }: SseStateOptions = {}): SseStream<SseConnectionState> {
+    return new SseStream(this.connect(url, options).pipe(SseClient.foldState({ keep, lastEventId: options.lastEventId })));
+  }
+
+  /**
+   * Folds the messages of {@link connect} into a connection state, starting with `connecting`: the operator of
+   * {@link state}, for a stream already at hand (e.g. one shared with `share()`).
+   *
+   * ```typescript
+   * const messages = client.connect('/api/ticks').pipe(share());
+   * const state = messages.pipe(SseClient.foldState({ keep: 5 }));
+   * ```
+   */
+  static foldState({ keep = 0, lastEventId = null }: SseFoldStateOptions = {}): OperatorFunction<SseMessage, SseConnectionState> {
+    const initial: SseConnectionState = { status: { type: 'connecting' }, lastEventId, events: [] };
+
+    return source =>
+      source.pipe(
+        scan((state, message) => SseClient.#fold(state, message, keep), initial),
+        startWith(initial),
+      );
+  }
+
+  /**
    * One connection, then the next one from where it ended
    */
   #session(request: SseRequest, reconnect: Required<SseReconnectOptions> | false, session: Session): Observable<SseMessage> {
@@ -218,6 +259,21 @@ export class SseClient {
       case 'failed':
         return { ...end, failed: true, error: message.error };
     }
+  }
+
+  /**
+   * The next connection state on each kind of message
+   */
+  static readonly #folds: {
+    [K in SseMessage['type']]: (state: SseConnectionState, message: Extract<SseMessage, { type: K }>, keep: number) => SseConnectionState;
+  } = {
+    open: (state, status) => ({ ...state, status }),
+    reconnecting: (state, status) => ({ ...state, status }),
+    event: (state, { event }, keep) => ({ ...state, lastEventId: event.id, events: [event, ...state.events].slice(0, keep) }),
+  };
+
+  static #fold(state: SseConnectionState, message: SseMessage, keep: number): SseConnectionState {
+    return (SseClient.#folds[message.type] as (state: SseConnectionState, message: SseMessage, keep: number) => SseConnectionState)(state, message, keep);
   }
 
   /**
