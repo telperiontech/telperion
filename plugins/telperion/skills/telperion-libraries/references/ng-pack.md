@@ -87,6 +87,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 - `mediaDevicesSignal` *function* — The media devices (cameras, microphones, speakers) as a signal: `[]` at first, then the current list, updated on every `devicechange`. Listening stops when the injection context is destroyed.
 - `MediaDevicesSignalOptions` *interface* — Options of {@link mediaDevicesSignal}
+- `mediaStreamSignal` *function* — The stream that plays the given tracks, as a signal, e.g. for `<video [srcObject]="stream()">`.
 - `userMediaTrackSignal` *function* — A camera or microphone track as a signal, opened for the current constraints.
 - `UserMediaTrackSignal` *interface* — The signal {@link userMediaTrackSignal} returns: the open track, and why opening failed
 - `UserMediaTrackSignalOptions` *interface* — Options of {@link userMediaTrackSignal}
