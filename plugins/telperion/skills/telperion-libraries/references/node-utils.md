@@ -60,14 +60,19 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `LicenseKey` *class* — Offline license keys: `base64url(payload).base64url(signature)`, the payload being JSON and the signature Ed25519 over its bytes. Verified with public keys only (shipped with the app), so no license server is needed.
 - `LicenseKeyPair` *interface* — A newly generated signing key pair (see {@link LicenseKey.generateKeyPair})
 - `LicenseProblem` *type* — Why a license key was refused: - `malformed`: not `base64url(payload).base64url(signature)`, or unset - `untrusted`: the signature does not verify with any trusted public key (tampered, or signed with another key) - `invalid-payload`: signed, but the payload is not JSON with numeric terms, or not the shape the caller expects - `expired`: `validUntil` has passed
+- `LicenseStatus` *type* — Where a license key stands: - `valid`: it verifies; `license` is what `parse` read - `missing`: no key (`null`, `undefined` or blank) - `invalid`: it does not verify; `error` says why (`expired` once a valid license ran out)
 - `LicenseTerms` *interface* — The fields every license payload has, both in seconds since the Unix epoch (like JWT `exp` / `iat`)
 - `LicenseVerifyOptions` *interface* — How {@link LicenseKey.verify} checks a key
+- `LicenseWatch` *class* — Live license status: verifies license keys as they change and re-checks a valid one on a timer, so a long-running process notices a new, removed or expired license without a restart. Builds on {@link LicenseKey}.
+- `LicenseWatchOptions` *interface* — How {@link LicenseWatch.watch} verifies and re-checks keys
 
 ## `@telperion/node-utils/pg`
 
 - `ConnectionEndedError` *class* — Errors the streams of a {@link PgNotifications } when its connection ends without an error event, e.g. when the server closes it. Available as `PgNotifications.ConnectionEndedError`.
 - `PgAdvisoryLocks` *class* — Postgres transaction-level advisory locks (`pg_advisory_xact_lock`) on string keys
 - `PgConnect` *type* — Opens a new, dedicated connection for {@link PgNotifications}
+- `PgErrorFields` *interface* — What a Postgres error carries: its SQLSTATE `code`, and for constraint violations the constraint's name
+- `PgErrors` *class* — Turns Postgres errors into the errors of your domain, e.g. a unique violation into a 409. Recognizes the errors of `pg` (`DatabaseError`) and the same errors wrapped by an ORM (TypeORM's `QueryFailedError.driverError`, or any error with the database error as `cause`), without depending on either.
 - `PgNotifications` *class* — Postgres `LISTEN` as observables, over one dedicated connection
 - `PgStatement` *interface* — An SQL statement and its parameters, in the shape of `pg`'s `QueryConfig`: run it with `client.query(statement)` on a `pg` client, or with `manager.query(statement.text, statement.values)` on a TypeORM `EntityManager`
 

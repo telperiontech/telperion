@@ -27,6 +27,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **fromAbortable**: Convert an abortable async iterable into an Observable that aborts it on unsubscribe
 - **collectByKey**: RxJS operator that keeps a keyed collection (`ReadonlyMap`) from snapshots, upserts and removals
 - **replayByKey**: Split a stream by key and replay the latest values of each key, like a `ReplaySubject` per key
+- **cacheByKey**: A lazily filled cache of shared Observables by key that drops failed entries, so the next caller retries
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
 - **Static extension**: Optionally extend Observable prototype with async iterator support
@@ -257,6 +258,27 @@ signals.of(participantId).subscribe(signal => peer.signal(signal));
 
 **Returns:**
 - `{ of(key: K): Observable<T>; connect(): Subscription }`
+
+### cacheByKey
+
+A lazily filled cache of Observables by key. Each entry is created once with `create` when first subscribed, shared and replayed (`shareReplay(1)`) to every later caller of its key. When creating it fails, its subscribers get the error and the entry drops itself, so the next `get()` tries again instead of replaying the error. Useful for expensive lookups per key, e.g. the discovery of an OIDC client per identity provider.
+
+- `create` may return a Promise, an Observable or any other `ObservableInput`.
+- `key` maps inputs to cache keys (the input itself by default), e.g. a config hashed into a string.
+- `delete(input)` drops an entry so it is created again; current subscribers keep their value.
+
+```typescript
+import { cacheByKey } from '@telperion/rx-utils/cache-by-key';
+
+const clients = cacheByKey((config: IdpConfig) => discover(config), {
+  key: config => [config.issuer, config.clientId].join('|'),
+});
+
+clients.get(config).subscribe(client => client.authorizationUrl());
+```
+
+**Returns:**
+- `{ get(input: I): Observable<T>; delete(input: I): void; keys(): IterableIterator<K> }`
 
 ### fromCallback
 

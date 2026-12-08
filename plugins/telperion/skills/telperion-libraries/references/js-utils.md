@@ -190,4 +190,6 @@ Keywords: lattice, meet, join, layered settings, limits, entitlements, object, j
 
 - `safeRelativePath` *function* — Guards against open redirects: returns the value when it is a same-origin relative path (e.g. a `next` or `returnTo` query parameter), the fallback otherwise.
 - `SafeRelativePathOptions` *interface* — Options of {@link safeRelativePath}
+- `subdomainOf` *function* — The subdomain label of a host under a base domain, the inverse of `withSubdomain`, e.g. to find the tenant a request's host names
 - `withoutTrailingSlash` *function* — Removes all trailing slashes from a URL or path
+- `withSubdomain` *function* — Puts a label in front of a URL's host, e.g. to derive the URL of a tenant from the URL of the instance

@@ -22,10 +22,10 @@ Utility functions for Node.js development
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual` | |
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
-| `@telperion/node-utils/license` | `LicenseKey`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem` | `rxjs` 7 (optional peer dependency) |
+| `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseWatchOptions` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
-| `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, type `PgStatement` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
+| `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, types `PgStatement`, `PgErrorFields` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/redis` | `RedisPubSub` | `ioredis` 5 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
@@ -354,6 +354,23 @@ LicenseKey.recheck(process.env['LICENSE_KEY'], options, 24 * 60 * 60 * 1000).sub
 | `invalid-payload` | signed, but not a JSON object with numeric `validUntil` and `issuedAt`, or `parse` threw (its message is kept) |
 | `expired` | `validUntil` is not after `now` (default `Date.now()`; in `recheck`, the scheduler's time) |
 
+### License Watch
+
+`LicenseWatch` keeps a license status live in a long-running process. `watch(keys$, options)` verifies each new key of `keys$` (repeats and whitespace are ignored) and re-checks a valid key every `recheckEvery` ms (one hour by default), so a new, removed or expired license is noticed without a restart. It emits a `LicenseStatus`: `{ state: 'valid', license }`, `{ state: 'missing' }` (no key) or `{ state: 'invalid', error }` (a `LicenseError`, `expired` once a valid license ran out). Equal statuses in a row are emitted once. `status(key, options)` gives the status of a key now, without throwing.
+
+Feed it a key that can change, e.g. one stored in Postgres and read again on `NOTIFY` with `PgNotifications.liveQuery`:
+
+```typescript
+import { LicenseWatch } from '@telperion/node-utils/license';
+import { map } from 'rxjs';
+
+const keys$ = notifications.liveQuery('licenses', () => licenses.findOneBy({ id: 1 })).pipe(map(row => row?.licenseKey));
+
+LicenseWatch.watch(keys$, { trustedKeys: [VENDOR_PUBLIC_KEY], parse: payload => payload }).subscribe(status => {
+  // status.state: 'valid' | 'missing' | 'invalid'
+});
+```
+
 ## Sitemap
 
 ### Write Sitemap
@@ -537,6 +554,26 @@ await client.query(PgAdvisoryLocks.statement([`organization:${organizationId}`])
 - A call's locks are taken in one query, distinct and sorted, so two calls that share keys never deadlock. They are released when the transaction ends
 
 `PgStatement` is `{ text, values }`, the shape of `pg`'s `QueryConfig`: pass it to `client.query` as it is, or as `manager.query(text, values)` in TypeORM.
+
+### Postgres Errors
+
+`PgErrors` turns Postgres errors into the errors of your domain. It reads the SQLSTATE (`code`) and fields (`constraint`, `detail`, `table`) of a `pg` error, also when an ORM wrapped it (TypeORM's `QueryFailedError.driverError`, or `cause`), without depending on either. `uniqueViolation(toError)` and `rethrow({ [code]: toError })` make handlers for `catchError` or `Promise.catch` that rethrow matching errors as yours and every other error as it is.
+
+```typescript
+import { PgErrors } from '@telperion/node-utils/pg';
+import { catchError, defer } from 'rxjs';
+
+defer(() => organizations.insert({ slug })).pipe(
+  catchError(PgErrors.uniqueViolation(() => new ConflictException('The slug is taken'))),
+);
+
+repository.save(member).catch(PgErrors.rethrow({
+  [PgErrors.UNIQUE_VIOLATION]: ({ constraint }) => new ConflictException(`Taken: ${constraint}`),
+  [PgErrors.FOREIGN_KEY_VIOLATION]: () => new NotFoundException('No such user'),
+}));
+
+PgErrors.code(error); // '23505', or undefined for errors not from Postgres
+```
 
 ## Redis
 

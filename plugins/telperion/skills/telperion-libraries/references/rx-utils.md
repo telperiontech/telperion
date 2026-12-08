@@ -6,6 +6,12 @@ Utility functions and operators for RxJS Observables.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-utils
 
+## `@telperion/rx-utils/cache-by-key`
+
+- `cacheByKey` *function* — A lazily filled cache of Observables by key: each entry is created once with `create`, shared and replayed (`shareReplay(1)`), and dropped when it fails, so the next caller retries instead of getting the cached error. Useful for expensive lookups per key, such as the discovery of an OIDC client per identity provider or a connection per database URL.
+- `CacheByKey` *interface* — The cache of {@link cacheByKey}
+- `CacheByKeyOptions` *interface* — Options of {@link cacheByKey}
+
 ## `@telperion/rx-utils/from-abortable`
 
 - `fromAbortable` *function* — Creates an Observable from an async iterable that stops on an `AbortSignal`, and aborts it on unsubscribe.
