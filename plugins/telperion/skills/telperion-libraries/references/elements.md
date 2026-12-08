@@ -28,16 +28,21 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 - `bundledLanguageLoader` *const* — Loads any Shiki-bundled language (ids and aliases) through its own dynamic `import()`, so bundlers split every grammar into a separate lazy chunk and consumers only download the languages they actually render.
 - `cdnLanguageLoader` *const* — Imports grammars at runtime from the CDN. Used by the self-contained IIFE build, which cannot code-split Shiki's bundled grammars. Every id and alias has its own module in `@shikijs/langs`, and embedded languages are imported relatively, so no alias table is needed here.
+- `languageCdnUrl` *function* — The URL a language module is fetched from.
+- `setLanguageCdnBaseUrl` *function* — Points the CDN loader at another host serving `@shikijs/langs/dist/*.mjs` (e.g. a self-hosted mirror). Pass nothing to restore the jsDelivr default.
+- `SHIKI_LANGS_VERSION` *const* — Version of `@shikijs/langs` fetched from the CDN. Must match the installed `shiki` version (a spec enforces this).
+
+## `@telperion/elements/code/core`
+
 - `CodeCopyEventDetail` *interface* — `detail` of the `tp-code-copy` event.
 - `CodeElement` *class* — `<tp-code>` &mdash; syntax-highlighted code powered by [Shiki](https://shiki.style).
 - `CodeHighlightEventDetail` *interface* — `detail` of the `tp-code-highlight` event.
 - `CodeVariant` *type* — Layout of `<tp-code>`.
 - `getLanguageLoader` *function* — The loader currently in use.
-- `languageCdnUrl` *function* — The URL a language module is fetched from.
+- `LanguageImport` *type* — A lazily imported grammar module, as `@shikijs/langs/<id>` (or `shiki/langs/<id>.mjs`) exports it.
 - `LanguageLoader` *type* — Resolves a language id or alias (already trimmed and lower-cased) to the Shiki grammar registrations it needs. The **last** registration is the requested language itself; earlier ones are its embedded dependencies.
-- `setLanguageCdnBaseUrl` *function* — Points the CDN loader at another host serving `@shikijs/langs/dist/*.mjs` (e.g. a self-hosted mirror). Pass nothing to restore the jsDelivr default.
+- `languageLoaderFrom` *function* — Builds a {@link LanguageLoader} from a map of language names to grammar imports. Only the listed languages load (each through its own `import()`, so bundlers split it into a lazy chunk); any other name renders as plain text. List each alias the pages use as its own key.
 - `setLanguageLoader` *function* — Replaces the loader `<tp-code>` uses to fetch grammars.
-- `SHIKI_LANGS_VERSION` *const* — Version of `@shikijs/langs` fetched from the CDN. Must match the installed `shiki` version (a spec enforces this).
 
 ## `@telperion/elements/copy`
 
