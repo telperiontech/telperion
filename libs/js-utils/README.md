@@ -67,6 +67,19 @@ const names = await asyncMap(fetchUsers(), user => user.name);
 // same as (await fetchUsers()).map(user => user.name)
 ```
 
+#### [Chosen Or First](https://open-source.telperion.tr/js-utils/modules/_array_chosen_or_first_.html)
+The item whose key equals the chosen key when the list has it, else the first item, else `null`: e.g. the active workspace from a stored id and the loaded list
+
+```typescript
+import { chosenOrFirst } from "@telperion/js-utils/array";
+
+const workspaces = [{ id: "a" }, { id: "b" }];
+
+chosenOrFirst(workspaces, "b", workspace => workspace.id); // { id: "b" }
+chosenOrFirst(workspaces, "z", workspace => workspace.id); // { id: "a" }
+chosenOrFirst([], "b", (workspace: { id: string }) => workspace.id); // null
+```
+
 #### [Compact](https://open-source.telperion.tr/js-utils/modules/_array_compact_.html)
 Filters falsy values of an array
 
