@@ -1014,6 +1014,28 @@ withoutTrailingSlash('https://api.example.com/'); // 'https://api.example.com'
 withoutTrailingSlash('/docs///'); // '/docs'
 ```
 
+#### [With Subdomain](https://open-source.telperion.tr/js-utils/url/with-subdomain)
+Puts a label in front of a URL's host and removes the trailing slash parsing adds; without a label (`null`, `undefined`, `''`) the URL stays as it is, so the instance and its tenants share one code path.
+
+```typescript
+import { withSubdomain } from "@telperion/js-utils/url";
+
+withSubdomain('https://example.com', 'acme'); // 'https://acme.example.com'
+withSubdomain('https://example.com/auth/callback', 'acme'); // 'https://acme.example.com/auth/callback'
+withSubdomain('https://example.com/', null); // 'https://example.com/'
+```
+
+#### [Subdomain Of](https://open-source.telperion.tr/js-utils/url/subdomain-of)
+The inverse of `withSubdomain`: the label of a host under a base domain, `null` for the base domain itself, `undefined` for any other host (another domain, nested subdomains, an invalid DNS label). Case-insensitive.
+
+```typescript
+import { subdomainOf } from "@telperion/js-utils/url";
+
+subdomainOf('acme.example.com', 'example.com'); // 'acme'
+subdomainOf('example.com', 'example.com'); // null
+subdomainOf('a.b.example.com', 'example.com'); // undefined
+```
+
 ### Etc.
 
 #### [Arrayize](https://open-source.telperion.tr/js-utils/modules/_arrayize_.html)

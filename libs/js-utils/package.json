@@ -245,6 +245,8 @@
     "time/exponential-backoff",
     "url/",
     "url/safe-relative-path",
+    "url/subdomain-of",
+    "url/with-subdomain",
     "url/without-trailing-slash"
   ]
 }
