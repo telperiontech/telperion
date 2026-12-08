@@ -1,39 +1,28 @@
 import type { DemoName } from '../../demos';
+import { FETCH_COPY } from './copy/fetch';
+import { FORMS_COPY } from './copy/forms';
+import { HTTP_COPY } from './copy/http';
+import { IFRAME_COPY } from './copy/iframe';
+import { MEDIA_COPY } from './copy/media';
+import { SSE_COPY } from './copy/sse';
+import { STORAGE_COPY } from './copy/storage';
+import { TEMPLATES_COPY } from './copy/templates';
 
 /** What the docs page shows above a demo's frame: its title, and the gist of the code the frame runs */
 export interface DemoCopy {
 	title: string;
 	code: string;
+	/** Features the frame lets the demo use (its `allow` attribute), e.g. `camera` */
+	allow?: string;
 }
 
 export const DEMO_COPY: Record<DemoName, DemoCopy> = {
-	storage: {
-		title: 'One key, two components',
-		code: `// The editor: each change is an action run that writes the key
-readonly todos = localStorageSignal<string[]>('todos', 'items');
-readonly push = actionSignal({ request: async (todo: string) => this.todos.set([...(this.todos() ?? []), todo]) });
-
-// Another component: the same key, read
-readonly count = computed(() => this.#todos()?.length ?? 0);
-
-<form (tngValidSubmit)="push.run($event.todo)" [tngResetOn]="push.succeeded">
-  <input name="todo" ngModel required />
-</form>`,
-	},
-	fetch: {
-		title: 'Search and add',
-		code: `readonly searches = new Subject<{ q?: string }>();
-readonly #query = toSignal(this.searches.pipe(map(({ q }) => (q ?? '').trim()), debounceTime(250), distinctUntilChanged()), { initialValue: '' });
-
-readonly books = fetcherSignal<Book[]>({ url: 'api/books', queryParams: computed(() => ({ q: this.#query() })), fallback: [] });
-
-readonly add = actionSignal({
-  request: (book: Pick<Book, 'title'>, { http }) => http.post<Book>('api/books', book),
-  reloads: [this.books],
-});
-
-<form (tngValueChange)="searches.next($event)"><input type="search" name="q" ngModel /></form>
-<form (tngValidSubmit)="add.run($event)" [tngResetOn]="add.succeeded">…</form>
-@if (add.message(); as message) { <p role="alert">{{ message }}</p> }`,
-	},
+	storage: STORAGE_COPY,
+	fetch: FETCH_COPY,
+	http: HTTP_COPY,
+	sse: SSE_COPY,
+	forms: FORMS_COPY,
+	templates: TEMPLATES_COPY,
+	media: MEDIA_COPY,
+	iframe: IFRAME_COPY,
 };

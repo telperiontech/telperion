@@ -30,6 +30,36 @@ export interface DocsDeclaration {
 	members?: DocsMember[];
 	/** Exported as the module's `export default` */
 	defaultExport?: true;
+	/** What a template writes to use an Angular component, directive or pipe class */
+	angular?: DocsAngular;
+}
+
+export type BindingKind = 'input' | 'output' | 'model';
+
+/** One template binding of an Angular component or directive */
+export interface DocsBinding {
+	/** The name a template binds, the alias when there is one: `tngResetOn` */
+	name: string;
+	/** The class property behind it: `resetOn` */
+	property: string;
+	/** `model` binds both ways: `[(name)]` */
+	kind: BindingKind;
+	required: boolean;
+	/** The value's type: `T` of `input<T>()`, the event's of `output<T>()` */
+	type: string;
+	/** First prose paragraph of the property's doc comment */
+	summary: string;
+}
+
+/** Angular metadata of a component, directive or pipe */
+export interface DocsAngular {
+	kind: 'component' | 'directive' | 'pipe';
+	/** The selector of a component or directive, the name of a pipe */
+	selector: string;
+	/** The name a template reference takes it by: `#ref="exportAs"` */
+	exportAs?: string;
+	/** Inputs, outputs and models, in source order */
+	bindings: DocsBinding[];
 }
 
 export type MemberKind = 'constructor' | 'method' | 'property' | 'accessor';

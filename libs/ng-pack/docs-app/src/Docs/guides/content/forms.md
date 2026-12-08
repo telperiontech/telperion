@@ -76,6 +76,10 @@ The template-driven counterpart of `formArrayName`: each `tngModelItem` row is a
 <!-- value: { options: [{ id, name }, …] } -->
 ```
 
+<!-- demo: forms -->
+
+Submit the empty form to see every error at once and the focus move to the name. A valid board goes to the API, the list reloads and the form resets; a second board with the same name fails with the server's message.
+
 ## `<tp-select>` as a control
 
 `SelectValueAccessorDirective` lets `<tp-select>` from `@telperion/elements/select` take `ngModel` like a native `<select>`: a string, or a `string[]` when it is `multiple`.

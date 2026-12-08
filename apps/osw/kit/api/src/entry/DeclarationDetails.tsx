@@ -1,5 +1,6 @@
 import { CodeBlock, Inline, Markdown } from '@osw/docs';
 import type { DocsDeclaration } from '../model';
+import { AngularDetails } from './AngularDetails';
 import { MemberList } from './MemberList';
 import { TagTable } from './TagTable';
 
@@ -9,7 +10,7 @@ interface DeclarationDetailsProps {
 	summaryShown?: boolean;
 }
 
-/** Signatures, parameters, return value, the doc body and the documented members of one declaration */
+/** Signatures, template usage of an Angular class, parameters, return value, the doc body and the documented members of one declaration */
 export function DeclarationDetails({ declaration, summaryShown = false }: DeclarationDetailsProps) {
 	return (
 		<>
@@ -19,6 +20,7 @@ export function DeclarationDetails({ declaration, summaryShown = false }: Declar
 				))}
 			</div>
 
+			<AngularDetails angular={declaration.angular} />
 			<TagTable title="Type parameters" tags={declaration.templates} />
 			<TagTable title="Parameters" tags={declaration.params} />
 
