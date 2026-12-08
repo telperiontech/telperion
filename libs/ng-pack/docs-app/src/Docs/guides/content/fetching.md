@@ -44,6 +44,10 @@ readonly members = fetcherSignal<Member[]>({
 
 `:name` placeholders in `url` are filled from `params`, URL-encoded. `queryParams` takes a plain object or `HttpParams`.
 
+<!-- demo: fetch -->
+
+A Service Worker plays the API in this demo. Typing in the search sends one request per pause; its log shows each request the list made. Adding a book is an [`actionSignal`](./actions) run with `reloads: [this.books]`: the button stays busy until the list has the new book. Add a title twice to see the server's error as `message()`.
+
 ## When to load again
 
 - `skip: true` (a value or a signal) sends nothing while it holds, e.g. while there are no ids to ask for.
