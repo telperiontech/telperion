@@ -4,8 +4,11 @@ export const SSE_COPY: DemoCopy = {
 	title: 'A stream that resumes',
 	code: `providers: [provideSseClient()],
 
-// open, event and reconnecting messages, folded into what the template shows
-readonly state = toSignal(inject(SseClient).connect('api/ticks').pipe(scan(Ticker.reduce, initial)), { initialValue: initial });
+// the connection's status and the latest six events, folded from the stream
+readonly state = sseStateSignal('api/ticks', { keep: 6 });
 
-@if (shown()) { <lab-ticker /> } <!-- hiding it unsubscribes, which closes the stream -->`,
+<code>{{ state().status.type }}</code>
+@for (tick of state().events; track tick.id) { <li>#{{ tick.id }} {{ tick.data }}</li> }
+
+@if (shown()) { <lab-ticker /> } <!-- hiding it destroys the ticker, which closes the stream -->`,
 };

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { mediaDevicesSignal, userMediaTrackSignal } from '@telperion/ng-pack/media';
+import { mediaDevicesSignal, mediaStreamSignal, userMediaTrackSignal } from '@telperion/ng-pack/media';
 
 /**
  * The camera as a signal: on while its checkbox is checked, stopped when unchecked or when the
@@ -35,13 +35,8 @@ import { mediaDevicesSignal, userMediaTrackSignal } from '@telperion/ng-pack/med
 export class MediaDemo {
 	protected readonly cameraOn = signal(false);
 	protected readonly camera = userMediaTrackSignal(computed(() => (this.cameraOn() ? { video: true } : null)));
-	protected readonly stream = computed(() => MediaDemo.streamOf(this.camera()));
+	protected readonly stream = mediaStreamSignal(this.camera);
 	protected readonly devices = mediaDevicesSignal();
-
-	/** The track as the stream a `<video>` plays, none without a track */
-	private static streamOf(track: MediaStreamTrack | null): MediaStream | null {
-		return track && new MediaStream([track]);
-	}
 
 	protected errorText(error: unknown): string {
 		return error instanceof Error ? `${error.name}: ${error.message}` : String(error);

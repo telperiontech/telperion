@@ -5,6 +5,7 @@ export const MEDIA_COPY: DemoCopy = {
 	allow: 'camera',
 	code: `readonly cameraOn = signal(false);
 readonly camera = userMediaTrackSignal(computed(() => (this.cameraOn() ? { video: true } : null)));
+readonly stream = mediaStreamSignal(this.camera);
 readonly devices = mediaDevicesSignal();
 
 <input type="checkbox" [checked]="cameraOn()" (change)="cameraOn.set(!cameraOn())" />

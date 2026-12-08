@@ -1,15 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { provideSseClient, SseClient } from '@telperion/ng-pack/sse-client';
-import type { SseMessage } from '@telperion/sse';
-import { scan } from 'rxjs';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { provideSseClient, sseStateSignal } from '@telperion/ng-pack/sse-client';
 import { ServerLog } from '../server-log';
-
-/** What the ticker shows: the connection's state and the latest events */
-interface TickerState {
-	status: string;
-	ticks: { id: string; time: string }[];
-}
 
 /**
  * One event stream while it is shown: the server ends each connection after a few ticks, and the
@@ -18,31 +9,23 @@ interface TickerState {
 @Component({
 	selector: 'lab-ticker',
 	template: `
-		<p class="lab-row">Connection <code>{{ state().status }}</code></p>
+		@let status = state().status;
+		<p class="lab-row">
+			Connection <code>{{ status.type }}</code>
+			@if (status.type === 'reconnecting') {
+				<span class="lab-muted">in {{ status.delay }} ms</span>
+			}
+		</p>
 		<ol class="lab-log">
-			@for (tick of state().ticks; track tick.id) {
-				<li><span class="lab-method">#{{ tick.id }}</span><code>{{ tick.time }}</code></li>
+			@for (tick of state().events; track tick.id) {
+				<li><span class="lab-method">#{{ tick.id }}</span><code>{{ tick.data }}</code></li>
 			}
 		</ol>
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Ticker {
-	private static readonly shown = 6;
-	private static readonly initial: TickerState = { status: 'connecting', ticks: [] };
-
-	/** The next state on each kind of message */
-	private static readonly on: { [K in SseMessage['type']]: (state: TickerState, message: Extract<SseMessage, { type: K }>) => TickerState } = {
-		open: (state) => ({ ...state, status: 'open' }),
-		event: (state, { event }) => ({ ...state, ticks: [{ id: event.id, time: event.data }, ...state.ticks].slice(0, Ticker.shown) }),
-		reconnecting: (state, { delay }) => ({ ...state, status: `reconnecting in ${delay} ms` }),
-	};
-
-	private static reduce(state: TickerState, message: SseMessage): TickerState {
-		return (Ticker.on[message.type] as (state: TickerState, message: SseMessage) => TickerState)(state, message);
-	}
-
-	protected readonly state = toSignal(inject(SseClient).connect('api/ticks').pipe(scan(Ticker.reduce, Ticker.initial)), { initialValue: Ticker.initial });
+	protected readonly state = sseStateSignal('api/ticks', { keep: 6 });
 }
 
 @Component({
