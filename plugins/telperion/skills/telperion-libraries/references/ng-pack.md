@@ -37,14 +37,14 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/common`
 
-- `EntriesPipe` *class*
-- `KeysPipe` *class*
-- `KeyValue` *interface*
+- `EntriesPipe` *class* — Angular pipe that lists the entries of a `Map`, a `Set` or a plain object as `{ key, value }` pairs, in insertion order (unlike Angular's `keyvalue` pipe, which sorts them).
+- `KeysPipe` *class* — Angular pipe that lists the keys of a `Map`, a `Set` or a plain object, so a template can loop over them.
+- `KeyValue` *interface* — An entry of the `entries` pipe
 - `ObserveSizeDirective` *class* — Directive that observes the size of its host element using `ResizeObserver` and exposes the dimensions as Angular signals and outputs.
 - `TimesPipe` *class* — Angular pipe that generates an array of sequential integers `[0, 1, ..., n-1]` from a given number, useful for repeating template blocks a specific number of times.
 - `UnlessContext` *interface* — Context object exposed to templates rendered by {@link UnlessDirective}.
 - `UnlessDirective` *class* — Structural directive that renders its template when the bound expression is **falsy** — the inverse of `*ngIf`.
-- `ValuesPipe` *class*
+- `ValuesPipe` *class* — Angular pipe that lists the values of a `Map`, a `Set` or a plain object, so a template can loop over them.
 
 ## `@telperion/ng-pack/fetcher-signal`
 
