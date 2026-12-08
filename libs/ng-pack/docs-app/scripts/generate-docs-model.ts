@@ -26,6 +26,7 @@ generateApiModel({
 	// One category per entry point, in sidebar order
 	categories: {
 		'fetcher-signal': { title: 'Fetcher signal', description: 'GET requests as signals: path and query parameters from signals, observables or promises, with loading and error state.' },
+		pagination: { title: 'Pagination', description: 'Paged lists: a debounced search and a page that starts over with it, as query parameters for a nest-pack list endpoint.' },
 		'action-signal': { title: 'Action signal', description: 'Mutations as signals: pending, error and result state, no double submits, and reloading the data they changed.' },
 		http: { title: 'HTTP', description: 'An HttpClient interceptor: short @@service/path URLs, the bearer token, and one shared token refresh.' },
 		'sse-client': { title: 'SSE client', description: 'Server-Sent Events over fetch as Observables, with headers, reconnection and HttpClient-like interceptors.' },

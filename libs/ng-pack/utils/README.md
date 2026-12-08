@@ -329,6 +329,8 @@ For an `HttpErrorResponse`, in this order:
 
 | Response | Message |
 | --- | --- |
+| body `{ code: 'LAST_OWNER' }` with an entry in `codes` | that entry: a text, or a function of the body |
+| a status with an entry in `statuses` | that entry |
 | body `{ message: 'Project not found' }` | `Project not found` |
 | body `{ message: ['email must be an email', 'role is invalid'] }` | the messages joined with `separator` (default `'; '`) |
 | plain text body | that text |
@@ -337,7 +339,43 @@ For an `HttpErrorResponse`, in this order:
 
 Any other value goes through `describeError` from `@telperion/js-utils/error`: an `Error`'s message with its causes, strings as they are, and so on.
 
-`actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it.
+#### Messages by error code
+
+A server that names the reason of a refusal in a `code` of its body (`{ code, message, ...details }`)
+lets the client word it in its own terms, not by the server's text. Keep one `ErrorCodeMessages` map in
+the app; an entry is a text or a function of the body's details. A code without an entry (and a body
+without a code) reads as the other rows describe it.
+
+```typescript
+import { describeHttpError, type ErrorCodeMessages } from '@telperion/ng-pack/utils';
+
+export const ORGANIZATION_ERRORS: ErrorCodeMessages = {
+  LAST_OWNER: 'An organization needs at least one owner. Make someone else an owner first.',
+  MEMBERS_LIMIT: ({ limit }) => `The organization has reached its limit of ${limit} members.`,
+};
+
+describeHttpError(error, { codes: ORGANIZATION_ERRORS, statuses: { 404: 'This organization no longer exists.' } });
+```
+
+#### `describeHttpError` pipe
+
+`DescribeHttpErrorPipe` words an error in a template, with the options as its argument:
+
+```typescript
+@Component({
+  imports: [DescribeHttpErrorPipe],
+  template: `
+    @if (members.error(); as error) {
+      <p role="alert">{{ error | describeHttpError: { codes } }}</p>
+    }
+  `,
+})
+export class MembersPage {
+  protected readonly codes = ORGANIZATION_ERRORS;
+}
+```
+
+`actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it, with its `codes` and `messages` (statuses) options.
 
 ### fromHostEvent
 

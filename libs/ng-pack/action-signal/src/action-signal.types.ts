@@ -1,7 +1,7 @@
 import type { HttpClient } from '@angular/common/http';
 import type { Signal } from '@angular/core';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
-import type { Fetcher, FetcherError } from '@telperion/ng-pack/utils';
+import type { ErrorCodeMessages, Fetcher, FetcherError } from '@telperion/ng-pack/utils';
 import type { Observable, ObservableInput } from 'rxjs';
 
 /**
@@ -77,6 +77,13 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
    * an entry (and an error that is not an `HttpErrorResponse`) keeps `describeHttpError`'s message.
    */
   messages?: Readonly<Partial<Record<number, string>>>;
+
+  /**
+   * Messages by the `code` of the response body for `message`, before `messages`: e.g.
+   * `{ LAST_OWNER: 'Keep one owner', MEMBERS_LIMIT: ({ limit }) => 'Up to ' + limit + ' members' }`.
+   * A code without an entry keeps the `messages` entry of its status, else `describeHttpError`'s message.
+   */
+  codes?: ErrorCodeMessages;
 }
 
 /**
@@ -128,8 +135,8 @@ export type ActionResult<Input, Result> = ActionSuccess<Input, Result> | ActionF
  * - `pending` — whether a run is in flight
  * - `inputs` — the inputs of the runs in flight, e.g. to show which row is busy
  * - `error` — the error of the last run, `null` once a new run starts or after a success
- * - `message` — `error` as a message for the user (the `messages` option's text for its status,
- *   else `describeHttpError`), or `null`
+ * - `message` — `error` as a message for the user (the `codes` option's text for its body's code,
+ *   else the `messages` option's text for its status, else `describeHttpError`), or `null`
  * - `result` — how the last run ended, or `null`
  * - `started` — emits the input of each run as it starts, before its request is sent
  * - `succeeded` — emits the result of each successful run

@@ -10,7 +10,7 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of [`fetcherSig
 - 🧩 **One request, any work** — `request` returns an `Observable` or a `Promise`; its context gives `http` and a `fetcher`, resolved only when read, so work that is not an HTTP request needs no `HttpClient`
 - 🛡️ **No silent successes** — returning a fetcher's `[error, value]` tuple does not compile
 - 📝 **Template-driven forms** — `(tngValidSubmit)="invite.run($event)"`, and `[tngResetOn]="invite.succeeded"` clears the form after a success
-- 💬 **Messages by status** — `messages: { 404: 'This board was deleted' }` words `message` for known statuses
+- 💬 **Messages by code and status** — `codes: { LAST_OWNER: 'Keep one owner' }` and `messages: { 404: 'This board was deleted' }` word `message` for known refusals
 - 🧮 **State from several actions** — `foldActions(initial, [onSuccess(create, …), onSuccess(revoke, …)])` folds their outcomes into one signal
 - 🌊 **Reactive inside** — runs are a stream (`Subject` → strategy operator → `scan`); no flags are set in one method and read in another
 
@@ -228,7 +228,7 @@ succeeded still reloads its fetchers and settles, so `succeeded` and `settled` r
 outside the component even when a reload removes the component that holds the action (e.g. a
 deleted row).
 
-### Messages by status
+### Messages by code and status
 
 `message` reads the error with `describeHttpError`. Give `messages` to word the statuses you know:
 
@@ -239,7 +239,24 @@ readonly remove = actionSignal({
 });
 ```
 
-Other statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message.
+When the server names the reason of a refusal in a `code` of its body (`{ code: 'LOCKED', message, by }`),
+word it by that code with `codes`, so the client never depends on the server's wording. An entry is a text
+or a function of the body's details, and it comes before `messages`:
+
+```ts
+readonly remove = actionSignal({
+  request: (id: string, { http }) => http.delete<void>(`/api/boards/${id}`),
+  codes: BOARD_ERRORS, // ErrorCodeMessages from @telperion/ng-pack/utils, shared with the templates' describeHttpError pipe
+  messages: { 404: 'This board was deleted' },
+});
+
+const BOARD_ERRORS: ErrorCodeMessages = {
+  LOCKED: ({ by }) => `${by} is editing this board`,
+  LAST_BOARD: 'A project needs at least one board.',
+};
+```
+
+Other codes and statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message.
 
 ### State that several actions update
 
@@ -315,6 +332,7 @@ readonly project = foldActions<Project>(initialProject, [
 | `reloads` | `readonly FetcherSignal<unknown>[]` | Reloaded in parallel after each success; a failed reload does not fail the action |
 | `runs` | `Observable<Input>` | More inputs, next to `run()` |
 | `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError` |
+| `codes` | `ErrorCodeMessages` | `message` texts (or functions of the body) by the body's `code`, before `messages` |
 
 ### `ActionContext<E>`
 
@@ -333,7 +351,7 @@ readonly project = foldActions<Project>(initialProject, [
 | `pending` | `Signal<boolean>` | Whether a run is in flight |
 | `inputs` | `Signal<readonly Input[]>` | Inputs of the runs in flight |
 | `error` | `Signal<unknown>` | The last run's error; `null` once a new run starts and after a success |
-| `message` | `Signal<string \| null>` | `error` as the `messages` text for its status, else through [`describeHttpError`](../utils/README.md#describe-http-error) |
+| `message` | `Signal<string \| null>` | `error` as the `codes` text for its body's code, else the `messages` text for its status, else through [`describeHttpError`](../utils/README.md#describe-http-error) |
 | `result` | `Signal<ActionResult \| null>` | `{ input, value }` or `{ input, error }` of the last run |
 | `started` | `Observable<Input>` | The input of each run as it starts (a run the `strategy` ignores never starts) |
 | `succeeded` | `Observable<Result>` | The result of each successful run |
