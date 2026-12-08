@@ -27,6 +27,19 @@ import "@telperion/elements/code";
 
 `<tp-code>` is **not** re-exported from the root `@telperion/elements` entry. Its loader references every grammar through `import()`; bundlers split those into lazy chunks, but the all-in-one IIFE would have to inline all of them.
 
+### Only the languages you use
+
+The default entry makes every Shiki grammar a lazy chunk of your build: hundreds of files, about 8 MB, even though a page downloads only the ones it renders. When an app shows a few known languages, or embeds its build (e.g. in a Go binary), import the core entry instead and register just those grammars:
+
+```ts
+import { languageLoaderFrom, setLanguageLoader } from "@telperion/elements/code/core";
+
+const yaml = () => import("shiki/langs/yaml.mjs");
+setLanguageLoader(languageLoaderFrom({ yaml, yml: yaml }));
+```
+
+`@telperion/elements/code/core` registers `<tp-code>` without a loader: until `setLanguageLoader()` runs, and for any language not in the map, code renders as plain text. `languageLoaderFrom()` takes a map of names to grammar imports; list each alias your pages use as its own key. The grammar imports can come from `shiki/langs/<id>.mjs` or `@shikijs/langs/<id>`.
+
 ### Script tag (no bundler)
 
 ```html
@@ -137,7 +150,7 @@ tp-code::part(copy-button) { border-radius: 999px; }
 
 ## Custom grammar sources
 
-`setLanguageLoader(loader)` replaces how grammars are fetched (call it before the first highlight). A loader receives a lower-cased id/alias and resolves to Shiki `LanguageRegistration[]` (the requested language last) or `undefined`:
+`setLanguageLoader(loader)` replaces how grammars are fetched (call it before the first highlight). For a fixed set of languages, `languageLoaderFrom({ name: () => import(...) })` builds one (see [Only the languages you use](#only-the-languages-you-use)). A loader receives a lower-cased id/alias and resolves to Shiki `LanguageRegistration[]` (the requested language last) or `undefined`:
 
 ```ts
 import { setLanguageLoader } from "@telperion/elements/code";

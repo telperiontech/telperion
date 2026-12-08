@@ -46,7 +46,7 @@ describe("published sideEffects", () => {
 
   it("finds the modules that register at load time", () => {
     expect(sideEffectful).toEqual(
-      expect.arrayContaining(["icon/thesvg-sprite", "icon/simple-icons-sprite", "icon/icon-element", "code/code-cdn-element"]),
+      expect.arrayContaining(["icon/thesvg-sprite", "icon/simple-icons-sprite", "icon/icon-element", "code/code-cdn-element", "code/code-core-element"]),
     );
   });
 

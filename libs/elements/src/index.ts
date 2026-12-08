@@ -35,8 +35,10 @@ export * from './date';
 
 // `<tp-code>` is intentionally NOT re-exported here: its bundled loader pulls in
 // every Shiki grammar via `import()`, which the self-contained root IIFE would
-// inline (~8 MB). Import it from `@telperion/elements/code` (bundlers) or load
-// `iife/code/cdn.js` (script tag, grammars from the CDN).
+// inline (~8 MB). Import it from `@telperion/elements/code` (bundlers, every
+// grammar a lazy chunk), `@telperion/elements/code/core` (bundlers, only the
+// grammars the app registers) or load `iife/code/cdn.js` (script tag, grammars
+// from the CDN).
 //
 // `<tp-mermaid>` is left out for the same reason: Mermaid is large. Import it
 // from `@telperion/elements/mermaid` or load `iife/mermaid/cdn.js`.
