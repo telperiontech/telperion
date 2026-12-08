@@ -14,10 +14,10 @@ import (
 
 // Change is one difference between the stored catalog and the file.
 type Change struct {
-	Op     string // "+" add, "-" remove, "~" update
-	Kind   string // github, target, project, package
-	Name   string
-	Fields []string // for updates: the top-level fields that differ
+	Op     string   `json:"op"`   // "+" add, "-" remove, "~" update
+	Kind   string   `json:"kind"` // github, target, project, package
+	Name   string   `json:"name"`
+	Fields []string `json:"fields,omitempty"` // for updates: the top-level fields that differ
 }
 
 func (c Change) String() string {

@@ -457,6 +457,9 @@ and AI sessions use the [automation API](#automation-api) with a scoped token in
 | `GET /api/status` | The poll jobs: tier, last and next poll, last error |
 | `GET /api/version` | `{"version"}`: the running Beacon's version (`dev` in a local build); the UI shows it in its footer |
 | `GET /api/audit?before=&limit=&source=&actor=` | Logins, config applies, tokens, runs, unmatched CDEvents; `source` filters exactly, `actor` by prefix (e.g. `token:`) |
+| `GET /api/config` | The stored config as `{"yaml", "ui_recipes"}`, as `beacon export` writes it (secret references only) |
+| `GET /api/config.yaml` | The same YAML as a `beacon.yaml` download |
+| `GET /api/config/file` | The config file (`BEACON_CONFIG`) as on disk: `{"path", "yaml", "changes", "error"}`, where `changes` is what the next start would apply; 404 when it is not set |
 | `GET /api/tokens` | API tokens: the config file's and the UI's, with hint, scopes, limits, dates and state; never the token |
 | `POST /api/tokens` | `{"name", "policy": {"scopes", "packages", "recipes", "kinds", "targets"}, "expiresInDays"}` → `201 {"token", "secret"}`: the secret only in this answer; `422` with the problems |
 | `POST /api/tokens/{name}/revoke` | Revokes a UI token at once (`404` when there is no active one) |

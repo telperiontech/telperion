@@ -435,3 +435,27 @@ export interface CreatedToken {
   token: ApiToken;
   secret: string;
 }
+
+/** GET /api/config: the config Beacon runs with, as YAML (`beacon export`). */
+export interface StoredConfig {
+  yaml: string;
+  /** Recipes saved in the UI: in the YAML, but not in the config file. */
+  ui_recipes: string[];
+}
+
+/** One change applying the config file would make (internal/declare). */
+export interface ConfigChange {
+  op: '+' | '-' | '~';
+  kind: string;
+  name: string;
+  fields?: string[];
+}
+
+/** GET /api/config/file: the config file (BEACON_CONFIG) as on disk, and what the next start would change. */
+export interface FileConfig {
+  path: string;
+  yaml: string;
+  changes: ConfigChange[];
+  /** Why the file cannot be read or applied. */
+  error?: string;
+}

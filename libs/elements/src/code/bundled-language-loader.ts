@@ -1,5 +1,6 @@
 import { bundledLanguages } from "shiki/langs";
 
+import { languageLoaderFrom } from "./language-loader-from";
 import type { LanguageLoader } from "./language-loader";
 
 /**
@@ -7,10 +8,4 @@ import type { LanguageLoader } from "./language-loader";
  * `import()`, so bundlers split every grammar into a separate lazy chunk and
  * consumers only download the languages they actually render.
  */
-export const bundledLanguageLoader: LanguageLoader = async name => {
-  if (!Object.hasOwn(bundledLanguages, name)) return undefined;
-
-  const module = await bundledLanguages[name as keyof typeof bundledLanguages]();
-
-  return module.default;
-};
+export const bundledLanguageLoader: LanguageLoader = languageLoaderFrom(bundledLanguages);

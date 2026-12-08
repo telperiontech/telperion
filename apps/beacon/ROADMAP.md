@@ -132,6 +132,8 @@ build is not re-run, until they are up to date for the commit.
 
 ## Phase 4: setup comfort
 
+- Config page: the running config as YAML (`beacon export`, with a download) and the config file as
+  on disk with what the next start would change. (Built.)
 - `catalog: nx` discovery (project.json + publish workflow tag patterns), artifact suggestions.
 - UI editing of packages, targets and recipes as unmanaged rows (frp-gate's managed/unmanaged rules).
 - "Sign in with GitHub" through the App with an allow-list; the audit log names a person.

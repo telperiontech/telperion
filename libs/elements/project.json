@@ -27,6 +27,7 @@
           "copy/index": "src/copy/index.ts",
           "code/index": "src/code/index.ts",
           "code/cdn": "src/code/code-cdn-element.ts",
+          "code/core": "src/code/code-core-element.ts",
           "mermaid/index": "src/mermaid/index.ts",
           "mermaid/cdn": "src/mermaid/mermaid-cdn-element.ts",
           "qr/index": "src/qr/index.ts"

@@ -35,8 +35,8 @@ func newServers(t *testing.T) (admin, automation *httptest.Server, st *store.Sto
 }
 
 // newServersWith starts both APIs with the automation API's rate limit (nil:
-// the default).
-func newServersWith(t *testing.T, limits *ratelimit.Limiter) (admin, automation *httptest.Server, st *store.Store, broker *observe.Broker) {
+// the default); configure changes the options further.
+func newServersWith(t *testing.T, limits *ratelimit.Limiter, configure ...func(*Options)) (admin, automation *httptest.Server, st *store.Store, broker *observe.Broker) {
 	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, ":memory:")
@@ -77,6 +77,9 @@ func newServersWith(t *testing.T, limits *ratelimit.Limiter) (admin, automation 
 		LogEvery:   10 * time.Millisecond,
 		Version:    "1.2.3",
 		Changelogs: changelog.Env{Store: st, Platform: func(catalog.Catalog) (changelog.Platform, error) { return fakeReleases{}, nil }},
+	}
+	for _, c := range configure {
+		c(&opts)
 	}
 	h := New(opts)
 	auto := httptest.NewServer(NewAutomation(opts))
