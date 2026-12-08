@@ -16,6 +16,7 @@
     "from-callback",
     "from-abortable",
     "replay-by-key",
+    "cache-by-key",
     "static/async-iterator",
     "operators/",
     "operators/collect-by-key",
