@@ -1,0 +1,108 @@
+<header class="mb-2 flex flex-wrap items-center gap-3">
+  <h1 class="text-xl font-semibold">Config</h1>
+  <nav class="flex gap-1 text-sm" aria-label="Config views">
+    <a
+      routerLink="."
+      [queryParams]="{ view: null }"
+      class="rounded-md px-2 py-1"
+      routerLinkActive="bg-neutral-200 dark:bg-neutral-800"
+      [routerLinkActiveOptions]="exact"
+      ariaCurrentWhenActive="page"
+      >Running</a
+    >
+    <a
+      routerLink="."
+      [queryParams]="{ view: 'file' }"
+      class="inline-flex items-center gap-1 rounded-md px-2 py-1"
+      routerLinkActive="bg-neutral-200 dark:bg-neutral-800"
+      [routerLinkActiveOptions]="exact"
+      ariaCurrentWhenActive="page"
+    >
+      File @if (file(); as f) { @if (f.error) {
+      <span class="text-danger" title="The file cannot be applied">!</span>
+      } @else if (f.changes.length) {
+      <span
+        class="rounded-full bg-warning/20 px-1.5 text-xs"
+        title="Changes the next start applies"
+        >{{ f.changes.length }}</span
+      >
+      } }
+    </a>
+  </nav>
+  <tp-button
+    variant="ghost"
+    color="neutral"
+    class="ml-auto"
+    (click)="reloads.next()"
+  >
+    <tp-icon aria-hidden="true" class="text-base!">refresh</tp-icon>
+    Reload
+  </tp-button>
+</header>
+
+@if (view() === 'running') {
+<p class="mb-3 text-sm text-neutral-500">
+  The config Beacon runs with, as <code>beacon export</code> writes it: defaults
+  left out, package settings per package, comments not kept. Secrets are only
+  referenced (<code>*_env</code>, <code>*_file</code>), never stored.
+  <a href="/api/config.yaml" download="beacon.yaml" class="hover:underline"
+    >Download</a
+  >
+</p>
+@if (stored(); as s) { @if (s.ui_recipes.length) {
+<p class="mb-3 text-sm">
+  Saved in the UI, not in the config file: {{ s.ui_recipes.join(', ') }}. Copy
+  them into the file to keep them in git.
+</p>
+}
+<tp-code
+  variant="block"
+  language="yaml"
+  line-numbers
+  copyable
+  [code]="s.yaml"
+/>
+} @else if (stored.error()) {
+<p class="text-sm text-danger" role="alert">The config could not be read.</p>
+} } @else { @if (file(); as f) {
+<p class="mb-3 text-sm text-neutral-500">
+  <code>{{ f.path }}</code> as it is on disk now. Beacon applies it at start
+  only, so it can be ahead of the running config.
+</p>
+@if (f.error) {
+<div class="mb-3 text-sm text-danger" role="alert">
+  <p>The file cannot be applied; the next start would stop:</p>
+  <pre class="whitespace-pre-wrap">{{ f.error }}</pre>
+</div>
+} @else if (f.changes.length) {
+<div class="mb-3 text-sm">
+  <p class="mb-1">The next start (or <code>beacon apply</code>) changes:</p>
+  <ul class="font-mono">
+    @for (c of f.changes; track c.op + c.kind + c.name) {
+    <li
+      [class.text-success]="c.op === '+'"
+      [class.text-danger]="c.op === '-'"
+      [class.text-warning]="c.op === '~'"
+    >
+      {{ c.op }} {{ c.kind }} {{ c.name }} @if (c.fields?.length) { ({{
+      c.fields!.join(', ') }}) }
+    </li>
+    }
+  </ul>
+</div>
+} @else {
+<p class="mb-3 text-sm text-success">The file matches the running config.</p>
+} @if (f.yaml) {
+<tp-code
+  variant="block"
+  language="yaml"
+  line-numbers
+  copyable
+  [code]="f.yaml"
+/>
+} } @else if (file.error()) {
+<p class="text-sm text-neutral-500">
+  <code>BEACON_CONFIG</code> is not set: Beacon runs with the stored config only
+  (applied with <code>beacon apply -f FILE</code>).
+</p>
+} }

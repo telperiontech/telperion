@@ -143,12 +143,25 @@ releasable and are listed separately. Projects that Nx infers from plugins with 
 not found this way; for those an optional CI step can run `nx show projects --json` and commit a
 `beacon.catalog.json`, which Beacon reads instead (a later option, not MVP).
 
+## Seeing the config in the UI
+
+The Config page shows the config as YAML in two views:
+
+- **Running**: the stored config, as `beacon export` writes it (`GET /api/config`, a download at
+  `/api/config.yaml`). It is what Beacon runs with, recipes saved in the UI included (listed above
+  the YAML, since they are not in the file). Defaults are left out and comments are lost.
+- **File**: `BEACON_CONFIG` as it is on disk now, comments kept (`GET /api/config/file`). The file is
+  applied only at start, so it can be ahead of the stored config: the page lists what the next start
+  would change (the same `Diff` as `beacon apply --dry-run`), or why the file would stop the start.
+
+Both only reference secrets (`*_env`, `*_file`); their values are never read into the answer.
+
 ## Later: editing in the UI
 
 A later phase lets the UI create and edit packages, targets and recipes as unmanaged rows, next to
 the managed ones from the file, with the frp-gate rules (the UI refuses edits of managed rows;
 `export` turns UI rows into YAML to commit). Until then the file is the only way to configure Beacon,
-and the UI only reads it.
+and the UI only reads it (the Config page above).
 - **Notifications**: `notify` holds `web_url` (Beacon's admin UI, for links) and `alertmanager`, a
   list of `{ name, url, token_env | token_file, on, labels, resolve_after }`. It is kept as the
   `catalog.notify` setting and diffed as one item (`notify settings`). Labels Beacon sets

@@ -40,6 +40,8 @@ type Options struct {
 	Tokens token.Service
 	UI     http.Handler
 	Log    *slog.Logger
+	// ConfigFile is BEACON_CONFIG, shown on the Config page; empty when not set.
+	ConfigFile string
 	// Version is the running binary's version ("dev" in a local build), shown
 	// in the UI's footer.
 	Version string
@@ -79,6 +81,9 @@ func New(o Options) http.Handler {
 	api.HandleFunc("PUT /api/recipes/{name}", s.saveRecipe)
 	api.HandleFunc("DELETE /api/recipes/{name}", s.deleteRecipe)
 	api.HandleFunc("POST /api/recipes/yaml", s.recipeYAML)
+	api.HandleFunc("GET /api/config", s.config)
+	api.HandleFunc("GET /api/config.yaml", s.configDownload)
+	api.HandleFunc("GET /api/config/file", s.configFile)
 	api.HandleFunc("GET /api/tokens", s.tokens)
 	api.HandleFunc("POST /api/tokens", s.createToken)
 	api.HandleFunc("POST /api/tokens/{name}/revoke", s.revokeToken)

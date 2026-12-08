@@ -156,7 +156,7 @@
       @if (x.status === 'ok') {
         <div>
           <p class="mb-1 text-sm text-neutral-500">Paste this into the config file to keep the plan as a managed recipe:</p>
-          <pre class="overflow-x-auto rounded-md bg-neutral-100 p-3 text-xs dark:bg-neutral-800">{{ x.value }}</pre>
+          <tp-code variant="block" language="yaml" copyable [code]="x.value" />
         </div>
       } @else if (x.status === 'error') {
         <p class="text-sm text-danger" role="alert">{{ x.error }}</p>

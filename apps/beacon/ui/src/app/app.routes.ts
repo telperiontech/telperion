@@ -56,6 +56,12 @@ export const routes: Routes = [
     title: 'Audit · Beacon',
   },
   {
+    path: 'config',
+    canActivate: [authGuard],
+    loadComponent: () => import('./config/config-page').then(m => m.ConfigPage),
+    title: 'Config · Beacon',
+  },
+  {
     path: 'tokens',
     canActivate: [authGuard],
     loadComponent: () => import('./tokens/tokens-page').then(m => m.TokensPage),

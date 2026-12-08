@@ -8,6 +8,7 @@ import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { FieldModule } from '@telperion/ng-ui/form/field';
 import { Observable, Subject, catchError, exhaustMap, map, merge, of, scan, startWith, switchMap, tap } from 'rxjs';
 
+import '../core/code';
 import { ActionPreview } from '../actions/action-preview';
 import { Overview, Plan, PlanStep, PlanStepType, Run, Stage, Via } from '../core/api';
 
