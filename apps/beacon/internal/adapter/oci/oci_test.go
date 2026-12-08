@@ -64,6 +64,41 @@ func TestVersionsWithTokenPaginationAndPlatforms(t *testing.T) {
 	}
 }
 
+// A new package's repository does not exist until its first image is pushed:
+// the registry's 404 NAME_UNKNOWN means no version is published, not a failed
+// poll (which would back the job off). Other errors stay errors.
+func TestVersionsOfAnUnknownRepository(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v2/acme/new/tags/list":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errors":[{"code":"NAME_UNKNOWN","message":"repository name not known to registry"}]}`))
+		case "/v2/acme/denied/tags/list":
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"errors":[{"code":"DENIED","message":"denied"}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	pkg := func(name string) catalog.Package {
+		return catalog.Package{Name: name, Artifact: &catalog.Artifact{OCI: &catalog.OCI{
+			Registry: strings.TrimPrefix(srv.URL, "http://"), Name: "acme/" + name, Insecure: true,
+		}}}
+	}
+	a := &Artifact{Client: platform.New("t", 5*time.Second)}
+	if obs, err := a.Versions(context.Background(), pkg("new")); err != nil || len(obs) != 0 {
+		t.Errorf("unknown repository = %+v %v, want no versions and no error", obs, err)
+	}
+	if _, err := a.Versions(context.Background(), pkg("denied")); !platform.IsStatus(err, http.StatusForbidden) {
+		t.Errorf("denied = %v, want the 403", err)
+	}
+	if _, err := a.Versions(context.Background(), pkg("other")); !platform.IsStatus(err, http.StatusNotFound) {
+		t.Errorf("plain 404 = %v, want the error (a wrong registry path is no empty repository)", err)
+	}
+}
+
 // A package whose Coolify deploys run "{version}-community" and the bare
 // version: a version is published once both tags are, and the platforms of
 // both are checked.

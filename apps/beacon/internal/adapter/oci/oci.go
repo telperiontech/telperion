@@ -183,6 +183,9 @@ func (r *registry) tags(ctx context.Context) ([]string, error) {
 			link = resp.Header.Get("Link")
 			return json.NewDecoder(resp.Body).Decode(&body)
 		})
+		if unknownRepository(err) {
+			return nil, nil // nothing pushed yet: no version is published
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -196,6 +199,17 @@ func (r *registry) tags(ctx context.Context) ([]string, error) {
 		}
 	}
 	return all, nil
+}
+
+// unknownRepository reports the distribution spec's answer for a repository
+// that does not exist yet (404 NAME_UNKNOWN): a package whose image was never
+// pushed. It is no error: polling it as one would back the job off to the
+// cold interval, so the first image of a new package would be noticed only
+// minutes after its push. A registry denying access answers 401/403 instead,
+// which stays an error.
+func unknownRepository(err error) bool {
+	var se *platform.StatusError
+	return asStatus(err, &se) && se.Code == http.StatusNotFound && strings.Contains(se.Body, "NAME_UNKNOWN")
 }
 
 const manifestTypes = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, " +
