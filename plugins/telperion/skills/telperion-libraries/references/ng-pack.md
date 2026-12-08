@@ -124,6 +124,8 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `SSE_RECONNECT` *const* — Injection token for the default reconnection options of `SseClient`; `false` never reconnects. Provided by `withSseReconnect()`.
 - `SseClient` *class* — Angular service for Server-Sent Events: the `SseClient` of `@telperion/sse` (over `fetch`, with headers, reconnection and `Last-Event-ID` resume), configured from DI. Interceptors from `SSE_INTERCEPTORS` run on every connection attempt inside the injection context, so they can `inject()`.
 - `SseConnectionMessage` *type* — What one connection attempt emits: `open` once the response is accepted, then what the parser reads from its body
+- `SseConnectionState` *interface* — An event stream folded into what a view shows: the connection's status, the last event ID and the latest events
+- `SseConnectionStatus` *type* — Where an event stream's connection stands: - `connecting`: the first connection was not accepted yet - `open`: a connection was accepted; `response` is its `Response` - `reconnecting`: the next connection starts after `delay` milliseconds; `error` is why the last one failed, or `undefined` when the server ended it
 - `SseFeature` *interface* — Base interface for SSE feature configurations.
 - `SseFeatureKind` *enum* — Enum identifying different types of SSE features.
 - `sseHttpErrorResponse` *function* — A refused event stream connection as an `HttpErrorResponse`, so it can be handled like a failed `HttpClient` request: `error.error` is the body, read as JSON, else as text, else `null`.
@@ -135,6 +137,8 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `SseReconnectFeature` *interface* — Feature interface for reconnection options.
 - `SseRequest` *interface* — One connection attempt of an event stream, as interceptors see it
 - `SseResponseError` *class* — The server answered an event stream request with something other than an event stream: a status that is not OK, or another content type. By default the client does not reconnect after it, as `EventSource` does not.
+- `SseStateOptions` *interface* — Options of {@link SseClient.state }: the stream's options, and how many of the latest events the state keeps
+- `sseStateSignal` *function* — An event stream's connection state as a signal: `SseClient.state()` of the injected `SseClient`, which starts with `connecting` and then holds the status, the last event ID and the latest `keep` events.
 - `withApiServices` *function* — Resolves `@@<service>/<path>` and `@<service>/<path>` URLs with the services of `provideApi()` from `@telperion/ng-pack/http`, as `apiInterceptor` does for `HttpClient`:
 - `withBaseInit` *function* — Configures default `fetch` options for the SSE client, merged into every connection attempt's `init` by an interceptor. Per-call options win; headers are merged one by one.
 - `withSseInterceptors` *function* — Configures functional interceptors for the SSE client. Interceptors run in the order they are provided, on every connection attempt (reconnections included), inside the injection context.

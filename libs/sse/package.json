@@ -38,6 +38,7 @@
     "client/",
     "client/client",
     "client/client-options",
+    "client/connection-state",
     "client/message",
     "client/request",
     "client/response-error",
