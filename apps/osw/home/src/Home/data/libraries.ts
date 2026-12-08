@@ -136,6 +136,7 @@ export const libraries: Library[] = [
 		ecosystem: 'frameworks',
 		icon: 'package_2',
 		type: 'npm',
+		docsPath: '/ng-pack',
 	},
 	{
 		name: '@telperion/ng-ui',

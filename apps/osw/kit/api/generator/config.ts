@@ -9,6 +9,12 @@ export interface ApiModelConfig {
 	workspaceRoot: string;
 	/** Workspace-relative library folder, e.g. `libs/js-utils`; sources are read from its `src` via `tsconfig.lib.json` */
 	libRoot: string;
+	/**
+	 * Secondary entry points (Angular package format), e.g. `['forms', 'http']`: folders of `libRoot`,
+	 * each with its own `src`, imported only from `<package>/<entry>`. Each is a category, and its
+	 * modules are `<entry>/<path>`. Without it, the library has one `src` and every module its own path.
+	 */
+	entryPoints?: readonly string[];
 	/** Published package name, e.g. `@telperion/js-utils` */
 	packageName: string;
 	/** Release tag prefix used to resolve the version when `PACKAGE_VERSION` is unset, e.g. `js-utils-v` */
@@ -29,9 +35,27 @@ export interface ApiModelConfig {
 	 * `{ 'hooks/fetch/fetch.hook': 'useFetch' }`. Others are matched by file name.
 	 */
 	primaries?: Record<string, string>;
-	/** Module ids (relative to `src`, no extension) of internal helpers that are not entry points, e.g. `['json-parse']` */
+	/** Module ids (no extension) of internal helpers that are not entry points, e.g. `['json-parse']` */
 	exclude?: string[];
 }
 
-export const sourceRoot = (config: ApiModelConfig) => `${config.libRoot}/src`;
+/**
+ * A folder of modules: their ids start with `prefix`, they are imported from `<package>/<importSubpath(id)>`,
+ * and `barrel(sourcePath)` is the file that import resolves to, whose exports are what a module documents
+ */
+export interface SourceRoot {
+	dir: string;
+	prefix: string;
+	importSubpath: (id: string) => string;
+	barrel: (sourcePath: string) => string;
+}
+
+/** The library's source folders: one per secondary entry point, else its `src` */
+export const sourceRoots = ({ libRoot, entryPoints }: ApiModelConfig): SourceRoot[] =>
+	entryPoints?.map((entry) => ({
+		dir: `${libRoot}/${entry}/src`,
+		prefix: entry,
+		importSubpath: () => entry,
+		barrel: () => `${libRoot}/${entry}/src/index.ts`,
+	})) ?? [{ dir: `${libRoot}/src`, prefix: '', importSubpath: (id) => id, barrel: (sourcePath) => sourcePath }];
 export const rootCategory = (config: ApiModelConfig) => config.rootCategory ?? 'core';

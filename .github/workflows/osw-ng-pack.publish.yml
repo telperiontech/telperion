@@ -1,0 +1,30 @@
+name: OSW / ng-pack Docs / Publish
+
+# Deploys the ng-pack docs remote (https://open-source.telperion.tr/ng-pack).
+# - Called by ng-pack.publish.yml after every npm release, with that release's version.
+# - Pushing an `osw-ng-pack-vX.Y.Z` tag redeploys UI-only changes; the version shown is
+#   then the latest `ng-pack-v*` tag.
+
+on:
+  push:
+    tags:
+      - 'osw-ng-pack-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      package-version:
+        description: ng-pack version the docs are generated for
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/osw-deploy.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      project: osw/ng-pack
+      site: osw-ng-pack
+      sitemap: https://ng-pack.open-source.telperion.tr/sitemap.xml
+      package-version: ${{ inputs.package-version }}
+    secrets: inherit

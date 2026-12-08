@@ -1,5 +1,17 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
+/**
+ * Angular pipe that lists the keys of a `Map`, a `Set` or a plain object, so a template can loop over them.
+ *
+ * `null` and `undefined` give `[]`. An object's own keys include its symbol keys.
+ *
+ * @example
+ * ```html
+ * @for (key of settings | keys; track key) {
+ *   <dt>{{ key }}</dt>
+ * }
+ * ```
+ */
 @Pipe({ name: 'keys', standalone: true })
 export class KeysPipe implements PipeTransform {
   transform<K, V>(value: Map<K, V>): K[];

@@ -1,10 +1,24 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
+/** An entry of the `entries` pipe */
 export interface KeyValue<K, V> {
   key: K;
   value: V;
 }
 
+/**
+ * Angular pipe that lists the entries of a `Map`, a `Set` or a plain object as `{ key, value }` pairs,
+ * in insertion order (unlike Angular's `keyvalue` pipe, which sorts them).
+ *
+ * `null` and `undefined` give `[]`. A `Set`'s entries have the item as both key and value.
+ *
+ * @example
+ * ```html
+ * @for (entry of scores | entries; track entry.key) {
+ *   <li>{{ entry.key }}: {{ entry.value }}</li>
+ * }
+ * ```
+ */
 @Pipe({ name: 'entries', standalone: true })
 export class EntriesPipe implements PipeTransform {
   transform<K, V>(value: Map<K, V>): KeyValue<K, V>[];
