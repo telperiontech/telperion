@@ -259,6 +259,17 @@ export class HeaderComponent {
 // Both components will show the same value and update together!
 ```
 
+## Server-Side Rendering and Prerendering
+
+`provideLocalStorage()`, `provideSessionStorage()` and `provideCookieStorage()` can stay in an app config that the server uses too (Angular SSR, or SSG with `outputMode: 'static'`). They create their storage with each app instead of when the config is evaluated, and on the server, where there is no `window` or `document`, the storage keeps its values in memory for that render. Signals read `undefined` until something sets them, and nothing written on the server reaches the browser.
+
+```typescript
+// app.config.ts, shared by the browser and the server
+export const appConfig: ApplicationConfig = {
+  providers: [provideLocalStorage('my-app')],
+};
+```
+
 ## API Reference
 
 ### `provideLocalStorage(appName?: string): Provider`

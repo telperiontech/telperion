@@ -84,6 +84,20 @@ const storage = new ReactiveWebStorage(
 );
 ```
 
+#### `MemoryStorage`
+
+An in-memory `Storage` (the Web Storage interface), without persistence. Use it with `ReactiveWebStorage` in tests, or wherever there is no browser storage.
+
+```typescript
+import { MemoryStorage } from '@telperion/reactive-storage/memory-storage';
+
+const storage = new ReactiveWebStorage(new MemoryStorage(), 'my-app');
+```
+
+#### `MemoryCookieJar`
+
+An in-memory stand-in for `document.cookie`: writing `name=value; …` sets a cookie, and `max-age=0` or a past `expires` removes it.
+
 #### `ReactiveCookieStorage<S extends string>`
 
 Reactive wrapper for browser cookies. Provides cookie-specific features including expiration control and optional polling for external changes.
@@ -452,6 +466,15 @@ This library serves as the foundation for framework-specific integrations:
 5. **Immutability**: All emitted values are deep-frozen to prevent accidental mutations
 6. **Size Validation**: Enforces 4KB limit before setting cookies
 7. **Cross-Instance Sync**: Optional linker (any value) enables synchronous change notification between instances
+
+## Server-Side Rendering
+
+The storages can be created where there is no browser (Node, server-side rendering, prerendering):
+
+- `ReactiveWebLocalStorage` and `ReactiveWebSessionStorage` use a new `MemoryStorage` when there is no `localStorage` / `sessionStorage`, or when reading it throws (blocked storage, sandboxed iframes).
+- `ReactiveCookieStorage` uses a new `MemoryCookieJar` when there is no `document`.
+
+Nothing is read from the browser when a module is loaded. On the server each instance has its own memory, so create one per request or render (framework integrations such as `@telperion/ng-pack/storage-signals` do this). Values written there are not sent to the browser.
 
 ## Browser Compatibility
 

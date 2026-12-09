@@ -3,6 +3,7 @@ import { makeAsyncIterator } from '@telperion/rx-utils/to-async-iteratable';
 
 import { ReactiveStorage, ReactiveStorageChangeEvent } from "./reactive-storage";
 import { jsonParse } from './json-parse';
+import { MemoryStorage } from './memory-storage';
 
 /**
  * Base class of the Web Storage implementations: saves each store as JSON under `<appName>/<storeName>`
@@ -14,6 +15,20 @@ export abstract class AbstractReactiveWebStorage<S extends string = string> exte
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static #parse(string: string): any {
     return jsonParse(string);
+  }
+
+  /**
+   * The browser's `localStorage` or `sessionStorage`, or a new {@link MemoryStorage} where there is
+   * none (server-side rendering, Node) or it is blocked (reading it throws, e.g. in a sandboxed iframe).
+   *
+   * @param name - Which browser storage
+   */
+  protected static globalStorage(name: 'localStorage' | 'sessionStorage'): Storage {
+    try {
+      return (globalThis as { window?: Window }).window?.[name] ?? new MemoryStorage();
+    } catch {
+      return new MemoryStorage();
+    }
   }
 
   protected abstract readonly appName: string;

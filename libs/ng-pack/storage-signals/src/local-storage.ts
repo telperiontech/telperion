@@ -25,6 +25,10 @@ const LOCAL_STORAGE = new InjectionToken<ReactiveWebLocalStorage>('Telperion Loc
  * - With appName: `my-app:store:key`
  * - Without appName: `store:key`
  *
+ * **Server-side rendering:**
+ * The storage is created with each app (each server render gets its own), and where there is no
+ * browser storage (Node) its stores live in memory for that render, so signals read `undefined` until set.
+ *
  * **Singleton Pattern:**
  * Only one instance is created per application, ensuring:
  * - Consistent storage access across components
@@ -60,7 +64,7 @@ const LOCAL_STORAGE = new InjectionToken<ReactiveWebLocalStorage>('Telperion Loc
 export function provideLocalStorage(appName?: string): Provider {
   return {
     provide: LOCAL_STORAGE,
-    useValue: new ReactiveWebLocalStorage(appName)
+    useFactory: () => new ReactiveWebLocalStorage(appName)
   };
 }
 

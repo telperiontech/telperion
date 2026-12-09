@@ -12,6 +12,15 @@ Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observ
 
 - `jsonParse` *function* — Safely parse JSON string, returning undefined on failure.
 
+## `@telperion/reactive-storage/memory-cookie-jar`
+
+- `CookieJar` *interface* — What {@link ReactiveCookieStorage } reads and writes cookies through: `document`, or anything with the same `cookie` accessor.
+- `MemoryCookieJar` *class* — An in-memory {@link CookieJar} with the semantics of `document.cookie` that matter to {@link ReactiveCookieStorage }: writing `name=value; …` sets a cookie, and a `max-age` of zero or less, or an `expires` in the past, removes it. Other attributes are ignored.
+
+## `@telperion/reactive-storage/memory-storage`
+
+- `MemoryStorage` *class* — An in-memory implementation of the Web Storage interface (`Storage`): what `localStorage` and `sessionStorage` are, without persistence. Each instance holds its own items.
+
 ## `@telperion/reactive-storage/reactive-cookie-storage`
 
 - `ReactiveCookieStorage` *class* — Reactive storage on `document.cookie`: for small values the server should see too, or that must expire.
