@@ -157,6 +157,7 @@
     "fetch/nest-fetch-options",
     "fetch/node/",
     "fetch/node/async-hooks",
+    "fetch/node/buffer",
     "fetch/node/crypto",
     "fetch/node/fetch-bundling",
     "fetch/node/http",

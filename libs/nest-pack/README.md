@@ -556,22 +556,32 @@ Deno, Bun and Cloudflare Workers (with `nodejs_compat`) have the Node built-ins 
 
 - `FetchBundling.nodeShims`: `http`, `util`, `crypto`, `async_hooks`, `perf_hooks`, `os`, `tls`, `stream` and `module`, each with the module of `@telperion/nest-pack/fetch/node` that stands in for it; alias both `name` and `node:name`
 - `FetchBundling.optionalPackages`: packages Nest loads with `import()` only when used (`@nestjs/platform-express`, microservices, websockets, `class-validator`, `class-transformer`, `file-type`, `@nestjs/jwt`) and Node's `repl`; leave out the ones the app does not use
+- `FetchBundling.nodeGlobals`: Node's globals Nest reads, `Buffer` (which `ValidationPipe` references), each as `[module, export]` of its stand-in; give them to webpack's `ProvidePlugin`
+- `libphonenumber-js`: class-validator imports it for `IsPhoneNumber` alone; without that decorator, leave it out as well (about 206 KB minified)
 - a Service Worker is one file: bundle dynamic imports eagerly and share no chunks with the page
 - decorator metadata (`emitDecoratorMetadata`, or SWC's `decoratorMetadata`), with `reflect-metadata` imported first
 
 ```typescript
 // webpack config of the Service Worker
 import { FetchBundling } from '@telperion/nest-pack/fetch/node';
-import { NormalModuleReplacementPlugin } from 'webpack';
+import { NormalModuleReplacementPlugin, ProvidePlugin } from 'webpack';
 
-config.plugins.push(new NormalModuleReplacementPlugin(/^node:/, resource => (resource.request = resource.request.slice(5))));
+config.plugins.push(
+  new NormalModuleReplacementPlugin(/^node:/, resource => (resource.request = resource.request.slice(5))),
+  new ProvidePlugin(FetchBundling.nodeGlobals),
+);
 config.resolve.alias = {
   ...FetchBundling.nodeShims,
-  ...Object.fromEntries(FetchBundling.optionalPackages.map(name => [name, false])),
+  // keep the ones the app uses, e.g. class-validator and class-transformer for ValidationPipe
+  ...Object.fromEntries([...FetchBundling.optionalPackages, 'libphonenumber-js'].map(name => [name, false])),
 };
 config.module.parser = { javascript: { dynamicImportMode: 'eager' } };
 config.optimization = { splitChunks: false, runtimeChunk: false };
 ```
+
+webpack warns "Critical dependency: the request of a dependency is an expression" for `@nestjs/core` and `@nestjs/common`: their loaders of optional packages require by expression. The warnings are expected; the packages the app uses are bundled eagerly. Hide them with `ignoreWarnings: [{ module: /@nestjs[\\/](common|core)[\\/]/, message: /Critical dependency/ }]`.
+
+The `crypto` stand-in hashes SHA-256 in plain JavaScript, so `safeEqual` of `@telperion/node-utils/crypto` and the [bearer token guard](#create-bearer-token-guard) work; `createHmac` (signed cookies) throws.
 
 A Nest app with a JWT guard comes to about 145 KB gzipped this way and is ready about 25 ms after the worker starts.
 
