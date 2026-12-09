@@ -142,6 +142,20 @@ type Item = PathValue<{ items: string[] }, ['items', number]>;
 // string
 ```
 
+### `StandardSchemaV1<Input, Output>`
+
+The interface of the [Standard Schema](https://standardschema.dev) specification, shared by validation libraries (valibot, zod, ArkType, …) and the code that accepts them, declared here so no dependency is needed. `validate(value)` gives `{ value }` or `{ issues }`; the namespace holds `Props`, `Result`, `SuccessResult`, `FailureResult`, `Issue`, `PathSegment` and `Types`. `Predicates.schema()` of `@telperion/js-utils/predicate` returns one.
+
+```typescript
+const positive: StandardSchemaV1<unknown, number> = {
+  '~standard': {
+    version: 1,
+    vendor: 'my-app',
+    validate: value => (typeof value === 'number' && value > 0 ? { value } : { issues: [{ message: 'A positive number' }] }),
+  },
+};
+```
+
 ### `Tail<X>`
 
 A tuple or parameter list without its first element. The result is always mutable.

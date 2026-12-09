@@ -1,8 +1,8 @@
+import type { StandardSchemaV1 } from '@telperion/extra-ts-types';
 import { PREDICATE_GROUPS, type Predicate, type PredicateGroupKind, type PredicateRule, type PredicateRuleOf } from '@telperion/js-utils/predicate/predicate';
 import { PredicateCheck } from '@telperion/js-utils/predicate/predicate-check';
 import { PredicateCore } from '@telperion/js-utils/predicate/predicate-core';
 import type { PredicateContext, PredicateOperator, PredicateOperators } from '@telperion/js-utils/predicate/predicate-operator';
-import type { StandardSchemaV1 } from '@telperion/js-utils/predicate/standard-schema';
 
 /**
  * #### Predicates

@@ -689,7 +689,7 @@ type Predicate<R> = R | { all: Predicate<R>[] } | { any: Predicate<R>[] } | { no
 ```
 
 #### [Predicates](https://open-source.telperion.tr/js-utils/predicate/predicates)
-An engine made from a registry of operators: `test(predicate, record)`, and `check(input, policy?)`, which reads input of unknown origin and returns `{ predicate, problems }` instead of throwing (each problem has a `code`, a `path` such as `['all', 2, 'value']` and a `message`). `schema(policy?)` is the same check as a [Standard Schema](https://standardschema.dev) v1 validator, for valibot, zod or ArkType based code.
+An engine made from a registry of operators: `test(predicate, record)`, and `check(input, policy?)`, which reads input of unknown origin and returns `{ predicate, problems }` instead of throwing (each problem has a `code`, a `path` such as `['all', 2, 'value']` and a `message`). `schema(policy?)` is the same check as a [Standard Schema](https://standardschema.dev) v1 validator (`StandardSchemaV1` from `@telperion/extra-ts-types`), for valibot, zod or ArkType based code.
 
 ```typescript
 import { Predicates, type PredicateOperator } from "@telperion/js-utils/predicate";

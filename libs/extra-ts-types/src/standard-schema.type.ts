@@ -1,10 +1,25 @@
 /**
- * #### Standard Schema v1
+ * ### StandardSchemaV1
  *
  * The interface of the Standard Schema specification (https://standardschema.dev), which validation libraries
  * (valibot, zod, ArkType, …) and their consumers share. Declared here, as the specification asks, so no dependency is
- * needed.
+ * needed: implement it to make a validator of your own usable wherever Standard Schema is accepted, or accept it to
+ * take any such validator.
  *
+ * * * *
+ * Example usage:
+ * ```typescript
+ * import type { StandardSchemaV1 } from "@telperion/extra-ts-types";
+ *
+ * const positive: StandardSchemaV1<unknown, number> = {
+ *   '~standard': {
+ *     version: 1,
+ *     vendor: 'my-app',
+ *     validate: value => (typeof value === 'number' && value > 0 ? { value } : { issues: [{ message: 'A positive number' }] }),
+ *   },
+ * };
+ * ```
+ * * * *
  * @template Input What the schema accepts
  * @template Output What a successful validation gives
  */

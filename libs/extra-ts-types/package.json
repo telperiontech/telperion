@@ -2,7 +2,7 @@
   "name": "@telperion/extra-ts-types",
   "version": "0.0.0",
   "description": "Extra TypeScript types",
-  "keywords": ["typescript", "types", "extra", "advanced", "utility"],
+  "keywords": ["typescript", "types", "extra", "advanced", "utility", "standard schema", "validation"],
   "homepage": "https://open-source.telperion.tr/extra-ts-types",
   "repository": {
     "type": "git",
