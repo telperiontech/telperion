@@ -3,6 +3,7 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable, NotFoundEx
 // bundle of `@telperion/nest-pack/auth`, e.g. a Nest app in a Service Worker
 import { safeEqual } from '@telperion/node-utils/crypto/safe-equal';
 
+import { PARAMTYPES_METADATA } from '@nestjs/common/constants';
 import type { BearerTokenGuardOptions } from './bearer-token-guard-options';
 
 /**
@@ -76,6 +77,9 @@ export function createBearerTokenGuard<Deps extends unknown[] = unknown[]>(optio
     }
   }
 
+  // Nest takes the constructor's parameters from `design:paramtypes`. Compilers emit `[Object]` for the rest
+  // parameter, which Nest cannot resolve when nothing is injected; one entry per injected provider instead
+  Reflect.defineMetadata(PARAMTYPES_METADATA, inject.map(() => Object), BearerTokenGuard);
   inject.forEach((dependency, index) => Inject(dependency)(BearerTokenGuard, undefined, index));
 
   return BearerTokenGuard;
