@@ -1,6 +1,6 @@
 # @telperion/ng-pack/media
 
-Media devices, camera/microphone tracks and the stream that plays them as Angular signals, built on the async iterators of `@telperion/dom-utils`.
+Media devices, camera/microphone tracks, the stream that plays them and the audio level of a track as Angular signals, built on the async iterators of `@telperion/dom-utils`.
 
 ## Motivation
 
@@ -78,3 +78,29 @@ export class Preview {
 - Needs no injection context: it is a plain `computed`
 
 `mediaStreamSignal(...tracks: Signal<MediaStreamTrack | null>[]): Signal<MediaStream | null>`
+
+## `audioLevelSignal`
+
+The loudness of an audio track: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` ms (default 100). Built on `audioLevel` from `@telperion/dom-utils/audio-level`.
+
+```typescript
+import { Component, signal } from '@angular/core';
+import { audioLevelSignal, userMediaTrackSignal } from '@telperion/ng-pack/media';
+
+@Component({
+  selector: 'app-microphone-meter',
+  template: `<meter [value]="level()" max="0.3"></meter>`,
+})
+export class MicrophoneMeter {
+  readonly microphone = userMediaTrackSignal(signal({ audio: true }));
+  readonly level = audioLevelSignal(this.microphone);
+}
+```
+
+- `0` without a track, before the first reading, after the track ended and when it cannot be measured (no Web Audio)
+- When the track changes, the old one is no longer measured; measuring stops when the injection context is destroyed. The track itself is never stopped
+- Every measurement shares one `AudioContext`, open only while some track is measured. Browsers start it only after a user gesture on the page; until then the level is 0
+- Chrome feeds a **remote WebRTC track** into Web Audio only while a media element also plays it: attach its stream to an `<audio>` or `<video>` element (muted is enough), or the level stays 0
+- For an Observable instead of a signal, use `fromAbortable(signal => audioLevel(track, { signal }))`; to tell speech from noise, pipe it through `exponentialMovingAverage` and `holdTrue` from `@telperion/rx-utils/operators`
+
+`audioLevelSignal(track: Signal<MediaStreamTrack | null | undefined>, options?: { interval?: number; fftSize?: number; injector?: Injector }): Signal<number>`

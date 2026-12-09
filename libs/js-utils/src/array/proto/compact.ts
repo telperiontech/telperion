@@ -1,4 +1,5 @@
 import { compact } from '@telperion/js-utils/array/compact';
+import type { Truthy } from '@telperion/js-utils/is-truthy';
 
 declare global {
   export interface Array<T> {
@@ -9,9 +10,11 @@ declare global {
      *
      * Values to be filtered: `[undefined, null, "", 0, false, NaN]`
      *
-     * @returns T[] filtered array
+     * The result type drops the falsy members of `T`, e.g. `(MediaStreamTrack | null)[]` becomes `MediaStreamTrack[]`
+     *
+     * @returns filtered array
      */
-    compact(): T[];
+    compact(): Truthy<T>[];
   }
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development: async iterators over events, media devices and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document",
+  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document",
   "keywords": [
     "dom",
     "utilities",
@@ -29,6 +29,10 @@
     "getUserMedia",
     "camera",
     "microphone",
+    "audio level",
+    "web audio",
+    "analyser",
+    "rms",
     "resize observer",
     "element size",
     "iframe",
@@ -76,6 +80,8 @@
     "element-size",
     "media-devices",
     "user-media-track",
+    "audio-level/",
+    "audio-level/audio-level",
     "iframe-auto-size/",
     "iframe-auto-size/iframe-size",
     "iframe-auto-size/iframe-auto-size-client",

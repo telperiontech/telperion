@@ -88,6 +88,10 @@ import { compact } from "@telperion/js-utils/array";
 
 const arr = [undefined, "", false, 0, 1, "1", null];
 const compacted = compact(arr); // [1, "1"];
+
+// The result type drops the falsy members of the element type
+declare const track: MediaStreamTrack | null;
+const tracks = compact([track]); // MediaStreamTrack[]
 ```
 
 #### [Difference](https://open-source.telperion.tr/js-utils/modules/_array_difference_.html)
@@ -1166,6 +1170,8 @@ isFalsy(undefined); // true
 isFalsy(true); // false
 ```
 
+`Falsy` is the type of the falsy values TypeScript can tell apart: `null | undefined | false | 0 | -0 | 0n | ''` (`NaN` is a `number`).
+
 #### [Is Truthy](https://open-source.telperion.tr/js-utils/modules/_is_truthy_.html)
 Returns whether the entered value is truthy
 
@@ -1175,6 +1181,8 @@ import { isTruthy } from "@telperion/js-utils";
 isTruthy(undefined); // false
 isTruthy(true); // true
 ```
+
+`Truthy<T>` is `T` without its falsy members, e.g. `Truthy<MediaStreamTrack | null>` is `MediaStreamTrack` (`Truthy<string>` stays `string`). `isTruthy` itself is not a type guard, since the `false` branch of a `string` would narrow to `never`; `compact` filters an array with the narrowed type.
 
 #### [Limit](https://open-source.telperion.tr/js-utils/modules/_limit_.html)
 Limits the string or array to `n` character
