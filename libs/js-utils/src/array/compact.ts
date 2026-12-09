@@ -1,9 +1,11 @@
-import { isTruthy } from '@telperion/js-utils/is-truthy';
+import { isTruthy, type Truthy } from '@telperion/js-utils/is-truthy';
 
 /**
  * #### Filters falsy values of the given array
  * * does not modify the original array
  * * Values to be filtered: `[undefined, null, "", 0, false, NaN]`
+ * * The result type drops the falsy members of `T` (see {@link Truthy}): `compact([track])` with
+ *   `track: MediaStreamTrack | null` is a `MediaStreamTrack[]`
  *
  * * * *
  * Example usage:
@@ -27,6 +29,7 @@ import { isTruthy } from '@telperion/js-utils/is-truthy';
  * @typeparam T type of array
  * @returns __a	new__ compacted array
  */
-export function compact<T = any>(arrayToCompact: T[]): T[] {
-  return arrayToCompact.filter(isTruthy);
+export function compact<T = unknown>(arrayToCompact: readonly T[]): Truthy<T>[] {
+  // `isTruthy` cannot be a type guard: for `string` its `false` branch would narrow to `never`
+  return arrayToCompact.filter(isTruthy) as Truthy<T>[];
 }

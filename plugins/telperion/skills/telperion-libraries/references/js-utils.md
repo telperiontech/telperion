@@ -17,7 +17,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `arrayize` *function* — Encapsulates a non array value with an array that contains it unless the value is already an array
 - `asyncMap` *function* — Maps an array, or a promise of an array, with a mapper that may return a value or a promise
 - `chosenOrFirst` *function* — The item whose key equals the chosen key when the list has it, else the first item, else `null`. A choice that is not in the list (a stale stored id, a removed item, nothing chosen yet) falls back to the first item without being cleared, so the same choice applies again once the list has it.
-- `compact` *function* — Filters falsy values of the given array * does not modify the original array * Values to be filtered: `[undefined, null, "", 0, false, NaN]`
+- `compact` *function* — Filters falsy values of the given array * does not modify the original array * Values to be filtered: `[undefined, null, "", 0, false, NaN]` * The result type drops the falsy members of `T` (see {@link Truthy}): `compact([track])` with `track: MediaStreamTrack | null` is a `MediaStreamTrack[]`
 - `difference` *function* — Gets the difference of the two arrays or sets
 - `findByKey` *function* — Finds an object in an array by matching the value set on the key
 - `gather` *function* — Iterates over the array and groups items that share the same value for the given key. Returns a `Map` where each key is a unique value of the specified property and each value is an array of matching items.
@@ -58,7 +58,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 ## `@telperion/js-utils/compact`
 
-- `compact` *function* — Filters falsy values of the given array Removes `null` and `undefined` values and their keys from an object
+- `compact` *function* — Filters falsy values of the given array (the result type drops the falsy members, see {@link Truthy}) Removes `null` and `undefined` values and their keys from an object
 
 ## `@telperion/js-utils/crypto`
 
@@ -84,11 +84,13 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 ## `@telperion/js-utils/is-falsy`
 
+- `Falsy` *type* — The values JavaScript treats as `false`, as far as TypeScript can tell them apart (`NaN` is a `number`)
 - `isFalsy` *function* — * * * Example usage: ```typescript import { isFalsy } from "@telperion/js-utils";
 
 ## `@telperion/js-utils/is-truthy`
 
 - `isTruthy` *function* — * * * Example usage: ```typescript import { isTruthy } from "@telperion/js-utils";
+- `Truthy` *type* — `T` without its falsy members, e.g. `Truthy<MediaStreamTrack | null>` is `MediaStreamTrack`.
 
 ## `@telperion/js-utils/lattice`
 

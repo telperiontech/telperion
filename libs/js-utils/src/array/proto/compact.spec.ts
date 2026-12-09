@@ -15,3 +15,11 @@ describe('Compact Proto Function', () => {
     expect(result).toEqual(truthyValues);
   });
 });
+
+describe('Compact Proto Function types', () => {
+  it('drops the falsy members of the element type', () => {
+    const present: string[] = ['a', null, undefined].compact();
+
+    expect(present).toEqual(['a']);
+  });
+});

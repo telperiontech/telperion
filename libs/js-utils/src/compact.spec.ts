@@ -24,3 +24,11 @@ describe('Compact Function', () => {
     expect(() => compact(Symbol())).toThrow(TypeError);
   });
 });
+
+describe('Compact Function types', () => {
+  it('drops the falsy members of an array element type', () => {
+    const present: string[] = compact(['a', null, undefined]);
+
+    expect(present).toEqual(['a']);
+  });
+});
