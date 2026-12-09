@@ -64,7 +64,7 @@ The same CDN loader is available to bundler users via `@telperion/elements/code/
 | `line-start`      | `lineStart`      | `number`               | `1`        | Block only. Number of the first line. |
 | `highlight-lines` | `highlightLines` | `string`               | `""`       | Block only. Lines to emphasize, e.g. `"2, 4-6"`. Uses **displayed** numbers (respects `line-start`). |
 | `copyable`        | `copyable`       | `boolean`              | `false`    | Block only. Shows a copy-to-clipboard button. |
-| &mdash;           | `code`           | `string \| undefined`  | &mdash;    | Source override (handy in frameworks). Set back to `undefined` to use the children again. |
+| &mdash;           | `code`           | `string \| undefined`  | &mdash;    | Source override. Set back to `undefined` to use the children again. Not in server-rendered HTML: see [Server-side rendering](#server-side-rendering-and-prerendering). |
 
 Read-only: `source` (the normalized code being shown) and `highlightComplete` (a promise for the current highlight pass). Method: `copy()` (through the copy button when `copyable`, so its copied state shows).
 
@@ -86,6 +86,33 @@ In priority order:
 Raw text content is still parsed as HTML, so escape `<` and `&` there (`Promise&lt;User&gt;`) or use a `<template>`. Template markup is the browser's serialization of it: attribute quoting is normalized and boolean attributes become `required=""`.
 
 Block sources are dedented (common indentation and surrounding blank lines removed), so code can be indented to match the surrounding HTML. Inline sources are trimmed.
+
+## Server-side rendering and prerendering
+
+Server-rendered HTML (Angular SSR/SSG, Astro, any HTML renderer) has elements, attributes and text, but no custom element properties, so a `code` property is not in it. Pass the code as **text content** instead: it is in the HTML that crawlers, AI assistants and readers without JavaScript get, and it renders highlighted once the element upgrades. The shadow DOM has no `<slot>`, so the code never shows twice.
+
+```html
+<!-- Angular template: the text binding is escaped and read back as the source -->
+<tp-code variant="block" [attr.language]="language()" [attr.copyable]="copyable() ? '' : null">{{ code() }}</tp-code>
+```
+
+Wrap block code in a `<pre>` to keep its line breaks before the upgrade (and when scripts never run). Only its text is used:
+
+```html
+<tp-code variant="block" language="ts"><pre>{{ code() }}</pre></tp-code>
+```
+
+Or style the element until it is defined:
+
+```css
+tp-code[variant="block"]:not(:defined) {
+  display: block;
+  white-space: pre;
+  font-family: ui-monospace, monospace;
+}
+```
+
+Importing `@telperion/elements/code` on the server is safe: in Node the package resolves to Lit's server build, which brings its own minimal `customElements` registry.
 
 ## Events
 
