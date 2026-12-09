@@ -2,11 +2,11 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document
+DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover
 
 ## `@telperion/dom-utils/adopt-document-styles`
 
@@ -23,6 +23,11 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `AnchorPositionOptions` *interface* — Options of {@link anchorPosition}
 - `AnchorSide` *type* — Where an edge lies on one axis: the start edge, the middle or the end edge (left / center / right inline in a left-to-right page, top / middle / bottom on the block axis)
 - `placeAnchored` *function* — Places a floating element next to its anchor, the way CSS anchor positioning with `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` does: the placement as given if it fits in the viewport, otherwise the first flipped one that fits, otherwise the one given.
+
+## `@telperion/dom-utils/audio-level`
+
+- `audioLevel` *function* — Iterates the loudness of an audio track with `for await`: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds with a Web Audio `AnalyserNode`.
+- `AudioLevelOptions` *interface* — Options of {@link audioLevel}
 
 ## `@telperion/dom-utils/dom-clone`
 

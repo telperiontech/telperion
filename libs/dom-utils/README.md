@@ -25,7 +25,7 @@ pnpm add @telperion/dom-utils
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
 - 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
-- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable per-file deep imports (`@telperion/dom-utils/get-parents`, `@telperion/dom-utils/events`, …)
@@ -129,7 +129,7 @@ type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleSheet };
 
 ### Async iterators
 
-`events`, `mediaDevices`, `userMediaTrack`, `elementSize` and `anchorPosition` turn browser APIs into async generators. They share these rules:
+`events`, `mediaDevices`, `userMediaTrack`, `audioLevel`, `elementSize` and `anchorPosition` turn browser APIs into async generators. They share these rules:
 
 - Each takes an optional `{ signal }`. Aborting it ends the iteration at once, even while a `next()` is waiting, and releases what it holds (listeners, observers, tracks).
 - `break`, `return()` (also before the first `next()` or while one is pending) and `throw()` release the same way.
@@ -182,6 +182,25 @@ for await (const track of userMediaTrack({ video: { deviceId: { exact: cameraId 
 ```
 
 `function userMediaTrack(constraints: UserMediaTrackConstraints, options?: { signal?: AbortSignal }): AsyncGenerator<MediaStreamTrack>`
+
+#### `audioLevel`
+
+The loudness of an audio track: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` ms (default 100) with a Web Audio `AnalyserNode` over `fftSize` samples (default 512). Only the latest level is kept while the loop body runs.
+
+```typescript
+import { audioLevel } from '@telperion/dom-utils/audio-level';
+
+for await (const level of audioLevel(microphone, { signal })) {
+  meter.value = level;
+}
+```
+
+- All measurements share one `AudioContext`: the first opens and resumes it, the last one closes it. Browsers start it only after a user gesture on the page; until then the levels are 0.
+- Ends when the track ends. Abort, `break` and `return()` disconnect its nodes; the track is not stopped.
+- Chrome feeds a **remote WebRTC track** into Web Audio only while a media element also plays it: attach its stream to an `<audio>` or `<video>` element (muted is enough), or the levels stay 0.
+- For speech detection, smooth the levels and add a hold time with `exponentialMovingAverage` and `holdTrue` from `@telperion/rx-utils/operators`.
+
+`function audioLevel(track: MediaStreamTrack, options?: { signal?: AbortSignal; interval?: number; fftSize?: number }): AsyncGenerator<number>`
 
 #### `elementSize`
 
