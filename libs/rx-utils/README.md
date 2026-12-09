@@ -32,6 +32,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
 - **exponentialMovingAverage**: RxJS operator that smooths a number stream with an exponential moving average
 - **holdTrue**: RxJS operator that lets `true` through at once and `false` only after it held for a time (hysteresis against flicker)
+- **retryUnlessFinal** / **detectFinal**: RxJS operators that retry a stream until an error a classifier calls final, and turn that final error into its reason
 - **untilLast**: RxJS operator that emits up to and including the last value of a session, then completes
 - **alongside**: RxJS operator that runs background streams (keep-alive, lease renewal) beside the source and stops them when it completes
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
@@ -257,6 +258,34 @@ const speaking$ = level$.pipe(
 **Returns:**
 - `MonoTypeOperatorFunction<boolean>`
 
+### retryUnlessFinal (Operator)
+
+Resubscribes after every error, after `delay(attempt, error)` milliseconds, except an error that `classify` calls final: that one passes on at once. Attempts count from 1 again after each value (`resetOnSuccess`), so a long-lived stream that fails now and then starts its back-off over.
+
+```typescript
+import { exponentialBackoff, seconds } from '@telperion/js-utils/time';
+import { retryUnlessFinal, type FinalErrorClassifier } from '@telperion/rx-utils/operators';
+
+// A refusal is final; network errors and server errors are retried
+const refusal: FinalErrorClassifier<'full' | 'refused'> = error =>
+  error instanceof RefusedError ? (error.status === 409 ? 'full' : 'refused') : null;
+
+const events$ = connect(url).pipe(
+  retryUnlessFinal(refusal, exponentialBackoff({ initial: seconds(1), max: seconds(30) })),
+);
+```
+
+- `classify(error)` gives why an error is final (any value but `null`/`undefined`), or `null`/`undefined` to retry it. It may answer at once, with a Promise or with an Observable (its first value counts; none means "retry"), e.g. when the reason is in a response body that must be read first. The answer is lifted with `fromMaybeAsync`, so it arrives a microtask later even when given at once.
+- An error thrown by `classify` passes on instead of the source's error.
+- Shorthand for `retry({ delay: (error, attempt) => isFinal ? throwError(() => error) : timer(delay(attempt, error)), resetOnSuccess: true })`.
+
+**Parameters:**
+- `classify: FinalErrorClassifier<K>` - `(error: unknown) => K | null | undefined | Promise<…> | Observable<…>`
+- `delay: (attempt: number, error: unknown) => number` - Milliseconds before the next attempt; `attempt` is 1 for the first retry
+
+**Returns:**
+- `MonoTypeOperatorFunction<T>`
+
 ### untilLast (Operator)
 
 Passes values until the last one, then completes: the value `isLast` accepts is still emitted, as the final one. For a stream that ends with a message of its own (a "goodbye", a "removed"), so the message reaches the subscriber and the stream completes right after it.
@@ -276,6 +305,27 @@ events$.pipe(untilLast(event => event.type === 'removed'));
 
 **Returns:**
 - `MonoTypeOperatorFunction<T>`
+
+### detectFinal (Operator)
+
+Why the source failed, once, if its error is final: the reason `classify` gives it. Values, completion and errors without a reason are dropped; the output then just completes. Use it beside `retryUnlessFinal` on the same (shared) stream, to show why the stream stopped.
+
+```typescript
+import { share } from 'rxjs';
+import { detectFinal, retryUnlessFinal } from '@telperion/rx-utils/operators';
+
+const events$ = connect(url).pipe(retryUnlessFinal(refusal, () => 2000), share());
+const refused$ = events$.pipe(detectFinal(refusal)); // 'full' | 'refused', once
+```
+
+- Shorthand for `ignoreElements()` → `catchError` to the classifier's first answer, without `null`/`undefined`
+- An error thrown by `classify` passes on
+
+**Parameters:**
+- `classify: FinalErrorClassifier<K>` - The same classifier as for `retryUnlessFinal`
+
+**Returns:**
+- `OperatorFunction<unknown, K>`
 
 ### alongside (Operator)
 

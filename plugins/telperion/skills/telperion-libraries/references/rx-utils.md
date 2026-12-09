@@ -35,10 +35,13 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 - `collectByKey` *function* — Keeps a keyed collection up to date: starts from each iterable the source emits, then adds or replaces values from `upserts` and removes keys from `removals`.
 - `CollectByKeyOptions` *interface* — Options of {@link collectByKey}
 - `debounceTimeBuffer` *function* — Buffers the source Observable values until `dueTime` has passed without another value being emitted.
+- `detectFinal` *function* — Why the source failed, once, if its error is final: the reason `classify` gives it. Values and completion of the source are dropped, and so is an error that `classify` has no reason for (`null` or `undefined`); the output then just completes.
 - `exponentialMovingAverage` *function* — Smooths a number stream with an exponential moving average: each value moves the average by `alpha` of its distance to it (`average + (value - average) * alpha`).
+- `FinalErrorClassifier` *type* — Tells whether an error is final: why it is (any value but `null` or `undefined`, e.g. a reason code), or `null`/`undefined` for an error worth retrying. It may answer at once, as a Promise or as an Observable (its first value counts; one that completes without a value means "not final"), e.g. when the reason is in a response body that must be read first. The answer is lifted with `fromMaybeAsync`, so even one given at once arrives a microtask later.
 - `holdTrue` *function* — Lets `true` through at once and `false` only after it has held for `holdTime`: a hysteresis for flags that should not flicker, e.g. "speaking" through the pauses between words, or "busy" between requests.
 - `mapTo` *function* — Maps every source value to the same constant: shorthand for `map(() => value)`.
 - `pluck` *function* — Emits the value found by following `keys` into each source value: `pluck('a', 'b')` emits `value?.a?.b`.
+- `retryUnlessFinal` *function* — Resubscribes to the source after every error, after `delay(attempt, error)` milliseconds, except a final one: an error that `classify` gives a reason for passes on at once.
 - `shareLast` *function* — Shares one subscription to the source and replays its last value to every new subscriber.
 - `subscribeWhen` *function* — Delays the subscription to the source until `gate$` emits `true` for the first time.
 - `untilLast` *function* — Passes values until the last one, then completes: the value `isLast` accepts is still emitted, as the final one.

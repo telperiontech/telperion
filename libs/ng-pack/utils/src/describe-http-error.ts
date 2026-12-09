@@ -1,32 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 
-/**
- * The body of an error response that names its reason in `code`, with the details the server sent
- * next to it: e.g. `{ code: 'MEMBERS_LIMIT', message: '…', limit: 10 }`
- */
-export interface ErrorCodeBody {
-  readonly code: string;
-  readonly [detail: string]: unknown;
-}
-
-/**
- * The message of an error code: a text, or a function that words it from the body's details
- */
-export type ErrorCodeMessage = string | ((body: ErrorCodeBody) => string);
-
-/**
- * Messages by the `code` of an error response's body
- *
- * @example
- * ```ts
- * const CODES: ErrorCodeMessages = {
- *   LAST_OWNER: 'An organization needs at least one owner.',
- *   MEMBERS_LIMIT: ({ limit }) => `The organization has reached its limit of ${limit} members.`,
- * };
- * ```
- */
-export type ErrorCodeMessages = Readonly<Record<string, ErrorCodeMessage>>;
+import { describeErrorCode, type ErrorCodeMessages } from './describe-error-code';
 
 /**
  * Options of {@link describeHttpError}
@@ -64,7 +39,8 @@ export interface DescribeHttpErrorOptions {
  * Turns a failed request (or any thrown value) into a message to show the user.
  *
  * For an `HttpErrorResponse`, in this order:
- * - a body `{ code }` with an entry in `codes`: that entry, a text or a function of the body
+ * - a body `{ code }` with an entry in `codes`: that entry, a text or a function of the body (as
+ *   {@link describeErrorCode} words it)
  * - a status with an entry in `statuses`: that entry
  * - a body `{ message: string }` (the default NestJS error body): that message
  * - a body `{ message: string[] }` (NestJS validation errors): the messages joined with `separator`
@@ -107,7 +83,7 @@ export function describeHttpError(error: unknown, options: DescribeHttpErrorOpti
 
   const body: unknown = error.error;
   const fields = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
-  const { code, message } = fields;
+  const { message } = fields;
   const fromBody = typeof message === 'string' && message !== ''
     ? message
     : Array.isArray(message) && message.length > 0
@@ -117,16 +93,6 @@ export function describeHttpError(error: unknown, options: DescribeHttpErrorOpti
         : error.status === 0
           ? offline
           : `${error.status} ${error.statusText}`;
-  // Own entries only: a code such as `toString` must not reach the prototype's functions
-  const coded = typeof code === 'string' && Object.hasOwn(codes, code) ? codes[code] : undefined;
 
-  return wordCode(coded, fields as ErrorCodeBody) ?? statuses[error.status] ?? fromBody;
-}
-
-/**
- * The text of an error code's message: a text as it is, a function applied to the body, nothing
- * for a code without one
- */
-function wordCode(message: ErrorCodeMessage | undefined, body: ErrorCodeBody): string | undefined {
-  return typeof message === 'function' ? message(body) : message;
+  return describeErrorCode(fields, codes) ?? statuses[error.status] ?? fromBody;
 }

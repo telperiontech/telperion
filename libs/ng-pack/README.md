@@ -389,6 +389,23 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 ---
 
+### Router
+
+**Import:** `@telperion/ng-pack/router`
+
+Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL.
+
+#### Quick Start
+
+```typescript
+readonly id = routeParam('id');      // :id of meetings/:id
+readonly tab = queryParam('tab');    // ?tab=members
+```
+
+[Full documentation →](./router/README.md)
+
+---
+
 ### Media
 
 **Import:** `@telperion/ng-pack/media`
@@ -493,6 +510,7 @@ Angular utility functions and plugins for enhanced development experience.
 - 🔗 Directive-as-service provider utility
 - 🌐 Promise-based HTTP client with tuple error handling
 - 💬 `describeHttpError` (and its pipe) — a user-facing message from a failed request: by the body's error `code`, by status, or from NestJS `{ message }` bodies
+- 🏷️ `describeErrorCode` — the same wording by `code` for a refusal that came in a successful answer
 - � Unified `toSignal` — convert values, Promises, or Observables to Signals
 - �📦 Tree-shakeable and type-safe
 - ⚡ Zero dependencies

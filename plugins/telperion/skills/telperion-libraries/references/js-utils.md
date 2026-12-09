@@ -200,11 +200,14 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `DurationUnit` *type* — A unit {@link parseDuration} accepts: `ms`, `s`, `m`, `h`, `d` or `w`
 - `exponentialBackoff` *function* — Creates a delay function for retries: `min(max, initial × factor^(attempt − 1))` milliseconds, optionally with jitter.
 - `ExponentialBackoffOptions` *interface* — Options of {@link exponentialBackoff}
+- `fromLocalDateTimeInput` *function* — The instant of an `<input type="datetime-local">` value: its wall-clock time read in the runtime's time zone (or `timeZone`), as a `Date` (call `toISOString()` on it for a server).
 - `hours` *function* — Converts hours to milliseconds
+- `LocalDateTimeInputOptions` *interface* — Options of {@link toLocalDateTimeInput} and {@link fromLocalDateTimeInput}
 - `minutes` *function* — Converts minutes to milliseconds
 - `months` *function* — Converts months to milliseconds (assumes 30 days per month)
 - `parseDuration` *function* — Parses a `<number><unit>` duration string (e.g. `15m`, `30d`) into milliseconds
 - `seconds` *function* — Converts seconds to milliseconds
+- `toLocalDateTimeInput` *function* — An instant as the value of an `<input type="datetime-local">`: `'YYYY-MM-DDTHH:mm'`, the wall-clock time in the runtime's time zone (or `timeZone`). Seconds are left out, as the input shows them only with a `step` below 60.
 - `weeks` *function* — Converts weeks to milliseconds
 - `years` *function* — Converts years to milliseconds (assumes 365 days per year)
 

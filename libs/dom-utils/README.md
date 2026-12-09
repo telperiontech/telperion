@@ -25,6 +25,7 @@ pnpm add @telperion/dom-utils
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
 - 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
+- 💾 **`downloadBlob`** — Save a `Blob` the page received (e.g. fetched with a bearer token) as a file download
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
@@ -39,6 +40,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | --- | --- | --- |
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
+| `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/audio` (`/audio-level`) |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
@@ -155,6 +157,26 @@ type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleSheet };
 - Each sheet is adopted once, after the sheets already adopted, however often it is passed.
 - Constructed stylesheets add no node to the page and need no Content-Security-Policy `style-src 'unsafe-inline'`.
 - Does nothing where constructable stylesheets are unavailable (SSR, jsdom, or a `css` result that gives no sheet).
+
+### `downloadBlob`
+
+Saves a `Blob` as a file download. Use it for a file the page fetched itself, e.g. with a bearer token that a plain link cannot send.
+
+```typescript
+import { downloadBlob } from '@telperion/dom-utils/file/download-blob';
+
+const response = await fetch('/api/meetings/42.ics', { headers: { Authorization: `Bearer ${token}` } });
+
+downloadBlob(await response.blob(), 'weekly-sync.ics');
+```
+
+```typescript
+downloadBlob(blob: Blob, fileName: string): void;
+```
+
+- Clicks an `<a download>` that points to an object URL of the blob; the anchor is never added to the document.
+- Revokes the object URL on the next task, once the browser has started the download.
+- The blob's `type` becomes the download's media type; browsers may replace characters of `fileName` that a file system does not allow.
 
 ### Async iterators
 

@@ -19,6 +19,7 @@ generateApiModel({
 	categories: {
 		element: { title: 'Element', description: 'Ancestors, live clones, sizes and anchored positions of elements.' },
 		event: { title: 'Event', description: 'Events of a target as an async iterator.' },
+		file: { title: 'File', description: 'Saving a Blob the page received as a file download.' },
 		media: { title: 'Media', description: 'Media devices, camera and microphone tracks, and the audio level of a track.' },
 		style: { title: 'Style', description: 'Constructed stylesheets adopted into the document.' },
 		iframe: { title: 'Iframe', description: 'Sizing an iframe to the content of the framed page.' },

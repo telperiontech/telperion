@@ -102,6 +102,12 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `PageQuery` *interface* — The query of a paged list endpoint (`?page=2&pageSize=50&search=ada`): the client side of `PageQuery` of `@telperion/nest-pack/pagination`, which defaults `page` to 1 and `pageSize` to 25 (at most 100), and takes a `search` of at most 200 characters.
 - `PageSearch` *interface* — A value of a search form: what `(tngValueChange)` (or `NgForm`'s `valueChanges`) gives for a form with a control named `search`
 
+## `@telperion/ng-pack/router`
+
+- `ParamSignalOptions` *interface* — Options of {@link routeParam } and {@link queryParam }
+- `queryParam` *function* — A query parameter of the current URL (`tab` of `?tab=members`) as a signal, `''` while the URL has none. A parameter given more than once reads as its first value.
+- `routeParam` *function* — A path parameter of the current route (`:id` of `meetings/:id`) as a signal, `''` while the route has none.
+
 ## `@telperion/ng-pack/runtime-config`
 
 - `defineRuntimeConfig` *function* — Defines the deployed config of an app (e.g. `/environment.json`, written at deploy time) as an injection token. The config is loaded the first time the token is injected, with Angular's `rxResource`, and exposed as signals and as an `Observable`.
@@ -167,6 +173,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 ## `@telperion/ng-pack/utils`
 
 - `constructFetcher` *function* — Constructs a Fetcher that proxies HttpClient methods and returns a tuple of [error, response]. If the HttpClient method throws an error, it will be caught and returned as the first element of the tuple. If the HttpClient method succeeds, the response will be returned as the second element of the tuple. The tuple is a discriminated union: checking the error narrows the response.
+- `describeErrorCode` *function* — Words the `code` of a plain body with `codes`, as {@link describeHttpError } words the body of an error response.
 - `describeHttpError` *function* — Turns a failed request (or any thrown value) into a message to show the user.
 - `DescribeHttpErrorOptions` *interface* — Options of {@link describeHttpError}
 - `DescribeHttpErrorPipe` *class* — `{{ error | describeHttpError }}`: a failed request (or any thrown value) as {@link describeHttpError} words it, with its options as the pipe's argument. Keep the options in one constant of the app, so every template words the same codes the same way.
@@ -178,6 +185,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `FetcherMethods` *type* — Promise-based `HttpClient` methods of a {@link Fetcher}
 - `FetcherRetryOptions` *interface* — Retry options of {@link Fetcher.withRetry}: js-utils {@link RetryOptions}, with the error typed as the fetcher's error type
 - `fromHostEvent` *function* — The DOM events of the host element (or of `target`) as an `Observable`, to declare an output for an event a template cannot bind, such as a custom element's `cevik:item-open` (Angular reads `(cevik:item-open)` as event `item-open` on a global target named `cevik`).
+- `MaybeErrorCodeBody` *type* — A body that may name a reason in `code`: an {@link ErrorCodeBody}, one whose `code` is missing, `null` or not a string, or no body at all
 - `observableSignalToSignal` *function* — Converts an Observable Signal into an Signal that updates with the latest emitted value.
 - `provideEventModifiersPlugin` *function* — Provides the Event Modifiers Plugin.
 - `provideServiceDirective` *function* — Utility function to create a provider for a directive/component that can be injected as a service. This is useful for cases where you want to inject a directive/component instance into another directive/component.

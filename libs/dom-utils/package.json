@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document",
+  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download",
   "keywords": [
     "dom",
     "utilities",
@@ -41,7 +41,10 @@
     "adoptedStyleSheets",
     "constructable stylesheets",
     "anchor positioning",
-    "popover"
+    "popover",
+    "download",
+    "blob",
+    "object url"
   ],
   "homepage": "https://open-source.telperion.tr/dom-utils",
   "repository": {
@@ -79,6 +82,8 @@
     "element/get-parents",
     "event/",
     "event/events",
+    "file/",
+    "file/download-blob",
     "iframe/",
     "iframe/auto-size/",
     "iframe/auto-size/iframe-size",

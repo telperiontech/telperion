@@ -2,11 +2,11 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, and adopting constructed stylesheets into the document
+DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url
 
 ## `@telperion/dom-utils/element`
 
@@ -29,6 +29,10 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 
 - `events` *function* — Iterates the events of a target with `for await`.
 - `EventsOptions` *interface* — Options of {@link events}
+
+## `@telperion/dom-utils/file`
+
+- `downloadBlob` *function* — Saves a `Blob` as a file download, under `fileName`.
 
 ## `@telperion/dom-utils/iframe`
 
