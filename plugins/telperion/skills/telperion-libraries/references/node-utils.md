@@ -6,21 +6,31 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token
 
 ## `@telperion/node-utils/crypto`
 
 - `AesGcmBytes` *type* — Binary input of an {@link AesGcmCipher}: a key or associated data
 - `AesGcmCipher` *class* — Encrypts strings with AES-256-GCM, e.g. secrets stored at rest, so a database dump alone does not reveal them
 - `AesGcmDecryptionFailure` *type* — Why an {@link AesGcmCipher} could not decrypt a value
+- `Argon2Params` *interface* — Argon2id cost of new hashes
 - `deriveKey` *function* — Derives a key for one purpose from a secret, with HKDF-SHA256
 - `DeriveKeyOptions` *interface* — Options of {@link deriveKey}
 - `HmacSeal` *class* — Signs JSON values with HMAC-SHA256, so they can travel through untrusted hands (a cookie, a hidden form field, a URL) and come back unaltered, e.g. a pending authorization request between the login form and its submission.
 - `HmacSealKey` *type* — A key of an {@link HmacSeal}: at least 32 bytes, as bytes or a string (UTF-8)
 - `HmacSealOptions` *interface* — Options of {@link HmacSeal.seal}
+- `LegacyPasswordFormat` *interface* — A legacy password hash format a {@link PhcPasswordHasher } reads: hashes an application wrote in its own format before, which are the same algorithm as a standard hash in another notation. The format translates them to the standard notation (a PHC string or a bcrypt hash), which is then verified and exported.
+- `PasswordCheck` *interface* — The result of {@link PhcPasswordHasher.verifyAndRehash}
+- `PasswordHashExport` *interface* — A stored hash in a standard notation, for moving accounts to another system
+- `PasswordNormalization` *type* — How a password is normalized before it is hashed: a Unicode normalization form, or `none` (hashed as typed)
+- `PhcHash` *interface* — A hash in the PHC string format, split into its parts
+- `PhcPasswordHasher` *class* — Hashes passwords with Argon2id as PHC strings and verifies the standard hashes other systems export
+- `PhcPasswordHasherOptions` *interface* — Options of a {@link PhcPasswordHasher}
+- `PhcString` *class* — Reads and writes hashes in the PHC string format ([specification](https://github.com/P-H-C/phc-string-format/blob/master/phc-sf-spec.md)), the portable format of Argon2, scrypt and other password hashes: the algorithm, its version and parameters, the salt and the hash in one string that other systems can verify.
 - `pkceChallenge` *function* — Derives the PKCE `S256` code challenge from a code verifier (RFC 7636): base64url SHA-256 of the verifier, without padding
 - `randomToken` *function* — Creates an unguessable opaque token from cryptographically secure random bytes, encoded as base64url without padding
 - `safeEqual` *function* — Compares two secrets in constant time, without revealing their lengths
+- `ScryptParamsPasswordFormat` *class* — The legacy format `scrypt$<N>$<r>$<p>$<salt>$<hash>`, salt and hash in base64url, of passwords normalized with NFKC before hashing (the format of Çevik's identity provider). Translates to `$scrypt$ln=<log2 N>,r=<r>,p=<p>$<salt>$<hash>`.
 - `ScryptPasswordHasher` *class* — Hashes passwords with scrypt and verifies them against stored hashes
 - `sha256` *function* — Hashes a value with SHA-256
 - `Sha256Encoding` *type* — Text encodings {@link sha256} can return the digest in
@@ -73,6 +83,18 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `NonPublicAddressError` *class* — Thrown by {@link resolvePublic } (and so by connections of {@link publicOnlyConnector }) for a host that does not resolve, or that resolves to at least one address that is not public
 - `publicOnlyConnector` *function* — An undici connector that connects only to public addresses, against SSRF when a server fetches URLs its users entered
 - `resolvePublic` *function* — The address to connect to for a host, once every address the host resolves to is public ({@link isPublicAddress})
+
+## `@telperion/node-utils/oidc`
+
+- `ClaimMapping` *interface* — Which provider claims hold the profile
+- `OidcIdentity` *interface* — A provider account (`iss` + `sub`) and its profile
+- `OidcLogger` *interface* — Where an {@link OidcRelyingParty } reports what happened: Nest's `Logger` fits, and so does `console`
+- `OidcProfile` *interface* — What the provider says about the person, from a verified ID token or the userinfo endpoint
+- `OidcRefresh` *interface* — Result of refreshing at the provider
+- `OidcRelyingParty` *class* — A minimal OpenID Connect relying party for any standard provider: the authorization code flow with PKCE (`S256`), `state` and `nonce`, `client_secret_basic`, ID token verification against the provider's JWKS (`iss`, `aud`, `nonce`, RS256 / ES256 / PS256), refresh with userinfo, token revocation (RFC 7009), RP-initiated logout and the issuer check of RFC 9207. The discovery document is fetched on first use and cached; a failed fetch is retried on the next call.
+- `OidcRelyingPartyOptions` *interface* — An OpenID provider and the relying party's registration there
+- `OidcRequest` *interface* — Values kept between redirecting to the provider and its callback, e.g. in a sealed cookie
+- `OidcSignIn` *interface* — Result of a completed sign-in
 
 ## `@telperion/node-utils/pg`
 

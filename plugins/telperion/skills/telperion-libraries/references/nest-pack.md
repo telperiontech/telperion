@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, validation helpers and pagination
+NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service CLI commands, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli
 
 ## `@telperion/nest-pack/access`
 
@@ -39,6 +39,11 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
 - `JwtAuthGuardVerifier` *interface* — Verifies tokens for a {@link createJwtAuthGuard } in place of the `JwtService` of `@nestjs/jwt`, e.g. with `jwtVerify` and a JWKS of `jose`. Provide it under the token given as `verifier`.
 
+## `@telperion/nest-pack/cli`
+
+- `CliCommand` *type* — A command of a service CLI ({@link runServiceCli }): runs against the service's application context and answers the text to print
+- `runServiceCli` *function* — Runs one command of a service's CLI (`node dist/cli.js <command> [args]`, in production inside the service's container): starts the service's module without HTTP, runs the command named by the first argument, prints its answer (or the error, exit code 1) and exits. Without a known command it prints the command names.
+
 ## `@telperion/nest-pack/host`
 
 - `createHostResolver` *function* — Creates a middleware that resolves every request's host to an entity before guards and routes run, e.g. the tenant of `acme.example.com` in a multi-tenant app or the site of a custom domain:
@@ -50,6 +55,27 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 - `Page` *class* — Response of a paged list endpoint: the items of one page, the total count of matching items, and the page and page size of the request. Create it with {@link Page.of}.
 - `PageQuery` *class* — Query DTO of a paged list endpoint: `?page=2&pageSize=50&search=ada`. Query values arrive as strings and are converted to numbers (`@Type(() => Number)`), so use it with `ValidationPipe({ transform: true })`; missing values keep their defaults.
+
+## `@telperion/nest-pack/signing-keys`
+
+- `JsonWebKeySet` *interface* — Public key set served at `/.well-known/jwks.json`.
+- `KeyRequest` *type* — Why a key may be added: the `schedule` (only when one is due), or a rotation by command, whose successor signs after {@link SigningKeySchedule.LEAD} (`rotate`) or at once (`rotate-now`).
+- `PemKey` *interface* — A private key in PEM form with its `kid`.
+- `PlannedKey` *interface* — The next key to add: its generation and when it starts signing.
+- `ScheduledKey` *interface* — What the schedule needs to know about a key.
+- `SigningKeyPolicy` *interface* — How a service rotates its signing keys (milliseconds).
+- `SigningKeyRecord` *class* — A token signing key of the service that owns the schema, one row per key. Keys form one line of generations: the newest active one signs, the ones before it stay published until their tokens have expired (see `SigningKeySchedule`). The private key is encrypted at rest (AES-256-GCM, bound to the `kid`).
+- `SigningKeys` *class* — The service's RS256 signing keys, kept in its `signing_key` table and rotated on a schedule ({@link SigningKeySchedule}). Every instance loads them at start, every {@link SigningKeys.RELOAD} and whenever another instance announces a change, and adds or deletes keys when the schedule says so. Concurrent instances add each generation once (unique `generation`); the losers just load the winner's key.
+- `SigningKeySchedule` *class* — The life of signing keys, derived from their generations and activation times alone (no stored status):
+- `SigningKeysCommand` *class* — `signing-keys list` shows the service's keys and their states; `signing-keys rotate` adds a successor that signs after `SigningKeySchedule.LEAD`, `signing-keys rotate --now` one that signs at once. Running instances pick up the change right away (Postgres `NOTIFY`).
+- `SigningKeysEnv` *type* — Environment variables {@link SigningKeysModule.legacyKey} and {@link SigningKeysModule.rotationMs} read, e.g. `process.env`
+- `SigningKeysModule` *class* — Provides {@link SigningKeys} everywhere (global). The service lists {@link SigningKeyRecord} among its TypeORM entities and has a migration creating `signing_key` (see {@link SigningKeyRecord}). Instances tell each other about new and deleted keys over Postgres `NOTIFY` on `signing_key_<name>` (one database may hold several services' schemas, so the name keeps them apart).
+- `SigningKeysModuleOptions` *interface* — Options of {@link SigningKeysModule.forRoot}
+- `SigningKeysModuleSettings` *interface* — The settings of {@link SigningKeysModule.forRoot}: the service's decisions and the connection for `LISTEN`
+- `SigningKeysOptions` *interface* — What {@link SigningKeys} needs from its service.
+- `SigningKeysSettings` *type* — What a service decides about its keys; the module adds the Postgres notifications between instances
+- `SigningKeyState` *type* — Where a key is in its life at a moment.
+- `SigningKeyStatus` *interface* — A key as an operator sees it (`signing-keys list`).
 
 ## `@telperion/nest-pack/validation`
 

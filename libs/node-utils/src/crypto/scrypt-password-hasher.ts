@@ -1,6 +1,9 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
+import type { LegacyPasswordFormat } from './legacy-password-format';
+import { PhcString } from './phc-string';
+
 /**
  * Hashes passwords with scrypt and verifies them against stored hashes
  *
@@ -15,6 +18,8 @@ import { promisify } from 'node:util';
  * const stored = await hasher.hash(password);
  * const valid = await hasher.verify(presented, stored);
  * ```
+ *
+ * To move to Argon2, read its hashes with {@link ScryptPasswordHasher.format} in a {@link PhcPasswordHasher}.
  */
 export class ScryptPasswordHasher {
   static readonly #PREFIX = 'scrypt';
@@ -22,6 +27,24 @@ export class ScryptPasswordHasher {
   static readonly #KEY_LENGTH = 64;
   static readonly #BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
   static readonly #scrypt = promisify(scrypt) as (password: string, salt: Buffer, keyLength: number) => Promise<Buffer>;
+  /** Node's default scrypt cost, as `ln` (log2 N), `r` and `p` */
+  static readonly #COST = { ln: '14', r: '8', p: '1' };
+
+  /**
+   * Reads this class's hashes in a {@link PhcPasswordHasher}, which verifies them, asks for a rehash and exports
+   * them as `$scrypt$ln=14,r=8,p=1$<salt>$<hash>`. Passwords are not normalized.
+   *
+   * ```typescript
+   * const hasher = new PhcPasswordHasher({ legacy: [ScryptPasswordHasher.format] });
+   * ```
+   */
+  static readonly format: LegacyPasswordFormat = {
+    name: 'scrypt-basic',
+    normalization: 'none',
+    matches: stored => ScryptPasswordHasher.#parse(stored) !== undefined,
+    toStandard: stored =>
+      PhcString.format({ id: 'scrypt', params: ScryptPasswordHasher.#COST, salt: Buffer.alloc(0), hash: Buffer.alloc(0), ...ScryptPasswordHasher.#parse(stored) }),
+  };
 
   /**
    * Hashes a password with a fresh random salt
