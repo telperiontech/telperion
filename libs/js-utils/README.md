@@ -679,6 +679,47 @@ const c = {x: b};
 deepest(c, 'x'); // {x: null} (a)
 ```
 
+### Predicate
+
+Declarative yes/no questions about records, as JSON: rules `{ field, op, value }` combined in `all`, `any` and `not` groups. Store them, send them, validate them, test records against them, describe them in words or compile them to SQL (`PgPredicates` in `@telperion/node-utils/pg`). Field meanings, wording and which operators a field offers stay in the app; the library knows the structure and the operators.
+
+```typescript
+type Predicate<R> = R | { all: Predicate<R>[] } | { any: Predicate<R>[] } | { not: Predicate<R> };
+// e.g. { any: [{ field: 'status', op: 'eq', value: 'done' }, { not: { field: 'tags', op: 'empty', value: true } }] }
+```
+
+#### [Predicates](https://open-source.telperion.tr/js-utils/predicate/predicates)
+An engine made from a registry of operators: `test(predicate, record)`, and `check(input, policy?)`, which reads input of unknown origin and returns `{ predicate, problems }` instead of throwing (each problem has a `code`, a `path` such as `['all', 2, 'value']` and a `message`). `schema(policy?)` is the same check as a [Standard Schema](https://standardschema.dev) v1 validator, for valibot, zod or ArkType based code.
+
+```typescript
+import { Predicates, type PredicateOperator } from "@telperion/js-utils/predicate";
+
+type Task = { status: 'open' | 'done'; estimate: number; tags: string[] };
+
+const tasks = new Predicates<Task>();
+
+tasks.test({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'estimate', op: 'lte', value: 3 }] }, task);
+// { field: 'estimate', op: 'in', value: 'x' } does not compile: `in` takes a list of numbers here
+
+const { predicate, problems } = tasks.check(JSON.parse(body), {
+  allows: field => ({ status: { ops: ['eq', 'in'] }, estimate: { ops: ['gte', 'lte'] } })[field],
+  groups: ['all', 'any'],
+  maxDepth: 1,
+  maxRules: 50,
+});
+
+// Operators and emptiness of your own
+const checked: PredicateOperator<boolean> = { test: (value, arg) => (value === true) === arg, arg: (arg): arg is boolean => typeof arg === 'boolean' };
+const forms = new Predicates({ ops: { ...Predicates.CORE, checked }, empty: value => value === false || Predicates.empty(value) });
+```
+
+- Built-in operators (`Predicates.CORE`): `eq` / `ne` (JSON equality, `jsonEqual`; a missing value is `null`), `in` / `notIn` (a list argument; a list value matches when any item does; empty values are never in), `gt` / `gte` / `lt` / `lte` (both numbers or both strings, so ISO dates compare; never across types), `empty` (a boolean argument), `contains` / `startsWith` (strings, case-sensitive). `Predicates.REGEX` is opt-in: `{ ...Predicates.CORE, regex: Predicates.REGEX }`
+- Options: `ops`; `resolve(record, field)`, how a field reaches a value (own keys by default, so `__proto__` never resolves; `Predicates.path('.')` follows nested objects and lists); `empty(value)`, which values count as empty (`null`, `undefined`, `''`, `[]` by default), shared by every operator
+- Typed rules: with a record type, the argument type follows from the operator and the field's type (`PredicateRuleOf<T, Ops>`); augment `PredicateArgs<V>` to type an operator of your own by the value it reads
+- Policy of `check`: `allows(field)` gives the operators a field takes and a stricter argument check (`true`, `false` or a message), or nothing for an unknown field; `groups`, `minDepth` / `maxDepth` (groups around each rule), `minRules` / `maxRules`. Arguments must be JSON, so a checked predicate survives `JSON.stringify`
+- Static, for any predicate: `Predicates.fold(predicate, { all, any, not, rule })` folds it bottom up (words, SQL, …), `rules`, `fields`, and `map(predicate, rule => …)` to replace rules (e.g. rename fields)
+- `PREDICATE_CONFORMANCE` (`@telperion/js-utils/predicate/conformance`): the cases every backend of the built-in operators must answer the same, run by this package and by `PgPredicates` against a real Postgres
+
 ### Promise
 
 #### [Chain](https://open-source.telperion.tr/js-utils/modules/_promise_chain_.html)

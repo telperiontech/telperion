@@ -9,6 +9,7 @@
     "./src/map/index.ts",
     "./src/math/index.ts",
     "./src/object/index.ts",
+    "./src/predicate/index.ts",
     "./src/promise/index.ts",
     "./src/rank/index.ts",
     "./src/set/index.ts",

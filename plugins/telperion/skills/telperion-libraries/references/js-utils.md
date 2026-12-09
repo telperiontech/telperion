@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -131,6 +131,22 @@ Keywords: lattice, meet, join, layered settings, limits, entitlements, object, j
 ## `@telperion/js-utils/open-promise`
 
 - `OpenPromise` *class* — Open Promise A promise constructor to resolve or reject from outside
+
+## `@telperion/js-utils/predicate`
+
+- `Predicate` *type* — A declarative yes/no question about a record, as JSON: a rule, or a group of nested predicates, e.g. `{ any: [{ field: 'status', op: 'eq', value: 'done' }, { not: { field: 'tags', op: 'empty', value: true } }] }`.
+- `PREDICATE_GROUPS` *const* — The keys of the groups of a predicate, see {@link PredicateGroup}
+- `PredicateArgOf` *type* — The argument of operator `O` of the operators `Ops` for a value of type `V`: from {@link PredicateArgs} when it lists the operator, else the argument the operator declares
+- `PredicateArgs` *interface* — The argument type of the generic built-in operators for a value of type `V`; `never` when the operator does not apply to such a value (e.g. `gt` on a boolean). Operators not listed here take the argument their {@link PredicateOperator} declares. Augment it to type an operator of your own by the value it reads:
+- `PredicateContext` *interface* — What an operator may ask of the engine that runs it, so all operators share one meaning of emptiness
+- `PredicateGroup` *type* — Clauses combined under one key: every clause holds (`all`; an empty list holds), at least one does (`any`; an empty list fails), or the clause does not (`not`).
+- `PredicateGroupKind` *type* — A key of a group of a predicate: `all`, `any` or `not`
+- `PredicateOperator` *interface* — One operator of a rule: how a value passes against the rule's argument, and which arguments it takes. Register operators of your own next to the built-in ones: `new Predicates({ ops: { ...Predicates.CORE, checked } })`.
+- `PredicateOperators` *type* — Operators by name
+- `PredicateRule` *interface* — One test of one value of a record: the value named by `field` passes the operator `op` against the argument `value`, e.g. `{ field: 'status', op: 'in', value: ['open', 'review'] }`. Plain JSON, so it can be stored, sent, validated (see `Predicates.check`) and compiled to other targets such as SQL.
+- `PredicateRuleOf` *type* — Every valid rule over records of type `T` with the operators `Ops`: one member per field and operator, with the argument type the operator takes for that field's type. `{ field: 'estimate', op: 'in', value: 'x' }` does not compile for `T = { estimate: number }`. With `T = Record<string, unknown>` (the default of `Predicates`) any field takes any operator.
+- `Predicates` *class* — Declarative yes/no questions about records, as JSON: rules `{ field, op, value }` combined in `all`, `any` and `not` groups (see {@link Predicate}). An engine made from a registry of operators tests records against predicates and checks predicates of unknown origin (stored or sent JSON) against a policy; the static methods read the structure of any predicate, whatever its operators, and {@link Predicates.fold} turns one into anything else (words, SQL, …).
+- `StandardSchemaV1` *interface* — The interface of the Standard Schema specification (https://standardschema.dev), which validation libraries (valibot, zod, ArkType, …) and their consumers share. Declared here, as the specification asks, so no dependency is needed.
 
 ## `@telperion/js-utils/promise`
 
