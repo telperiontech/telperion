@@ -459,6 +459,9 @@ importers:
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
+      undici:
+        specifier: ^7.16.0
+        version: 7.16.0
       verdaccio:
         specifier: ^6.0.5
         version: 6.2.5(encoding@0.1.13)(typanion@3.14.0)

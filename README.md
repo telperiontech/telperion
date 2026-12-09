@@ -198,6 +198,7 @@ Node.js-specific utility functions for server-side development, file system oper
 
 **Sub-modules:**
 - **crypto**: `AesGcmCipher`, AES-256-GCM string encryption with key rotation and associated data; `sha256`, `randomToken`, `pkceChallenge` and `safeEqual` for opaque tokens, PKCE and constant-time secret checks
+- **net**: `publicOnlyConnector`, an undici connector that connects only to public addresses, against SSRF and DNS rebinding when a server fetches URLs its users enter; `resolvePublic`, `isPublicAddress` and `HostAllowlist` (`undici` is an optional peer dependency)
 - **pg**: `PgNotifications`, Postgres `LISTEN` as RxJS observables over one shared connection, with `liveQuery` for state read again on each notification; `PgAdvisoryLocks`, transactions holding advisory locks on string keys; `PgPredicates`, `@telperion/js-utils/predicate` predicates compiled to `jsonb` conditions; `PgSql`, composable SQL fragments with parameters (`pg` and `rxjs` are optional peer dependencies)
 - **testing/http**: `HttpSession`, `fetch` with a per-host cookie jar and manual redirects, and `EventStream`, a `text/event-stream` reader with headers and framework-free waiting, for end-to-end tests
 - **testing/mail**: `MemoryMailTransport`, a nodemailer transport that keeps mails in memory for tests

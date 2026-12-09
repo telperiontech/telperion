@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard
 
 ## `@telperion/node-utils/crypto`
 
@@ -65,6 +65,14 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `LicenseVerifyOptions` *interface* — How {@link LicenseKey.verify} checks a key
 - `LicenseWatch` *class* — Live license status: verifies license keys as they change and re-checks a valid one on a timer, so a long-running process notices a new, removed or expired license without a restart. Builds on {@link LicenseKey}.
 - `LicenseWatchOptions` *interface* — How {@link LicenseWatch.watch} verifies and re-checks keys
+
+## `@telperion/node-utils/net`
+
+- `HostAllowlist` *class* — The hosts a server may reach for URLs its users enter (e.g. the issuer of an identity provider), as read by {@link EnvField.hosts }; an empty list admits every host
+- `isPublicAddress` *function* — Whether an IP address is on the public internet: `false` for loopback, private, link-local, shared (CGNAT), documentation, benchmarking, multicast, reserved and other IANA special-purpose ranges, IPv4 and IPv6 (an IPv4-mapped IPv6 address by its IPv4 address), and for anything that is no IP address (a host name, or an IPv6 address in URL brackets)
+- `NonPublicAddressError` *class* — Thrown by {@link resolvePublic } (and so by connections of {@link publicOnlyConnector }) for a host that does not resolve, or that resolves to at least one address that is not public
+- `publicOnlyConnector` *function* — An undici connector that connects only to public addresses, against SSRF when a server fetches URLs its users entered
+- `resolvePublic` *function* — The address to connect to for a host, once every address the host resolves to is public ({@link isPublicAddress})
 
 ## `@telperion/node-utils/pg`
 
