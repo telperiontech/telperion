@@ -4,14 +4,19 @@
   "sourceRoot": "libs/nest-pack/docs-app/src",
   "projectType": "application",
   "tags": ["scope:osw", "type:docs-app", "framework:react"],
-  "implicitDependencies": ["nest-pack", "osw/kit/tokens", "osw/kit/api"],
-  "metadata": { "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin" },
+  "implicitDependencies": ["nest-pack", "messenger", "osw/kit/tokens", "osw/kit/api"],
+  "metadata": {
+    "description": "Docs remote; serve, build, generate-model and build/lab (the live demos' lab page, see @osw/lab) targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin. build/lab uses webpack.lab.config.ts: the lab's Service Worker runs real Nest apps (@telperion/nest-pack/fetch)."
+  },
   "targets": {
     "serve/app": {
       "options": { "port": 10537 }
     },
     "build/app": {
       "options": { "compiler": "swc" }
+    },
+    "build/lab": {
+      "options": { "webpackConfig": "libs/nest-pack/docs-app/webpack.lab.config.ts" }
     }
   }
 }

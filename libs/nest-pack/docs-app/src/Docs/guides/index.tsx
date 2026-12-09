@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import type { ApiGuide } from '@osw/api';
+import { LiveDemo } from '../lab';
 import { GUIDE_CATALOG, type GuideId } from './catalog';
 import access from './content/access.md';
 import bearerToken from './content/bearer-token.md';
@@ -12,18 +14,18 @@ import signingKeys from './content/signing-keys.md';
 import spa from './content/spa.md';
 import { GuideArticle } from './GuideArticle';
 
-/** Each guide's markdown */
-const CONTENT: Record<GuideId, string> = {
-	'jwt-auth': jwtAuth,
-	'bearer-token': bearerToken,
-	'claim-binding': claimBinding,
-	access,
-	host,
-	'signing-keys': signingKeys,
-	'service-bootstrap': serviceBootstrap,
-	spa,
-	'service-cli': serviceCli,
-	dtos,
+/** Each guide's markdown, and the live demos its `<!-- demo: <name> -->` markers place */
+const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
+	'jwt-auth': { source: jwtAuth, demos: { 'jwt-auth': <LiveDemo demo="jwt-auth" /> } },
+	'bearer-token': { source: bearerToken, demos: {} },
+	'claim-binding': { source: claimBinding, demos: { 'claim-binding': <LiveDemo demo="claim-binding" /> } },
+	access: { source: access, demos: { access: <LiveDemo demo="access" /> } },
+	host: { source: host, demos: {} },
+	'signing-keys': { source: signingKeys, demos: {} },
+	'service-bootstrap': { source: serviceBootstrap, demos: {} },
+	spa: { source: spa, demos: {} },
+	'service-cli': { source: serviceCli, demos: {} },
+	dtos: { source: dtos, demos: { dtos: <LiveDemo demo="dtos" /> } },
 };
 
 /** The guide pages for `createApiDocs`, from the catalog and their markdown */
@@ -31,7 +33,7 @@ export const guides: readonly ApiGuide[] = GUIDE_CATALOG.map(({ id, title, summa
 	id,
 	title,
 	summary,
-	page: () => <GuideArticle title={title} summary={summary} source={CONTENT[id]} />,
+	page: () => <GuideArticle title={title} summary={summary} {...CONTENT[id]} />,
 }));
 
 export { GUIDE_CATALOG, GUIDE_IDS } from './catalog';

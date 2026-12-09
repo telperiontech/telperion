@@ -1,16 +1,22 @@
+import { Fragment, type ReactNode } from 'react';
 import { Markdown } from '@osw/docs';
 import { useApiDocs } from '@osw/api';
 
 interface GuideArticleProps {
 	title: string;
 	summary: string;
-	/** Markdown of the page */
+	/** Markdown of the page; a `<!-- demo: <name> -->` line marks where `demos[name]` goes */
 	source: string;
+	demos: Record<string, ReactNode>;
 }
 
-/** A guide page: breadcrumb, title and lead, then its markdown */
-export function GuideArticle({ title, summary, source }: GuideArticleProps) {
+/** Splits the markdown at its demo markers: the captured names land at the odd indexes */
+const DEMO_MARKER = /^<!-- demo: ([\w-]+) -->$/m;
+
+/** A guide page: breadcrumb, title and lead, then its markdown with live demos inside */
+export function GuideArticle({ title, summary, source, demos }: GuideArticleProps) {
 	const { name, overviewPath } = useApiDocs();
+	const parts = source.split(DEMO_MARKER);
 
 	return (
 		<article className="max-w-4xl">
@@ -21,7 +27,10 @@ export function GuideArticle({ title, summary, source }: GuideArticleProps) {
 			</nav>
 			<h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
 			<p className="mt-3 text-base text-neutral-660">{summary}</p>
-			<Markdown source={source} size="base" headingTag="h2" anchors />
+
+			{parts.map((part, index) => (
+				<Fragment key={index}>{index % 2 ? demos[part] : part.trim() && <Markdown source={part} size="base" headingTag="h2" anchors />}</Fragment>
+			))}
 		</article>
 	);
 }

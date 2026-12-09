@@ -73,3 +73,9 @@ The package does not depend on `@nestjs/swagger`, so the properties carry no `@A
 - extend `PageQuery` and redeclare the properties with `@ApiPropertyOptional(...)` next to their validators.
 
 For the response, declare a subclass per item type (e.g. `class UserPage extends Page<UserDto>` with `@ApiProperty({ type: [UserDto] }) declare readonly items: UserDto[]`) and use it in `@ApiOkResponse({ type: UserPage })`.
+
+## Live demo
+
+The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a real Nest app on [`NestFetch`](/nest-pack/fetch/nest-fetch), with `ValidationPipe({ transform: true })` for every route: a `POST` with the trimmed DTO above, and a paged list with `PageQuery` and `Page`. Each row shows what Nest answered.
+
+<!-- demo: dtos -->

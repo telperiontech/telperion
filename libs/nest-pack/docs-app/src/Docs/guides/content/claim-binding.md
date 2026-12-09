@@ -22,3 +22,9 @@ export class AppModule {}
 ```
 
 `TenantResolver` above is a host resolver: [Host resolution](./host) resolves the tenant of each request's host before the guard runs.
+
+## Live demo
+
+The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a real Nest app on [`NestFetch`](/nest-pack/fetch/nest-fetch): the verifier binds the token's `device` claim to the `X-Device-Id` header, and the global JWT guard verifies through it. The frame signs one token for the device `laptop` and sends it with different headers; each row shows what Nest answered.
+
+<!-- demo: claim-binding -->
