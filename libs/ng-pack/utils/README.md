@@ -357,6 +357,23 @@ export const ORGANIZATION_ERRORS: ErrorCodeMessages = {
 describeHttpError(error, { codes: ORGANIZATION_ERRORS, statuses: { 404: 'This organization no longer exists.' } });
 ```
 
+#### A code in a successful answer: `describeErrorCode`
+
+Some refusals come in a successful response, e.g. an info endpoint that answers `{ canJoin: false, reason: 'MEETING_NOT_OPEN', opensAt }`.
+`describeErrorCode(body, codes, fallback?)` words the body's `code` with the same `ErrorCodeMessages`, without faking an
+`HttpErrorResponse`: an own entry of `codes` (a text, or a function of the body), else `fallback` (`undefined` when none is given).
+`describeHttpError` words the `code` of an error body with it.
+
+```typescript
+import { describeErrorCode } from '@telperion/ng-pack/utils';
+
+readonly refusal = computed(() => {
+  const info = this.info();
+
+  return describeErrorCode({ ...info, code: info.reason }, MEETING_ERRORS, '');
+});
+```
+
 #### `describeHttpError` pipe
 
 `DescribeHttpErrorPipe` words an error in a template, with the options as its argument:

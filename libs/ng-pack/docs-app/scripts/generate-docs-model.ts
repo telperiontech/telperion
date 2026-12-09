@@ -37,6 +37,7 @@ generateApiModel({
 		common: { title: 'Common', description: 'Pipes and directives for templates: keys, values and entries of maps and objects, repeat counts, unless and element size.' },
 		utils: { title: 'Utils', description: 'Signals and Observables back and forth, host events, event modifiers, service directives and HTTP error messages.' },
 		'runtime-config': { title: 'Runtime config', description: 'The deployed config of an app (e.g. /environment.json) as signals and an Observable, with an optional start gate.' },
+		router: { title: 'Router', description: 'Path and query parameters of the current route as signals that follow it.' },
 		seo: { title: 'SEO', description: 'Title, meta, Open Graph, Twitter card and canonical tags that follow the active route, on the server too.' },
 		media: { title: 'Media', description: 'Media devices and camera or microphone tracks as signals that stop with their injection context.' },
 		'iframe-auto-size': { title: 'Iframe auto size', description: 'Directives that size an iframe to the page inside it, on both ends of the frame.' },
