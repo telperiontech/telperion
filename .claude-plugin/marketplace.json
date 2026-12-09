@@ -4,7 +4,7 @@
     "name": "Telperion"
   },
   "metadata": {
-    "description": "Claude Code plugins for projects built on the @telperion/* libraries"
+    "description": "Claude Code plugins from Telperion: the @telperion/* libraries and the rtcpeer WebRTC SDK"
   },
   "plugins": [
     {
@@ -12,6 +12,13 @@
       "source": "./plugins/telperion",
       "description": "Catalog of the @telperion/* libraries and the go-kit Go module: Claude reuses them before writing helpers and suggests library additions",
       "category": "development"
+    },
+    {
+      "name": "rtcpeer",
+      "source": "./plugins/rtcpeer",
+      "description": "Integrate the @rtcpeer/sdk WebRTC SDK correctly: setup, signaling, end-to-end encryption and Angular, React, Vue and Node recipes, read from the live rtcpeer documentation",
+      "category": "development",
+      "homepage": "https://rtcpeer.telperion.tr/docs"
     }
   ]
 }

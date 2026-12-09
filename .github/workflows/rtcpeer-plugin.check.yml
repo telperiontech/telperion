@@ -1,0 +1,54 @@
+name: Claude Plugin / rtcpeer Drift Check
+
+# The rtcpeer skill (plugins/rtcpeer) links to the live rtcpeer documentation and copies a few
+# lines of it. plugins/rtcpeer-check fails when a link is dead, a docs page is missing from the
+# skill, or copied text no longer matches. The docs change outside this repo, so it also runs
+# weekly.
+on:
+  pull_request:
+    paths:
+      - 'plugins/rtcpeer/**'
+      - 'plugins/rtcpeer-check/**'
+      - '.github/workflows/rtcpeer-plugin.check.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'plugins/rtcpeer/**'
+      - 'plugins/rtcpeer-check/**'
+      - '.github/workflows/rtcpeer-plugin.check.yml'
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: rtcpeer-plugin-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drift-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # On failure: update plugins/rtcpeer/skills/rtcpeer/SKILL.md to match the live docs
+      - name: Check the rtcpeer skill against the live docs
+        run: pnpm nx run rtcpeer-plugin:drift-check
