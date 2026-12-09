@@ -36,3 +36,9 @@ export class MetricsController {
 | `inject` | `[]` | Providers handed to `token`, e.g. `[ConfigService]` |
 | `whenUnset` | `'not-found'` | `'not-found'` or `'unauthorized'` while no token is configured |
 | `unauthorizedMessage` | `'Unauthorized'` | Message of the 401 answer |
+
+## Live demo
+
+The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a real Nest app on [`NestFetch`](/nest-pack/fetch/nest-fetch): `/metrics` is guarded by the configured `METRICS_TOKEN`, and `/exports` by a guard whose `EXPORTS_TOKEN` is not configured. The app's config stands in for `ConfigService`. Each row sends its own `Authorization` header and shows what Nest answered.
+
+<!-- demo: bearer-token -->

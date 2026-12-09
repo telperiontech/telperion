@@ -1,5 +1,4 @@
 import type { Configuration, RuleSetRule } from 'webpack';
-import { resolve } from 'node:path';
 import { NormalModuleReplacementPlugin, ProvidePlugin } from 'webpack';
 import { labConfig } from '@osw/build';
 import { FetchBundling } from '@telperion/nest-pack/fetch/node';
@@ -22,7 +21,7 @@ function nestOnFetch(config: Configuration): void {
 		...(config.plugins ?? []),
 		new NormalModuleReplacementPlugin(/^node:/, (resource) => (resource.request = resource.request.slice('node:'.length))),
 		// Node's globals: `ValidationPipe` reads `Buffer`
-		new ProvidePlugin({ Buffer: [resolve(__dirname, 'src/lab/server/node/buffer.ts'), 'Buffer'] }),
+		new ProvidePlugin(FetchBundling.nodeGlobals),
 	];
 	config.resolve = {
 		...config.resolve,

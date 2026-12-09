@@ -4,6 +4,7 @@ import { LabFetchServer, type LabFetchAppStart } from '@osw/lab/server';
 import { NestFetch, type NestFetchModule } from '@telperion/nest-pack/fetch';
 import type { DemoName } from '../../demos';
 import { AccessDemo } from './access/access-demo.module';
+import { BearerTokenDemo } from './bearer-token/bearer-token-demo.module';
 import { ClaimBindingDemo } from './claim-binding/claim-binding-demo.module';
 import { DtosDemo } from './dtos/dtos-demo.module';
 import { JwtAuthDemo } from './jwt-auth/jwt-auth-demo.module';
@@ -21,6 +22,7 @@ const nest =
  */
 new LabFetchServer({
 	'jwt-auth': nest(JwtAuthDemo),
+	'bearer-token': nest(BearerTokenDemo),
 	'claim-binding': nest(ClaimBindingDemo),
 	access: nest(AccessDemo),
 	dtos: nest(DtosDemo),

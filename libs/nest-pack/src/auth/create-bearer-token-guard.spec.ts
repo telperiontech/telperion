@@ -69,6 +69,12 @@ describe('createBearerTokenGuard', () => {
     });
   });
 
+  it('declares one constructor parameter per injected provider', () => {
+    // Compilers that emit decorator metadata write `[Object]` for the constructor's rest parameter
+    expect(Reflect.getMetadata('design:paramtypes', createBearerTokenGuard({ token: () => 'fixed' }))).toEqual([]);
+    expect(Reflect.getMetadata('design:paramtypes', createBearerTokenGuard({ inject: [CONFIG], token: () => 'fixed' }))).toHaveLength(1);
+  });
+
   it('works without injected providers', async () => {
     const context = await start({ inject: [], token: () => 'fixed' }, {});
 
