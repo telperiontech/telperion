@@ -1,0 +1,15 @@
+{
+  "name": "rtcpeer-plugin",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "plugins/rtcpeer-check",
+  "tags": [],
+  "targets": {
+    "drift-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node -r @swc-node/register plugins/rtcpeer-check/main.ts"
+      }
+    }
+  }
+}

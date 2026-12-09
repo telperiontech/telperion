@@ -1,0 +1,11 @@
+{
+  "name": "rtcpeer",
+  "description": "Integrate the @rtcpeer/sdk WebRTC SDK correctly: setup (registry, license, identity keys, ICE servers), signaling (your own transport or the hosted relay) and Angular, React, Vue and Node recipes, read from the live rtcpeer documentation",
+  "author": {
+    "name": "Telperion"
+  },
+  "homepage": "https://rtcpeer.telperion.tr/docs",
+  "repository": "https://github.com/telperiontech/telperion",
+  "license": "MIT",
+  "keywords": ["rtcpeer", "webrtc", "rxjs", "video-call", "peer-to-peer", "e2ee"]
+}
