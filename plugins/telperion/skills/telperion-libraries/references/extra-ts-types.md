@@ -6,7 +6,7 @@ Extra TypeScript types
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/extra-ts-types
 
-Keywords: typescript, types, extra, advanced, utility
+Keywords: typescript, types, extra, advanced, utility, standard schema, validation
 
 ## `@telperion/extra-ts-types/any-function.type`
 
@@ -40,6 +40,10 @@ Keywords: typescript, types, extra, advanced, utility
 - `URLPatternConstructor` *interface* — The URLPattern constructor creates a new URLPattern object.
 - `URLPatternInit` *interface* — URLPatternInit is used to initialize a URLPattern object. It contains patterns for the individual URL components.
 - `URLPatternResult` *interface* — URLPatternResult contains the results of matching a URL against a pattern.
+
+## `@telperion/extra-ts-types/standard-schema.type`
+
+- `StandardSchemaV1` *interface* — The interface of the Standard Schema specification (https://standardschema.dev), which validation libraries (valibot, zod, ArkType, …) and their consumers share. Declared here, as the specification asks, so no dependency is needed: implement it to make a validator of your own usable wherever Standard Schema is accepted, or accept it to take any such validator.
 
 ## `@telperion/extra-ts-types/tail.type`
 

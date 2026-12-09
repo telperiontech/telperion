@@ -25,6 +25,7 @@ export * from '@telperion/js-utils/lattice';
 export * from '@telperion/js-utils/map';
 export * from '@telperion/js-utils/math';
 export { ChangedProperties, ChangesPatch, changedProperties, changesToPatch, clone, deepest, deepFreeze, jsonEqual, map } from '@telperion/js-utils/object';
+export * from '@telperion/js-utils/predicate';
 export * from '@telperion/js-utils/promise';
 export * from '@telperion/js-utils/rank';
 export * from '@telperion/js-utils/time';

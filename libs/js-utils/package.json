@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "description": "Javascript utility functions for web development",
   "keywords": [
+    "predicate",
+    "rules",
+    "filter",
+    "condition",
+    "query",
+    "standard schema",
     "lattice",
     "meet",
     "join",
@@ -99,7 +105,7 @@
     "directory": "libs/js-utils"
   },
   "dependencies": {
-    "@telperion/extra-ts-types": "^1.5.0",
+    "@telperion/extra-ts-types": "^1.7.0",
     "tslib": "*"
   },
   "type": "module",
@@ -205,6 +211,13 @@
     "object/deep-freeze",
     "object/json-equal",
     "object/map",
+    "predicate/",
+    "predicate/conformance",
+    "predicate/predicate",
+    "predicate/predicate-check",
+    "predicate/predicate-core",
+    "predicate/predicate-operator",
+    "predicate/predicates",
     "promise/",
     "promise/proto/revert",
     "promise/proto/try-catch",
