@@ -1,3 +1,4 @@
+import { domGlobal } from "../utils/dom-global";
 import { hasNativeMoveBefore, nativeMove, serializeNodes } from "./dom-ops";
 import { ATTACH_PORTAL, DETACH_PORTAL, SYNC_PORTAL } from "./internal-props";
 import type { PortalOutletElement } from "./portal-outlet-element";
@@ -43,7 +44,7 @@ declare global {
   }
 }
 
-export class PortalElement extends HTMLElement {
+export class PortalElement extends domGlobal("HTMLElement") {
   static readonly observedAttributes = ["name"];
 
   readonly #projection = new Projection();

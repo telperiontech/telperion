@@ -1,15 +1,20 @@
+import { domGlobal } from "../utils/dom-global";
+
 /**
  * Native DOM operations captured before `<tp-portal>` overrides them, so the
  * element can still reach its *own* light DOM while forwarding framework
  * mutations to its outlet.
+ *
+ * Read through `domGlobal()` so importing the module in Node (SSR/SSG) does
+ * not throw; there the operations are `undefined` and never called.
  */
 
 type MoveBefore = (this: Node, node: Node, child: Node | null) => void;
 
-const nativeInsertBefore = Node.prototype.insertBefore;
-const nativeRemoveChild = Node.prototype.removeChild;
-const nativeReplaceChild = Node.prototype.replaceChild;
-const nativeMoveBefore = (Element.prototype as unknown as { moveBefore?: MoveBefore }).moveBefore;
+const nativeInsertBefore = domGlobal("Node").prototype.insertBefore;
+const nativeRemoveChild = domGlobal("Node").prototype.removeChild;
+const nativeReplaceChild = domGlobal("Node").prototype.replaceChild;
+const nativeMoveBefore = (domGlobal("Element").prototype as unknown as { moveBefore?: MoveBefore }).moveBefore;
 
 export function insertNode(parent: Node, node: Node, ref: Node | null): void {
   nativeInsertBefore.call(parent, node, ref);
