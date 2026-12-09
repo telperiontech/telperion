@@ -6,6 +6,7 @@ import { extractExtension } from './extract-extension';
 import { extractGlobals } from './extract-globals';
 import { listModuleFiles, type ModuleFile } from './module-files';
 import { exportedNames, getSourceFile } from './program';
+import { resolveLinks } from './resolve-links';
 
 function buildEntry(module: ModuleFile, program: ts.Program, config: ApiModelConfig): DocsEntry | undefined {
 	const sourceFile = getSourceFile(program, config.workspaceRoot, module.sourcePath);
@@ -90,7 +91,7 @@ export function buildModel(program: ts.Program, version: string, config: ApiMode
 			version,
 			generatedAt: new Date().toISOString(),
 			categories: buildCategories(entries, config),
-			entries,
+			entries: resolveLinks(entries, config.basePath),
 		},
 		warnings,
 	};

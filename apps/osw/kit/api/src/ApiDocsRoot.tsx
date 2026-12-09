@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { navigate } from '@osw/core';
-import { NotFound, usePageMeta } from '@osw/docs';
+import { NotFound, plainText, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { ApiDocsContext, type ApiDocs } from './config';
 import { ApiLayout } from './layout';
@@ -19,7 +19,7 @@ function pageTitle(route: ApiRoute, name: string): string {
 
 /** Meta description: the entry's summary, the category's description or the guide's summary; the shell's default otherwise */
 function pageDescription(route: ApiRoute): string | undefined {
-	if (route.type === 'entry') return route.entry.primary.summary || undefined;
+	if (route.type === 'entry') return plainText(route.entry.primary.summary) || undefined;
 
 	if (route.type === 'category') return route.category.description || undefined;
 

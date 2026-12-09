@@ -1,5 +1,5 @@
 import { Code, ExternalLink, Icon } from '@osw/react';
-import { CodeLine, defaultImport, namedImport, sourceUrl, typeImport } from '@osw/docs';
+import { CodeLine, defaultImport, Inline, namedImport, sourceUrl, typeImport } from '@osw/docs';
 import { useApiDocs } from '../config';
 import { DeclarationDetails, entryKinds, ExtensionSection, GlobalsSection, KindBadge } from '../entry';
 import type { DeclarationKind, DocsDeclaration, DocsEntry } from '../model';
@@ -32,7 +32,7 @@ export function EntryPage({ entry }: { entry: DocsEntry }) {
 					<KindBadge kind={primary.kind} />
 					{entryKinds(entry).map((kind) => <KindBadge key={kind} kind={kind} />)}
 				</div>
-				{primary.summary && <p className="mt-3 text-base leading-relaxed text-neutral-660">{primary.summary}</p>}
+				{primary.summary && <p className="mt-3 text-base leading-relaxed text-neutral-660"><Inline text={primary.summary} /></p>}
 				<div className="mt-5 flex flex-wrap items-center gap-3">
 					<div className="min-w-0 flex-1">
 						<CodeLine code={importLine(primary, entry.importPath)} language="ts" />

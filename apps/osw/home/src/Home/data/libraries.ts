@@ -152,10 +152,11 @@ export const libraries: Library[] = [
 		name: '@telperion/nest-pack',
 		packageName: 'nest-pack',
 		tagline: 'NestJS utilities',
-		description: 'Typed access guards with 404/403 semantics, and DTO validation helpers.',
+		description: 'JWT, bearer token and access guards, host resolution, rotating signing keys, service CLI commands and DTO helpers.',
 		ecosystem: 'frameworks',
 		icon: 'shield',
 		type: 'npm',
+		docsPath: '/nest-pack',
 	},
 	{
 		name: '@telperion/node-utils',

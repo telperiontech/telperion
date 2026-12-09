@@ -7,12 +7,14 @@
 import { join } from 'node:path';
 // Relative: plain `node -r @swc-node/register` does not apply tsconfig paths
 import { generateApiModel } from '../../../../apps/osw/kit/api/generator';
+import { BASE_PATH } from '../src/Docs/base-path';
 
 generateApiModel({
 	workspaceRoot: join(__dirname, '../../../..'),
 	libRoot: 'libs/react-utils',
 	packageName: '@telperion/react-utils',
 	tagPrefix: 'react-utils-v',
+	basePath: BASE_PATH,
 	out: 'libs/react-utils/docs-app/src/generated/docs-model.json',
 	rootCategory: 'hooks',
 	categories: {

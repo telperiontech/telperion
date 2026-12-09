@@ -36,7 +36,9 @@
         "{projectRoot}/../**/src/**/*.ts",
         "{projectRoot}/../**/ng-package.json",
         "{projectRoot}/scripts/**/*.ts",
+        "{projectRoot}/src/Docs/base-path.ts",
         "{workspaceRoot}/apps/osw/kit/api/generator/**/*.ts",
+        "{workspaceRoot}/apps/osw/kit/api/src/model/**/*.ts",
         {
           "env": "PACKAGE_VERSION"
         }

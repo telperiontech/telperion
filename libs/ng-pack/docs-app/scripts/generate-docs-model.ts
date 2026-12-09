@@ -8,6 +8,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 // Relative: plain `node -r @swc-node/register` does not apply tsconfig paths
 import { generateApiModel } from '../../../../apps/osw/kit/api/generator';
+import { BASE_PATH } from '../src/Docs/base-path';
 
 const workspaceRoot = join(__dirname, '../../../..');
 const libRoot = 'libs/ng-pack';
@@ -22,6 +23,7 @@ generateApiModel({
 	entryPoints,
 	packageName: '@telperion/ng-pack',
 	tagPrefix: 'ng-pack-v',
+	basePath: BASE_PATH,
 	out: 'libs/ng-pack/docs-app/src/generated/docs-model.json',
 	// One category per entry point, in sidebar order
 	categories: {

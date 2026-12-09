@@ -87,7 +87,15 @@ export function docsRemoteTargets({ name, root, modelScript, labMain, labBuilder
 	if (modelScript) {
 		targets['generate-model'] = {
 			executor: 'nx:run-commands',
-			inputs: ['{projectRoot}/../src/**/*.{ts,tsx}', '{projectRoot}/scripts/**/*.ts', '{workspaceRoot}/apps/osw/kit/api/generator/**/*.ts', { env: 'PACKAGE_VERSION' }],
+			inputs: [
+				'{projectRoot}/../src/**/*.{ts,tsx}',
+				'{projectRoot}/scripts/**/*.ts',
+				// The mount path `{@link}` targets are written below
+				'{projectRoot}/src/Docs/base-path.ts',
+				'{workspaceRoot}/apps/osw/kit/api/generator/**/*.ts',
+				'{workspaceRoot}/apps/osw/kit/api/src/model/**/*.ts',
+				{ env: 'PACKAGE_VERSION' },
+			],
 			outputs: ['{projectRoot}/src/generated'],
 			options: {
 				command: `node -r @swc-node/register ${modelScript} --strict`,
