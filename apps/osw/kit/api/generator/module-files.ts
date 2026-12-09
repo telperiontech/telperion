@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { rootCategory, sourceRoots, type ApiModelConfig, type SourceRoot } from './config';
+import { sourceRoots, type ApiModelConfig, type SourceRoot } from './config';
 
 export type ModuleKind = 'base' | 'prototype' | 'static';
 
@@ -48,7 +48,7 @@ function toModuleFile(sourcePath: string, root: SourceRoot, config: ApiModelConf
 		barrelPath: root.barrel(sourcePath),
 		kind,
 		baseName,
-		category: segments.length > 1 ? segments[0] : rootCategory(config),
+		category: root.category(id),
 	};
 }
 

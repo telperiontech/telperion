@@ -5,5 +5,6 @@
     "outDir": "../../dist/out-tsc",
     "types": ["vitest/globals", "node"]
   },
-  "include": ["vitest.config.mts", "test-setup.ts", "**/src/**/*.spec.ts", "**/src/**/*.d.ts"]
+  "include": ["vitest.config.mts", "test-setup.ts", "**/src/**/*.spec.ts", "**/src/**/*.d.ts"],
+  "exclude": ["docs-app/**"]
 }

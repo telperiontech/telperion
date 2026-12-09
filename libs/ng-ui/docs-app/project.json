@@ -1,0 +1,57 @@
+{
+  "name": "osw/ng-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/ng-ui/docs-app/src",
+  "projectType": "application",
+  "tags": [
+    "scope:osw",
+    "type:docs-app",
+    "framework:react",
+    "lab:angular"
+  ],
+  "implicitDependencies": [
+    "ng-ui",
+    "ng-pack",
+    "elements",
+    "messenger",
+    "osw/kit/tokens",
+    "osw/kit/api"
+  ],
+  "metadata": {
+    "description": "Docs remote; serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin; the lab page (lab:angular) is an Angular app with Tailwind v4 (.postcssrc.json), its Service Worker built apart by build/lab-server. generate-model reads every secondary entry point (<lib>/<entry>/src, nested ones too), not <lib>/src."
+  },
+  "targets": {
+    "serve/app": {
+      "options": {
+        "port": 10536
+      }
+    },
+    "build/app": {
+      "options": {
+        "compiler": "swc"
+      }
+    },
+    "generate-model": {
+      "inputs": [
+        "{projectRoot}/../**/src/**/*.ts",
+        "{projectRoot}/../**/ng-package.json",
+        "{projectRoot}/scripts/**/*.ts",
+        "{workspaceRoot}/apps/osw/kit/api/generator/**/*.ts",
+        {
+          "env": "PACKAGE_VERSION"
+        }
+      ]
+    },
+    "build/lab": {
+      "dependsOn": [
+        "build/lab-server",
+        "build/tailwind-config"
+      ],
+      "options": {
+        "styles": [
+          "libs/ng-ui/docs-app/src/lab/lab.css"
+        ]
+      }
+    }
+  }
+}

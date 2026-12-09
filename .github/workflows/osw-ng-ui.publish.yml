@@ -1,0 +1,30 @@
+name: OSW / ng-ui Docs / Publish
+
+# Deploys the ng-ui docs remote (https://open-source.telperion.tr/ng-ui).
+# - Called by ng-ui.publish.yml after every npm release, with that release's version.
+# - Pushing an `osw-ng-ui-vX.Y.Z` tag redeploys UI-only changes; the version shown is
+#   then the latest `ng-ui-v*` tag.
+
+on:
+  push:
+    tags:
+      - 'osw-ng-ui-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      package-version:
+        description: ng-ui version the docs are generated for
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/osw-deploy.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      project: osw/ng-ui
+      site: osw-ng-ui
+      sitemap: https://ng-ui.open-source.telperion.tr/sitemap.xml
+      package-version: ${{ inputs.package-version }}
+    secrets: inherit

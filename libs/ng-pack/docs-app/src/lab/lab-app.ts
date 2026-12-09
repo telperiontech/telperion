@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { LabApi } from '@osw/lab/frame';
 import { Demo } from '../demos';
 import { DEMOS } from './demos';
 import { LabServer } from './lab-server';
@@ -25,5 +26,5 @@ import { LabServer } from './lab-server';
 })
 export class LabApp {
 	protected readonly demo = DEMOS[Demo.fromUrl(new URL(location.href))];
-	protected readonly server = toSignal(LabServer.state$, { initialValue: LabServer.starting });
+	protected readonly server = toSignal(LabServer.api.state$, { initialValue: LabApi.starting });
 }

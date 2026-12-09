@@ -1,6 +1,6 @@
 import { EventStreamResponse, type OutgoingEventStreamItem } from '@telperion/sse/server';
 import { concat, interval, map, of, take } from 'rxjs';
-import type { ApiRoutes } from './api-route';
+import type { ApiRoutes } from '@osw/lab/server';
 
 /**
  * The SSE demo's event stream: a few numbered ticks per connection, then the server ends it. The

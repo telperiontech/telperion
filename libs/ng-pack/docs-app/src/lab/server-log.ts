@@ -28,5 +28,5 @@ import { LabServer } from './lab-server';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServerLog {
-	protected readonly log = toSignal(LabServer.log$, { initialValue: [] });
+	protected readonly log = toSignal(LabServer.api.log$, { initialValue: [] });
 }

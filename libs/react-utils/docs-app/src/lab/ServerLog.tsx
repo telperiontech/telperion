@@ -3,7 +3,7 @@ import { LabServer } from './lab-server';
 
 /** The requests the demo API answered for this frame, newest first */
 export function ServerLog() {
-	const log = useObservable(LabServer.log$, []);
+	const log = useObservable(LabServer.api.log$, []);
 
 	return (
 		<section className="lab-card" aria-label="Server log">

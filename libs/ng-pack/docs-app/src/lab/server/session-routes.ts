@@ -1,4 +1,4 @@
-import { ApiReplies, type ApiRoute, type ApiRoutes } from './api-route';
+import { ApiReplies, type ApiRoute, type ApiRoutes } from '@osw/lab/server';
 
 /**
  * The http demo's session: resources that need the current access token, a refresh that issues the

@@ -9,6 +9,7 @@
     "types": []
   },
   "exclude": [
+    "docs-app/**",
     "**/*.spec.ts",
     "test-setup.ts",
     "jest.config.ts",

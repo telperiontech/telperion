@@ -41,21 +41,35 @@ export interface ApiModelConfig {
 
 /**
  * A folder of modules: their ids start with `prefix`, they are imported from `<package>/<importSubpath(id)>`,
- * and `barrel(sourcePath)` is the file that import resolves to, whose exports are what a module documents
+ * `barrel(sourcePath)` is the file that import resolves to, whose exports are what a module documents,
+ * and `category(id)` is the category a module is listed under
  */
 export interface SourceRoot {
 	dir: string;
 	prefix: string;
 	importSubpath: (id: string) => string;
 	barrel: (sourcePath: string) => string;
+	category: (id: string) => string;
 }
 
-/** The library's source folders: one per secondary entry point, else its `src` */
-export const sourceRoots = ({ libRoot, entryPoints }: ApiModelConfig): SourceRoot[] =>
-	entryPoints?.map((entry) => ({
-		dir: `${libRoot}/${entry}/src`,
+/**
+ * The library's source folders: one per secondary entry point (its category, nested ones like `form/field`
+ * too), else its `src` (a module's first folder is its category, the root category for top-level modules)
+ */
+export const sourceRoots = (config: ApiModelConfig): SourceRoot[] =>
+	config.entryPoints?.map((entry) => ({
+		dir: `${config.libRoot}/${entry}/src`,
 		prefix: entry,
 		importSubpath: () => entry,
-		barrel: () => `${libRoot}/${entry}/src/index.ts`,
-	})) ?? [{ dir: `${libRoot}/src`, prefix: '', importSubpath: (id) => id, barrel: (sourcePath) => sourcePath }];
+		barrel: () => `${config.libRoot}/${entry}/src/index.ts`,
+		category: () => entry,
+	})) ?? [
+		{
+			dir: `${config.libRoot}/src`,
+			prefix: '',
+			importSubpath: (id) => id,
+			barrel: (sourcePath) => sourcePath,
+			category: (id) => [...id.split('/').slice(0, -1), rootCategory(config)][0],
+		},
+	];
 export const rootCategory = (config: ApiModelConfig) => config.rootCategory ?? 'core';

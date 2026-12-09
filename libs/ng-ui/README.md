@@ -114,11 +114,10 @@ must run Tailwind v4 and tell it to scan this package:
 ## Development
 
 ```bash
-pnpm nx run ng-ui:storybook        # http://localhost:10563
 pnpm nx run ng-ui:build
 pnpm nx run ng-ui:test           # TestBed specs (jsdom)
-pnpm nx run ng-ui:build-storybook
 pnpm nx run ng-ui:lint
+pnpm nx run osw/ng-ui:serve      # docs and live demos (docs-app/), see docs/OSW-DEVELOPMENT.md
 ```
 
 See also: [./form/README.md](./form/README.md), [./form/field/README.md](./form/field/README.md).
