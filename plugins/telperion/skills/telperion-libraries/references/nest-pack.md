@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service CLI commands, validation helpers and pagination
+NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy
 
 ## `@telperion/nest-pack/access`
 
@@ -38,6 +38,12 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `JwtAuthGuardRequest` *interface* — What a {@link createJwtAuthGuard } reads from a request
 - `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
 - `JwtAuthGuardVerifier` *interface* — Verifies tokens for a {@link createJwtAuthGuard } in place of the `JwtService` of `@nestjs/jwt`, e.g. with `jwtVerify` and a JWKS of `jose`. Provide it under the token given as `verifier`.
+
+## `@telperion/nest-pack/bootstrap`
+
+- `bootstrapService` *function* — Creates and starts the HTTP app of a NestJS service (Express) with the usual setup:
+- `ServiceBootstrapEnv` *interface* — The environment variables {@link bootstrapService } reads
+- `ServiceBootstrapOptions` *interface* — Options of {@link bootstrapService }
 
 ## `@telperion/nest-pack/cli`
 
@@ -76,6 +82,13 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `SigningKeysSettings` *type* — What a service decides about its keys; the module adds the Postgres notifications between instances
 - `SigningKeyState` *type* — Where a key is in its life at a moment.
 - `SigningKeyStatus` *interface* — A key as an operator sees it (`signing-keys list`).
+
+## `@telperion/nest-pack/spa`
+
+- `createSpaController` *function* — Creates a controller that serves a single-page app's build (Angular, React, …) from the service's own origin, the NestJS counterpart of go-kit's `spa`:
+- `SpaAssetOptions` *type* — Options of `express.static`, for the assets of {@link createSpaController }
+- `SpaControllerOptions` *interface* — Options of {@link createSpaController }
+- `SpaControllerType` *interface* — The controller class {@link createSpaController } returns, with the handler of the app's assets
 
 ## `@telperion/nest-pack/validation`
 

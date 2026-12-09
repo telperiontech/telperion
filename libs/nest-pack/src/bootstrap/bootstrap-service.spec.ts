@@ -1,0 +1,143 @@
+import { createHmac } from 'node:crypto';
+
+import { Body, Controller, Get, Module, Post, Req } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Type } from 'class-transformer';
+import { IsInt, IsString } from 'class-validator';
+import type { NextFunction, Request, Response } from 'express';
+
+import { bootstrapService } from './bootstrap-service';
+
+class CreateItem {
+  @IsString()
+  name!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  count!: number;
+}
+
+@Controller('items')
+class ItemsController {
+  @Get()
+  list() {
+    return ['a'];
+  }
+
+  @Post()
+  create(@Body() item: CreateItem) {
+    return { item, isInstance: item instanceof CreateItem };
+  }
+
+  @Get('cookie')
+  cookie(@Req() request: Request) {
+    return { signed: request.signedCookies as unknown, ip: request.ip };
+  }
+}
+
+// esbuild (vitest) emits no decorator metadata: give the pipe the body's type as tsc would
+Reflect.defineMetadata('design:paramtypes', [CreateItem], ItemsController.prototype, 'create');
+
+@Module({ controllers: [ItemsController] })
+class AppModule {}
+
+/** A cookie value signed as `cookie-parser` checks it */
+const signed = (value: string, secret: string) => `s:${value}.${createHmac('sha256', secret).update(value).digest('base64').replace(/=+$/, '')}`;
+
+describe('bootstrapService', () => {
+  let app: NestExpressApplication | undefined;
+  const start = async (options: Partial<Parameters<typeof bootstrapService>[1]> = {}) => {
+    app = await bootstrapService(AppModule, {
+      title: 'Test service',
+      description: 'A service of the tests',
+      defaultPort: 0,
+      env: { PORT: '0', COOKIE_SECRET: 'secret', CORS_ORIGINS: ' https://app.example.com, ,https://admin.example.com ' },
+      application: { logger: false },
+      ...options,
+    });
+
+    return (await app.getUrl()).replace('[::1]', 'localhost');
+  };
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
+  it('answers /health, the routes and the API document', async () => {
+    const base = await start();
+
+    expect(await (await fetch(`${base}/health`)).json()).toEqual({ status: 'ok' });
+    expect(await (await fetch(`${base}/items`)).json()).toEqual(['a']);
+
+    const document = (await (await fetch(`${base}/docs-json`)).json()) as { info: Record<string, string>; paths: object; components: object };
+    expect(document.info).toMatchObject({ title: 'Test service', description: 'A service of the tests', version: '1.0' });
+    expect(Object.keys(document.paths)).toEqual(expect.arrayContaining(['/items', '/items/cookie']));
+    expect(document.components).toMatchObject({ securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } });
+    expect((await fetch(`${base}/docs`)).status).toBe(200);
+  });
+
+  it('validates and transforms bodies, and strips unknown properties', async () => {
+    const base = await start();
+    const post = (body: object) => fetch(`${base}/items`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+    expect(await (await post({ name: 'x', count: '3', extra: true })).json()).toEqual({ item: { name: 'x', count: 3 }, isInstance: true });
+    expect((await post({ name: 1, count: 'x' })).status).toBe(400);
+  });
+
+  it('sets the helmet headers without a Content-Security-Policy', async () => {
+    const response = await fetch(`${await start()}/items`);
+
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('content-security-policy')).toBeNull();
+    expect(response.headers.get('x-powered-by')).toBeNull();
+  });
+
+  it('allows the CORS_ORIGINS with credentials, and no other origin', async () => {
+    const base = await start();
+    const from = (origin: string) => fetch(`${base}/items`, { headers: { Origin: origin } });
+    const allowed = await from('https://admin.example.com');
+    expect(allowed.headers.get('access-control-allow-origin')).toBe('https://admin.example.com');
+    expect(allowed.headers.get('access-control-allow-credentials')).toBe('true');
+    expect((await from('https://evil.example.org')).headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('reads signed cookies with COOKIE_SECRET and trusts the first proxy', async () => {
+    const base = await start();
+    const response = await fetch(`${base}/items/cookie`, {
+      headers: { Cookie: `session=${encodeURIComponent(signed('abc', 'secret'))}; forged=${encodeURIComponent(signed('abc', 'other'))}`, 'X-Forwarded-For': '203.0.113.7' },
+    });
+
+    expect(await response.json()).toEqual({ signed: { session: 'abc', forged: false }, ip: '203.0.113.7' });
+  });
+
+  it('serves the routes under /v<apiVersion>, with /health and the document unversioned', async () => {
+    const base = await start({ apiVersion: '1', docsPath: 'api-docs', documentVersion: '2.3', env: { PORT: '0', TRUST_PROXY: 'false' } });
+
+    expect(await (await fetch(`${base}/v1/items`)).json()).toEqual(['a']);
+    expect((await fetch(`${base}/items`)).status).toBe(404);
+    expect((await fetch(`${base}/health`)).status).toBe(200);
+    expect(await (await fetch(`${base}/api-docs-json`)).json()).toMatchObject({ info: { version: '2.3' } });
+    expect(app?.getHttpAdapter().getInstance<{ get(name: string): unknown }>().get('trust proxy')).toBe(false);
+  });
+
+  it('runs the handlers before the routes, with the helmet and validation options given', async () => {
+    const seen: string[] = [];
+    const base = await start({
+      handlers: [(request: Request, _response: Response, next: NextFunction) => (seen.push(request.path), next())],
+      helmet: { xContentTypeOptions: false },
+      validation: { whitelist: false },
+    });
+    const response = await fetch(`${base}/items`);
+    expect(response.headers.get('x-content-type-options')).toBeNull();
+    expect(seen).toEqual(['/items']);
+
+    const posted = await fetch(`${base}/items`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', count: 1, extra: true }) });
+    expect(await posted.json()).toMatchObject({ item: { extra: true } });
+  });
+
+  it('reads comma-separated origins', () => {
+    expect(bootstrapService.corsOrigins(' https://a.example.com,,https://b.example.com ')).toEqual(['https://a.example.com', 'https://b.example.com']);
+    expect(bootstrapService.corsOrigins(undefined)).toEqual([]);
+  });
+});
