@@ -10,7 +10,7 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 
 ## `@telperion/ng-ui/form/field`
 
-- `BaseFieldComponent` *class*
+- `BaseFieldComponent` *class* — The base of every field (`tui-field`, `tui-check-field`, `tui-check-group`, `tui-choice-field`): a label and a hint, and the state of the control it shows (errors, pristine, touched, required, focus), read from the projected `ngModel`. It decides when the error shows and what describes the control.
 - `CheckFieldComponent` *class* — A checkbox (or radio) with its label text next to it, and an info line under it.
 - `CheckGroupComponent` *class* — Labelled group of `tui-check-field`s: a fieldset whose legend looks like the label of a `tui-field`, with an optional hint under the group.
 - `ChoiceFieldComponent` *class* — Labelled field for one choice among a few: a segmented control of radios.
@@ -19,12 +19,12 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 - `FieldInfoComponent` *class* — The info line under a field: its hint, or its first error while the field shows its errors.
 - `FieldInfoUnit` *type* — What a field's length errors count: characters of a text, or checked choices of a group.
 - `FieldLabelledControlDirective` *class* — Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`, `<select>` and `<tp-select>` (which forwards it to its combobox).
-- `FieldModule` *class*
-- `FieldService` *const*
-- `FocusWatcher` *class*
-- `InputFocusWatcherDirective` *class*
+- `FieldModule` *class* — Everything a template-driven form with fields needs, in one import: the fields, `FormsModule`, the directives of `@telperion/ng-pack/forms` (`tngValidSubmit`, `tngValueChange`, `tngResetOn`, `tngCheckList`, `tngModelArray`, …) and the directives that wire controls to their field.
+- `FieldService` *const* — The field a control is inside: the directives on projected controls inject it to label and describe their control. Each field provides itself under this token.
+- `FocusWatcher` *class* — Tells a field whether its control has focus, so the field can style itself. A directive on each kind of control provides itself as one ({@link provideFocusWatcher}); a custom control can do the same.
+- `InputFocusWatcherDirective` *class* — Tells a field when its native `<input>`, `<textarea>` or `<select>` has focus
 - `NATIVE_FOCUS_WATCHERS` *const*
-- `provideFocusWatcher` *function*
+- `provideFocusWatcher` *function* — Provides `directive` as the {@link FocusWatcher} of the control it sits on
 - `SelectFocusWatcherDirective` *class* — Tells a field when a `<tp-select>` (`@telperion/elements/select`) has focus. Its focus sits on the combobox inside the element's shadow root, so the host sees `focusin` / `focusout` (which bubble out of it) rather than its own `focus` / `blur`.
 
 ## `@telperion/ng-ui/pager`
