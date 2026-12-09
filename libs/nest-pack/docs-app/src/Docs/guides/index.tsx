@@ -18,14 +18,14 @@ import { GuideArticle } from './GuideArticle';
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
 	'jwt-auth': { source: jwtAuth, demos: { 'jwt-auth': <LiveDemo demo="jwt-auth" /> } },
 	'bearer-token': { source: bearerToken, demos: {} },
-	'claim-binding': { source: claimBinding, demos: {} },
-	access: { source: access, demos: {} },
+	'claim-binding': { source: claimBinding, demos: { 'claim-binding': <LiveDemo demo="claim-binding" /> } },
+	access: { source: access, demos: { access: <LiveDemo demo="access" /> } },
 	host: { source: host, demos: {} },
 	'signing-keys': { source: signingKeys, demos: {} },
 	'service-bootstrap': { source: serviceBootstrap, demos: {} },
 	spa: { source: spa, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },
-	dtos: { source: dtos, demos: {} },
+	dtos: { source: dtos, demos: { dtos: <LiveDemo demo="dtos" /> } },
 };
 
 /** The guide pages for `createApiDocs`, from the catalog and their markdown */

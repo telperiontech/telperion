@@ -1,24 +1,37 @@
 import type { Configuration, RuleSetRule } from 'webpack';
-import { NormalModuleReplacementPlugin } from 'webpack';
+import { resolve } from 'node:path';
+import { NormalModuleReplacementPlugin, ProvidePlugin } from 'webpack';
 import { labConfig } from '@osw/build';
 import { FetchBundling } from '@telperion/nest-pack/fetch/node';
 
+/** Optional packages the demos use: `ValidationPipe` of the DTO guide's demo */
+const usedPackages = ['class-validator', 'class-transformer'];
+/**
+ * Left out although imported: class-validator's `IsPhoneNumber` needs libphonenumber-js (about 200 KB
+ * minified); no demo uses it
+ */
+const unusedPackages = ['libphonenumber-js'];
+
 /**
  * Nest without Node built-ins: each built-in Nest imports resolves to its stand-in, and the packages
- * Nest loads only when used stay out. webpack reads the `node:` scheme before aliases, so it is
- * stripped first.
+ * Nest loads only when used stay out, but for {@link usedPackages}. webpack reads the `node:` scheme
+ * before aliases, so it is stripped first.
  */
 function nestOnFetch(config: Configuration): void {
 	config.plugins = [
 		...(config.plugins ?? []),
 		new NormalModuleReplacementPlugin(/^node:/, (resource) => (resource.request = resource.request.slice('node:'.length))),
+		// Node's globals: `ValidationPipe` reads `Buffer`
+		new ProvidePlugin({ Buffer: [resolve(__dirname, 'src/lab/server/node/buffer.ts'), 'Buffer'] }),
 	];
 	config.resolve = {
 		...config.resolve,
 		alias: {
 			...(config.resolve?.alias as Record<string, string | false>),
 			...FetchBundling.nodeShims,
-			...Object.fromEntries(FetchBundling.optionalPackages.map((name) => [name, false])),
+			...Object.fromEntries(
+				[...FetchBundling.optionalPackages.filter((name) => !usedPackages.includes(name)), ...unusedPackages].map((name) => [name, false]),
+			),
 		},
 	};
 	// Nest's loaders of optional packages require by expression; the packages it needs are bundled eagerly

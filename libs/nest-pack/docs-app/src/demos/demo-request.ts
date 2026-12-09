@@ -1,5 +1,5 @@
 /** The live demos: each is a Nest app of its own in the lab's Service Worker, under `api/<name>/` */
-export type DemoName = 'jwt-auth';
+export type DemoName = 'jwt-auth' | 'claim-binding' | 'access' | 'dtos';
 
 /** A token the lab frame signs for a request, standing in for an identity provider */
 export interface DemoTokenSpec {
