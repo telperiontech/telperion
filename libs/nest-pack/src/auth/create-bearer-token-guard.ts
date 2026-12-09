@@ -1,5 +1,7 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable, NotFoundException, type Type, UnauthorizedException } from '@nestjs/common';
-import { safeEqual } from '@telperion/node-utils/crypto';
+// The subpath, not the `crypto` barrel: that one brings the password hashers (argon2, bcryptjs) into every
+// bundle of `@telperion/nest-pack/auth`, e.g. a Nest app in a Service Worker
+import { safeEqual } from '@telperion/node-utils/crypto/safe-equal';
 
 import type { BearerTokenGuardOptions } from './bearer-token-guard-options';
 
