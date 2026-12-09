@@ -13,7 +13,6 @@ export default {
     '!src/**/index.ts',
     '!src/**/*.spec.ts',
     '!src/**/*.test.ts',
-    '!src/**/*.mock.ts',
   ],
   coverageReporters: ['text', 'json', 'html', 'lcov'],
 };

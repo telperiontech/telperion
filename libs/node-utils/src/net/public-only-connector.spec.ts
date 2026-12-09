@@ -3,11 +3,24 @@ import { createServer, type AddressInfo, type Socket } from 'node:net';
 
 import { Agent, buildConnector, fetch as undiciFetch, request } from 'undici';
 
-import { mockLookup } from './dns.mock';
 import { NonPublicAddressError } from './non-public-address-error';
 import { publicOnlyConnector } from './public-only-connector';
 
-jest.mock('node:dns/promises');
+jest.mock('node:dns/promises', () => {
+  const { isIP } = jest.requireActual<typeof import('node:net')>('node:net');
+  // Answers by host; IP literals resolve to themselves, any other host fails with ENOTFOUND, so no spec reaches the network
+  const answers: Readonly<Record<string, readonly string[]>> = {
+    'idp.example.com': ['93.184.215.14'],
+    'internal.example.com': ['127.0.0.1'],
+    'rebind.example.com': ['93.184.215.14', '127.0.0.1'],
+  };
+  const addresses = (host: string) => (answers[host] ?? [host].filter(address => isIP(address) !== 0)).map(address => ({ address, family: isIP(address) }));
+
+  return {
+    lookup: jest.fn(async (host: string) =>
+      [addresses(host)].find(list => list.length > 0) ?? Promise.reject(Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), { code: 'ENOTFOUND' }))),
+  };
+});
 jest.mock('undici', () => {
   const actual = jest.requireActual<typeof import('undici')>('undici');
 
@@ -15,12 +28,6 @@ jest.mock('undici', () => {
 });
 
 describe('publicOnlyConnector', () => {
-  mockLookup({
-    'idp.example.com': ['93.184.215.14'],
-    'internal.example.com': ['127.0.0.1'],
-    'rebind.example.com': ['93.184.215.14', '127.0.0.1'],
-  });
-
   /** The connector undici would build, replaced by a fake that records its targets and connects nowhere */
   const fakeConnect = () => {
     const connect = jest.fn((_target: buildConnector.Options, callback: buildConnector.Callback) => callback(null, {} as Socket));
