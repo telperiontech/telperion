@@ -1,0 +1,5 @@
+{
+  "name": "@osw/ng-ui-docs",
+  "private": true,
+  "description": "osw docs remote for @telperion/ng-ui. Resets the library's \"sideEffects\": false, which would let webpack drop the remote's stylesheet import (src/styles/docs.css)."
+}
