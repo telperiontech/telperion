@@ -141,6 +141,10 @@ class CookieStorageProvider {
  * - `maxAge` - Expiry time in seconds
  * - `expires` - Expiry as Date object
  *
+ * **Server-side rendering:**
+ * The storage is created with each app (each server render gets its own), and where there is no
+ * `document` (Node) its cookies live in memory for that render, so signals read `undefined` until set.
+ *
  * **Instance Management:**
  * The provider automatically deduplicates storage instances:
  * - Signals with identical options share the same storage instance
@@ -183,7 +187,7 @@ export function provideCookieStorage(
 ): Provider {
   return {
     provide: CookieStorageProvider,
-    useValue: new CookieStorageProvider(appName, options)
+    useFactory: () => new CookieStorageProvider(appName, options)
   };
 }
 

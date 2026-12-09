@@ -8,6 +8,9 @@ import { AbstractReactiveWebStorage } from "./reactive-web-storage";
  *
  * Changes made in other tabs, or by other instances, are not observed.
  *
+ * Where there is no `localStorage` (server-side rendering, Node) or it is blocked, the stores live in
+ * memory for the life of the instance.
+ *
  * Example usage:
  * ```ts
  * import { ReactiveWebLocalStorage } from '@telperion/reactive-storage/reactive-web-local-storage';
@@ -24,7 +27,8 @@ import { AbstractReactiveWebStorage } from "./reactive-web-storage";
  * @template S - Store name type: a union of string literals restricts the store names you can use
  */
 export class ReactiveWebLocalStorage<S extends string = string> extends AbstractReactiveWebStorage<S> {
-  override readonly storage = window.localStorage;
+  /** `localStorage`, or a {@link MemoryStorage} where there is none (server-side rendering) or it is blocked */
+  override readonly storage = AbstractReactiveWebStorage.globalStorage('localStorage');
 
   /**
    * @param appName - Namespace of this app's keys: each store is saved under `<appName>/<storeName>`. Defaults to `'app'`

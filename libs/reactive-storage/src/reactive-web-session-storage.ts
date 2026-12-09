@@ -18,7 +18,8 @@ import { AbstractReactiveWebStorage } from "./reactive-web-storage";
  * @template S - Store name type: a union of string literals restricts the store names you can use
  */
 export class ReactiveWebSessionStorage<S extends string = string> extends AbstractReactiveWebStorage<S> {
-  override readonly storage = window.sessionStorage;
+  /** `sessionStorage`, or a {@link MemoryStorage} where there is none (server-side rendering) or it is blocked */
+  override readonly storage = AbstractReactiveWebStorage.globalStorage('sessionStorage');
 
   /**
    * @param appName - Namespace of this app's keys: each store is saved under `<appName>/<storeName>`. Defaults to `'app'`

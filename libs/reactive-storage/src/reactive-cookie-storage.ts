@@ -3,6 +3,7 @@ import { makeAsyncIterator } from '@telperion/rx-utils/to-async-iteratable';
 
 import { ReactiveStorage, ReactiveStorageChangeEvent } from './reactive-storage';
 import { jsonParse } from './json-parse';
+import { type CookieJar, MemoryCookieJar } from './memory-cookie-jar';
 
 /**
  * Attributes written with every cookie of a {@link ReactiveCookieStorage}. Unset attributes are
@@ -34,6 +35,8 @@ export interface ReactiveCookieStorageOptions {
  * - Browsers have no change event for cookies, so only writes made through this instance are observed.
  *   Pass the same `linker` to several instances to have each one notified of the others' writes.
  * - `httpOnly` cookies set by the server cannot be read or written from JavaScript.
+ * - Where there is no `document` (server-side rendering, Node), cookies live in a {@link MemoryCookieJar}
+ *   for the life of the instance.
  *
  * Example usage:
  * ```ts
@@ -70,6 +73,8 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
 
   readonly #changes$ = new Subject<ReactiveStorageChangeEvent<S>>();
   readonly #linker?: any;
+  /** `document`, or an in-memory jar where there is none (server-side rendering, Node) */
+  readonly #jar: CookieJar = (globalThis as { document?: CookieJar }).document ?? new MemoryCookieJar();
 
   /**
    * @param appName - Prefix of this app's cookie names: each store is saved as `<appName>_<storeName>`. Defaults to `'app'`
@@ -172,12 +177,12 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
    * Handles decoding of cookie values.
    */
   #parseCookies(): Record<string, string> {
-    if (!document.cookie) {
+    if (!this.#jar.cookie) {
       return {};
     }
 
     return Object.fromEntries(
-      document.cookie
+      this.#jar.cookie
         .split('; ')
         .filter(Boolean)
         .map((cookie) => {
@@ -238,7 +243,7 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
     if (opts.secure) cookie += '; secure';
     if (opts.sameSite) cookie += `; samesite=${opts.sameSite}`;
 
-    document.cookie = cookie;
+    this.#jar.cookie = cookie;
   }
 
   /**
