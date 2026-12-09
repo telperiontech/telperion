@@ -96,7 +96,13 @@
     "sharded map",
     "fnv-1a",
     "chosen or first",
-    "selection fallback"
+    "selection fallback",
+    "color",
+    "hex color",
+    "contrast ratio",
+    "relative luminance",
+    "wcag",
+    "accessibility"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -138,6 +144,11 @@
     "bytes/to-array-buffer",
     "class/",
     "class/mixin",
+    "color/",
+    "color/contrast-ratio",
+    "color/hex-to-rgb",
+    "color/relative-luminance",
+    "color/wcag-contrast",
     "crypto/",
     "crypto/get-subtle",
     "crypto/hmac-sha256",
