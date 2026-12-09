@@ -24,6 +24,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **shareLast**: RxJS operator that shares the last emitted value without reference counting
 - **subscribeWhen**: RxJS operator that subscribes to the source only once a boolean gate opens (e.g. once a peer is authenticated)
 - **fromCallback**: Convert callback-based functions into Observables
+- **fromMaybeAsync** / **deferMaybeAsync**: Lift a value, a Promise or an Observable into one Observable (arrays and strings stay whole), eagerly or per subscription
 - **fromAbortable**: Convert an abortable async iterable into an Observable that aborts it on unsubscribe
 - **collectByKey**: RxJS operator that keeps a keyed collection (`ReadonlyMap`) from snapshots, upserts and removals
 - **replayByKey**: Split a stream by key and replay the latest values of each key, like a `ReplaySubject` per key
@@ -219,6 +220,44 @@ const devices$ = fromAbortable(signal => mediaDevices({ signal }));
 
 **Parameters:**
 - `factory: (signal: AbortSignal) => AsyncIterable<T>` - Creates the iterable for one subscription; it must end once the signal aborts
+
+**Returns:**
+- `Observable<T>`
+
+### fromMaybeAsync
+
+Lifts a value, a Promise or an Observable into one Observable. Code that accepts all three normalizes the input once at the edge and then runs a single code path, instead of branching per input kind.
+
+An Observable is returned as it is, a Promise emits its resolved value (or errors when it rejects), and any other value is emitted once and completes. Arrays, strings and other iterables are emitted whole: plain `from(input)` would split them into their items.
+
+```typescript
+import { fromMaybeAsync, type MaybeAsync } from '@telperion/rx-utils/from-maybe-async';
+
+fromMaybeAsync(42);                      // 42 |
+fromMaybeAsync(Promise.resolve([1, 2])); // [1, 2] |
+fromMaybeAsync(of('a', 'b'));            // a b |
+```
+
+**Parameters:**
+- `input: MaybeAsync<T>` - `T | Promise<T> | Observable<T>`
+
+**Returns:**
+- `Observable<T>`
+
+### deferMaybeAsync
+
+Like `fromMaybeAsync`, but reads the input lazily: the factory is called on each subscription. A factory that throws gives an erroring Observable, so synchronous failures, rejected Promises and erroring Observables all reach the subscriber the same way.
+
+```typescript
+import { deferMaybeAsync } from '@telperion/rx-utils/defer-maybe-async';
+
+type ConfigSource = () => Config | Promise<Config> | Observable<Config>;
+
+const config$ = (source: ConfigSource) => deferMaybeAsync(source);
+```
+
+**Parameters:**
+- `factory: () => MaybeAsync<T>` - Returns the value, Promise or Observable for one subscription
 
 **Returns:**
 - `Observable<T>`

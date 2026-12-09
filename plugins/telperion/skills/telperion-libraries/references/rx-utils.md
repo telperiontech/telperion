@@ -12,6 +12,10 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 - `CacheByKey` *interface* — The cache of {@link cacheByKey}
 - `CacheByKeyOptions` *interface* — Options of {@link cacheByKey}
 
+## `@telperion/rx-utils/defer-maybe-async`
+
+- `deferMaybeAsync` *function* — Creates an Observable that calls `factory` on each subscription and lifts what it returns (a value, a Promise or an Observable) with {@link fromMaybeAsync}.
+
 ## `@telperion/rx-utils/from-abortable`
 
 - `fromAbortable` *function* — Creates an Observable from an async iterable that stops on an `AbortSignal`, and aborts it on unsubscribe.
@@ -19,6 +23,11 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 ## `@telperion/rx-utils/from-callback`
 
 - `fromCallback` *function* — Wraps a callback-based function into an RxJS Observable that emits once when the callback is invoked, then completes.
+
+## `@telperion/rx-utils/from-maybe-async`
+
+- `fromMaybeAsync` *function* — Lifts a value, a Promise or an Observable into one Observable, so code that accepts all three normalizes the input once at the edge and runs a single code path for every case.
+- `MaybeAsync` *type* — A value given now, later (a Promise) or as a stream (an Observable)
 
 ## `@telperion/rx-utils/operators`
 

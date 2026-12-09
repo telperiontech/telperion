@@ -4,7 +4,8 @@
   "dependencies": {
     "@telperion/extra-ts-types": "^1.6.0",
     "tslib": "*",
-    "rxjs": "*"
+    "rxjs": "*",
+    "@telperion/js-utils": "^4.0.0"
   },
   "type": "module",
   "module": "./index.js",
@@ -15,6 +16,8 @@
     "to-readable-stream",
     "from-callback",
     "from-abortable",
+    "from-maybe-async",
+    "defer-maybe-async",
     "replay-by-key",
     "cache-by-key",
     "static/async-iterator",
