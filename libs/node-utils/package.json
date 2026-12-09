@@ -40,6 +40,10 @@
     "listen",
     "notify",
     "advisory lock",
+    "predicate",
+    "jsonb",
+    "sql builder",
+    "query builder",
     "live query",
     "rxjs",
     "observable",
@@ -93,7 +97,7 @@
     "nu": "./cli.cjs"
   },
   "dependencies": {
-    "@telperion/js-utils": "^4.1.0",
+    "@telperion/js-utils": "^4.13.0",
     "tslib": "*",
     "yargs": "*"
   },
@@ -169,6 +173,8 @@
     "pg/pg-advisory-locks",
     "pg/pg-errors",
     "pg/pg-notifications",
+    "pg/pg-predicates",
+    "pg/pg-sql",
     "pg/pg-statement",
     "redis/",
     "redis/connection-closed-error",

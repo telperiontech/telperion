@@ -126,6 +126,9 @@ importers:
       '@custom-elements-manifest/analyzer':
         specifier: ^0.11.0
         version: 0.11.0
+      '@electric-sql/pglite':
+        specifier: ^0.6.3
+        version: 0.6.3
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1697,6 +1700,9 @@ packages:
   '@discoveryjs/json-ext@0.6.3':
     resolution: {integrity: sha512-4B4OijXeVNOPZlYA2oEwWOTkzyltLao+xbotHQeqN++Rv27Y6s818+n2Qkp8q+Fxhn0t/5lA5X1Mxktud8eayQ==}
     engines: {node: '>=14.17.0'}
+
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
 
   '@emnapi/core@1.11.2':
     resolution: {integrity: sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA==}
@@ -17783,6 +17789,8 @@ snapshots:
       uuid: 8.3.2
 
   '@discoveryjs/json-ext@0.6.3': {}
+
+  '@electric-sql/pglite@0.6.3': {}
 
   '@emnapi/core@1.11.2':
     dependencies:

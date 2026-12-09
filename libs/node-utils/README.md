@@ -25,7 +25,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseWatchOptions` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
-| `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, types `PgStatement`, `PgErrorFields` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
+| `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, `PgPredicates`, `PgSql`, types `PgStatement`, `PgErrorFields` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/redis` | `RedisPubSub` | `ioredis` 5 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
@@ -574,6 +574,41 @@ repository.save(member).catch(PgErrors.rethrow({
 
 PgErrors.code(error); // '23505', or undefined for errors not from Postgres
 ```
+
+### Predicates
+`PgPredicates` compiles predicates of `@telperion/js-utils/predicate` to a Postgres condition over `jsonb` values, so the database filters rows the way `Predicates.test` filters records. Both answer the same conformance table (`@telperion/js-utils/predicate/conformance`), which this package runs against a real Postgres: lists match when any item does, empty values are never `in`, comparisons never cross types, strings compare by code unit (`COLLATE "C"`), and a missing value never makes a rule `NULL`, so `not` stays the opposite. Field names and arguments are parameters.
+
+```typescript
+import { PgPredicates, PgSql } from '@telperion/node-utils/pg';
+
+const where = new PgPredicates().compile(predicate, { column: PgPredicates.jsonb('item.values') });
+const { text, values } = PgSql.sql`SELECT id FROM item WHERE project_id = ${projectId} AND ${where}`.statement();
+
+await client.query(text, values); // TypeORM: manager.query(text, values)
+
+// Operators and emptiness of your own, twins of the ones given to Predicates
+const checked: PgPredicates.Operator = (value, arg) => PgSql.sql`(${value} IS NOT DISTINCT FROM 'true'::jsonb) = ${arg}::boolean`;
+new PgPredicates({ ops: { ...PgPredicates.CORE, checked }, empty: value => PgSql.sql`${PgPredicates.empty(value)} OR ${value} = 'false'::jsonb` });
+```
+
+- `compile(predicate, { column })` returns a `PgSql` fragment; `column(field)` gives the field's `jsonb` value (SQL `NULL` when missing), and `PgPredicates.jsonb(column)` reads it as a key of a `jsonb` column
+- `PgPredicates.CORE` are the twins of `Predicates.CORE`; `PgPredicates.REGEX` is opt-in (Postgres patterns differ from JavaScript ones in places)
+- Check predicates of unknown origin with `Predicates.check` first: the compiler trusts its input
+
+### SQL Fragments
+`PgSql.sql` is a template tag for SQL with parameters: interpolated values become parameters, interpolated fragments are embedded with their own, so fragments compose without counting `$n`. `statement(first?)` numbers them into a `PgStatement`.
+
+```typescript
+import { PgSql } from '@telperion/node-utils/pg';
+
+const { sql, raw, join } = PgSql;
+const owner = sql`owner_id = ${ownerId}`;
+
+sql`SELECT * FROM ${raw('task')} WHERE ${join([owner, sql`status = ANY(${['open', 'review']})`], ' AND ')}`.statement();
+// { text: 'SELECT * FROM task WHERE owner_id = $1 AND status = ANY($2)', values: [ownerId, ['open', 'review']] }
+```
+
+`raw(text)` is SQL text as it is: never pass text from users.
 
 ## Redis
 
