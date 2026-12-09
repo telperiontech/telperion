@@ -85,6 +85,8 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/media`
 
+- `audioLevelSignal` *function* — The loudness of an audio track as a signal: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds. Built on `audioLevel` from `@telperion/dom-utils/audio-level`.
+- `AudioLevelSignalOptions` *interface* — Options of {@link audioLevelSignal}
 - `mediaDevicesSignal` *function* — The media devices (cameras, microphones, speakers) as a signal: `[]` at first, then the current list, updated on every `devicechange`. Listening stops when the injection context is destroyed.
 - `MediaDevicesSignalOptions` *interface* — Options of {@link mediaDevicesSignal}
 - `mediaStreamSignal` *function* — The stream that plays the given tracks, as a signal, e.g. for `<video [srcObject]="stream()">`.

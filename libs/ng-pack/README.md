@@ -393,7 +393,7 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 **Import:** `@telperion/ng-pack/media`
 
-Media devices, camera/microphone tracks and the stream that plays them as signals. Listeners and tracks are released with the injection context, and a track is replaced when its constraints change.
+Media devices, camera/microphone tracks, the stream that plays them and the audio level of a track as signals. Listeners and tracks are released with the injection context, and a track is replaced when its constraints change.
 
 #### Quick Start
 
@@ -401,6 +401,7 @@ Media devices, camera/microphone tracks and the stream that plays them as signal
 readonly devices = mediaDevicesSignal();
 readonly camera = userMediaTrackSignal(computed(() => ({ video: { deviceId: { exact: this.cameraId() } } })));
 readonly stream = mediaStreamSignal(this.camera); // <video [srcObject]="stream()">
+readonly level = audioLevelSignal(this.microphone); // 0–1, RMS every 100 ms
 ```
 
 [Full documentation →](./media/README.md)
