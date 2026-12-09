@@ -1,7 +1,7 @@
 import { css, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 import { minMax } from "@telperion/js-utils/math/min-max";
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
 export type PredefinedColors = "contrast" | "primary" | "secondary" | "tertiary" | "quaternary" | "success" | "danger" | "warning" | "neutral";
 export type ShadeMixerType = "none" | "black" | "white";

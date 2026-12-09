@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IFRAME_SIZE_MESSAGE, type IframeSizeApply } from '@telperion/dom-utils/iframe-auto-size';
+import { IFRAME_SIZE_MESSAGE, type IframeSizeApply } from '@telperion/dom-utils/iframe/auto-size';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IframeAutoSizeClientDirective } from './iframe-auto-size-client.directive';

@@ -44,7 +44,7 @@ export interface AudioLevelOptions {
  * track's stream to an `<audio>` or `<video>` element (muted is enough) or the levels stay 0.
  *
  * ```ts
- * import { audioLevel } from '@telperion/dom-utils/audio-level';
+ * import { audioLevel } from '@telperion/dom-utils/media/audio';
  *
  * for await (const level of audioLevel(microphone, { signal })) {
  *   meter.value = level;

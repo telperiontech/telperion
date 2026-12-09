@@ -17,6 +17,11 @@ generateApiModel({
 	basePath: BASE_PATH,
 	out: 'libs/dom-utils/docs-app/src/generated/docs-model.json',
 	categories: {
-		core: { title: 'Core', description: 'Traversal and live-mirroring helpers for DOM elements.' },
+		element: { title: 'Element', description: 'Ancestors, live clones, sizes and anchored positions of elements.' },
+		event: { title: 'Event', description: 'Events of a target as an async iterator.' },
+		media: { title: 'Media', description: 'Media devices, camera and microphone tracks, and the audio level of a track.' },
+		style: { title: 'Style', description: 'Constructed stylesheets adopted into the document.' },
+		iframe: { title: 'Iframe', description: 'Sizing an iframe to the content of the framed page.' },
 	},
+	exclude: ['media/audio/shared-audio-context'],
 });

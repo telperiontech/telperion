@@ -36,7 +36,7 @@ export interface ElementSizeOptions {
  * Sizes are read as `inlineSize` × `blockSize`, i.e. width × height in horizontal writing modes.
  *
  * ```ts
- * import { elementSize } from '@telperion/dom-utils/element-size';
+ * import { elementSize } from '@telperion/dom-utils/element/element-size';
  *
  * for await (const { width, height } of elementSize(panel, { signal })) {
  *   console.log(width, height);

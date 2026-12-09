@@ -1,6 +1,6 @@
 import { computed, type Injector, type Signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { type UserMediaTrackConstraints, userMediaTrack } from '@telperion/dom-utils/user-media-track';
+import { type UserMediaTrackConstraints, userMediaTrack } from '@telperion/dom-utils/media/user-media-track';
 import { fromAbortable } from '@telperion/rx-utils/from-abortable';
 import { catchError, endWith, map, type Observable, of, switchMap } from 'rxjs';
 

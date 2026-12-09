@@ -1,4 +1,4 @@
-import type { ElementSize } from '@telperion/dom-utils/element-size';
+import type { ElementSize } from '@telperion/dom-utils/element/element-size';
 
 /**
  * The size an {@link IframeAutoSizeClient} reports to its {@link IframeAutoSizeHost}, in CSS pixels

@@ -17,7 +17,7 @@ interface Measurement {
 
 const measurements: Measurement[] = [];
 
-vi.mock('@telperion/dom-utils/audio-level', () => ({
+vi.mock('@telperion/dom-utils/media/audio', () => ({
   audioLevel: (track: MediaStreamTrack, options: Measurement['options']) => {
     const queue: IteratorResult<number, void>[] = [];
     let waiting: { resolve: (result: IteratorResult<number, void>) => void; reject: (error: unknown) => void } | undefined;

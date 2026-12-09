@@ -1,6 +1,6 @@
 # @telperion/ng-pack/iframe-auto-size
 
-Directives that size an `<iframe>` to the content of the framed page, built on `IframeAutoSizeHost` and `IframeAutoSizeClient` of `@telperion/dom-utils/iframe-auto-size` (which talk over `@telperion/messenger`).
+Directives that size an `<iframe>` to the content of the framed page, built on `IframeAutoSizeHost` and `IframeAutoSizeClient` of `@telperion/dom-utils/iframe/auto-size` (which talk over `@telperion/messenger`).
 
 ## In the parent page: `IframeAutoSizeDirective`
 
@@ -37,4 +37,4 @@ export class AuthLayout {}
 - `tngIframeAutoSizeClient`: the messenger channel (empty for the default channel)
 - `tngIframeAutoSizeBox`: the box to measure (`'border-box'` by default)
 
-The element's size is sent to the parent window first and on every change, until the directive is destroyed. Either side also works with the plain classes of `@telperion/dom-utils/iframe-auto-size`, or with any messenger counterpart that uses the `SET_SIZE` message.
+The element's size is sent to the parent window first and on every change, until the directive is destroyed. Either side also works with the plain classes of `@telperion/dom-utils/iframe/auto-size`, or with any messenger counterpart that uses the `SET_SIZE` message.

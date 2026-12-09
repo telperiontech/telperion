@@ -1,7 +1,7 @@
 import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable-generator';
 import { untilAborted } from '@telperion/js-utils/promise/until-aborted';
 
-import { events } from './events';
+import { events } from '@telperion/dom-utils/event/events';
 
 /**
  * Options of {@link mediaDevices}
@@ -23,7 +23,7 @@ export interface MediaDevicesOptions {
  * Before the user grants a permission, browsers report devices without ids or labels.
  *
  * ```ts
- * import { mediaDevices } from '@telperion/dom-utils/media-devices';
+ * import { mediaDevices } from '@telperion/dom-utils/media/media-devices';
  *
  * for await (const devices of mediaDevices({ signal })) {
  *   render(devices.filter(device => device.kind === 'videoinput'));

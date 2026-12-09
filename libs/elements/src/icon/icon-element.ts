@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { IconSets } from "./icon-sets";
 import { MaterialSymbols } from "./material-symbols-source";
 // The built-in icon sets register themselves.

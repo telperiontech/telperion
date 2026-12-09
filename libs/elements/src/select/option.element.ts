@@ -5,7 +5,7 @@ import { consume } from "@lit/context";
 import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { selectContext } from "./select-context";
 import type { SelectElement } from "./select.element";
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
 
 declare global {

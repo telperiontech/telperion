@@ -1,7 +1,7 @@
 import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable-generator';
 import { untilAborted } from '@telperion/js-utils/promise/until-aborted';
 
-import { events } from './events';
+import { events } from '@telperion/dom-utils/event/events';
 
 /**
  * Constraints of exactly one kind of track, so `getUserMedia` returns one track
@@ -31,7 +31,7 @@ export interface UserMediaTrackOptions {
  *   error of `getUserMedia` (e.g. `NotAllowedError`, `OverconstrainedError`).
  *
  * ```ts
- * import { userMediaTrack } from '@telperion/dom-utils/user-media-track';
+ * import { userMediaTrack } from '@telperion/dom-utils/media/user-media-track';
  *
  * for await (const track of userMediaTrack({ video: { deviceId: { exact: cameraId } } }, { signal })) {
  *   video.srcObject = new MediaStream([track]);

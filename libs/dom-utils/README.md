@@ -28,8 +28,37 @@ pnpm add @telperion/dom-utils
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
-- 📦 Tree-shakable per-file deep imports (`@telperion/dom-utils/get-parents`, `@telperion/dom-utils/events`, …)
-- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators); only `@telperion/dom-utils/iframe-auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
+- 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
+- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
+
+## Entry points
+
+Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`).
+
+| Entry point | Exports | Files |
+| --- | --- | --- |
+| `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
+| `@telperion/dom-utils/event` | `events` | `event/events` |
+| `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
+| `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
+
+### Migrating from 1.x
+
+2.0 moved every file into a topic folder; the exports are unchanged. Replace the import paths:
+
+| 1.x | 2.x |
+| --- | --- |
+| `@telperion/dom-utils/get-parents` | `@telperion/dom-utils/element/get-parents` |
+| `@telperion/dom-utils/dom-clone` | `@telperion/dom-utils/element/dom-clone` |
+| `@telperion/dom-utils/element-size` | `@telperion/dom-utils/element/element-size` |
+| `@telperion/dom-utils/anchor-position[/…]` | `@telperion/dom-utils/element/anchor-position[/…]` |
+| `@telperion/dom-utils/events` | `@telperion/dom-utils/event/events` |
+| `@telperion/dom-utils/media-devices` | `@telperion/dom-utils/media/media-devices` |
+| `@telperion/dom-utils/user-media-track` | `@telperion/dom-utils/media/user-media-track` |
+| `@telperion/dom-utils/audio-level[/audio-level]` | `@telperion/dom-utils/media/audio[/audio-level]` |
+| `@telperion/dom-utils/adopt-document-styles` | `@telperion/dom-utils/style/adopt-document-styles` |
+| `@telperion/dom-utils/iframe-auto-size[/…]` | `@telperion/dom-utils/iframe/auto-size[/…]` |
 
 ## API
 
@@ -38,7 +67,7 @@ pnpm add @telperion/dom-utils
 Lazily yields each ancestor of the given element walking up the parent chain. Stops when there is no further `parentElement`.
 
 ```typescript
-import { getParents } from '@telperion/dom-utils/get-parents';
+import { getParents } from '@telperion/dom-utils/element/get-parents';
 
 const node = document.querySelector('.deep-child')!;
 
@@ -68,7 +97,7 @@ Deep-clones a target element and keeps the clone live: any subsequent mutation o
 Sync is one-way (target → clone). Mutations on the clone are not reflected back.
 
 ```typescript
-import { DomClone } from '@telperion/dom-utils/dom-clone';
+import { DomClone } from '@telperion/dom-utils/element/dom-clone';
 
 const target = document.querySelector('#source')!;
 const mirror = new DomClone(target);
@@ -108,7 +137,7 @@ Adopts styles into `document.adoptedStyleSheets`. Use it for document-level rule
 
 ```typescript
 import { css } from 'lit';
-import { adoptDocumentStyles } from '@telperion/dom-utils/adopt-document-styles';
+import { adoptDocumentStyles } from '@telperion/dom-utils/style/adopt-document-styles';
 
 const styles = css`my-element { display: block; }`;
 
@@ -146,7 +175,7 @@ const devices$ = fromAbortable(signal => mediaDevices({ signal }));
 Iterates the events of a target. Listening starts at the call, so nothing before the first `next()` is missed. Events are queued in order; with `latestOnly: true` only the last one is kept.
 
 ```typescript
-import { events } from '@telperion/dom-utils/events';
+import { events } from '@telperion/dom-utils/event/events';
 
 for await (const event of events<KeyboardEvent>(window, 'keydown', { signal })) {
   if (event.key === 'Escape') break;
@@ -160,7 +189,7 @@ for await (const event of events<KeyboardEvent>(window, 'keydown', { signal })) 
 The current `navigator.mediaDevices.enumerateDevices()` list first, then the list again after each `devicechange`.
 
 ```typescript
-import { mediaDevices } from '@telperion/dom-utils/media-devices';
+import { mediaDevices } from '@telperion/dom-utils/media/media-devices';
 
 for await (const devices of mediaDevices({ signal })) {
   render(devices.filter(device => device.kind === 'videoinput'));
@@ -174,7 +203,7 @@ for await (const devices of mediaDevices({ signal })) {
 Opens one camera or microphone track (`constraints` of one kind, checked by the type), yields it, and ends when the track ends (device unplugged, permission revoked). Abort, `break` and `return()` call `track.stop()`; an abort during the permission prompt stops the track when it arrives. A denied permission rejects the first `next()` with the `getUserMedia` error.
 
 ```typescript
-import { userMediaTrack } from '@telperion/dom-utils/user-media-track';
+import { userMediaTrack } from '@telperion/dom-utils/media/user-media-track';
 
 for await (const track of userMediaTrack({ video: { deviceId: { exact: cameraId } } }, { signal })) {
   video.srcObject = new MediaStream([track]);
@@ -188,7 +217,7 @@ for await (const track of userMediaTrack({ video: { deviceId: { exact: cameraId 
 The loudness of an audio track: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` ms (default 100) with a Web Audio `AnalyserNode` over `fftSize` samples (default 512). Only the latest level is kept while the loop body runs.
 
 ```typescript
-import { audioLevel } from '@telperion/dom-utils/audio-level';
+import { audioLevel } from '@telperion/dom-utils/media/audio';
 
 for await (const level of audioLevel(microphone, { signal })) {
   meter.value = level;
@@ -207,7 +236,7 @@ for await (const level of audioLevel(microphone, { signal })) {
 The size of an element from a `ResizeObserver`: the current size first, then each change.
 
 ```typescript
-import { elementSize } from '@telperion/dom-utils/element-size';
+import { elementSize } from '@telperion/dom-utils/element/element-size';
 
 for await (const { width, height } of elementSize(panel, { signal, box: 'content-box' })) {
   console.log(width, height);
@@ -221,7 +250,7 @@ for await (const { width, height } of elementSize(panel, { signal, box: 'content
 Places a floating element next to its anchor, for engines without CSS anchor positioning (Safari before 26, Firefox before 147): the current position first, then a new one whenever either element is resized, anything scrolls or the window is resized. Positions are `left` / `top` values for `position: fixed` (e.g. a popover in the top layer). The element's own margins still apply and push it away from the anchor edge they face, as with CSS insets.
 
 ```typescript
-import { anchorPosition } from '@telperion/dom-utils/anchor-position';
+import { anchorPosition } from '@telperion/dom-utils/element/anchor-position';
 
 // Centered below the button: the menu's top edge on the button's bottom edge
 const below = { inline: { floating: 'center', anchor: 'center' }, block: { floating: 'start', anchor: 'end' } } as const;
@@ -245,18 +274,18 @@ if (!CSS.supports('anchor-name: --a')) {
 
 ### Iframe auto-sizing
 
-`@telperion/dom-utils/iframe-auto-size` sizes an `<iframe>` to its content. The framed page measures an element with `IframeAutoSizeClient`, and the parent applies the size with `IframeAutoSizeHost`. They talk over `@telperion/messenger/iframe` on the message `SET_SIZE` (`IFRAME_SIZE_MESSAGE`), so either side also works with a hand-written messenger counterpart. Requires `@telperion/messenger` and `rxjs`.
+`@telperion/dom-utils/iframe/auto-size` sizes an `<iframe>` to its content. The framed page measures an element with `IframeAutoSizeClient`, and the parent applies the size with `IframeAutoSizeHost`. They talk over `@telperion/messenger/iframe` on the message `SET_SIZE` (`IFRAME_SIZE_MESSAGE`), so either side also works with a hand-written messenger counterpart. Requires `@telperion/messenger` and `rxjs`.
 
 ```typescript
 // In the framed page
-import { IframeAutoSizeClient } from '@telperion/dom-utils/iframe-auto-size';
+import { IframeAutoSizeClient } from '@telperion/dom-utils/iframe/auto-size';
 
 new IframeAutoSizeClient(document.querySelector('main')!, { channel: 'auth', signal });
 ```
 
 ```typescript
 // In the parent page
-import { IframeAutoSizeHost } from '@telperion/dom-utils/iframe-auto-size';
+import { IframeAutoSizeHost } from '@telperion/dom-utils/iframe/auto-size';
 
 const host = new IframeAutoSizeHost(document.querySelector('iframe')!, { channel: 'auth' });
 host.terminate(); // stops listening

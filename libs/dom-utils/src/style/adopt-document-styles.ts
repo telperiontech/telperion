@@ -17,7 +17,7 @@ export type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleShe
  *
  * ```ts
  * import { css } from 'lit';
- * import { adoptDocumentStyles } from '@telperion/dom-utils/adopt-document-styles';
+ * import { adoptDocumentStyles } from '@telperion/dom-utils/style/adopt-document-styles';
  *
  * adoptDocumentStyles(css`my-element { display: block; }`);
  * ```

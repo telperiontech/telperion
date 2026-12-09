@@ -1,6 +1,6 @@
 import type { Injector, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { mediaDevices } from '@telperion/dom-utils/media-devices';
+import { mediaDevices } from '@telperion/dom-utils/media/media-devices';
 import { fromAbortable } from '@telperion/rx-utils/from-abortable';
 
 /**

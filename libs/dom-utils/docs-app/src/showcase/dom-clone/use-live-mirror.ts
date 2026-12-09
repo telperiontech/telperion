@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { DomClone, type DomCloneOptions } from '@telperion/dom-utils/dom-clone';
+import { DomClone, type DomCloneOptions } from '@telperion/dom-utils/element/dom-clone';
 
 /**
  * Keeps a DomClone of `target` mounted in `host`. A new DomClone (a fresh clone of the

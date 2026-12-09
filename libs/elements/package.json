@@ -63,7 +63,7 @@
     "@lit-labs/signals": "*",
     "@lit/context": "*",
     "@telperion/extra-ts-types": "^1.5.0",
-    "@telperion/dom-utils": "^1.4.0",
+    "@telperion/dom-utils": "^2.0.0",
     "@telperion/js-utils": "^4.4.0",
     "history": "*",
     "lit": "*",

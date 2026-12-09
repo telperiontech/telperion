@@ -9,7 +9,7 @@
  *
  * @example
  * ```ts
- * import { getParents } from '@telperion/dom-utils/get-parents';
+ * import { getParents } from '@telperion/dom-utils/element/get-parents';
  *
  * const child = document.querySelector('.deep-child')!;
  *

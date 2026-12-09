@@ -81,7 +81,7 @@ export class Preview {
 
 ## `audioLevelSignal`
 
-The loudness of an audio track: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` ms (default 100). Built on `audioLevel` from `@telperion/dom-utils/audio-level`.
+The loudness of an audio track: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` ms (default 100). Built on `audioLevel` from `@telperion/dom-utils/media/audio`.
 
 ```typescript
 import { Component, signal } from '@angular/core';
