@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DomCloneOptions } from '@telperion/dom-utils/dom-clone';
+import type { DomCloneOptions } from '@telperion/dom-utils/element/dom-clone';
 import { DemoButton, DemoCheckbox, DemoPane } from '../controls';
 import { MutationLog } from './MutationLog';
 import { createSourceCard, type SourceCard } from './source-card';

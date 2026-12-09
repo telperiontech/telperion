@@ -8,12 +8,7 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom
 
 Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover
 
-## `@telperion/dom-utils/adopt-document-styles`
-
-- `AdoptableStyle` *type* — A style {@link adoptDocumentStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
-- `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`).
-
-## `@telperion/dom-utils/anchor-position`
+## `@telperion/dom-utils/element`
 
 - `AnchorAxisPlacement` *interface* — Which point of the floating element meets which point of the anchor on one axis
 - `AnchoredPosition` *interface* — The position of a floating element, as `left` / `top` in CSS pixels for `position: fixed`
@@ -22,34 +17,20 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `anchorPosition` *function* — Iterates the position of a floating element next to its anchor with `for await`: a fallback for engines without CSS anchor positioning (Safari before 26, Firefox before 147).
 - `AnchorPositionOptions` *interface* — Options of {@link anchorPosition}
 - `AnchorSide` *type* — Where an edge lies on one axis: the start edge, the middle or the end edge (left / center / right inline in a left-to-right page, top / middle / bottom on the block axis)
-- `placeAnchored` *function* — Places a floating element next to its anchor, the way CSS anchor positioning with `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` does: the placement as given if it fits in the viewport, otherwise the first flipped one that fits, otherwise the one given.
-
-## `@telperion/dom-utils/audio-level`
-
-- `audioLevel` *function* — Iterates the loudness of an audio track with `for await`: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds with a Web Audio `AnalyserNode`.
-- `AudioLevelOptions` *interface* — Options of {@link audioLevel}
-
-## `@telperion/dom-utils/dom-clone`
-
 - `DomClone` *class* — Deep-clones a target element and keeps the clone in sync with subsequent mutations (attributes, child nodes, character data) of the original.
 - `DomCloneOptions` *interface*
-
-## `@telperion/dom-utils/element-size`
-
 - `elementSize` *function* — Iterates the size of an element with `for await`, using a `ResizeObserver`.
 - `ElementSize` *interface* — The size of an element in CSS pixels (device pixels for `device-pixel-content-box`)
 - `ElementSizeOptions` *interface* — Options of {@link elementSize}
+- `getParents` *function* — Lazily yields each ancestor of `node`, from its parent up to the root element.
+- `placeAnchored` *function* — Places a floating element next to its anchor, the way CSS anchor positioning with `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` does: the placement as given if it fits in the viewport, otherwise the first flipped one that fits, otherwise the one given.
 
-## `@telperion/dom-utils/events`
+## `@telperion/dom-utils/event`
 
 - `events` *function* — Iterates the events of a target with `for await`.
 - `EventsOptions` *interface* — Options of {@link events}
 
-## `@telperion/dom-utils/get-parents`
-
-- `getParents` *function* — Lazily yields each ancestor of `node`, from its parent up to the root element.
-
-## `@telperion/dom-utils/iframe-auto-size`
+## `@telperion/dom-utils/iframe`
 
 - `IFRAME_SIZE_MESSAGE` *const* — Message path the client and the host of iframe auto-sizing use; the same as older hand-written `@Request('SET_SIZE')` / `@Listen('SET_SIZE')` pairs, so either side can be migrated alone
 - `IframeAutoSizeClient` *class* — The framed side of iframe auto-sizing: measures an element of the framed page and reports every size to the parent window, where an {@link IframeAutoSizeHost } applies it to the `<iframe>`.
@@ -60,13 +41,17 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `IframeSize` *type* — The size an {@link IframeAutoSizeClient } reports to its {@link IframeAutoSizeHost }, in CSS pixels
 - `IframeSizeApply` *type* — Applies a reported size to the frame
 
-## `@telperion/dom-utils/media-devices`
+## `@telperion/dom-utils/media`
 
+- `audioLevel` *function* — Iterates the loudness of an audio track with `for await`: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds with a Web Audio `AnalyserNode`.
+- `AudioLevelOptions` *interface* — Options of {@link audioLevel}
 - `mediaDevices` *function* — Iterates the media devices (cameras, microphones, speakers) with `for await`.
 - `MediaDevicesOptions` *interface* — Options of {@link mediaDevices}
-
-## `@telperion/dom-utils/user-media-track`
-
 - `userMediaTrack` *function* — Opens a camera or microphone track for as long as the iteration runs.
 - `UserMediaTrackConstraints` *type* — Constraints of exactly one kind of track, so `getUserMedia` returns one track
 - `UserMediaTrackOptions` *interface* — Options of {@link userMediaTrack}
+
+## `@telperion/dom-utils/style`
+
+- `AdoptableStyle` *type* — A style {@link adoptDocumentStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
+- `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`).

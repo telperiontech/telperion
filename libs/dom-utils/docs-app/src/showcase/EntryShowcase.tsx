@@ -10,11 +10,11 @@ interface Demo {
 
 /** Live demo per entry id; entries without one show nothing */
 const demos: Record<string, Demo> = {
-	'dom-clone': {
+	'element/dom-clone': {
 		component: DomCloneDemo,
 		description: 'Change the source card on the left. The real DomClone mirrors each change onto the clone on the right.',
 	},
-	'get-parents': {
+	'element/get-parents': {
 		component: GetParentsDemo,
 		description: 'Pick an element, then pull ancestors from the generator one at a time. Nothing is walked until you ask for it.',
 	},

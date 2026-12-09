@@ -3,7 +3,7 @@ import { defer } from "@telperion/js-utils/function/defer";
 import { LitElement, css, html, type CSSResultGroup, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import type { DropZoneElement } from "./dropzone-element";
 import { ACCEPT_DROP_PROP, REGISTER_HANDLE_PROP, UNREGISTER_HANDLE_PROP } from "./private-props";
 import { DragDropEvent } from "./drag-drop-event";

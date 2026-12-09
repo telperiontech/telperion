@@ -28,7 +28,7 @@ export interface EventsOptions {
  *   and `throw` end it at once and remove the listener.
  *
  * ```ts
- * import { events } from '@telperion/dom-utils/events';
+ * import { events } from '@telperion/dom-utils/event/events';
  *
  * const controller = new AbortController();
  *

@@ -1,9 +1,5 @@
-export * from './get-parents';
-export * from './dom-clone';
-export * from './events';
-export * from './element-size';
-export * from './media-devices';
-export * from './user-media-track';
-export * from './audio-level';
-export * from './adopt-document-styles';
-export * from './anchor-position';
+// `iframe` is left out: it needs the optional peer `@telperion/messenger`
+export * from '@telperion/dom-utils/element';
+export * from '@telperion/dom-utils/event';
+export * from '@telperion/dom-utils/media';
+export * from '@telperion/dom-utils/style';

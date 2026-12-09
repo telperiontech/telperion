@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from 'react';
-import { getParents } from '@telperion/dom-utils/get-parents';
+import { getParents } from '@telperion/dom-utils/element/get-parents';
 
 /** Result of the last `next()` call, for display */
 export type LastStep = { kind: 'value'; element: HTMLElement } | { kind: 'outside'; element: HTMLElement } | { kind: 'done' };

@@ -146,6 +146,7 @@ describe('IframeAutoSizeHost', () => {
   it('answers without a body when apply returns something, e.g. the Observable of a relaying setSize', async () => {
     host(frame, { channel: 'auth', apply: () => of(undefined) });
     await flush();
+
     const answer = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => undefined);
 
     receive('auth', { width: 1, height: 2 });

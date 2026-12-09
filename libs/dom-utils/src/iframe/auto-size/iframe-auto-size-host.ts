@@ -42,7 +42,7 @@ export interface IframeAutoSizeHostOptions {
  * Only messages from this frame's window are answered.
  *
  * ```ts
- * import { IframeAutoSizeHost } from '@telperion/dom-utils/iframe-auto-size';
+ * import { IframeAutoSizeHost } from '@telperion/dom-utils/iframe/auto-size';
  *
  * const host = new IframeAutoSizeHost(document.querySelector('iframe')!, { channel: 'auth' });
  * host.terminate(); // stops listening

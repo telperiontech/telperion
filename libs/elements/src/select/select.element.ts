@@ -13,7 +13,7 @@ import { SelectChangeEvent } from "./select-change-event";
 import { SelectKeyboard, type SelectKeyIntent } from "./select-keyboard";
 import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { PopoverElement } from "../popover";
 
 

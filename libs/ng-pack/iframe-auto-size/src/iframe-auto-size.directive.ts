@@ -1,5 +1,5 @@
 import { Directive, effect, ElementRef, inject, input } from '@angular/core';
-import { IframeAutoSizeHost, type IframeSizeApply } from '@telperion/dom-utils/iframe-auto-size';
+import { IframeAutoSizeHost, type IframeSizeApply } from '@telperion/dom-utils/iframe/auto-size';
 
 /**
  * Sizes its `<iframe>` to the content of the framed page, where an `IframeAutoSizeClient`

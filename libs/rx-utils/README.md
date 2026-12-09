@@ -263,7 +263,7 @@ RxJS 7 `from(asyncIterable)` closes the iterator only when it yields its next va
 
 ```typescript
 import { fromAbortable } from '@telperion/rx-utils/from-abortable';
-import { mediaDevices } from '@telperion/dom-utils/media-devices';
+import { mediaDevices } from '@telperion/dom-utils/media/media-devices';
 
 const devices$ = fromAbortable(signal => mediaDevices({ signal }));
 ```

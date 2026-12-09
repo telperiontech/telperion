@@ -12,7 +12,7 @@ import { defer, finalize, from, type Observable } from 'rxjs';
  *
  * ```ts
  * import { fromAbortable } from '@telperion/rx-utils/from-abortable';
- * import { mediaDevices } from '@telperion/dom-utils/media-devices';
+ * import { mediaDevices } from '@telperion/dom-utils/media/media-devices';
  *
  * const devices$ = fromAbortable(signal => mediaDevices({ signal }));
  *

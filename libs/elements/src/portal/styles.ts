@@ -1,6 +1,6 @@
 import { css } from "lit";
 
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
 /**
  * Document-level defaults:

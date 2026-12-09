@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { linkedAbortController } from "@telperion/js-utils/abort-signal/linked-abort-controller";
-import { anchorPosition } from "@telperion/dom-utils/anchor-position/anchor-position";
-import type { AnchorPlacement, AnchorSide } from "@telperion/dom-utils/anchor-position/anchor-placement";
+import { anchorPosition } from "@telperion/dom-utils/element/anchor-position/anchor-position";
+import type { AnchorPlacement, AnchorSide } from "@telperion/dom-utils/element/anchor-position/anchor-placement";
 import type { BlockPos, InlinePos } from "./position";
 
 /** What the controller needs from `<tp-popover>` */

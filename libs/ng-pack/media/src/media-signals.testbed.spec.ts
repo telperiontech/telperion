@@ -1,6 +1,6 @@
 import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { UserMediaTrackConstraints } from '@telperion/dom-utils/user-media-track';
+import type { UserMediaTrackConstraints } from '@telperion/dom-utils/media/user-media-track';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mediaDevicesSignal } from './media-devices-signal';

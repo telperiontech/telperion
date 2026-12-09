@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { uniqueId } from "@telperion/js-utils/unique-id";
-import { adoptDocumentStyles } from "@telperion/dom-utils/adopt-document-styles";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { DEFAULT_POSITION, parsePosition } from "./position";
 import { AnchorFallbackController } from "./anchor-fallback";
 

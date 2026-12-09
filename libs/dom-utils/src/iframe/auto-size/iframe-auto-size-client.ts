@@ -1,4 +1,4 @@
-import { elementSize } from '@telperion/dom-utils/element-size';
+import { elementSize } from '@telperion/dom-utils/element/element-size';
 import { IframeMessageClient, Request } from '@telperion/messenger/iframe';
 import { from, type Observable } from 'rxjs';
 
@@ -40,7 +40,7 @@ export interface IframeAutoSizeClientOptions {
  * e.g. in a frame that relays the size of a nested frame to its own parent.
  *
  * ```ts
- * import { IframeAutoSizeClient } from '@telperion/dom-utils/iframe-auto-size';
+ * import { IframeAutoSizeClient } from '@telperion/dom-utils/iframe/auto-size';
  *
  * // In the framed page
  * new IframeAutoSizeClient(document.querySelector('main')!, { channel: 'auth' });

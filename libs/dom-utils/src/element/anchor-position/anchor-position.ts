@@ -1,8 +1,8 @@
 import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable-generator';
 import { AbortableQueue } from '@telperion/js-utils/async-iterator/abortable-queue';
 
-import { placeAnchored } from '@telperion/dom-utils/anchor-position/anchor-placement';
-import type { AnchoredPosition, AnchorLayout, AnchorPlacement } from '@telperion/dom-utils/anchor-position/anchor-placement';
+import { placeAnchored } from '@telperion/dom-utils/element/anchor-position/anchor-placement';
+import type { AnchoredPosition, AnchorLayout, AnchorPlacement } from '@telperion/dom-utils/element/anchor-position/anchor-placement';
 
 /**
  * Options of {@link anchorPosition}
@@ -27,7 +27,7 @@ export interface AnchorPositionOptions {
  * - Aborting `signal`, `break` and `return()` end it at once and remove the observers.
  *
  * ```ts
- * import { anchorPosition } from '@telperion/dom-utils/anchor-position';
+ * import { anchorPosition } from '@telperion/dom-utils/element/anchor-position';
  *
  * const below = { inline: { floating: 'center', anchor: 'center' }, block: { floating: 'start', anchor: 'end' } } as const;
  *

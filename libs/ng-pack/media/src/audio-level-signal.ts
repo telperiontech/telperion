@@ -1,6 +1,6 @@
 import { type Injector, type Signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { audioLevel } from '@telperion/dom-utils/audio-level';
+import { audioLevel } from '@telperion/dom-utils/media/audio';
 import { fromAbortable } from '@telperion/rx-utils/from-abortable';
 import { catchError, endWith, type Observable, of, startWith, switchMap } from 'rxjs';
 
@@ -30,7 +30,7 @@ export interface AudioLevelSignalOptions {
 
 /**
  * The loudness of an audio track as a signal: the RMS of its samples, from 0 (silence) to 1 (full scale),
- * read every `interval` milliseconds. Built on `audioLevel` from `@telperion/dom-utils/audio-level`.
+ * read every `interval` milliseconds. Built on `audioLevel` from `@telperion/dom-utils/media/audio`.
  *
  * - `0` while there is no track (`null`/`undefined`), before the first reading, after the track ended and
  *   when it cannot be measured (no Web Audio).
