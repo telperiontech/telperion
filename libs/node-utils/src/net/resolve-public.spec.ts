@@ -1,17 +1,28 @@
-import { mockLookup } from './dns.mock';
+import { lookup as dnsLookup } from 'node:dns/promises';
+
 import { NonPublicAddressError } from './non-public-address-error';
 import { resolvePublic } from './resolve-public';
 
-jest.mock('node:dns/promises');
-
-describe('resolvePublic', () => {
-  const lookup = mockLookup({
+jest.mock('node:dns/promises', () => {
+  const { isIP } = jest.requireActual<typeof import('node:net')>('node:net');
+  // Answers by host; IP literals resolve to themselves, any other host fails with ENOTFOUND, so no spec reaches the network
+  const answers: Readonly<Record<string, readonly string[]>> = {
     'idp.example.com': ['93.184.215.14', '2606:2800:21f:cb07:6820:80da:af6b:8b2c'],
     'v6.example.com': ['2606:2800:21f:cb07:6820:80da:af6b:8b2c'],
     'internal.example.com': ['10.0.0.5'],
     'mixed.example.com': ['93.184.215.14', '127.0.0.1'],
     'metadata.example.com': ['169.254.169.254'],
-  });
+  };
+  const addresses = (host: string) => (answers[host] ?? [host].filter(address => isIP(address) !== 0)).map(address => ({ address, family: isIP(address) }));
+
+  return {
+    lookup: jest.fn(async (host: string) =>
+      [addresses(host)].find(list => list.length > 0) ?? Promise.reject(Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), { code: 'ENOTFOUND' }))),
+  };
+});
+
+describe('resolvePublic', () => {
+  const lookup = jest.mocked(dnsLookup);
 
   afterEach(() => lookup.mockClear());
 
