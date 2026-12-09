@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, validation helpers and pagination",
+  "description": "NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service CLI commands, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -31,7 +31,13 @@
     "tenant",
     "host",
     "subdomain",
-    "middleware"
+    "middleware",
+    "signing keys",
+    "key rotation",
+    "jwks",
+    "rs256",
+    "typeorm",
+    "cli"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
   "repository": {
@@ -52,7 +58,12 @@
     "@nestjs/core": "^11.0.0 || ^12.0.0",
     "class-transformer": "^0.5.0",
     "class-validator": "^0.14.0 || ^0.15.0",
-    "@nestjs/jwt": "^11.0.0 || ^12.0.0"
+    "@nestjs/jwt": "^11.0.0 || ^12.0.0",
+    "@nestjs/typeorm": "^11.0.0 || ^12.0.0",
+    "typeorm": "^0.3.0 || ^1.0.0",
+    "jose": "^6.0.0",
+    "rxjs": "^7.0.0",
+    "pg": "^8.0.0"
   },
   "peerDependenciesMeta": {
     "@nestjs/jwt": {
@@ -62,6 +73,21 @@
       "optional": true
     },
     "class-validator": {
+      "optional": true
+    },
+    "@nestjs/typeorm": {
+      "optional": true
+    },
+    "typeorm": {
+      "optional": true
+    },
+    "jose": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    },
+    "pg": {
       "optional": true
     }
   },
@@ -77,12 +103,23 @@
     "auth/create-jwt-auth-guard",
     "auth/jwt-auth-guard-options",
     "auth/verifier-source",
+    "cli/",
+    "cli/cli-command",
+    "cli/run-service-cli",
     "host/",
     "host/create-host-resolver",
     "host/host-resolver-options",
     "pagination/",
     "pagination/page",
     "pagination/page-query",
+    "signing-keys/",
+    "signing-keys/signing-key-schedule",
+    "signing-keys/signing-key.entity",
+    "signing-keys/signing-keys",
+    "signing-keys/signing-keys.command",
+    "signing-keys/signing-keys.module",
+    "signing-keys/testing/",
+    "signing-keys/testing/test-signing-keys",
     "validation/",
     "validation/trim"
   ]

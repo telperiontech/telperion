@@ -1,0 +1,336 @@
+import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose';
+
+import { pkceChallenge } from '../crypto/pkce-challenge';
+
+import { OidcRelyingParty } from './oidc-relying-party';
+import type { OidcRelyingPartyOptions } from './oidc-relying-party-options';
+
+const ISSUER = 'https://id.example.com';
+const CLIENT_ID = 'my-app';
+const CLIENT_SECRET = 'top:secret';
+
+type Handler = (request: Request) => Response | Promise<Response>;
+
+/** An OpenID provider answering through a fake `fetch`: tests replace its endpoints to change its answers. */
+class FakeProvider {
+  readonly requests: Request[] = [];
+  readonly routes = new Map<string, Handler>();
+  discovery: Record<string, unknown> = {
+    issuer: ISSUER,
+    authorization_endpoint: `${ISSUER}/authorize`,
+    token_endpoint: `${ISSUER}/token`,
+    jwks_uri: `${ISSUER}/jwks`,
+    userinfo_endpoint: `${ISSUER}/userinfo`,
+    end_session_endpoint: `${ISSUER}/logout`,
+    revocation_endpoint: `${ISSUER}/revoke`,
+  };
+
+  readonly fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const { origin, pathname } = new URL(request.url);
+    const handler = this.routes.get(`${origin}${pathname}`) ?? (() => new Response('not found', { status: 404 }));
+
+    this.requests.push(request.clone());
+
+    return handler(request);
+  }) as typeof fetch;
+
+  constructor(readonly keys: { privateKey: CryptoKey; jwk: Record<string, unknown> }) {
+    this.routes.set(`${ISSUER}/.well-known/openid-configuration`, () => Response.json(this.discovery));
+    this.routes.set(`${ISSUER}/jwks`, () => Response.json({ keys: [this.keys.jwk] }));
+  }
+
+  /** An ID token signed with the provider's key */
+  idToken(claims: JWTPayload, options: { issuer?: string; audience?: string } = {}): Promise<string> {
+    return new SignJWT(claims)
+      .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+      .setIssuer(options.issuer ?? ISSUER)
+      .setAudience(options.audience ?? CLIENT_ID)
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(this.keys.privateKey);
+  }
+
+  /** Answers the token endpoint with `body` */
+  token(body: Record<string, unknown>, status = 200): void {
+    this.routes.set(`${ISSUER}/token`, () => Response.json(body, { status }));
+  }
+}
+
+describe('OidcRelyingParty', () => {
+  let keys: { privateKey: CryptoKey; jwk: Record<string, unknown> };
+  let provider: FakeProvider;
+  let logger: { log: jest.Mock; warn: jest.Mock };
+  const relyingParty = (options: Partial<OidcRelyingPartyOptions> = {}): OidcRelyingParty =>
+    new OidcRelyingParty({
+      issuerUrl: `${ISSUER}/`,
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+      scope: 'openid email profile',
+      claims: { email: 'email', name: 'name', trustEmail: false },
+      redirectUri: 'https://app.example.com/callback',
+      fetch: provider.fetch,
+      logger,
+      ...options,
+    });
+
+  beforeAll(async () => {
+    const { privateKey, publicKey } = await generateKeyPair('RS256');
+
+    keys = { privateKey, jwk: { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' } };
+  });
+
+  beforeEach(() => {
+    provider = new FakeProvider(keys);
+    logger = { log: jest.fn(), warn: jest.fn() };
+  });
+
+  describe('authorizationUrl', () => {
+    it('should ask for a code with PKCE S256, state and nonce', async () => {
+      const rp = relyingParty();
+      const request = rp.newRequest();
+      const url = await rp.authorizationUrl(request);
+
+      expect(`${url.origin}${url.pathname}`).toBe(`${ISSUER}/authorize`);
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        response_type: 'code',
+        client_id: CLIENT_ID,
+        redirect_uri: 'https://app.example.com/callback',
+        scope: 'openid email profile',
+        state: request.state,
+        nonce: request.nonce,
+        code_challenge: pkceChallenge(request.codeVerifier),
+        code_challenge_method: 'S256',
+      });
+      expect(logger.log).toHaveBeenCalledWith(`Using OIDC provider ${ISSUER}`);
+    });
+
+    it('should make fresh random values for every attempt', () => {
+      const rp = relyingParty();
+
+      expect(rp.newRequest()).not.toEqual(rp.newRequest());
+      expect(rp.newRequest().codeVerifier.length).toBeGreaterThanOrEqual(43);
+    });
+  });
+
+  describe('discovery', () => {
+    it('should fetch the discovery document once', async () => {
+      const rp = relyingParty();
+
+      await rp.authorizationUrl(rp.newRequest());
+      await rp.authorizationUrl(rp.newRequest());
+
+      expect(provider.requests.filter(request => request.url.endsWith('openid-configuration'))).toHaveLength(1);
+    });
+
+    it('should refuse a document of another issuer', async () => {
+      provider.discovery = { ...provider.discovery, issuer: 'https://other.example.com' };
+
+      await expect(relyingParty().authorizationUrl(relyingParty().newRequest())).rejects.toThrow(OidcRelyingParty.Failure);
+    });
+
+    it('should refuse an incomplete document and retry on the next call', async () => {
+      const complete = provider.discovery;
+      const rp = relyingParty();
+
+      provider.discovery = { issuer: ISSUER };
+      await expect(rp.authorizationUrl(rp.newRequest())).rejects.toThrow('incomplete');
+
+      provider.discovery = complete;
+      await expect(rp.authorizationUrl(rp.newRequest())).resolves.toBeInstanceOf(URL);
+    });
+
+    it('should fail when the provider is unreachable or answers an error', async () => {
+      const unreachable = relyingParty({ fetch: () => Promise.reject(new Error('ECONNREFUSED')) });
+
+      await expect(unreachable.authorizationUrl(unreachable.newRequest())).rejects.toThrow('ECONNREFUSED');
+      provider.routes.set(`${ISSUER}/.well-known/openid-configuration`, () => new Response('', { status: 503 }));
+      await expect(relyingParty().authorizationUrl(relyingParty().newRequest())).rejects.toThrow('answered 503');
+    });
+  });
+
+  describe('complete', () => {
+    it('should exchange the code with client_secret_basic and the verifier, and read the identity', async () => {
+      const rp = relyingParty();
+      const request = rp.newRequest();
+
+      provider.token({
+        id_token: await provider.idToken({ sub: 'u1', nonce: request.nonce, email: ' ada@example.com ', email_verified: true, name: 'Ada' }),
+        refresh_token: 'r1',
+      });
+
+      expect(await rp.complete('c1', request, ISSUER)).toEqual({
+        identity: { issuer: ISSUER, subject: 'u1', email: 'ada@example.com', emailVerified: true, name: 'Ada' },
+        refreshToken: 'r1',
+      });
+
+      const tokenRequest = provider.requests.find(request => request.url === `${ISSUER}/token`);
+
+      expect(tokenRequest?.headers.get('authorization')).toBe(`Basic ${Buffer.from('my-app:top%3Asecret').toString('base64')}`);
+      expect(Object.fromEntries(new URLSearchParams(await tokenRequest?.text()))).toEqual({
+        grant_type: 'authorization_code',
+        code: 'c1',
+        redirect_uri: 'https://app.example.com/callback',
+        code_verifier: request.codeVerifier,
+      });
+    });
+
+    it('should refuse a callback of another issuer (RFC 9207)', async () => {
+      const rp = relyingParty();
+
+      await expect(rp.complete('c1', rp.newRequest(), 'https://other.example.com')).rejects.toThrow('another issuer');
+    });
+
+    it.each([
+      ['another nonce', { sub: 'u1', nonce: 'other' }, {}, 'Nonce mismatch'],
+      ['no subject', { nonce: 'NONCE' }, {}, 'without subject'],
+      ['another audience', { sub: 'u1', nonce: 'NONCE' }, { audience: 'other-app' }, 'Invalid ID token'],
+      ['another issuer', { sub: 'u1', nonce: 'NONCE' }, { issuer: 'https://other.example.com' }, 'Invalid ID token'],
+    ])('should refuse an ID token with %s', async (_, claims, options, message) => {
+      const rp = relyingParty();
+      const request = { ...rp.newRequest(), nonce: 'NONCE' };
+
+      provider.token({ id_token: await provider.idToken(claims, options) });
+
+      await expect(rp.complete('c1', request, undefined)).rejects.toThrow(message);
+    });
+
+    it('should refuse an ID token signed with another key', async () => {
+      const rp = relyingParty();
+      const request = rp.newRequest();
+      const { privateKey } = await generateKeyPair('RS256');
+      const forged = await new SignJWT({ sub: 'u1', nonce: request.nonce })
+        .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+        .setIssuer(ISSUER)
+        .setAudience(CLIENT_ID)
+        .setExpirationTime('5m')
+        .sign(privateKey);
+
+      provider.token({ id_token: forged });
+
+      await expect(rp.complete('c1', request, undefined)).rejects.toThrow('Invalid ID token');
+    });
+
+    it('should refuse a token response without an ID token, and report token errors', async () => {
+      const rp = relyingParty();
+
+      provider.token({ access_token: 'a1' });
+      await expect(rp.complete('c1', rp.newRequest(), undefined)).rejects.toThrow('without id_token');
+
+      provider.token({ error: 'invalid_client' }, 401);
+      await expect(rp.complete('c1', rp.newRequest(), undefined)).rejects.toThrow('failed (401): invalid_client');
+    });
+  });
+
+  describe('refresh', () => {
+    it('should read the profile from a refreshed ID token, with the next refresh token', async () => {
+      provider.token({ id_token: await provider.idToken({ sub: 'u1', email: 'ada@example.com', name: 'Ada' }), refresh_token: 'r2' });
+
+      expect(await relyingParty().refresh('r1', 'u1')).toEqual({
+        profile: { email: 'ada@example.com', emailVerified: false, name: 'Ada' },
+        refreshToken: 'r2',
+      });
+    });
+
+    it('should refuse a refreshed ID token of another subject', async () => {
+      provider.token({ id_token: await provider.idToken({ sub: 'u2' }) });
+
+      await expect(relyingParty().refresh('r1', 'u1')).rejects.toThrow('another subject');
+    });
+
+    it('should read userinfo when the provider sends no ID token', async () => {
+      provider.token({ access_token: 'a1' });
+      provider.routes.set(`${ISSUER}/userinfo`, request =>
+        request.headers.get('authorization') === 'Bearer a1'
+          ? Response.json({ sub: 'u1', email: 'ada@example.com', email_verified: true })
+          : new Response('', { status: 401 }),
+      );
+
+      expect(await relyingParty().refresh('r1', 'u1')).toEqual({
+        profile: { email: 'ada@example.com', emailVerified: true, name: null },
+        refreshToken: null,
+      });
+      await expect(relyingParty().refresh('r1', 'u2')).rejects.toThrow('Userinfo is for another subject');
+    });
+
+    it('should answer no profile without an ID token or userinfo', async () => {
+      provider.token({});
+
+      expect(await relyingParty().refresh('r1', 'u1')).toEqual({ profile: null, refreshToken: null });
+    });
+
+    it('should tell a refused refresh token apart from other failures', async () => {
+      provider.token({ error: 'invalid_grant' }, 400);
+      await expect(relyingParty().refresh('r1', 'u1')).rejects.toBeInstanceOf(OidcRelyingParty.Rejected);
+
+      provider.token({ error: 'server_error' }, 500);
+
+      const failure = relyingParty().refresh('r1', 'u1');
+
+      await expect(failure).rejects.toBeInstanceOf(OidcRelyingParty.Failure);
+      await expect(failure).rejects.not.toBeInstanceOf(OidcRelyingParty.Rejected);
+    });
+  });
+
+  describe('endSessionUrl', () => {
+    it('should offer the provider logout when turned on', async () => {
+      const url = await relyingParty({ providerLogout: true }).endSessionUrl('https://app.example.com/');
+
+      expect(url?.href).toBe(`${ISSUER}/logout?client_id=my-app&post_logout_redirect_uri=https%3A%2F%2Fapp.example.com%2F`);
+    });
+
+    it('should answer null when turned off or unsupported', async () => {
+      expect(await relyingParty().endSessionUrl('https://app.example.com/')).toBeNull();
+
+      provider.discovery = { ...provider.discovery, end_session_endpoint: undefined };
+      expect(await relyingParty({ providerLogout: true }).endSessionUrl('https://app.example.com/')).toBeNull();
+    });
+  });
+
+  describe('revoke', () => {
+    it('should revoke the refresh token with client_secret_basic', async () => {
+      provider.routes.set(`${ISSUER}/revoke`, () => new Response(''));
+      await relyingParty().revoke('r1');
+
+      const request = provider.requests.find(request => request.url === `${ISSUER}/revoke`);
+
+      expect(Object.fromEntries(new URLSearchParams(await request?.text()))).toEqual({ token: 'r1', token_type_hint: 'refresh_token' });
+      expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('should log failures instead of throwing', async () => {
+      provider.routes.set(`${ISSUER}/revoke`, () => new Response('', { status: 400 }));
+      await expect(relyingParty().revoke('r1')).resolves.toBeUndefined();
+      expect(logger.warn).toHaveBeenCalledWith('Token revocation answered 400');
+
+      await expect(relyingParty({ fetch: () => Promise.reject(new Error('down')) }).revoke('r1')).resolves.toBeUndefined();
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Token revocation failed'));
+    });
+
+    it('should skip providers without a revocation endpoint', async () => {
+      provider.discovery = { ...provider.discovery, revocation_endpoint: 'not a url' };
+      await relyingParty().revoke('r1');
+
+      expect(provider.requests.some(request => request.url.includes('revoke'))).toBe(false);
+    });
+  });
+
+  describe('profileFromClaims', () => {
+    const mapping = { email: 'upn', name: 'name', trustEmail: true };
+
+    it('should trust a missing email_verified only for trusted providers, never an explicit false', () => {
+      expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com' }, mapping).emailVerified).toBe(true);
+      expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com', email_verified: false }, mapping).emailVerified).toBe(false);
+      expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com' }, { ...mapping, trustEmail: false }).emailVerified).toBe(false);
+    });
+
+    it('should ignore values that are no email, and trim and cap names', () => {
+      expect(OidcRelyingParty.profileFromClaims({ upn: 'ada', name: `  ${'x'.repeat(300)} ` }, mapping)).toEqual({
+        email: null,
+        emailVerified: false,
+        name: 'x'.repeat(200),
+      });
+      expect(OidcRelyingParty.profileFromClaims({ name: '   ' }, mapping).name).toBeNull();
+    });
+  });
+});

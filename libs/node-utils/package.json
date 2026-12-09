@@ -97,7 +97,19 @@
     "connector",
     "fetch",
     "host allowlist",
-    "wildcard"
+    "wildcard",
+    "argon2",
+    "argon2id",
+    "bcrypt",
+    "phc",
+    "phc string",
+    "password migration",
+    "rehash",
+    "openid connect",
+    "relying party",
+    "pkce",
+    "jwks",
+    "id token"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -119,7 +131,10 @@
     "rxjs": "^7.0.0",
     "typeorm": "^0.3.0 || ^1.0.0",
     "ioredis": "^5.0.0",
-    "undici": "^6.0.0 || ^7.0.0"
+    "undici": "^6.0.0 || ^7.0.0",
+    "jose": "^6.0.0",
+    "@node-rs/argon2": "^2.0.0",
+    "bcryptjs": "^3.0.0"
   },
   "peerDependenciesMeta": {
     "@telperion/sse": {
@@ -139,6 +154,15 @@
     },
     "undici": {
       "optional": true
+    },
+    "jose": {
+      "optional": true
+    },
+    "@node-rs/argon2": {
+      "optional": true
+    },
+    "bcryptjs": {
+      "optional": true
     }
   },
   "type": "module",
@@ -149,11 +173,19 @@
     "ensure-directory",
     "crypto/",
     "crypto/aes-gcm-cipher",
+    "crypto/argon2-kdf",
+    "crypto/bcrypt-password-algorithm",
     "crypto/derive-key",
     "crypto/hmac-seal",
+    "crypto/legacy-password-format",
+    "crypto/password-algorithm",
+    "crypto/phc-password-hasher",
+    "crypto/phc-string",
     "crypto/pkce-challenge",
     "crypto/random-token",
     "crypto/safe-equal",
+    "crypto/scrypt-kdf",
+    "crypto/scrypt-params-password-format",
     "crypto/scrypt-password-hasher",
     "crypto/sha256",
     "env/",
@@ -190,6 +222,9 @@
     "net/non-public-address-error",
     "net/public-only-connector",
     "net/resolve-public",
+    "oidc/",
+    "oidc/oidc-relying-party",
+    "oidc/oidc-relying-party-options",
     "pg/",
     "pg/connection-ended-error",
     "pg/pg-advisory-locks",
