@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, validation helpers and pagination
+NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter
 
 ## `@telperion/nest-pack/access`
 
@@ -49,6 +49,16 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 - `CliCommand` *type* — A command of a service CLI ({@link runServiceCli }): runs against the service's application context and answers the text to print
 - `runServiceCli` *function* — Runs one command of a service's CLI (`node dist/cli.js <command> [args]`, in production inside the service's container): starts the service's module without HTTP, runs the command named by the first argument, prints its answer (or the error, exit code 1) and exits. Without a known command it prints the command names.
+
+## `@telperion/nest-pack/fetch`
+
+- `FetchHttpAdapter` *class* — A Nest HTTP adapter for fetch runtimes: Service Workers, Cloudflare Workers, Deno, Bun. There is no Node server and no `listen()`: the runtime hands web `Request`s to {@link FetchHttpAdapter.handle}, and Nest answers them with web `Response`s. Routes, guards, interceptors, pipes, exception filters and middleware run as on Express; routes use Nest's path syntax.
+- `FetchReply` *class* — The response object a {@link FetchHttpAdapter } gives Nest: the status and headers Nest writes until it sends the reply, then the web `Response` the runtime answers with.
+- `FetchRequest` *interface* — The request object a {@link FetchHttpAdapter } gives Nest: the fields Express gives routes, pipes, guards and middleware (`method`, `url`, `headers`, `query`, `params`, `body`, …), read once from a web `Request`. The web request itself is `raw`.
+- `NestFetch` *class* — Starts a Nest app on a fetch runtime (Service Worker, Cloudflare Worker, Deno, Bun): `NestFactory.create` on a {@link FetchHttpAdapter}, the optional global prefix, then `init()`. There is no `listen()`; pass the runtime's requests to `handle`.
+- `NestFetchApp` *interface* — A Nest app started on a {@link FetchHttpAdapter } by {@link NestFetch.create }
+- `NestFetchModule` *type* — A root module, as `NestFactory.create` takes it
+- `NestFetchOptions` *interface* — Options of {@link NestFetch.create }: the app's options as for `NestFactory.create`, plus a global prefix
 
 ## `@telperion/nest-pack/host`
 

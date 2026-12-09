@@ -1,5 +1,5 @@
 # @telperion/nest-pack
-NestJS utilities: auth and access guards, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, validation helpers and pagination
+NestJS utilities: auth and access guards, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 [![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
 [![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
@@ -27,11 +27,13 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/signing-keys/testing` | `TestSigningKeys` | as `signing-keys` |
 | `@telperion/nest-pack/bootstrap` | `bootstrapService` | `@nestjs/platform-express`, `@nestjs/swagger`, `helmet` and `cookie-parser` (optional peer dependencies) |
 | `@telperion/nest-pack/spa` | `createSpaController` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
+| `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
+| `@telperion/nest-pack/fetch/node` | `FetchBundling`, and stand-ins for Node built-ins (`fetch/node/http`, `fetch/node/util`, …) | |
 | `@telperion/nest-pack/cli` | `runServiceCli`, type `CliCommand` | |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
-The root entry point does not include `auth`, `signing-keys`, `bootstrap`, `spa`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `signing-keys`, `bootstrap`, `spa`, `fetch`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -521,6 +523,57 @@ export class AppModule {}
 // main.ts: the assets before the routes
 await bootstrapService(AppModule, { title: 'Accounts', description: '…', defaultPort: 3000, handlers: [WebController.assets()] });
 ```
+
+## Fetch
+
+### Nest Fetch
+`NestFetch.create(AppModule, options)` starts a Nest app on a fetch runtime: a browser's Service Worker, Cloudflare Workers, Deno or Bun. There is no server and no `listen()`: the runtime passes web `Request`s to `handle`, and Nest answers them with web `Response`s through a `FetchHttpAdapter`. Routes, guards (e.g. a [JWT auth guard](#create-jwt-auth-guard)), interceptors, pipes, exception filters and middleware work as on Express, with Nest's path syntax.
+
+- `globalPrefix` puts every route under a path, e.g. the Service Worker's scope plus `api`; the other options are those of `NestFactory.create`
+- `logger: console` and `abortOnError: false` by default: Nest's `ConsoleLogger` writes to `process.stdout`, and a start-up error rejects the returned promise instead of calling `process.abort()`
+- requests reach Nest with Express' fields (`headers`, `query`, `params`, `body`, …; the web request is `raw`); JSON and URL-encoded bodies are parsed, other bodies are text
+- replies are JSON, text or empty; a `HEAD` request runs `GET` routes
+
+Not supported: streamed replies (`StreamableFile`, `@Sse()`, returned streams; they need Node streams), views, static assets, CORS (a fetch runtime usually answers its own origin), header and media-type versioning (URI versioning works) and cookies.
+
+```typescript
+// service-worker.ts
+import 'reflect-metadata';
+import { NestFetch } from '@telperion/nest-pack/fetch';
+
+const nest = NestFetch.create(AppModule, { globalPrefix: new URL('api', self.registration.scope).pathname });
+
+self.addEventListener('fetch', event =>
+  event.request.url.startsWith(new URL('api/', self.registration.scope).href) &&
+  event.respondWith(nest.then(({ handle }) => handle(event.request))),
+);
+```
+
+To set the app up otherwise, create it with a `FetchHttpAdapter` yourself and call its `handle` once the app is initialized.
+
+#### Bundling for a browser
+Deno, Bun and Cloudflare Workers (with `nodejs_compat`) have the Node built-ins Nest imports. A browser does not: `FetchBundling` of `@telperion/nest-pack/fetch/node` lists what a bundler needs.
+
+- `FetchBundling.nodeShims`: `http`, `util`, `crypto`, `async_hooks`, `perf_hooks`, `os`, `tls`, `stream` and `module`, each with the module of `@telperion/nest-pack/fetch/node` that stands in for it; alias both `name` and `node:name`
+- `FetchBundling.optionalPackages`: packages Nest loads with `import()` only when used (`@nestjs/platform-express`, microservices, websockets, `class-validator`, `class-transformer`, `file-type`, `@nestjs/jwt`) and Node's `repl`; leave out the ones the app does not use
+- a Service Worker is one file: bundle dynamic imports eagerly and share no chunks with the page
+- decorator metadata (`emitDecoratorMetadata`, or SWC's `decoratorMetadata`), with `reflect-metadata` imported first
+
+```typescript
+// webpack config of the Service Worker
+import { FetchBundling } from '@telperion/nest-pack/fetch/node';
+import { NormalModuleReplacementPlugin } from 'webpack';
+
+config.plugins.push(new NormalModuleReplacementPlugin(/^node:/, resource => (resource.request = resource.request.slice(5))));
+config.resolve.alias = {
+  ...FetchBundling.nodeShims,
+  ...Object.fromEntries(FetchBundling.optionalPackages.map(name => [name, false])),
+};
+config.module.parser = { javascript: { dynamicImportMode: 'eager' } };
+config.optimization = { splitChunks: false, runtimeChunk: false };
+```
+
+A Nest app with a JWT guard comes to about 145 KB gzipped this way and is ready about 25 ms after the worker starts.
 
 ## CLI
 
