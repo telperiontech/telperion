@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -55,6 +55,15 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 ## `@telperion/js-utils/class`
 
 - `mixin` *function* — Creates a class that combines two classes using the mixin pattern. The resulting class extends the first class and includes all properties and methods from the second class.
+
+## `@telperion/js-utils/color`
+
+- `contrastRatio` *function* — The WCAG 2 contrast ratio of two colours, from `1` (the same luminance) to `21` (black and white)
+- `hexToRgb` *function* — The red, green and blue channels of a hex colour
+- `relativeLuminance` *function* — The relative luminance of a colour, as WCAG 2 defines it: `0` for black, `1` for white
+- `Rgb` *type* — A colour as its red, green and blue channels, each `0`–`255`
+- `WCAG_CONTRAST` *const* — The least contrast ratios WCAG 2 asks for, to compare with {@link contrastRatio }
+- `WcagContrastLevel` *type* — A level of {@link WCAG_CONTRAST}
 
 ## `@telperion/js-utils/compact`
 

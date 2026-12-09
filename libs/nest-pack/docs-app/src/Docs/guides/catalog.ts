@@ -6,6 +6,8 @@ export const GUIDE_CATALOG = [
 	{ id: 'access', title: 'Access guards', summary: 'Routes about one entity: the caller\'s access from a route parameter, body or query, then 404 or 403.' },
 	{ id: 'host', title: 'Host resolution', summary: 'The tenant of a subdomain, resolved before guards and routes run, with 404 for unknown hosts.' },
 	{ id: 'signing-keys', title: 'Rotating signing keys', summary: 'RS256 keys in the database, encrypted at rest, published as a JWKS ahead of use and rotated without downtime.' },
+	{ id: 'service-bootstrap', title: 'Service bootstrap', summary: 'One call in main.ts: helmet, signed cookies, CORS, validation, /health, the API document and the port.' },
+	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, assets cached for good.' },
 	{ id: 'service-cli', title: 'Service CLI', summary: 'Commands that run against the service\'s module without HTTP, e.g. inside its container.' },
 	{ id: 'dtos', title: 'Validation and pagination', summary: 'Trimmed strings before validation, and the query and response of a paged list endpoint.' },
 ] as const;

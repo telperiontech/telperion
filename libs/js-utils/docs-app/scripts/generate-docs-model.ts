@@ -36,6 +36,7 @@ generateApiModel({
 		string: { title: 'String', description: 'Limiting length, escaping HTML and formatting byte sizes.' },
 		time: { title: 'Time', description: 'Readable durations in milliseconds, and parsing duration strings like 15m.' },
 		class: { title: 'Class', description: 'Class composition helpers.' },
+		color: { title: 'Color', description: 'Hex colours, relative luminance and WCAG contrast ratios.' },
 		boolean: { title: 'Boolean', description: 'Truthiness checks.' },
 		set: { title: 'Set', description: 'Helpers for Set instances.' },
 	},

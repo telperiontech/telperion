@@ -1,5 +1,5 @@
 # @telperion/nest-pack
-NestJS utilities: auth and access guards, host resolution, rotating signing keys, service CLI commands, validation helpers and pagination
+NestJS utilities: auth and access guards, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, validation helpers and pagination
 
 [![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
 [![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
@@ -25,11 +25,13 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/auth` | `createJwtAuthGuard`, `createBearerTokenGuard`, `createClaimBoundVerifier` | `@nestjs/jwt` 11 or 12 (optional peer dependency) for `createJwtAuthGuard` and `createClaimBoundVerifier`, unless they have a `verifier` |
 | `@telperion/nest-pack/signing-keys` | `SigningKeys`, `SigningKeySchedule`, `SigningKeyRecord`, `SigningKeysModule`, `SigningKeysCommand` | `@nestjs/typeorm`, `typeorm`, `jose` 6, `rxjs` 7 and `pg` 8 (optional peer dependencies) |
 | `@telperion/nest-pack/signing-keys/testing` | `TestSigningKeys` | as `signing-keys` |
+| `@telperion/nest-pack/bootstrap` | `bootstrapService` | `@nestjs/platform-express`, `@nestjs/swagger`, `helmet` and `cookie-parser` (optional peer dependencies) |
+| `@telperion/nest-pack/spa` | `createSpaController` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/cli` | `runServiceCli`, type `CliCommand` | |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
-The root entry point does not include `auth`, `signing-keys`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `signing-keys`, `bootstrap`, `spa`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -462,6 +464,62 @@ idp-2026-12-30-Zk81aPq0  #2  current  signs since 2026-12-31T00:00:00.000Z
 import { TestSigningKeys } from '@telperion/nest-pack/signing-keys/testing';
 
 const keys = await TestSigningKeys.start();
+```
+
+## Bootstrap
+
+### Bootstrap Service
+`bootstrapService(AppModule, options)` creates a service's Express app with the usual setup and starts it:
+
+- `trust proxy` from `TRUST_PROXY` (read by `parseTrustProxy` of `@telperion/node-utils/env`; default `1`, the first hop)
+- `helmet` without a `Content-Security-Policy`, signed cookies with `COOKIE_SECRET` (`cookie-parser`), CORS with credentials for the comma-separated `CORS_ORIGINS`
+- a global `ValidationPipe` with `whitelist` and `transform`
+- the `handlers` before the routes, on every path (e.g. `assets()` of a [SPA controller](#create-spa-controller))
+- URI versioning with `apiVersion` (`'1'` puts every route under `/v1`), shutdown hooks
+- `GET /health` answering `{ "status": "ok" }`, and the API document (Swagger UI, bearer auth) at `/docs`
+
+It listens on `PORT`, or else `defaultPort`, and answers the started app. The variables come from `env` (default `process.env`), read once the module is created, so after `ConfigModule.forRoot()` loaded its `.env` file. `docsPath`, `documentVersion`, `helmet`, `validation` (both over the defaults) and `application` (options of `NestFactory.create`) change the rest.
+
+```typescript
+// main.ts
+import { bootstrapService } from '@telperion/nest-pack/bootstrap';
+
+await bootstrapService(AppModule, {
+  title: 'Accounts',
+  description: 'OpenID Connect provider: accounts, sign-in, tokens.',
+  defaultPort: 3000,
+  handlers: [WebController.assets()],
+});
+```
+
+## SPA
+
+### Create SPA Controller
+`createSpaController(options)` serves a single-page app's build (Angular, React, …) from the service's own origin, the NestJS counterpart of go-kit's `spa`:
+
+- the app's pages (`paths`, as `@Get()` takes them) answer with the build's `index.html`, with `Cache-Control: no-store`, a strict `Content-Security-Policy` (`contentSecurityPolicy`, default `createSpaController.CONTENT_SECURITY_POLICY`) and `Referrer-Policy: no-referrer`; `headers` adds or changes headers
+- `transform(html, request, ...dependencies)` changes the HTML per request, e.g. adds a tenant's colours before `</head>`; `index.html` is read on each request, so a new build needs no restart
+- while the build has no `index.html`, the pages answer **503** with the `unavailable` page and the error is logged
+- `assets()` serves the build's files with `express.static`: cached for a year as `immutable` (content-hashed names), no folder `index.html`, `.html` files with the page headers; `assets` changes the `express.static` options
+
+`transform` and `unavailable` receive the `inject` providers. `decorators` adds decorators to the controller, e.g. `ApiExcludeController()` of `@nestjs/swagger`.
+
+```typescript
+import { createSpaController } from '@telperion/nest-pack/spa';
+
+export const WebController = createSpaController({
+  root: join(import.meta.dirname, 'public', 'web'),
+  paths: ['sign-in', 'sign-up', 'consent'],
+  inject: [ThemeService],
+  transform: (html, request, theme: ThemeService) => html.replace('</head>', `${theme.style(request)}</head>`),
+  decorators: [ApiExcludeController()],
+});
+
+@Module({ controllers: [WebController], providers: [ThemeService] })
+export class AppModule {}
+
+// main.ts: the assets before the routes
+await bootstrapService(AppModule, { title: 'Accounts', description: '…', defaultPort: 3000, handlers: [WebController.assets()] });
 ```
 
 ## CLI

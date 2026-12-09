@@ -22,6 +22,8 @@ generateApiModel({
 		access: { title: 'Access', description: 'Guards for routes about one entity: resolve the caller\'s access from a route parameter, then check the route\'s requirements.' },
 		host: { title: 'Host', description: 'A middleware that resolves each request\'s host to an entity, such as the tenant of a subdomain.' },
 		'signing-keys': { title: 'Signing keys', description: 'RS256 signing keys in the database, encrypted at rest, published as a JWKS and rotated without downtime.' },
+		bootstrap: { title: 'Bootstrap', description: 'Creating and starting a service\'s HTTP app with helmet, cookies, CORS, validation, /health and the API document.' },
+		spa: { title: 'SPA', description: 'Serving a single-page app\'s build from the service\'s origin: pages with strict headers, assets cached for good.' },
 		cli: { title: 'CLI', description: 'Commands of a service\'s own CLI, run against its module without HTTP.' },
 		validation: { title: 'Validation', description: 'class-transformer decorators for DTOs, such as trimming strings before they are validated.' },
 		pagination: { title: 'Pagination', description: 'The query DTO and the response of a paged list endpoint, for the ng-pack pagination client.' },

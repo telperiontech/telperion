@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service CLI commands, validation helpers and pagination",
+  "description": "NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -37,7 +37,17 @@
     "jwks",
     "rs256",
     "typeorm",
-    "cli"
+    "cli",
+    "bootstrap",
+    "helmet",
+    "cors",
+    "cookie-parser",
+    "swagger",
+    "health check",
+    "spa",
+    "single-page app",
+    "static files",
+    "content security policy"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
   "repository": {
@@ -63,7 +73,12 @@
     "typeorm": "^0.3.0 || ^1.0.0",
     "jose": "^6.0.0",
     "rxjs": "^7.0.0",
-    "pg": "^8.0.0"
+    "pg": "^8.0.0",
+    "@nestjs/platform-express": "^11.0.0 || ^12.0.0",
+    "@nestjs/swagger": "^11.0.0 || ^12.0.0",
+    "express": "^4.21.0 || ^5.0.0",
+    "helmet": "^7.0.0 || ^8.0.0 || ^9.0.0",
+    "cookie-parser": "^1.4.0"
   },
   "peerDependenciesMeta": {
     "@nestjs/jwt": {
@@ -89,6 +104,21 @@
     },
     "pg": {
       "optional": true
+    },
+    "@nestjs/platform-express": {
+      "optional": true
+    },
+    "@nestjs/swagger": {
+      "optional": true
+    },
+    "express": {
+      "optional": true
+    },
+    "helmet": {
+      "optional": true
+    },
+    "cookie-parser": {
+      "optional": true
     }
   },
   "_exports": [
@@ -103,6 +133,9 @@
     "auth/create-jwt-auth-guard",
     "auth/jwt-auth-guard-options",
     "auth/verifier-source",
+    "bootstrap/",
+    "bootstrap/bootstrap-service",
+    "bootstrap/service-bootstrap-options",
     "cli/",
     "cli/cli-command",
     "cli/run-service-cli",
@@ -120,6 +153,9 @@
     "signing-keys/signing-keys.module",
     "signing-keys/testing/",
     "signing-keys/testing/test-signing-keys",
+    "spa/",
+    "spa/create-spa-controller",
+    "spa/spa-controller-options",
     "validation/",
     "validation/trim"
   ]

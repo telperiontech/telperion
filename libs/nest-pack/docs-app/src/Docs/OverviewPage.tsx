@@ -30,6 +30,8 @@ export class ItemsController {
 /** The entry points that need more than Nest itself, and what they need */
 const REQUIREMENTS = [
 	{ entry: 'auth', needs: '@nestjs/jwt, unless the guards get a verifier of your own' },
+	{ entry: 'bootstrap', needs: '@nestjs/platform-express, @nestjs/swagger, helmet and cookie-parser' },
+	{ entry: 'spa', needs: 'express (with @nestjs/platform-express)' },
 	{ entry: 'signing-keys', needs: '@nestjs/typeorm, typeorm, jose, rxjs and pg' },
 	{ entry: 'validation', needs: 'class-transformer, usually with class-validator' },
 	{ entry: 'pagination', needs: 'class-transformer and class-validator' },
@@ -45,7 +47,7 @@ export function OverviewPage() {
 				<h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">NestJS guards and building blocks, declared once</h1>
 				<p className="mt-4 max-w-2xl text-base leading-relaxed text-neutral-660">
 					Auth and access guards made from a few options, host resolution for multi-tenant apps, rotating signing keys,
-					service CLI commands, and the DTOs of validation and pagination. The NestJS counterpart of{' '}
+					service bootstrap and CLI commands, single-page apps served from the service, and the DTOs of validation and pagination. The NestJS counterpart of{' '}
 					<a href="/ng-pack" className="font-medium text-secondary-660 hover:underline">@telperion/ng-pack</a>.
 				</p>
 				<CodeLine code={`pnpm add ${model.packageName}`} language="sh" prompt="$" className="mt-6 max-w-md bg-neutral-10" />

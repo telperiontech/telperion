@@ -6,8 +6,10 @@ import claimBinding from './content/claim-binding.md';
 import dtos from './content/dtos.md';
 import host from './content/host.md';
 import jwtAuth from './content/jwt-auth.md';
+import serviceBootstrap from './content/service-bootstrap.md';
 import serviceCli from './content/service-cli.md';
 import signingKeys from './content/signing-keys.md';
+import spa from './content/spa.md';
 import { GuideArticle } from './GuideArticle';
 
 /** Each guide's markdown */
@@ -18,6 +20,8 @@ const CONTENT: Record<GuideId, string> = {
 	access,
 	host,
 	'signing-keys': signingKeys,
+	'service-bootstrap': serviceBootstrap,
+	spa,
 	'service-cli': serviceCli,
 	dtos,
 };

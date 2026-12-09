@@ -358,6 +358,39 @@ console.log(user.greet()); // "Hello, John"
 console.log(user.getAge()); // Time since creation
 ```
 
+### Color
+
+Hex colours and the WCAG 2 contrast between them, e.g. to check that text stays readable on a brand colour.
+
+#### [Hex To RGB](https://open-source.telperion.tr/js-utils/color/hex-to-rgb)
+The red, green and blue channels (`0`–`255`) of a `#rrggbb` or `#rgb` colour, in any case. Anything else throws a `RangeError`.
+
+```typescript
+import { hexToRgb } from "@telperion/js-utils/color";
+
+hexToRgb('#0f766e'); // [15, 118, 110]
+hexToRgb('#FFF'); // [255, 255, 255]
+```
+
+#### [Relative Luminance](https://open-source.telperion.tr/js-utils/color/relative-luminance)
+The relative luminance of a colour as WCAG 2 defines it, `0` for black to `1` for white.
+
+```typescript
+import { relativeLuminance } from "@telperion/js-utils/color";
+
+relativeLuminance('#0f766e'); // ≈ 0.142
+```
+
+#### [Contrast Ratio](https://open-source.telperion.tr/js-utils/color/contrast-ratio)
+The WCAG 2 contrast ratio of two colours, `1` to `21` (the `x` of `x:1`), in either order. `WCAG_CONTRAST` holds the thresholds: `AA` 4.5 and `AALarge` 3 (text, level AA), `AAA` 7 and `AAALarge` 4.5 (text, level AAA), `NonText` 3 (interface components and graphics).
+
+```typescript
+import { contrastRatio, WCAG_CONTRAST } from "@telperion/js-utils/color";
+
+contrastRatio('#0f766e', '#ffffff'); // ≈ 5.47
+const readable = contrastRatio(brandColor, '#ffffff') >= WCAG_CONTRAST.AA;
+```
+
 ### Crypto
 
 Web Crypto helpers that run in browsers (secure contexts), Node.js 19+, Deno, Bun and workers.

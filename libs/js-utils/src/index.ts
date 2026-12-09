@@ -18,6 +18,7 @@ export * from '@telperion/js-utils/abort-signal';
 export * from '@telperion/js-utils/async-iterator';
 export * from '@telperion/js-utils/bytes';
 export * from '@telperion/js-utils/class';
+export * from '@telperion/js-utils/color';
 export * from '@telperion/js-utils/crypto';
 export * from '@telperion/js-utils/error';
 export * from '@telperion/js-utils/function';
