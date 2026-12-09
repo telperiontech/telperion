@@ -18,7 +18,7 @@ generateApiModel({
 	out: 'libs/rx-utils/docs-app/src/generated/docs-model.json',
 	rootCategory: 'core',
 	categories: {
-		operators: { title: 'Operators', description: 'Pipeable operators for buffering, multicasting and picking values.' },
+		operators: { title: 'Operators', description: 'Pipeable operators for buffering, multicasting, picking values and retrying until a final error.' },
 		core: { title: 'Creation & interop', description: 'Observables from callbacks, Observables as async iterables, and a queue that runs tasks one at a time.' },
 	},
 	extensionBases: { 'static/async-iterator': 'to-async-iteratable' },

@@ -24,10 +24,12 @@
     "operators/",
     "operators/collect-by-key",
     "operators/debounce-time-buffer",
+    "operators/detect-final",
     "operators/exponential-moving-average",
     "operators/hold-true",
     "operators/map-to",
     "operators/pluck",
+    "operators/retry-unless-final",
     "operators/share-last",
     "operators/subscribe-when",
     "serial-queue"
