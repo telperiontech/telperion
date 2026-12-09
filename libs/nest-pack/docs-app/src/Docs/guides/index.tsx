@@ -17,7 +17,7 @@ import { GuideArticle } from './GuideArticle';
 /** Each guide's markdown, and the live demos its `<!-- demo: <name> -->` markers place */
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
 	'jwt-auth': { source: jwtAuth, demos: { 'jwt-auth': <LiveDemo demo="jwt-auth" /> } },
-	'bearer-token': { source: bearerToken, demos: {} },
+	'bearer-token': { source: bearerToken, demos: { 'bearer-token': <LiveDemo demo="bearer-token" /> } },
 	'claim-binding': { source: claimBinding, demos: { 'claim-binding': <LiveDemo demo="claim-binding" /> } },
 	access: { source: access, demos: { access: <LiveDemo demo="access" /> } },
 	host: { source: host, demos: {} },
