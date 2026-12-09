@@ -81,7 +81,7 @@ Do each step in the user's project; ask the user for what only they have.
   <!-- verbatim:start -->
   ```ini
   @rtcpeer:registry=https://npm.rtcpeer.telperion.tr/
-  //npm.rtcpeer.telperion.tr/:_authToken=${RTCPEER_NPM_TOKEN}
+  //npm.rtcpeer.telperion.tr/:_authToken=${RTCPEER_REGISTRY_TOKEN}
   ```
   <!-- verbatim:end -->
 
@@ -106,7 +106,7 @@ Do each step in the user's project; ask the user for what only they have.
 
 **Secrets.** The registry token, the relay secret and project API tokens are secrets: never write
 their values into a file, command line, code or message. Refer to environment variables
-(`RTCPEER_NPM_TOKEN`, `RTCPEER_RELAY_SECRET`, …) and let the user put the values in place. Never
+(`RTCPEER_REGISTRY_TOKEN`, `RTCPEER_RELAY_SECRET`, …) and let the user put the values in place. Never
 ship the relay secret to a browser.
 
 ## 4. Recipes per environment
@@ -127,7 +127,7 @@ Take the code from the page, then adapt it to the project. Do not copy it from m
 ## 5. Before you hand over
 
 - Walk through the rules in section 2 and the guide's "Common mistakes" table against the code.
-- Name what the user still has to provide: the license, `RTCPEER_NPM_TOKEN`, the relay secret or
+- Name what the user still has to provide: the license, `RTCPEER_REGISTRY_TOKEN`, the relay secret or
   their own signaling, TURN servers, where public keys are published.
 - Suggest adding this line to the project's `AGENTS.md` / `CLAUDE.md`, so every assistant reads
   the installed guide first:
