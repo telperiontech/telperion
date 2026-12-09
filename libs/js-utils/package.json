@@ -270,6 +270,7 @@
     "time/add-years",
     "time/parse-duration",
     "time/exponential-backoff",
+    "time/local-date-time-input",
     "url/",
     "url/safe-relative-path",
     "url/subdomain-of",

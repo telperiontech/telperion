@@ -1081,6 +1081,19 @@ await retry(() => fetch(url), { count: 5, delay: backoff });
 source$.pipe(retry({ delay: (_error, attempt) => timer(backoff(attempt)), resetOnSuccess: true }));
 ```
 
+#### [Local Date Time Input](https://open-source.telperion.tr/js-utils/time/local-date-time-input)
+Converts between instants and the values of an `<input type="datetime-local">`, which have no time zone. `toLocalDateTimeInput` shows a `Date`, an ISO timestamp or epoch milliseconds as `'YYYY-MM-DDTHH:mm'` in the runtime's time zone (`''` for nothing or an invalid date); `fromLocalDateTimeInput` reads such a value (seconds and milliseconds optional) back as a `Date`, or `null` for an empty or malformed value. Both take an optional IANA `timeZone`. Times a daylight saving change skips or repeats read as the `Date` constructor reads them: a skipped time moves forward by the gap, a repeated one is its first occurrence.
+
+```typescript
+import { fromLocalDateTimeInput, toLocalDateTimeInput } from "@telperion/js-utils/time";
+
+toLocalDateTimeInput('2026-12-10T09:45:00.000Z', { timeZone: 'Europe/Istanbul' }); // '2026-12-10T12:45'
+toLocalDateTimeInput(null); // ''
+
+fromLocalDateTimeInput('2026-12-10T12:45', { timeZone: 'Europe/Istanbul' }); // 2026-12-10T09:45:00.000Z
+fromLocalDateTimeInput(form.value.startsAt)?.toISOString() ?? null; // in the browser's time zone
+```
+
 ### URL
 
 #### [Safe Relative Path](https://open-source.telperion.tr/js-utils/url/safe-relative-path)

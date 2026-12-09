@@ -9,3 +9,4 @@ export * from "@telperion/js-utils/time/add-months";
 export * from "@telperion/js-utils/time/add-years";
 export * from "@telperion/js-utils/time/parse-duration";
 export * from "@telperion/js-utils/time/exponential-backoff";
+export * from "@telperion/js-utils/time/local-date-time-input";
