@@ -102,10 +102,13 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/runtime-config`
 
-- `defineRuntimeConfig` *function* — Defines the deployed config of an app (e.g. `/environment.json`, written at deploy time) as an injection token. The config is loaded the first time the token is injected, with Angular's `resource`, and exposed as signals and as an `Observable`.
+- `defineRuntimeConfig` *function* — Defines the deployed config of an app (e.g. `/environment.json`, written at deploy time) as an injection token. The config is loaded the first time the token is injected, with Angular's `rxResource`, and exposed as signals and as an `Observable`.
 - `provideRuntimeConfig` *function* — Holds the app's start (an app initializer) until the config of `token` is loaded; the app does not start when loading fails. Without it the config loads in the background and its users wait for `value$` or read `value()`.
+- `provideRuntimeConfigSource` *function* — Loads the config of `token` from `source` instead of fetching its `url`. The source returns the raw config (it still goes through `normalize`) as a value, a Promise or an Observable, and runs in an injection context.
 - `RuntimeConfig` *interface* — The deployed config of an app, loaded once
 - `RuntimeConfigOptions` *interface* — Options of `defineRuntimeConfig()`
+- `RuntimeConfigSource` *type* — Where the raw config comes from: returns it as a value, a Promise or an Observable (its first value is used). It runs in an injection context, and what it returns still goes through `normalize`.
+- `RuntimeConfigSourceContext` *interface* — What a {@link RuntimeConfigSource} is called with
 
 ## `@telperion/ng-pack/seo`
 

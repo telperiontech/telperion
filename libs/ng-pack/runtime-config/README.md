@@ -9,6 +9,7 @@ The deployed config of an app (e.g. `/environment.json`, written at deploy time)
 - ⏳ **`value$`** — the config once loaded, replayed; interceptors and guards can wait for it
 - 🧹 **Your normalization** — `normalize` turns the raw JSON into the app's config (defaults, trimming, allowed values); the library checks no shape
 - 🛑 **Optional start gate** — `provideRuntimeConfig()` holds the app's start until the config is loaded
+- 🖥️ **SSR and prerendering** — `provideRuntimeConfigSource()` gives the server the config directly (a value, a Promise or an Observable), so a relative URL with no page origin never blocks the server
 - 🔌 **No interceptor loop** — loaded with `fetch`, so `HttpClient` interceptors that need the config do not wait for themselves
 
 ## Installation
@@ -63,6 +64,49 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+## Server-side rendering and prerendering (SSG)
+
+On the server there is no page origin, so a relative `fetch('/environment.json')` cannot work, and with
+`provideRuntimeConfig()` the server would not start. Give the server its config with
+`provideRuntimeConfigSource()` in the server config; the browser keeps fetching `url` at start.
+
+```ts
+// app.config.server.ts
+import { mergeApplicationConfig, type ApplicationConfig } from '@angular/core';
+import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { provideRuntimeConfigSource } from '@telperion/ng-pack/runtime-config';
+
+import { AppConfig } from './app-config';
+import { appConfig } from './app.config';
+import { serverRoutes } from './app.routes.server';
+
+const serverConfig: ApplicationConfig = {
+  providers: [
+    provideServerRendering(withRoutes(serverRoutes)),
+    // Prerendered pages are built once: give them build-time values, not the deployed ones
+    provideRuntimeConfigSource(AppConfig, () => ({ apiBaseUrl: 'https://api.example.com' })),
+  ],
+};
+
+export const config = mergeApplicationConfig(appConfig, serverConfig);
+```
+
+The source returns the raw config (it still goes through `normalize`) as a value, a Promise or an
+Observable (its first value is used). It is called with `{ url, abortSignal }` in an injection context, so
+it can also read a file or fetch an absolute URL:
+
+```ts
+import { readFile } from 'node:fs/promises';
+
+provideRuntimeConfigSource(AppConfig, () => readFile('public/environment.json', 'utf8').then(JSON.parse));
+provideRuntimeConfigSource(AppConfig, ({ url, abortSignal }) =>
+  fetch(new URL(url, 'https://www.example.com'), { signal: abortSignal }).then(response => response.json()),
+);
+```
+
+What the server loads is not sent to the browser: the browser loads the deployed config itself, so a
+prerendered page never carries build-time values into the running app.
+
 ## API Reference
 
 ### `defineRuntimeConfig<T>(options): InjectionToken<RuntimeConfig<T>>`
@@ -73,6 +117,12 @@ export const appConfig: ApplicationConfig = {
 | `normalize` | `(raw: unknown) => T` | Turns the parsed JSON into the config |
 
 A response other than 2xx fails the load with `Could not load <url> (<status>)`.
+
+### `RuntimeConfigSource`
+
+`(context: { url: string; abortSignal: AbortSignal }) => unknown` — returns the raw config as a value, a
+`Promise` or an `Observable` (its first value). Runs in an injection context. A source that throws, rejects,
+errors or completes without a value fails the load. The default fetches `url` and parses the JSON.
 
 ### `RuntimeConfig<T>`
 
@@ -87,10 +137,15 @@ A response other than 2xx fails the load with `Could not load <url> (<status>)`.
 
 An app initializer that waits for `value$`.
 
+### `provideRuntimeConfigSource(token, source): EnvironmentProviders`
+
+Loads the config of `token` from `source` instead of fetching its `url`, e.g. in `app.config.server.ts`.
+`token` must be one made by `defineRuntimeConfig()`.
+
 ## Notes
 
-The config is loaded with Angular's `resource`, which is still experimental in Angular 21. It stays
-behind this API: the members above do not change when `resource` does.
+The config is loaded with Angular's `rxResource`, which is still experimental in Angular 21. It stays
+behind this API: the members above do not change when `rxResource` does.
 
 ## License
 

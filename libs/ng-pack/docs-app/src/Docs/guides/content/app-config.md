@@ -31,6 +31,13 @@ readonly apiBaseUrl = computed(() => inject(AppConfig).value()?.apiBaseUrl ?? ''
 
 The file is loaded with `fetch`, not `HttpClient`, so interceptors that need the config, such as the [API services](./api), can wait for `value$` without waiting for themselves. To start the app only once the config is there, add `provideRuntimeConfig(AppConfig)`.
 
+On the server (SSR or prerendering) there is no page origin to fetch `/environment.json` from. Give the server config the values directly, from a file or from an absolute URL; the browser still loads the deployed file at start:
+
+```ts
+// app.config.server.ts
+provideRuntimeConfigSource(AppConfig, () => ({ apiBaseUrl: 'https://api.example.com' }));
+```
+
 ## The document head
 
 `provideSeo()` keeps the title, the meta description, the Open Graph and Twitter card tags, `robots` and the canonical URL in step with the active route: while prerendering, on the server, and after client-side navigation.

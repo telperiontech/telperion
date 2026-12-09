@@ -362,6 +362,9 @@ The deployed config of an app (`/environment.json`) as signals and an `Observabl
 export const AppConfig = defineRuntimeConfig<Env>({ normalize: raw => toEnv(raw) });
 
 readonly apiBaseUrl = computed(() => inject(AppConfig).value()?.apiBaseUrl ?? '');
+
+// app.config.server.ts (SSR/prerendering): the server gets its config without a fetch
+provideRuntimeConfigSource(AppConfig, () => ({ apiBaseUrl: 'https://api.example.com' }));
 ```
 
 [Full documentation →](./runtime-config/README.md)
