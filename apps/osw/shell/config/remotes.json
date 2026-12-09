@@ -13,5 +13,6 @@
   { "name": "messenger" },
   { "name": "sse" },
   { "name": "react-utils" },
-  { "name": "ng-pack" }
+  { "name": "ng-pack" },
+  { "name": "ng-ui" }
 ]

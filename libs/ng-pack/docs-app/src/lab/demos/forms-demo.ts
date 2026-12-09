@@ -14,7 +14,7 @@ import {
 	ValueChangeDirective,
 } from '@telperion/ng-pack/forms';
 import { Subject } from 'rxjs';
-import type { Board } from '../server/board-routes';
+import type { Board } from '../server/board';
 import { ServerLog } from '../server-log';
 
 /**

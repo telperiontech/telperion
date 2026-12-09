@@ -146,6 +146,7 @@ export const libraries: Library[] = [
 		ecosystem: 'frameworks',
 		icon: 'dashboard',
 		type: 'npm',
+		docsPath: '/ng-ui',
 	},
 	{
 		name: '@telperion/nest-pack',

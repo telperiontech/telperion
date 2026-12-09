@@ -1,4 +1,4 @@
-import { ApiReplies, type ApiRoutes } from './api-route';
+import { ApiReplies, type ApiRoutes } from '@osw/lab/server';
 import { BOOKS, type Book } from './books';
 
 /** The fetch demo's books: search them, add one */

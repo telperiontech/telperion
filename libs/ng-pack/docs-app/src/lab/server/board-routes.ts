@@ -1,12 +1,5 @@
-import { ApiReplies, type ApiRoutes } from './api-route';
-
-/** A board of the forms demo */
-export interface Board {
-	id: number;
-	name: string;
-	collections: string[];
-	links: { label: string; url: string }[];
-}
+import { ApiReplies, type ApiRoutes } from '@osw/lab/server';
+import type { Board } from './board';
 
 /** The forms demo's boards: list them, add one */
 export class BoardRoutes {

@@ -4,6 +4,12 @@ const baseConfig = require('../../eslint.config.js');
 module.exports = [
   ...baseConfig,
   {
+    // `docs-app/` is a separate Nx project (the osw docs remote) and is not part of this library's lint
+    // Patterns are relative to this file: Nx lints with it as an override config, from the workspace root
+    basePath: __dirname,
+    ignores: ['docs-app/**'],
+  },
+  {
     files: ['**/*.json'],
     rules: {
       '@nx/dependency-checks': [

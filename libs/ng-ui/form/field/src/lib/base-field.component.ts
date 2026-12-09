@@ -7,6 +7,11 @@ import { FocusWatcher } from "./focus-watchers";
 /** What a field's length errors count: characters of a text, or checked choices of a group. */
 export type FieldInfoUnit = 'characters' | 'choices';
 
+/**
+ * The base of every field (`tui-field`, `tui-check-field`, `tui-check-group`, `tui-choice-field`): a
+ * label and a hint, and the state of the control it shows (errors, pristine, touched, required, focus),
+ * read from the projected `ngModel`. It decides when the error shows and what describes the control.
+ */
 @Component({
   // Abstract base of the fields: never rendered itself, so it has no element selector.
   // eslint-disable-next-line @angular-eslint/component-selector

@@ -107,57 +107,6 @@
     },
     "lint": {
       "executor": "@nx/eslint:lint"
-    },
-    "tailwind": {
-      "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/libs/ng-ui/.storybook/preview.compiled.css"],
-      "inputs": [
-        "{workspaceRoot}/libs/ng-ui/.storybook/preview.css",
-        "{workspaceRoot}/libs/ng-ui/src/**/*.{ts,html}",
-        "{workspaceRoot}/libs/ng-ui/form/**/*.{ts,html}"
-      ],
-      "options": {
-        "command": "pnpm tailwindcss -i ./libs/ng-ui/.storybook/preview.css -o ./libs/ng-ui/.storybook/preview.compiled.css"
-      }
-    },
-    "storybook": {
-      "executor": "@storybook/angular:start-storybook",
-      "options": {
-        "configDir": "libs/ng-ui/.storybook",
-        "port": 10563,
-        "compodoc": false,
-        "tsConfig": "libs/ng-ui/tsconfig.storybook.json",
-        "styles": ["libs/ng-ui/.storybook/preview.compiled.css"],
-        "stylePreprocessorOptions": {
-          "includePaths": []
-        }
-      },
-      "dependsOn": ["tailwind"],
-      "configurations": {
-        "ci": {
-          "quiet": true
-        }
-      }
-    },
-    "build-storybook": {
-      "executor": "@storybook/angular:build-storybook",
-      "outputs": ["{options.outputDir}"],
-      "options": {
-        "configDir": "libs/ng-ui/.storybook",
-        "outputDir": "dist/storybook/ng-ui",
-        "compodoc": false,
-        "tsConfig": "libs/ng-ui/tsconfig.storybook.json",
-        "styles": ["libs/ng-ui/.storybook/preview.compiled.css"],
-        "stylePreprocessorOptions": {
-          "includePaths": []
-        }
-      },
-      "dependsOn": ["tailwind"],
-      "configurations": {
-        "ci": {
-          "quiet": true
-        }
-      }
     }
   }
 }

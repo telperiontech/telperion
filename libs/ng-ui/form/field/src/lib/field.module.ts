@@ -36,6 +36,25 @@ const DIRECTIVES = [
   ChoiceFieldComponent
 ];
 
+/**
+ * Everything a template-driven form with fields needs, in one import: the fields, `FormsModule`, the
+ * directives of `@telperion/ng-pack/forms` (`tngValidSubmit`, `tngValueChange`, `tngResetOn`,
+ * `tngCheckList`, `tngModelArray`, …) and the directives that wire controls to their field.
+ *
+ * `FieldComponent` is not standalone: use it through this module.
+ *
+ * @example
+ * ```ts
+ * @Component({
+ *   imports: [FieldModule],
+ *   template: `
+ *     <form (tngValidSubmit)="submits.next($event)">
+ *       <tui-field label="Email"><input type="email" name="email" ngModel required email /></tui-field>
+ *     </form>
+ *   `,
+ * })
+ * ```
+ */
 @NgModule({
   imports: [
     ...DIRECTIVES

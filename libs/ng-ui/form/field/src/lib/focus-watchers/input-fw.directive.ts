@@ -2,6 +2,7 @@ import { Directive, signal } from "@angular/core";
 
 import { FocusWatcher, provideFocusWatcher } from "./focus-watcher";
 
+/** Tells a field when its native `<input>`, `<textarea>` or `<select>` has focus */
 @Directive({
   // A field's controls get it without an opt-in attribute.
   // eslint-disable-next-line @angular-eslint/directive-selector
