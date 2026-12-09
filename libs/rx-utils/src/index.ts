@@ -1,5 +1,7 @@
 export * from './from-abortable';
+export * from './defer-maybe-async';
 export * from './from-callback';
+export * from './from-maybe-async';
 export * from './operators';
 export * from './serial-queue';
 export * from './to-async-iteratable';
