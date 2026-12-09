@@ -478,6 +478,7 @@ Syntax-highlighted code, inline or as a block, powered by [Shiki](https://shiki.
 - Block extras: `line-numbers` (+ `line-start`), `highlight-lines="2, 4-6"`, `copyable`
 - Themed entirely through `--tp-code-*` CSS variables, with defaults derived from the shared `--tp-color-*` palette
 - Source from text content, a `<template>` child (HTML samples, no escaping), or the `code` property; light-DOM changes re-highlight
+- Server-renderable: code passed as text content is in the server HTML (SSR/SSG) and renders once the element upgrades
 - Plain text renders instantly and is swapped for highlighted tokens without layout shift
 
 > `<tp-code>` is not part of the root `@telperion/elements` import (its grammars would bloat the all-in-one bundle). Import `@telperion/elements/code` explicitly.
