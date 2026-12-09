@@ -432,6 +432,9 @@ importers:
       nx:
         specifier: ^22.5.1
         version: 22.5.1(@swc-node/register@1.9.2(@swc/core@1.5.29(@swc/helpers@0.5.17))(@swc/types@0.1.23)(typescript@5.9.3))(@swc/core@1.5.29(@swc/helpers@0.5.17))
+      path-to-regexp:
+        specifier: 8.4.2
+        version: 8.4.2
       pg:
         specifier: ^8.23.1
         version: 8.23.1
