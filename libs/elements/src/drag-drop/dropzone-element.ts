@@ -43,7 +43,8 @@ declare global {
 
 let LAST_DRAG_EVENT: DragDropEvent;
 
-document.addEventListener('tp-drag-start', event => {
+// `document` is missing where the module is imported on the server (SSR/SSG).
+globalThis.document?.addEventListener('tp-drag-start', event => {
   LAST_DRAG_EVENT = event;
 });
 

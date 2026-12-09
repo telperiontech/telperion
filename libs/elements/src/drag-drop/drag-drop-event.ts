@@ -1,3 +1,4 @@
+import { domGlobal } from "../utils/dom-global";
 import type { DragElement } from "./drag-element";
 import type { DropZoneElement } from "./dropzone-element";
 import { ACCEPT_DROP_PROP } from "./private-props";
@@ -18,7 +19,7 @@ interface DragDropEventDict {
  * (pointer coordinates, modifier keys, … come from the native event it wraps)
  * and bubbles like the native drag events do.
  */
-export class DragDropEvent extends DragEvent {
+export class DragDropEvent extends domGlobal("DragEvent") {
   static #DragElementEvents: DragElementEventTypes[] = ['tp-drag-move', 'tp-drag-start', 'tp-drag-end', 'tp-drag-zone-enter', 'tp-drag-zone-leave', 'tp-drag-zone-over', 'tp-drag-drop'];
   static #DropElementEvents: DropElementEventTypes[] = ['tp-dropzone-drop', 'tp-dropzone-drop-end', 'tp-dropzone-enter', 'tp-dropzone-leave', 'tp-dropzone-over'];
 

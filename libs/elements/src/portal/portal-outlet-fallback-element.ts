@@ -1,3 +1,4 @@
+import { domGlobal } from "../utils/dom-global";
 import { injectPortalStyles } from "./styles";
 
 declare global {
@@ -22,7 +23,7 @@ declare global {
   }
 }
 
-export class PortalOutletFallbackElement extends HTMLElement {
+export class PortalOutletFallbackElement extends domGlobal("HTMLElement") {
   /** Whether the fallback is currently shown: it's in an outlet no portal projects into. */
   get shown(): boolean {
     const parent = this.parentElement;

@@ -18,10 +18,17 @@ describe("importing the entries in Node", () => {
     ["code/cdn", () => import("./code/code-cdn-element")],
     ["copy", () => import("./copy/index")],
     ["date", () => import("./date/index")],
+    ["details-set", () => import("./details-set/index")],
     ["dialog", () => import("./dialog/index")],
+    ["drag-drop", () => import("./drag-drop/index")],
     ["icon", () => import("./icon/index")],
+    ["mermaid", () => import("./mermaid/index")],
     ["popover", () => import("./popover/index")],
+    ["portal", () => import("./portal/index")],
+    ["qr", () => import("./qr/index")],
+    ["router", () => import("./router/index")],
     ["select", () => import("./select/index")],
+    ["root entry", () => import("./index")],
   ])("%s does not throw", async (_, load) => {
     await expect(load()).resolves.toBeDefined();
   });
@@ -30,5 +37,11 @@ describe("importing the entries in Node", () => {
     const { CodeElement } = await import("./code/code-element");
 
     expect(customElements.get("tp-code")).toBe(CodeElement);
+  });
+
+  it("registers <tp-portal> with the shim's registry", async () => {
+    const { PortalElement } = await import("./portal/index");
+
+    expect(customElements.get("tp-portal")).toBe(PortalElement);
   });
 });

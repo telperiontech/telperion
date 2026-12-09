@@ -1,3 +1,4 @@
+import { domGlobal } from "../utils/dom-global";
 import { ATTACH_PORTAL, DETACH_PORTAL } from "./internal-props";
 import type { PortalElement } from "./portal-element";
 import { portalRegistry } from "./portal-registry";
@@ -28,7 +29,7 @@ declare global {
   }
 }
 
-export class PortalOutletElement extends HTMLElement {
+export class PortalOutletElement extends domGlobal("HTMLElement") {
   static readonly observedAttributes = ["name"];
 
   readonly #portals = new Set<PortalElement>();

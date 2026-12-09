@@ -1,3 +1,4 @@
+import { domGlobal } from "../utils/dom-global";
 import { defer } from "@telperion/js-utils/function/defer";
 import { LitElement, css, html, type CSSResultGroup, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
@@ -82,7 +83,7 @@ export class DragElement extends LitElement {
   /**
    * An observer for monitoring changes to drag-related attributes.
    */
-  private static DRAG_DATA_OBSERVER = new MutationObserver(records => {
+  private static DRAG_DATA_OBSERVER = new (domGlobal("MutationObserver"))(records => {
     for (const { attributeName, target } of records) {
       if (!attributeName?.startsWith('data-drag-')) continue;
 
@@ -133,7 +134,7 @@ export class DragElement extends LitElement {
   `;
 
   static {
-    this.TRANSPARENT_IMAGE = new Image(1, 1);
+    this.TRANSPARENT_IMAGE = new (domGlobal("Image"))(1, 1);
     this.TRANSPARENT_IMAGE.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z/C/HgAGgwJ/lK3Q6wAAAABJRU5ErkJggg==';
 
     adoptDocumentStyles(this.GLOBAL_STYLE);
