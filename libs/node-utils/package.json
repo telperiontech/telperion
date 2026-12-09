@@ -85,7 +85,19 @@
     "offline license",
     "ed25519",
     "allowlist",
-    "oidc"
+    "oidc",
+    "ssrf",
+    "url fetch",
+    "dns rebinding",
+    "public address",
+    "private address",
+    "ip address",
+    "blocklist",
+    "undici",
+    "connector",
+    "fetch",
+    "host allowlist",
+    "wildcard"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -106,7 +118,8 @@
     "@telperion/sse": "^1.0.0",
     "rxjs": "^7.0.0",
     "typeorm": "^0.3.0 || ^1.0.0",
-    "ioredis": "^5.0.0"
+    "ioredis": "^5.0.0",
+    "undici": "^6.0.0 || ^7.0.0"
   },
   "peerDependenciesMeta": {
     "@telperion/sse": {
@@ -122,6 +135,9 @@
       "optional": true
     },
     "typeorm": {
+      "optional": true
+    },
+    "undici": {
       "optional": true
     }
   },
@@ -168,6 +184,12 @@
     "promtext/promtext-name-error",
     "promtext/sample",
     "promtext/summary",
+    "net/",
+    "net/host-allowlist",
+    "net/is-public-address",
+    "net/non-public-address-error",
+    "net/public-only-connector",
+    "net/resolve-public",
     "pg/",
     "pg/connection-ended-error",
     "pg/pg-advisory-locks",

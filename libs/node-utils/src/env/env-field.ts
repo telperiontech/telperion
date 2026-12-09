@@ -1,4 +1,5 @@
 import { EnvFieldError } from './env-field-error';
+import { HostAllowlist } from '../net/host-allowlist';
 import { IdentityAllowlist } from './identity-allowlist';
 
 /**
@@ -85,6 +86,22 @@ export abstract class EnvField {
     const list = EnvField.list(fallback);
 
     return (value) => IdentityAllowlist.from(list(value));
+  }
+
+  /**
+   * A comma-separated list of hosts a server may reach for URLs its users enter (e.g. `'idp.example.com,
+   * *.example.org'`), as a {@link HostAllowlist}: `admits(host)` matches a host exactly, or `*.<domain>` its
+   * subdomains, case-insensitively. An empty list admits every host. Any other entry is a problem: `must be a
+   * comma-separated list of hosts, IP addresses or *.<domain> wildcards`
+   *
+   * @param fallback The entries of an unset variable; by default none, which admits every host
+   */
+  static hosts(fallback: readonly string[] = []): EnvParser<HostAllowlist> {
+    const list = EnvField.list(fallback);
+    const entry = (host: string): string =>
+      [host].find(HostAllowlist.isEntry) ?? EnvField.#invalid('must be a comma-separated list of hosts, IP addresses or *.<domain> wildcards');
+
+    return value => HostAllowlist.from(list(value).map(entry));
   }
 
   static #finite(value: number): number {
