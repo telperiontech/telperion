@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token
 
 ## `@telperion/node-utils/crypto`
 
@@ -135,9 +135,14 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 
 ## `@telperion/node-utils/redis`
 
+- `LeaseEntry` *interface* — An entry of a {@link RedisLeaseHash}: its id, its record and when its lease runs out (Redis clock, ms since epoch)
 - `RedisConnect` *type* — Opens a new Redis connection for {@link RedisPubSub}
 - `RedisConnectionClosedError` *class* — Errors the streams of a {@link RedisPubSub } when its subscriber connection closes, with the connection's last error (if any) as `cause`. Available as `RedisPubSub.ConnectionClosedError`.
+- `RedisLeaseHash` *class* — Leases in one Redis hash: id → record with an expiry, e.g. who is connected to a room, kept alive while each client's stream is open, and dropped by any server once its lease runs out.
+- `RedisLeaseHashOptions` *interface* — Options of a {@link RedisLeaseHash}
 - `RedisPubSub` *class* — Redis pub/sub as observables: `SUBSCRIBE` over one dedicated connection, `PUBLISH` over another
+- `RedisScript` *class* — A Lua script run with `EVALSHA`, and with `EVAL` when the server does not have it yet (`NOSCRIPT`, e.g. after a restart or a failover), which also loads it for the next call. The SHA-1 is computed once, when the script is made.
+- `RedisScriptClient` *type* — What a {@link RedisScript} needs of a client: `EVALSHA` and `EVAL` (e.g. an ioredis `Redis`)
 
 ## `@telperion/node-utils/sitemap`
 
