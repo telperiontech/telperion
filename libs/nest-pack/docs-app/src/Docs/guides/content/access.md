@@ -124,3 +124,9 @@ export const OrgAccessGuard = createAccessGuard({
 ```
 
 Each replaces a hand-written guard class with the same steps: reading the metadata, checking the parameter, the 404 and 403 answers, and the parameter decorator.
+
+## Live demo
+
+The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a real Nest app on [`NestFetch`](/nest-pack/fetch/nest-fetch): a global JWT guard tells who the caller is, then the access guard resolves their role in the project `apollo` and checks the route's permission. The frame signs a token for each caller; each row shows what Nest answered.
+
+<!-- demo: access -->

@@ -31,6 +31,7 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 
 ## `@telperion/rx-utils/operators`
 
+- `alongside` *function* — Runs `streams` beside the source for as long as the source runs: their values are merged into the output, and they are unsubscribed when the source completes, so the output completes with it.
 - `collectByKey` *function* — Keeps a keyed collection up to date: starts from each iterable the source emits, then adds or replaces values from `upserts` and removes keys from `removals`.
 - `CollectByKeyOptions` *interface* — Options of {@link collectByKey}
 - `debounceTimeBuffer` *function* — Buffers the source Observable values until `dueTime` has passed without another value being emitted.
@@ -43,6 +44,7 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 - `retryUnlessFinal` *function* — Resubscribes to the source after every error, after `delay(attempt, error)` milliseconds, except a final one: an error that `classify` gives a reason for passes on at once.
 - `shareLast` *function* — Shares one subscription to the source and replays its last value to every new subscriber.
 - `subscribeWhen` *function* — Delays the subscription to the source until `gate$` emits `true` for the first time.
+- `untilLast` *function* — Passes values until the last one, then completes: the value `isLast` accepts is still emitted, as the final one.
 
 ## `@telperion/rx-utils/replay-by-key`
 

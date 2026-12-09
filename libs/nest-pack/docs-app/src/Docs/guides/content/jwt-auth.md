@@ -113,3 +113,9 @@ export class FeedController {
 | invalid or expired token | passes, no user | passes as anonymous (no 401) |
 
 Routes without `public()` behave the same in both modes.
+
+## Live demo
+
+The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a real Nest app with the guard of this page, unchanged, started with [`NestFetch`](/nest-pack/fetch/nest-fetch) of `@telperion/nest-pack/fetch`: a verifier with jose, `publicRoutes: 'optional'`, the protected `huddles` and the public `feed`. The frame signs each token with a demo key, standing in for your identity provider, and sends the request; each row shows what Nest answered.
+
+<!-- demo: jwt-auth -->

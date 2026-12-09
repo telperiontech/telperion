@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../../dist/out-tsc",
+    "rootDir": "../../..",
+    "types": ["node", "webpack/module"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "experimentalDecorators": true
+  },
+  "include": ["src/lab/**/*.ts", "src/demos/**/*.ts", "src/global.d.ts"],
+  "exclude": ["src/lab/server/**/*"]
+}

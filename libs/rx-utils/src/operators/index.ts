@@ -1,3 +1,4 @@
+export * from './alongside';
 export * from './collect-by-key';
 export * from './debounce-time-buffer';
 export * from './detect-final';
@@ -8,3 +9,4 @@ export * from './pluck';
 export * from './retry-unless-final';
 export * from './share-last';
 export * from './subscribe-when';
+export * from './until-last';

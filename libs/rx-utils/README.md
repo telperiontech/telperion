@@ -33,6 +33,8 @@ This library provides useful utilities for working with RxJS Observables:
 - **exponentialMovingAverage**: RxJS operator that smooths a number stream with an exponential moving average
 - **holdTrue**: RxJS operator that lets `true` through at once and `false` only after it held for a time (hysteresis against flicker)
 - **retryUnlessFinal** / **detectFinal**: RxJS operators that retry a stream until an error a classifier calls final, and turn that final error into its reason
+- **untilLast**: RxJS operator that emits up to and including the last value of a session, then completes
+- **alongside**: RxJS operator that runs background streams (keep-alive, lease renewal) beside the source and stops them when it completes
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
 - **Static extension**: Optionally extend Observable prototype with async iterator support
 
@@ -284,6 +286,26 @@ const events$ = connect(url).pipe(
 **Returns:**
 - `MonoTypeOperatorFunction<T>`
 
+### untilLast (Operator)
+
+Passes values until the last one, then completes: the value `isLast` accepts is still emitted, as the final one. For a stream that ends with a message of its own (a "goodbye", a "removed"), so the message reaches the subscriber and the stream completes right after it.
+
+```typescript
+import { untilLast } from '@telperion/rx-utils/operators';
+
+// The client still receives the "removed" event, then the stream closes
+events$.pipe(untilLast(event => event.type === 'removed'));
+```
+
+- Shorthand for `takeWhile((value, index) => !isLast(value, index), true)`, named for what it means
+- Completes with the source when no value is the last one; errors pass through
+
+**Parameters:**
+- `isLast: (value: T, index: number) => boolean` - Whether a value is the last one
+
+**Returns:**
+- `MonoTypeOperatorFunction<T>`
+
 ### detectFinal (Operator)
 
 Why the source failed, once, if its error is final: the reason `classify` gives it. Values, completion and errors without a reason are dropped; the output then just completes. Use it beside `retryUnlessFinal` on the same (shared) stream, to show why the stream stopped.
@@ -304,6 +326,36 @@ const refused$ = events$.pipe(detectFinal(refusal)); // 'full' | 'refused', once
 
 **Returns:**
 - `OperatorFunction<unknown, K>`
+
+### alongside (Operator)
+
+Runs background streams beside the source for as long as the source runs: their values are merged into the output, and they are unsubscribed when the source completes, so the output completes with it. For the work a session needs while it is open, such as a keep-alive, a lease renewal or a periodic sweep.
+
+```typescript
+import { ignoreElements, interval, map } from 'rxjs';
+import { alongside, untilLast } from '@telperion/rx-utils/operators';
+
+messages$.pipe(
+  untilLast(message => message.type === 'removed'),
+  alongside(
+    interval(15_000).pipe(map(() => ({ type: 'heartbeat' }))),
+    renewLease$.pipe(ignoreElements()),
+  ),
+);
+```
+
+- The source is subscribed once (`connect`) and the end of the background is derived from that subscription, so a synchronous source loses nothing and does not run twice
+- The background is subscribed before the source is connected: synchronous background values come first
+- A background stream that completes early does not end the output; one that errors errors the output (catch inside it to keep it running)
+- An error of the source errors the output and stops the background; so does unsubscribing
+- Pass streams whose values should not reach the output with `ignoreElements()`
+- Shorthand for `connect(source$ => merge(source$, merge(...streams).pipe(takeUntil(source$.pipe(ignoreElements(), endWith(null))))))`
+
+**Parameters:**
+- `...streams: ObservableInput[]` - The streams to run while the source runs
+
+**Returns:**
+- `OperatorFunction<T, T | ObservedValueUnionFromArray<O>>`
 
 ### fromAbortable
 
