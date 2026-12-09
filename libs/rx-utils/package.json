@@ -24,6 +24,8 @@
     "operators/",
     "operators/collect-by-key",
     "operators/debounce-time-buffer",
+    "operators/exponential-moving-average",
+    "operators/hold-true",
     "operators/map-to",
     "operators/pluck",
     "operators/share-last",

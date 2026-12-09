@@ -34,6 +34,8 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 - `collectByKey` *function* — Keeps a keyed collection up to date: starts from each iterable the source emits, then adds or replaces values from `upserts` and removes keys from `removals`.
 - `CollectByKeyOptions` *interface* — Options of {@link collectByKey}
 - `debounceTimeBuffer` *function* — Buffers the source Observable values until `dueTime` has passed without another value being emitted.
+- `exponentialMovingAverage` *function* — Smooths a number stream with an exponential moving average: each value moves the average by `alpha` of its distance to it (`average + (value - average) * alpha`).
+- `holdTrue` *function* — Lets `true` through at once and `false` only after it has held for `holdTime`: a hysteresis for flags that should not flicker, e.g. "speaking" through the pauses between words, or "busy" between requests.
 - `mapTo` *function* — Maps every source value to the same constant: shorthand for `map(() => value)`.
 - `pluck` *function* — Emits the value found by following `keys` into each source value: `pluck('a', 'b')` emits `value?.a?.b`.
 - `shareLast` *function* — Shares one subscription to the source and replays its last value to every new subscriber.

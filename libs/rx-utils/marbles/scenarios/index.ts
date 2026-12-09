@@ -2,6 +2,8 @@ import type { AnyMarbleScenario } from '../types';
 import fromCallback from './from-callback';
 import collectByKey from './operators/collect-by-key';
 import debounceTimeBuffer from './operators/debounce-time-buffer';
+import exponentialMovingAverage from './operators/exponential-moving-average';
+import holdTrue from './operators/hold-true';
 import mapTo from './operators/map-to';
 import pluck from './operators/pluck';
 import shareLast from './operators/share-last';
@@ -13,6 +15,8 @@ export const scenarios: Record<string, AnyMarbleScenario[]> = {
 	'from-callback': fromCallback,
 	'operators/collect-by-key': collectByKey,
 	'operators/debounce-time-buffer': debounceTimeBuffer,
+	'operators/exponential-moving-average': exponentialMovingAverage,
+	'operators/hold-true': holdTrue,
 	'operators/map-to': mapTo,
 	'operators/pluck': pluck,
 	'operators/share-last': shareLast,

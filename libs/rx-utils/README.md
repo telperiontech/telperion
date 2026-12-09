@@ -30,6 +30,8 @@ This library provides useful utilities for working with RxJS Observables:
 - **replayByKey**: Split a stream by key and replay the latest values of each key, like a `ReplaySubject` per key
 - **cacheByKey**: A lazily filled cache of shared Observables by key that drops failed entries, so the next caller retries
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
+- **exponentialMovingAverage**: RxJS operator that smooths a number stream with an exponential moving average
+- **holdTrue**: RxJS operator that lets `true` through at once and `false` only after it held for a time (hysteresis against flicker)
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
 - **Static extension**: Optionally extend Observable prototype with async iterator support
 
@@ -204,6 +206,54 @@ heartbeat.ping$().pipe(subscribeWhen(authenticated$), takeUntil(closed$)).subscr
 
 **Returns:**
 - `MonoTypeOperatorFunction<T>`
+
+### exponentialMovingAverage (Operator)
+
+Smooths a number stream with an exponential moving average: each value moves the average by `alpha` of its distance to it, `average + (value - average) * alpha`.
+
+```typescript
+import { exponentialMovingAverage } from '@telperion/rx-utils/operators';
+
+// A microphone level that ignores single clicks, rising from silence
+const smoothed$ = level$.pipe(exponentialMovingAverage(0.5, 0));
+```
+
+- `alpha` is the share of each new value (0–1): `1` passes values unchanged, smaller values smooth more and react more slowly
+- Without `seed` the first value is the first average; with it the average starts from `seed`
+- One average per source value; completion and errors pass through
+
+**Parameters:**
+- `alpha: number` - The share of each new value in the average, between 0 and 1
+- `seed?: number` - The average before the first value; the first value itself when omitted
+
+**Returns:**
+- `MonoTypeOperatorFunction<number>`
+
+### holdTrue (Operator)
+
+Lets `true` through at once and `false` only after it has held for `holdTime`: a hysteresis for flags that should not flicker, such as "speaking" through the pauses between words.
+
+```typescript
+import { map } from 'rxjs';
+import { exponentialMovingAverage, holdTrue } from '@telperion/rx-utils/operators';
+
+const speaking$ = level$.pipe(
+  exponentialMovingAverage(0.5, 0),
+  map(level => level >= 0.02),
+  holdTrue(800),
+);
+```
+
+- Emits only changes; the first value passes at once, `true` or `false`
+- After that, `true` passes at once; `false` passes once no `true` came for `holdTime`, and a `true` within that time cancels it
+- A `false` still waiting when the source completes passes after its hold time, then the output completes; errors pass at once
+- Shorthand for `distinctUntilChanged()` → `switchMap` to the value at once or after `timer(holdTime)` → `distinctUntilChanged()`
+
+**Parameters:**
+- `holdTime: number` - How long a `false` must last before it passes, in milliseconds
+
+**Returns:**
+- `MonoTypeOperatorFunction<boolean>`
 
 ### fromAbortable
 
