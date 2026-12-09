@@ -22,6 +22,7 @@
     "cache-by-key",
     "static/async-iterator",
     "operators/",
+    "operators/alongside",
     "operators/collect-by-key",
     "operators/debounce-time-buffer",
     "operators/exponential-moving-average",
@@ -30,6 +31,7 @@
     "operators/pluck",
     "operators/share-last",
     "operators/subscribe-when",
+    "operators/until-last",
     "serial-queue"
   ]
 }

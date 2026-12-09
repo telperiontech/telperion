@@ -1,3 +1,4 @@
+export * from './alongside';
 export * from './collect-by-key';
 export * from './debounce-time-buffer';
 export * from './exponential-moving-average';
@@ -6,3 +7,4 @@ export * from './map-to';
 export * from './pluck';
 export * from './share-last';
 export * from './subscribe-when';
+export * from './until-last';
