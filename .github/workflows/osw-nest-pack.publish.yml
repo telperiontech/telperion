@@ -1,0 +1,30 @@
+name: OSW / Nest Pack Docs / Publish
+
+# Deploys the nest-pack docs remote (https://open-source.telperion.tr/nest-pack).
+# - Called by nest-pack.publish.yml after every npm release, with that release's version.
+# - Pushing an `osw-nest-pack-vX.Y.Z` tag redeploys UI-only changes; the version shown is
+#   then the latest `nest-pack-v*` tag.
+
+on:
+  push:
+    tags:
+      - 'osw-nest-pack-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      package-version:
+        description: nest-pack version the docs are generated for
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/osw-deploy.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      project: osw/nest-pack
+      site: osw-nest-pack
+      sitemap: https://nest-pack.open-source.telperion.tr/sitemap.xml
+      package-version: ${{ inputs.package-version }}
+    secrets: inherit

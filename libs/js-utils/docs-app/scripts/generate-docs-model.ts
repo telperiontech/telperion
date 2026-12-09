@@ -7,12 +7,14 @@
 import { join } from 'node:path';
 // Relative: plain `node -r @swc-node/register` does not apply tsconfig paths
 import { generateApiModel } from '../../../../apps/osw/kit/api/generator';
+import { BASE_PATH } from '../src/Docs/base-path';
 
 generateApiModel({
 	workspaceRoot: join(__dirname, '../../../..'),
 	libRoot: 'libs/js-utils',
 	packageName: '@telperion/js-utils',
 	tagPrefix: 'js-utils-v',
+	basePath: BASE_PATH,
 	out: 'libs/js-utils/docs-app/src/generated/docs-model.json',
 	categories: {
 		core: { title: 'Core', description: 'General-purpose helpers and data structures.' },

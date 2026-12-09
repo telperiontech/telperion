@@ -1,0 +1,15 @@
+/** The guides, in sidebar order. React-free: the sitemap reads the ids */
+export const GUIDE_CATALOG = [
+	{ id: 'jwt-auth', title: 'JWT auth', summary: 'A global guard that requires a valid JWT, public routes, verifiers of your own and optional users on public routes.' },
+	{ id: 'bearer-token', title: 'Bearer token routes', summary: 'One fixed token for a metrics endpoint or a webhook, compared in constant time, and 404 while it is unset.' },
+	{ id: 'claim-binding', title: 'Claim-bound tokens', summary: 'Tokens that pass only where they were issued: a claim of the token equal to a value of the request.' },
+	{ id: 'access', title: 'Access guards', summary: 'Routes about one entity: the caller\'s access from a route parameter, body or query, then 404 or 403.' },
+	{ id: 'host', title: 'Host resolution', summary: 'The tenant of a subdomain, resolved before guards and routes run, with 404 for unknown hosts.' },
+	{ id: 'signing-keys', title: 'Rotating signing keys', summary: 'RS256 keys in the database, encrypted at rest, published as a JWKS ahead of use and rotated without downtime.' },
+	{ id: 'service-cli', title: 'Service CLI', summary: 'Commands that run against the service\'s module without HTTP, e.g. inside its container.' },
+	{ id: 'dtos', title: 'Validation and pagination', summary: 'Trimmed strings before validation, and the query and response of a paged list endpoint.' },
+] as const;
+
+export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
+
+export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);

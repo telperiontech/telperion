@@ -19,6 +19,8 @@ export interface ApiModelConfig {
 	packageName: string;
 	/** Release tag prefix used to resolve the version when `PACKAGE_VERSION` is unset, e.g. `js-utils-v` */
 	tagPrefix: string;
+	/** Mount path of the docs remote in the shell, e.g. `/js-utils` (its `BASE_PATH`); `{@link}` tags become links below it */
+	basePath: string;
 	/** Workspace-relative output path of `docs-model.json` (overridable with `--out`) */
 	out: string;
 	/** Category of root-level modules (`<package>/limit`). Defaults to `core` */

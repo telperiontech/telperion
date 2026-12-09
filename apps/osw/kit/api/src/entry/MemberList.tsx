@@ -1,10 +1,7 @@
 import { CodeBlock, Inline, Markdown } from '@osw/docs';
-import type { DocsMember } from '../model';
+import { memberAnchor, type DocsMember } from '../model';
 import { KindBadge } from './KindBadge';
 import { TagTable } from './TagTable';
-
-/** Anchor of a member, unique within its class: `member-get`, `member-static-Props` */
-export const memberAnchor = (member: DocsMember) => `member-${member.static ? 'static-' : ''}${member.name}`;
 
 const memberLabel = (member: DocsMember) => (member.kind === 'method' ? `${member.name}()` : member.kind === 'constructor' ? 'new' : member.name);
 

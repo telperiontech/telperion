@@ -1,8 +1,9 @@
+import { plainText } from '@osw/docs';
 import { useApiDocs } from '../config';
 import { entryKinds, KindBadge } from '../entry';
 import type { DocsEntry } from '../model';
 
-/** Linked rows of entries with their summary and badges (extension kinds and `global`, or the declaration kind) */
+/** Linked rows of entries with their summary (as plain text: a row is a link already) and badges (extension kinds and `global`, or the declaration kind) */
 export function EntryList({ entries }: { entries: DocsEntry[] }) {
 	const { docsPath } = useApiDocs();
 
@@ -18,7 +19,7 @@ export function EntryList({ entries }: { entries: DocsEntry[] }) {
 								<span className="font-mono text-sm font-semibold text-neutral-900 group-hover:text-secondary-660">{entry.primary.name}</span>
 								{(kinds.length ? kinds : [entry.primary.kind]).map((kind) => <KindBadge key={kind} kind={kind} />)}
 							</span>
-							<span className="text-sm text-neutral-660">{entry.primary.summary}</span>
+							<span className="text-sm text-neutral-660">{plainText(entry.primary.summary)}</span>
 						</a>
 					</li>
 				);
