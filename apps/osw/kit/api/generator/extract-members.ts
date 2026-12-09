@@ -18,6 +18,9 @@ function memberKind(member: ts.ClassElement): MemberKind {
 
 const memberName = (member: ts.ClassElement) => (ts.isConstructorDeclaration(member) ? 'constructor' : member.name!.getText());
 
+/** Whether a member has a name to list it under: index signatures (`[key: string]: T`) have none and show in the class signature only */
+const isNamedMember = (member: ts.ClassElement) => ts.isConstructorDeclaration(member) || member.name !== undefined;
+
 /**
  * One member from all its declarations (overloads, or a get/set pair), or nothing when none of
  * them carries a doc comment: undocumented members are already in the class signature.
@@ -48,7 +51,7 @@ const classElements = (symbol: ts.Symbol): ts.ClassElement[] =>
 function ownGroups(node: ts.ClassDeclaration): ts.ClassElement[][] {
 	const groups = new Map<string, ts.ClassElement[]>();
 
-	for (const member of node.members.filter(isPublicMember)) {
+	for (const member of node.members.filter(isPublicMember).filter(isNamedMember)) {
 		const key = `${isStatic(member) ? 'static ' : ''}${memberName(member)}`;
 
 		groups.set(key, [...(groups.get(key) ?? []), member]);
