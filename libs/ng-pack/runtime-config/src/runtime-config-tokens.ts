@@ -1,8 +1,8 @@
 import { computed, inject, InjectionToken, Injector, runInInjectionContext } from '@angular/core';
 import { rxResource, toObservable } from '@angular/core/rxjs-interop';
-import { promisify } from '@telperion/js-utils/promise/promisify';
+import { deferMaybeAsync } from '@telperion/rx-utils/defer-maybe-async';
 import { shareLast } from '@telperion/rx-utils/operators/share-last';
-import { defer, filter, from, isObservable, map, type Observable, take } from 'rxjs';
+import { filter, map, take } from 'rxjs';
 
 import type { RuntimeConfig, RuntimeConfigOptions, RuntimeConfigSource, RuntimeConfigSourceContext } from './runtime-config.types';
 
@@ -52,7 +52,8 @@ export class RuntimeConfigTokens {
     const injector = inject(Injector);
     const config = rxResource({
       stream: ({ abortSignal }) =>
-        RuntimeConfigTokens.#observe(() => runInInjectionContext(injector, () => source({ url, abortSignal }))).pipe(
+        // A source returns a value, a Promise or an Observable: one stream for all, and a throw becomes an error
+        deferMaybeAsync(() => runInInjectionContext(injector, () => source({ url, abortSignal }))).pipe(
           take(1),
           map(normalize),
         ),
@@ -76,18 +77,6 @@ export class RuntimeConfigTokens {
         shareLast(),
       ),
     };
-  }
-
-  /**
-   * Lifts what a source returns (a value, a Promise or an Observable) into one Observable, so every
-   * source runs through the same pipeline. A source that throws becomes an erroring Observable.
-   */
-  static #observe(read: () => unknown): Observable<unknown> {
-    return defer(() => {
-      const raw = read();
-
-      return isObservable(raw) ? raw : from(promisify(raw));
-    });
   }
 
   /** The default source: `fetch` of the URL, parsed as JSON; a response other than 2xx fails the load. */
