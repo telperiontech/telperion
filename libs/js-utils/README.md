@@ -449,6 +449,26 @@ describeError({ code: 'E_FAIL' }); // '{"code":"E_FAIL"}'
 
 ### Function
 
+#### [Cond](https://open-source.telperion.tr/js-utils/function/cond)
+Picks a result from `[when, then]` pairs, like Lisp's `cond`: the first pair whose `when` is truthy gives its `then`. A flat replacement for nested ternaries.
+
+- `when` and `then` are each a value or a function; a function is always called, anything else is used as it is.
+- Functions are lazy: a later pair runs only when the earlier ones did not match, so it may rely on what they ruled out.
+- Every value is a valid result, `false`, `null`, `0` and `''` included. To return a function, wrap it: `[when, () => fn]`.
+- No match gives `undefined`. A last pair `[true, value]` is the default and drops `undefined` from the result type.
+
+```typescript
+import { cond } from "@telperion/js-utils/function";
+
+const problem = cond(
+  [error !== null, () => describeError(error)],
+  [!command, () => `Unknown command: ${name ?? '(none)'}`],
+  [!email || rest.length > 0, 'Give one email address.'],
+  [() => !!command?.confirm && !parsed?.values.yes, () => `${name} cannot be undone: add --yes to go ahead.`],
+  [true, null],
+); // string | null
+```
+
 #### [Debounce](https://open-source.telperion.tr/js-utils/modules/_function_debounce_.html)
 Debounces a function that delays invoking until after configured time have elapsed since the last time the debounced function was invoked
 

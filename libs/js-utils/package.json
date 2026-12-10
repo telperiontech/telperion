@@ -193,6 +193,7 @@
     "function/static/noop",
     "function/static/of",
     "function/call",
+    "function/cond",
     "function/debounce",
     "function/defer",
     "function/noop",
