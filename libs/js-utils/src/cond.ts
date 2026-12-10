@@ -16,7 +16,7 @@
  * * * *
  * Example usage:
  * ```typescript
- * import { cond } from "@telperion/js-utils/function/cond";
+ * import { cond } from "@telperion/js-utils/cond";
  *
  * const problem = cond(
  *   [error !== null, () => describeError(error)],

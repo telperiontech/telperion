@@ -27,6 +27,7 @@
     "find by key",
     "try catch",
     "compact",
+    "cond",
     "difference",
     "intersecion",
     "promise",
@@ -120,6 +121,7 @@
   "typings": "./index.d.ts",
   "_exports": [
     "compact",
+    "cond",
     "is-falsy",
     "is-truthy",
     "limit",
@@ -193,7 +195,6 @@
     "function/static/noop",
     "function/static/of",
     "function/call",
-    "function/cond",
     "function/debounce",
     "function/defer",
     "function/noop",

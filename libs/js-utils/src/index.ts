@@ -34,6 +34,7 @@ export * from '@telperion/js-utils/url';
 export { FormatBytesOptions, escapeHtml, formatBytes } from '@telperion/js-utils/string';
 
 export * from '@telperion/js-utils/compact';
+export * from '@telperion/js-utils/cond';
 export * from '@telperion/js-utils/is-falsy';
 export * from '@telperion/js-utils/is-truthy';
 export * from '@telperion/js-utils/open-promise';
