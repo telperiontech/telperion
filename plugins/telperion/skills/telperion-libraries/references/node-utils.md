@@ -38,7 +38,7 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 
 ## `@telperion/node-utils/ensure-directory`
 
-- `ensureDirectory` *function*
+- `ensureDirectory` *function* — Creates a directory, and its parents, unless it exists. Also on the command line, as `npx nu ensure-dir <dir>`.
 
 ## `@telperion/node-utils/env`
 
