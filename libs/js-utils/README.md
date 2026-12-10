@@ -1173,6 +1173,38 @@ const object = {
 const compacted = compact(object); // {z: 20}
 ```
 
+#### [Cond](https://open-source.telperion.tr/js-utils/cond)
+Picks a result from `[when, then]` pairs, like Lisp's `cond`: the first pair whose `when` is truthy gives its `then`. A flat replacement for nested ternaries.
+
+- `when` and `then` are each a value or a function; a function is always called, anything else is used as it is.
+- Functions are lazy: a later pair runs only when the earlier ones did not match, so it may rely on what they ruled out.
+- Every value is a valid result, `false`, `null`, `0` and `''` included. To return a function, wrap it: `[when, () => fn]`.
+- No match gives `undefined`. A last pair `[true, value]` is the default and drops `undefined` from the result type.
+
+```typescript
+import { cond } from "@telperion/js-utils";
+
+const problem = cond(
+  [error !== null, () => describeError(error)],
+  [!command, () => `Unknown command: ${name ?? '(none)'}`],
+  [!email || rest.length > 0, 'Give one email address.'],
+  [() => !!command?.confirm && !parsed?.values.yes, () => `${name} cannot be undone: add --yes to go ahead.`],
+  [true, null],
+); // string | null
+```
+
+A function given as `then` is called, never returned. To get the function itself, wrap it once more:
+
+```typescript
+cond([bar, console.log]);       // calls console.log() and gives undefined: void | undefined
+cond([bar, () => console.log]); // gives console.log
+
+const action = cond([foo, () => getUsers], [bar, () => () => getUsers(page)]);
+action?.(); // runs later
+```
+
+The types catch the unwrapped form: its result is the function's return type, so calling it does not compile.
+
 #### [Is Falsy](https://open-source.telperion.tr/js-utils/modules/_is_falsy_.html)
 Returns whether the entered value is falsy
 

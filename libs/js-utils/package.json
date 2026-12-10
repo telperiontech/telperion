@@ -27,6 +27,7 @@
     "find by key",
     "try catch",
     "compact",
+    "cond",
     "difference",
     "intersecion",
     "promise",
@@ -120,6 +121,7 @@
   "typings": "./index.d.ts",
   "_exports": [
     "compact",
+    "cond",
     "is-falsy",
     "is-truthy",
     "limit",
