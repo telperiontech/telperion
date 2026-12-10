@@ -1,7 +1,7 @@
 import type { FetchDemoRequest } from '@osw/lab';
 
 /** The live demos: each is a Nest app of its own in the lab's Service Worker, under `api/<name>/` */
-export type DemoName = 'jwt-auth' | 'bearer-token' | 'claim-binding' | 'access' | 'dtos';
+export type DemoName = 'jwt-auth' | 'bearer-token' | 'claim-binding' | 'access' | 'dtos' | 'sign-in';
 
 /** A token the lab frame signs for a request, standing in for an identity provider */
 export interface DemoTokenSpec {

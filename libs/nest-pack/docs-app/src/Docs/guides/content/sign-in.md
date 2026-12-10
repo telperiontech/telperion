@@ -56,3 +56,9 @@ A cross-site page can make the browser send a cookie with a form post, but it ca
 | `header` | none | The header writes must carry, with any value |
 | `unauthorized` | `'Unauthorized'` | The 401's message, or `(request) => HttpException` |
 | `forbidden` | `'Forbidden'` | The 403's message, or `(request) => HttpException` |
+
+## Live demo
+
+The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a real Nest app on [`NestFetch`](/nest-pack/fetch/nest-fetch) with the guard above: `ada@` and `bob@example.com` are admins, the sign-in may be 15 minutes old, and writes need `x-admin`. A page can't set a `Cookie` header on fetch, so an `x-session` header stands in for the session cookie. Each row sends its own session and shows what Nest answered.
+
+<!-- demo: sign-in -->

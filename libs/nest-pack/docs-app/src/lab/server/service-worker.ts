@@ -8,6 +8,7 @@ import { BearerTokenDemo } from './bearer-token/bearer-token-demo.module';
 import { ClaimBindingDemo } from './claim-binding/claim-binding-demo.module';
 import { DtosDemo } from './dtos/dtos-demo.module';
 import { JwtAuthDemo } from './jwt-auth/jwt-auth-demo.module';
+import { SignInDemo } from './sign-in/sign-in-demo.module';
 
 /** Starts a demo's Nest app with every route under its folder */
 const nest =
@@ -26,4 +27,5 @@ new LabFetchServer({
 	'claim-binding': nest(ClaimBindingDemo),
 	access: nest(AccessDemo),
 	dtos: nest(DtosDemo),
+	'sign-in': nest(SignInDemo),
 } satisfies Record<DemoName, LabFetchAppStart>).serve();
