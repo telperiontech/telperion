@@ -52,7 +52,7 @@ Events carry the ID over: an event without an `id` field has the ID of the last 
 
 Run each scenario and watch the `Last-Event-ID` header the server receives, the delay of each `reconnecting` message, and how the stream ends.
 
-<!-- demo -->
+<!-- demo: reconnection -->
 
 - **resume**: the server ends the response after three events; the next request asks for what comes after the last one.
 - **drop**: the half-written event is never emitted, and the client resumes after the last complete one.

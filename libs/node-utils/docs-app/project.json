@@ -1,0 +1,22 @@
+{
+  "name": "osw/node-utils",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/node-utils/docs-app/src",
+  "projectType": "application",
+  "tags": ["scope:osw", "type:docs-app", "framework:react"],
+  "implicitDependencies": ["node-utils", "messenger", "osw/kit/tokens", "osw/kit/api"],
+  "metadata": {
+    "description": "Docs remote; serve, build, generate-model and build/lab (the live demos' lab page, see @osw/lab) targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin. build/lab uses webpack.lab.config.ts: the lab's Service Worker runs small fetch apps built on node-utils."
+  },
+  "targets": {
+    "serve/app": {
+      "options": { "port": 10538 }
+    },
+    "build/app": {
+      "options": { "compiler": "swc" }
+    },
+    "build/lab": {
+      "options": { "webpackConfig": "libs/node-utils/docs-app/webpack.lab.config.ts" }
+    }
+  }
+}

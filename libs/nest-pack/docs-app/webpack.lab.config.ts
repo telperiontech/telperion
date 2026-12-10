@@ -1,6 +1,6 @@
 import type { Configuration, RuleSetRule } from 'webpack';
 import { NormalModuleReplacementPlugin, ProvidePlugin } from 'webpack';
-import { labConfig } from '@osw/build';
+import { labConfig, singleFileWorker } from '@osw/build';
 import { FetchBundling } from '@telperion/nest-pack/fetch/node';
 
 /** Optional packages the demos use: `ValidationPipe` of the DTO guide's demo */
@@ -35,21 +35,6 @@ function nestOnFetch(config: Configuration): void {
 	};
 	// Nest's loaders of optional packages require by expression; the packages it needs are bundled eagerly
 	config.ignoreWarnings = [...(config.ignoreWarnings ?? []), { module: /[\\/]@nestjs[\\/](common|core)[\\/]/, message: /Critical dependency/ }];
-}
-
-/**
- * A Service Worker is one file: it may not `import()` (Nest's optional packages would be lazy
- * chunks), and a classic one may not `import` a chunk shared with the page
- */
-function singleFileWorker(config: Configuration): void {
-	config.module = {
-		...config.module,
-		parser: {
-			...config.module?.parser,
-			javascript: { ...config.module?.parser?.['javascript'], dynamicImportMode: 'eager' },
-		},
-	};
-	config.optimization = { ...config.optimization, splitChunks: false, runtimeChunk: false };
 }
 
 /** Nest's dependency injection reads constructor types from `design:paramtypes` */

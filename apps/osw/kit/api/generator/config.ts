@@ -71,7 +71,18 @@ export const sourceRoots = (config: ApiModelConfig): SourceRoot[] =>
 			prefix: '',
 			importSubpath: (id) => id,
 			barrel: (sourcePath) => sourcePath,
-			category: (id) => [...id.split('/').slice(0, -1), rootCategory(config)][0],
+			category: (id) => folderCategory(config, id),
 		},
 	];
 export const rootCategory = (config: ApiModelConfig) => config.rootCategory ?? 'core';
+
+/**
+ * Category of a module in the library's single `src`: its deepest folder listed in `categories`
+ * (e.g. `testing/http` for `testing/http/http-session`), else its first folder, else the root category
+ */
+const folderCategory = (config: ApiModelConfig, id: string): string => {
+	const folders = id.split('/').slice(0, -1);
+	const prefixes = folders.map((_, index) => folders.slice(0, index + 1).join('/')).reverse();
+
+	return [...prefixes.filter((prefix) => prefix in (config.categories ?? {})), ...prefixes.slice(-1), rootCategory(config)][0];
+};

@@ -16,6 +16,11 @@ export class DemoTokens {
 			.sign(DemoTokens.#key);
 	}
 
+	/** The `Authorization` header a request with `token` carries; none without one */
+	static authorization(token?: DemoTokenSpec): Promise<Record<string, string>> {
+		return token ? DemoTokens.issue(token).then((jwt) => ({ authorization: `Bearer ${jwt}` })) : Promise.resolve({});
+	}
+
 	/** The payload of a valid token; rejects with jose's errors (`ERR_JWT_EXPIRED` for an expired one) */
 	static verify<Payload extends object>(token: string): Promise<Payload> {
 		return jwtVerify<Payload>(token, DemoTokens.#key).then(({ payload }) => payload);

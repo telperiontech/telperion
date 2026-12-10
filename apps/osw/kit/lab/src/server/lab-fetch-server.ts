@@ -1,5 +1,5 @@
 import { catchError, defer, firstValueFrom, of, shareReplay, type Observable } from 'rxjs';
-import { ApiReplies } from './api-route';
+import { ApiReplies, type ApiRoute, type ApiRoutes } from './api-route';
 import { LabServiceWorkerScope } from './lab-service-worker-scope';
 
 /** An app on a fetch runtime: answers web requests, e.g. `NestFetch.create` of `@telperion/nest-pack/fetch` */
@@ -67,6 +67,30 @@ export class LabFetchServer {
 
 		return firstValueFrom(app$).then((app) => app.handle(request));
 	}
+
+	/**
+	 * An app answered by `routes` (`<METHOD> <path>` below its folder, 404 for any other), for demos
+	 * of plain functions that need no server framework
+	 *
+	 * @example
+	 * ```ts
+	 * new LabFetchServer({
+	 *   metrics: LabFetchServer.routes({ 'GET metrics': async () => ({ response: new Response(render()) }) }),
+	 * }).serve();
+	 * ```
+	 */
+	static routes(routes: ApiRoutes): LabFetchAppStart {
+		return async (prefix) => ({
+			handle: (request) => {
+				const url = new URL(request.url);
+				const route = routes[`${request.method} ${url.pathname.slice(`${prefix}/`.length)}`] ?? LabFetchServer.#notFoundRoute;
+
+				return route(request, url).then(({ response }) => response);
+			},
+		});
+	}
+
+	static readonly #notFoundRoute: ApiRoute = async () => ApiReplies.json(404, { message: 'Not Found' });
 
 	/** An app that answers every request with `status` and `message` */
 	static #answering(status: number, message: string): LabFetchApp {

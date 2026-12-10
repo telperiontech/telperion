@@ -5,7 +5,7 @@ A service's RS256 token signing keys (an identity provider's ID and access token
 - A new key is **published** in the JWKS at once and starts **signing** `SigningKeySchedule.LEAD` (20 minutes) later, so every verifier has it before the first token with its `kid` arrives. The very first key signs at once.
 - The newest key that signs is **current**; a key **retires** when its successor takes over and stays published for `retentionMs`, then **expires** and its row is deleted.
 - A successor is added `LEAD` before the current key has signed for `rotationMs`.
-- Private keys are encrypted at rest with an `AesGcmCipher` (`@telperion/node-utils/crypto`), bound to their `kid`, so a database dump alone reveals nothing and a key copied into another row does not decrypt.
+- Private keys are encrypted at rest with an [`AesGcmCipher`](/node-utils/crypto/aes-gcm-cipher) (`@telperion/node-utils/crypto`), bound to their `kid`, so a database dump alone reveals nothing and a key copied into another row does not decrypt.
 - Every instance loads the keys at bootstrap (the service does not start without a usable key), every minute and whenever another instance announces a change over Postgres `NOTIFY` on `signing_key_<name>`. Concurrent instances add each generation once (unique `generation`).
 
 ```typescript

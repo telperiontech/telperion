@@ -1,0 +1,134 @@
+## HTTP Session
+`fetch` with a cookie jar per host and no automatic redirects, for end-to-end tests of HTTP flows: follow redirects (e.g. the hops of an OAuth login) one by one and look at each response.
+
+```typescript
+import { HttpSession } from '@telperion/node-utils/testing/http';
+
+const http = new HttpSession();
+const login = await http.postJson(`${idp}/login`, { email, password }, { 'x-csrf-token': csrf });
+
+expect(login.status).toBe(302);
+await http.request(new URL(login.headers.get('location')!, idp));
+expect(http.hasCookie(app, 'session')).toBe(true);
+```
+
+- `request(url, init?)`: `fetch` with the cookies stored for the URL's host (replacing a `cookie` header in `init`) and `redirect: 'manual'`; stores the cookies the response sets
+- `postJson(url, body, headers?)`: POSTs `body` as JSON
+- `cookie(url, name)` and `hasCookie(url, name)`: the cookies stored for the URL's host
+
+Cookies are kept per host, port included (browsers share them across ports). `Path`, `Domain`, `Secure`, `HttpOnly` and `SameSite` are ignored. A cookie is removed when a response sets it empty, with `Max-Age` 0 or less, or with an `Expires` in the past (`Max-Age` wins over `Expires`).
+
+## Event Stream
+Reads a `text/event-stream` response as its events arrive, for end-to-end tests of live APIs. Unlike `EventSource`, it sends any headers (e.g. `Authorization`) and does not reconnect (for a client that does, see [`@telperion/sse`](/sse)). Requires `rxjs` (7) and `@telperion/sse` (1), whose parser it uses.
+
+```typescript
+import { EventStream } from '@telperion/node-utils/testing/http';
+
+const stream = await EventStream.open(`${api}/events`, {
+  headers: { authorization: `Bearer ${token}` },
+  ignore: event => event.type === 'ping', // keep-alive events
+});
+
+expect(stream.response.status).toBe(200);
+await createItem();
+
+const [created] = await stream.next(1); // { id, type, data }
+expect(JSON.parse(created.data)).toMatchObject({ type: 'item.created' });
+
+await stream.close();
+```
+
+- `EventStream.open(url, options?)`: sends the request (`options` are `fetch` options, `accept: text/event-stream` is added) and starts reading; check `response.status` before waiting
+- `next(count, timeout = 15000)`: the first `count` events of the stream, counted from its start, as soon as they have arrived. Rejects when the time is up (`Got 1 of 2 events in 15000 ms`) or the stream ends first
+- `events$`: every event from the start, then each new one, as an observable
+- `close()`: aborts the request; resolves once reading has stopped
+
+Waiting needs no test framework and does not poll. Events are parsed as the SSE standard says (by `EventStreamParser` of `@telperion/sse`): `event` (default `'message'`), multi-line `data`, and `id`, the last event ID, which carries over to later events (`''` before the first one) as in `EventSource`; comments (`: keep-alive`) and blocks without `data` are skipped, and any line ending is accepted.
+
+## Memory Mail Transport
+A nodemailer transport that keeps every mail in memory instead of sending it: no network, no SMTP server.
+
+```typescript
+import { MemoryMailTransport } from '@telperion/node-utils/testing/mail';
+import { createTransport } from 'nodemailer';
+
+const mails = new MemoryMailTransport();
+const module = await Test.createTestingModule({ imports: [AppModule] })
+  .overrideProvider(MAIL_TRANSPORT).useValue(createTransport(mails))
+  .compile();
+
+// … invite someone …
+expect(mails.sent.at(-1)).toMatchObject({ to: 'carol@example.com', subject: 'Invitation' });
+```
+
+- `sent` holds every mail in order, as the options given to `sendMail` (the transporter's defaults merged in)
+- `sendMail` resolves with the mail's `envelope` and `messageId`, like an SMTP transport
+- It does not import `nodemailer`. `sent` is typed with the common fields (`from`, `to`, `cc`, `bcc`, `subject`, `text`, `html`); use `new MemoryMailTransport<SendMailOptions>()` for all of them
+
+## TypeORM Memory Repository
+Just enough of a TypeORM `Repository` for unit tests, keeping rows in an array. Requires `typeorm` (0.3 or 1.x) in your project.
+
+```typescript
+import { IsNull, MoreThan } from 'typeorm';
+import { MemoryRepository } from '@telperion/node-utils/testing/typeorm';
+
+const users = new MemoryRepository<User>({
+  name: 'User', // used in EntityNotFoundError messages
+  createDateColumn: 'createdAt', // filled on insert, like @CreateDateColumn()
+  updateDateColumn: 'updatedAt', // set on save and update, like @UpdateDateColumn()
+});
+const service = new UserService(users.asRepository());
+
+await users.save([
+  users.create({ email: 'a@example.com', age: 30, deletedAt: null }),
+  users.create({ email: 'b@example.com', age: 20, deletedAt: new Date() }),
+]);
+
+await users.findBy({ deletedAt: IsNull(), age: MoreThan(25) });
+expect(users.rows).toHaveLength(2);
+```
+
+Options: `primaryKey` (default `'id'`), `generateId` (default `randomUUID`), `name`, `createDateColumn`, `updateDateColumn` (no date columns are set unless configured).
+
+Methods: `create`, `save` (one entity or an array), `find`, `findBy`, `findOne`, `findOneBy`, `findOneOrFail`, `findOneByOrFail` (throw TypeORM's `EntityNotFoundError`), `findAndCount`, `count`, `countBy`, `exists`, `existsBy`, `update`, `delete` (criteria may be `where` conditions or primary key values), `remove`, `clear`.
+
+Queries:
+- `where` as an object, or an array of objects (OR)
+- operators: `IsNull`, `Not`, `Equal`, `In`, `Any`, `LessThan`, `LessThanOrEqual`, `MoreThan`, `MoreThanOrEqual`, `Between`, `Like`, `ILike`, `And`, `Or`
+- `Like` is case-sensitive (as in PostgreSQL), `ILike` is not; comparisons with `NULL` columns are false, as in SQL
+- `order` with several keys, `ASC`/`DESC`/`1`/`-1` and `{ direction, nulls }` (nulls last ascending, first descending by default)
+- `skip` and `take`
+
+Anything else throws `MemoryRepository.UnsupportedQueryError` with a clear message: `Raw()`, array and JSON operators, relations in `where` or `order`, and `null`/`undefined` as a condition value (use `IsNull()`, as TypeORM 1.x requires by default). `update` and `delete` reject empty criteria, like TypeORM.
+
+Rows are the entity objects themselves: `save` stores and fills in the object it receives (as TypeORM does), and finds return the stored objects.
+
+## TypeORM Memory Data Source
+Just enough of a TypeORM `DataSource` for unit tests of code that uses transactions: a `MemoryRepository` per registered entity, with `getRepository`, `manager` and `transaction`.
+
+```typescript
+import { MemoryDataSource } from '@telperion/node-utils/testing/typeorm';
+
+const db = new MemoryDataSource();
+const projects = db.register(Project, { createDateColumn: 'createdAt' }); // MemoryRepository options
+const members = db.register(Member);
+const service = new ProjectService(db.asDataSource());
+
+await expect(service.createWithMembers({ name: 'Apollo', members: ['invalid'] })).rejects.toThrow();
+
+expect(projects.rows).toEqual([]); // the failed transaction was rolled back
+```
+
+- `register(entity, options?)` adds a `MemoryRepository` for the entity and returns it, for seeding and assertions
+- `repository(entity)` returns that `MemoryRepository`; `getRepository(entity)` returns it as TypeORM's `Repository`. Both throw TypeORM's `EntityMetadataNotFoundError` for entities that are not registered
+- `manager` is an `EntityManager` with `getRepository` and `transaction`; transaction work receives it
+- `transaction(work)` and `transaction(isolationLevel, work)`: when `work` throws or rejects, every registered repository gets back its rows from before the transaction, and the error is rethrown. Nested transactions roll back on their own
+- `asDataSource()` casts to the `DataSource` type the code under test injects
+
+Not supported:
+- isolation: the isolation level is accepted and ignored, and other calls see a transaction's changes at once
+- locks: `lock` in find options is ignored
+- column defaults: only what `MemoryRepository` options configure (primary key, create and update dates) is filled in
+- `relations`: repositories are independent, nothing is joined or cascaded
+
+`find` returns the stored objects and `update` changes them in place, so read the values you need (e.g. the old value for an audit entry) before calling `update`. After a rollback the repositories hold copies of the earlier rows: find rows again instead of reusing references.

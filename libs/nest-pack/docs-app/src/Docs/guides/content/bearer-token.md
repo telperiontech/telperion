@@ -1,6 +1,6 @@
 ## A token for one route
 
-Creates a guard that lets a request through when its `Authorization: Bearer <token>` header carries one fixed token, e.g. for a Prometheus `/metrics` endpoint or an internal webhook. The token is compared with `safeEqual` of [`@telperion/node-utils/crypto`](https://github.com/telperiontech/telperion/tree/main/libs/node-utils#safe-equal), in constant time and without revealing its length.
+Creates a guard that lets a request through when its `Authorization: Bearer <token>` header carries one fixed token, e.g. for a Prometheus `/metrics` endpoint or an internal webhook. The token is compared with `safeEqual` of [`@telperion/node-utils/crypto`](/node-utils/guides/encryption#safe-equal), in constant time and without revealing its length.
 
 ```typescript
 import { createBearerTokenGuard } from '@telperion/nest-pack/auth';

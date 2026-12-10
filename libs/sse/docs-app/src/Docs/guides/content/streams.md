@@ -56,6 +56,6 @@ client.connect('/api/events').subscribe(message => {
 
 The lab frame below is a separate document on this docs remote's origin. It runs a real `SseClient`. Its Service Worker plays the server, so the demo works on a static site. Each run calls `connect()`. The timeline shows what the client emitted on the left, and what the server received and wrote on the right. Raw bytes show their line ends as `↵`.
 
-<!-- demo -->
+<!-- demo: streams -->
 
 “Stop” unsubscribes: the request is aborted and the server sees it go. The POST run sends a JSON body, which `EventSource` cannot do. With `reconnect: false` its stream completes when the server ends the response.

@@ -2,7 +2,7 @@
 
 This page is the client. The lab frame below is a separate document on this docs remote's own origin, and hosts the requests. Each button sends one request over `window.postMessage`; the wire log lists what the page sent and saw, and what the frame received and answered.
 
-<!-- demo -->
+<!-- demo: iframe -->
 
 The frame's host has no target frame, so its listeners receive `{ data, sender }`: look at the `received` rows.
 

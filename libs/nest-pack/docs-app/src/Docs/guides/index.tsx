@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ApiGuide } from '@osw/api';
+import { GuideArticle, type ApiGuide } from '@osw/api';
 import { LiveDemo } from '../lab';
 import { GUIDE_CATALOG, type GuideId } from './catalog';
 import access from './content/access.md';
@@ -12,7 +12,6 @@ import serviceBootstrap from './content/service-bootstrap.md';
 import serviceCli from './content/service-cli.md';
 import signingKeys from './content/signing-keys.md';
 import spa from './content/spa.md';
-import { GuideArticle } from './GuideArticle';
 
 /** Each guide's markdown, and the live demos its `<!-- demo: <name> -->` markers place */
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {

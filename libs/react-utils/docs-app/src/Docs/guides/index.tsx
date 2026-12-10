@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ApiGuide } from '@osw/api';
+import { GuideArticle, type ApiGuide } from '@osw/api';
 import { LiveDemo } from '../lab';
 import { GUIDE_CATALOG, type GuideId } from './catalog';
 import authFetch from './content/auth-fetch.md';
@@ -8,7 +8,6 @@ import forms from './content/forms.md';
 import observables from './content/observables.md';
 import smallHooks from './content/small-hooks.md';
 import storage from './content/storage.md';
-import { GuideArticle } from './GuideArticle';
 
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
 	observables: { source: observables, demos: { observable: <LiveDemo demo="observable" /> } },
