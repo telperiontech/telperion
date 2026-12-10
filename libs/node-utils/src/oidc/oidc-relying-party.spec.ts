@@ -155,12 +155,12 @@ describe('OidcRelyingParty', () => {
       const request = rp.newRequest();
 
       provider.token({
-        id_token: await provider.idToken({ sub: 'u1', nonce: request.nonce, email: ' ada@example.com ', email_verified: true, name: 'Ada' }),
+        id_token: await provider.idToken({ sub: 'u1', nonce: request.nonce, email: ' ada@example.com ', email_verified: true, name: 'Ada', picture: 'https://cdn.example.com/ada.png' }),
         refresh_token: 'r1',
       });
 
       expect(await rp.complete('c1', request, ISSUER)).toEqual({
-        identity: { issuer: ISSUER, subject: 'u1', email: 'ada@example.com', emailVerified: true, name: 'Ada' },
+        identity: { issuer: ISSUER, subject: 'u1', email: 'ada@example.com', emailVerified: true, name: 'Ada', picture: 'https://cdn.example.com/ada.png' },
         refreshToken: 'r1',
       });
 
@@ -227,7 +227,7 @@ describe('OidcRelyingParty', () => {
       provider.token({ id_token: await provider.idToken({ sub: 'u1', email: 'ada@example.com', name: 'Ada' }), refresh_token: 'r2' });
 
       expect(await relyingParty().refresh('r1', 'u1')).toEqual({
-        profile: { email: 'ada@example.com', emailVerified: false, name: 'Ada' },
+        profile: { email: 'ada@example.com', emailVerified: false, name: 'Ada', picture: null },
         refreshToken: 'r2',
       });
     });
@@ -247,7 +247,7 @@ describe('OidcRelyingParty', () => {
       );
 
       expect(await relyingParty().refresh('r1', 'u1')).toEqual({
-        profile: { email: 'ada@example.com', emailVerified: true, name: null },
+        profile: { email: 'ada@example.com', emailVerified: true, name: null, picture: null },
         refreshToken: null,
       });
       await expect(relyingParty().refresh('r1', 'u2')).rejects.toThrow('Userinfo is for another subject');
@@ -329,8 +329,23 @@ describe('OidcRelyingParty', () => {
         email: null,
         emailVerified: false,
         name: 'x'.repeat(200),
+        picture: null,
       });
       expect(OidcRelyingParty.profileFromClaims({ name: '   ' }, mapping).name).toBeNull();
+    });
+
+    it('should read the photo from the standard picture claim, or the mapped one', () => {
+      const claims = { photo: 'https://cdn.example.com/a.png', picture: ' https://cdn.example.com/b.png ' };
+
+      expect(OidcRelyingParty.profileFromClaims(claims, mapping).picture).toBe('https://cdn.example.com/b.png');
+      expect(OidcRelyingParty.profileFromClaims(claims, { ...mapping, picture: 'photo' }).picture).toBe('https://cdn.example.com/a.png');
+      expect(OidcRelyingParty.profileFromClaims({}, mapping).picture).toBeNull();
+    });
+
+    it('should take only https photo URLs of at most 2048 characters', () => {
+      const rejected = ['http://cdn.example.com/a.png', 'data:image/png;base64,AAAA', 'javascript:alert(1)', '/a.png', 42, `https://cdn.example.com/${'x'.repeat(2048)}`];
+
+      expect(rejected.map(picture => OidcRelyingParty.profileFromClaims({ picture }, mapping).picture)).toEqual(rejected.map(() => null));
     });
   });
 });

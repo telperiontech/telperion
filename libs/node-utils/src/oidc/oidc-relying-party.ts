@@ -244,7 +244,8 @@ export class OidcRelyingParty {
    * Reads the profile from provider claims according to the {@link ClaimMapping}
    *
    * A value that doesn't look like an email (e.g. a `preferred_username` that is a plain login name) is ignored.
-   * Trusting the provider's emails covers a missing `email_verified`, never an explicit `false`.
+   * Trusting the provider's emails covers a missing `email_verified`, never an explicit `false`. A photo URL counts only
+   * when it is an absolute `https` URL of at most 2048 characters.
    *
    * @param claims The ID token's or userinfo's claims
    * @param mapping Which claims hold the profile
@@ -257,7 +258,14 @@ export class OidcRelyingParty {
     const name = typeof rawName === 'string' && rawName.trim() ? rawName.trim().slice(0, 200) : null;
     const verified = claims['email_verified'] === true || (mapping.trustEmail && claims['email_verified'] !== false);
 
-    return { email, emailVerified: email !== null && verified, name };
+    return { email, emailVerified: email !== null && verified, name, picture: OidcRelyingParty.#httpsUrl(claims[mapping.picture ?? 'picture']) };
+  }
+
+  /** The value when it is an absolute `https` URL of at most 2048 characters, otherwise `null` */
+  static #httpsUrl(value: unknown): string | null {
+    const url = typeof value === 'string' && value.length <= 2048 ? URL.parse(value.trim()) : null;
+
+    return url?.protocol === 'https:' ? url.href : null;
   }
 
   /** POSTs to the token endpoint with client_secret_basic */
