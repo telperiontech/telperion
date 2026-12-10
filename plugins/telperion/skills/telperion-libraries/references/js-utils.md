@@ -83,6 +83,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 ## `@telperion/js-utils/function`
 
 - `call` *function* — Calls the given function without arguments and returns its result. Handy for running an inline initializer where an expression is expected.
+- `cond` *function* — Picks a result from `[when, then]` pairs, like Lisp's `cond`: the pairs are tried in order, and the first whose `when` is truthy gives its `then` as the result. A flat replacement for nested ternaries.
 - `debounce` *function* — * * * Example usage: ```typescript import { debounce } from "@telperion/js-utils/promise";
 - `DebounceFunction` *type*
 - `debounceWithKey` *function*
