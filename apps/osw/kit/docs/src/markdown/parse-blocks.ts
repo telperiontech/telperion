@@ -24,12 +24,13 @@ const HEADING = /^\s*(#{1,6})\s+(.+)$/;
 const LIST_ITEM = /^(\s*)([*-]|\d+\.)\s+(.+)$/;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_SEPARATOR = /^\s*\|(\s*:?-+:?\s*\|)+\s*$/;
+/** A row's cells; `\|` is a pipe inside a cell, also in code spans, as in GitHub's tables */
 const cellsOf = (row: string) =>
 	row
 		.trim()
-		.replace(/^\||\|$/g, '')
-		.split('|')
-		.map((cell) => cell.trim());
+		.replace(/^\||(?<!\\)\|$/g, '')
+		.split(/(?<!\\)\|/)
+		.map((cell) => cell.replaceAll('\\|', '|').trim());
 /** `![alt](src)` as a paragraph of its own; groups: alt, src */
 const IMAGE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 const isLabel =(text: string) => text.endsWith(':') && text.length <= 48 && !text.includes('`');
