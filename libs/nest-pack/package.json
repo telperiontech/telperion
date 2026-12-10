@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
+  "description": "NestJS utilities: JWT, bearer token, recent sign-in and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -23,6 +23,9 @@
     "bearer token",
     "public route",
     "bearer token guard",
+    "admin guard",
+    "csrf",
+    "max_age",
     "static token",
     "metrics endpoint",
     "prometheus",

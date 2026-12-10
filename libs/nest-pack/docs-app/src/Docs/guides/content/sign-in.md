@@ -1,0 +1,58 @@
+## A recent sign-in of an allowed user
+
+`createSignInGuard` makes a guard for routes that need a recent sign-in of an allowed user, e.g. an admin panel's API on a cookie session. The app finds the sign-in its own way (`resolve`); the guard checks its age, asks `allows` about the principal, requires a header on writes against CSRF, and hands the principal to the handler.
+
+```typescript
+import { createSignInGuard } from '@telperion/nest-pack/auth';
+
+export const AdminGuard = createSignInGuard({
+  inject: [SessionsService, AccountsService, AppConfig],
+  resolve: async (request: Request, sessions: SessionsService, accounts: AccountsService) => {
+    const session = await sessions.find(request.cookies['session']);
+    const account = session && (await accounts.get(session.accountId));
+    return account && { principal: { account, session }, authTime: session.authTime };
+  },
+  maxAge: 15 * 60 * 1000,
+  allows: ({ account }, _request, _sessions, _accounts, config: AppConfig) =>
+    account.emailVerified && config.adminEmails.has(account.email.toLowerCase()),
+  header: 'x-admin',
+  unauthorized: () => new HttpException({ code: 'sign_in_required' }, HttpStatus.UNAUTHORIZED),
+  forbidden: () => new HttpException({ code: 'not_admin' }, HttpStatus.FORBIDDEN),
+});
+
+@Controller('admin')
+@UseGuards(AdminGuard)
+export class AdminController {
+  @Get('me')
+  me(@AdminGuard.principal() admin: AdminSignIn) {}
+
+  @Delete('people/:id')
+  remove(@AdminGuard.principal() admin: AdminSignIn, @Param('id') id: string) {}
+}
+```
+
+| Request | Answer |
+| --- | --- |
+| `resolve` finds no sign-in | **401** `unauthorized` |
+| the sign-in's `authTime` is `maxAge` or older | **401** `unauthorized`: the user signs in again |
+| `allows` refuses the principal | **403** `forbidden` |
+| not `GET`, `HEAD` or `OPTIONS`, and without `header` | **403** `forbidden` |
+| otherwise | passes; the principal is on `@AdminGuard.principal()` and `AdminGuard.principalOf(request)` |
+
+`authTime` is when the user last authenticated (like OIDC's `auth_time`), not when the session was last used, so a long session still asks for a fresh sign-in before the guarded routes.
+
+## The header against CSRF
+
+A cross-site page can make the browser send a cookie with a form post, but it can't add a custom header without a CORS preflight, which the app does not allow. So requiring a header on writes keeps other sites from acting with the user's session. The client sends it with every write; with `@telperion/ng-pack/http`, `apiHeadersInterceptor` adds it to the requests of one API service.
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `resolve` | | `(request, ...deps)`: `{ principal, authTime }` (a `Date` or epoch milliseconds), or `null`/`undefined`; may be async |
+| `inject` | `[]` | Providers handed to `resolve`, `allows` and `maxAge` |
+| `maxAge` | any age | Milliseconds, or `(...deps) => number` read once when Nest creates the guard |
+| `allows` | every principal | `(principal, request, ...deps)`: whether the principal may use the routes; may be async |
+| `header` | none | The header writes must carry, with any value |
+| `unauthorized` | `'Unauthorized'` | The 401's message, or `(request) => HttpException` |
+| `forbidden` | `'Forbidden'` | The 403's message, or `(request) => HttpException` |

@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, recent sign-in and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter
 
 ## `@telperion/nest-pack/access`
 
@@ -30,6 +30,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `createBearerTokenGuard` *function* — Creates a guard that lets a request through when its `Authorization: Bearer <token>` header carries one fixed token, e.g. for a Prometheus `/metrics` endpoint or an internal webhook. The token is compared with `safeEqual` of `@telperion/node-utils/crypto`, in constant time and without revealing its length; the scheme is case-insensitive.
 - `createClaimBoundVerifier` *function* — Creates a {@link JwtAuthGuardVerifier} for `createJwtAuthGuard` that binds a claim of the token to a value taken from the request: a token is accepted only when it verifies and its claim equals the request's value (`Object.is`), otherwise the guard answers **401**. Use it to keep tokens where they were issued, e.g. a tenant's token on the tenant's host, an organization's token on the organization's routes, or a device's token with the device's header.
 - `createJwtAuthGuard` *function* — Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`:
+- `createSignInGuard` *function* — Creates a guard for routes that need a recent sign-in of an allowed user, e.g. an admin panel's API on a cookie session. `resolve` finds the request's sign-in through the app's own services, then:
 - `JwtAuthGuardBaseOptions` *interface* — The options of {@link createJwtAuthGuard } besides the verification
 - `JwtAuthGuardCustomVerifierOptions` *interface* — Verification with a verifier of its own
 - `JwtAuthGuardJwtServiceOptions` *interface* — Verification with the `JwtService` of `@nestjs/jwt`
@@ -38,6 +39,11 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `JwtAuthGuardRequest` *interface* — What a {@link createJwtAuthGuard } reads from a request
 - `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
 - `JwtAuthGuardVerifier` *interface* — Verifies tokens for a {@link createJwtAuthGuard } in place of the `JwtService` of `@nestjs/jwt`, e.g. with `jwtVerify` and a JWKS of `jose`. Provide it under the token given as `verifier`.
+- `SignIn` *interface* — A sign-in {@link SignInGuardOptions.resolve} found for a request: who signed in, and when
+- `SignInGuardOptions` *interface* — Options of {@link createSignInGuard }
+- `SignInGuardRefusal` *type* — How a sign-in guard answers a refusal: the message of Nest's own exception, or a function that builds the exception for the request, e.g. one with a `{ code }` body of the app's API
+- `SignInGuardRequest` *interface* — The parts of an HTTP request a sign-in guard reads itself: the method and the headers (for `header`)
+- `SignInGuardType` *interface* — The guard class {@link createSignInGuard } returns
 
 ## `@telperion/nest-pack/bootstrap`
 
