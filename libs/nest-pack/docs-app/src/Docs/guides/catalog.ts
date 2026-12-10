@@ -2,6 +2,7 @@
 export const GUIDE_CATALOG = [
 	{ id: 'jwt-auth', title: 'JWT auth', summary: 'A global guard that requires a valid JWT, public routes, verifiers of your own and optional users on public routes.' },
 	{ id: 'bearer-token', title: 'Bearer token routes', summary: 'One fixed token for a metrics endpoint or a webhook, compared in constant time, and 404 while it is unset.' },
+	{ id: 'sign-in', title: 'Recent sign-in guards', summary: 'Routes for allowed users with a recent sign-in, e.g. an admin panel: max age, allow-list and a header against CSRF.' },
 	{ id: 'claim-binding', title: 'Claim-bound tokens', summary: 'Tokens that pass only where they were issued: a claim of the token equal to a value of the request.' },
 	{ id: 'access', title: 'Access guards', summary: 'Routes about one entity: the caller\'s access from a route parameter, body or query, then 404 or 403.' },
 	{ id: 'host', title: 'Host resolution', summary: 'The tenant of a subdomain, resolved before guards and routes run, with 404 for unknown hosts.' },

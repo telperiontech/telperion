@@ -10,6 +10,7 @@ import host from './content/host.md';
 import jwtAuth from './content/jwt-auth.md';
 import serviceBootstrap from './content/service-bootstrap.md';
 import serviceCli from './content/service-cli.md';
+import signIn from './content/sign-in.md';
 import signingKeys from './content/signing-keys.md';
 import spa from './content/spa.md';
 
@@ -17,6 +18,7 @@ import spa from './content/spa.md';
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
 	'jwt-auth': { source: jwtAuth, demos: { 'jwt-auth': <LiveDemo demo="jwt-auth" /> } },
 	'bearer-token': { source: bearerToken, demos: { 'bearer-token': <LiveDemo demo="bearer-token" /> } },
+	'sign-in': { source: signIn, demos: {} },
 	'claim-binding': { source: claimBinding, demos: { 'claim-binding': <LiveDemo demo="claim-binding" /> } },
 	access: { source: access, demos: { access: <LiveDemo demo="access" /> } },
 	host: { source: host, demos: {} },
