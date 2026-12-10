@@ -10,6 +10,12 @@ const preset = {
   xl: { avatar: { size: 90 }, boxWidth: 120, boxHeight: 130, container: { sidePadding: 20 }, name: { maxLength: 20 } },
 };
 
+// sponsorkit writes an empty image when there are no sponsors; show an invitation instead.
+const placeholder = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="80" viewBox="0 0 800 80">
+  <text x="400" y="45" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#777">Be the first sponsor of Telperion</text>
+</svg>
+`;
+
 export default {
   github: { login: 'telperiontech', type: 'organization' },
   sponsorsAutoMerge: true,
@@ -19,6 +25,7 @@ export default {
   formats: ['svg'],
   width: 800,
   renderer: 'tiers',
+  onSvgGenerated: (svg) => (svg.includes('<image') ? svg : placeholder),
   tiers: [
     { title: 'Past Sponsors', monthlyDollars: -1, preset: preset.xs },
     { title: 'Supporters', preset: preset.base },
