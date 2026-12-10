@@ -271,6 +271,10 @@ For unsupported browsers, consider using a polyfill or providing fallback styles
 
 This library is part of the [Telperion](https://github.com/telperiontech/telperion) monorepo.
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 MIT © [Telperion Technology](https://github.com/telperiontech)

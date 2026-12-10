@@ -1,0 +1,47 @@
+name: Sponsors Image
+
+# Regenerates .github/sponsorkit/sponsors.svg (shown in the root README) from
+# GitHub Sponsors and Patreon with sponsorkit, and commits it when it changed.
+# Needs the SPONSORKIT_GITHUB_TOKEN and SPONSORKIT_PATREON_TOKEN repository secrets.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: sponsors-image
+  cancel-in-progress: false
+
+jobs:
+  sponsors:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Generate sponsors image
+        working-directory: .github/sponsorkit
+        env:
+          SPONSORKIT_GITHUB_TOKEN: ${{ secrets.SPONSORKIT_GITHUB_TOKEN }}
+          SPONSORKIT_PATREON_TOKEN: ${{ secrets.SPONSORKIT_PATREON_TOKEN }}
+        run: npx --yes sponsorkit@19.0.0
+
+      - name: Commit the image when it changed
+        run: |
+          git add .github/sponsorkit/sponsors.svg
+          if git diff --cached --quiet; then
+            echo "Sponsors image unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(sponsors): update sponsors image"
+          git push

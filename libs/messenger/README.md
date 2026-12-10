@@ -881,6 +881,10 @@ When adding new submodule support:
 
 See [TESTING-GUIDE.md](./docs/TESTING-GUIDE.md) for details on adding new submodules.
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 MIT © [Telperion Technology](https://github.com/telperiontech)

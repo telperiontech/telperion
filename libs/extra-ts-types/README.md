@@ -201,6 +201,10 @@ pattern.exec('https://example.com/books/123')?.pathname.groups.id; // '123'
 
 This package is part of the [Telperion](https://github.com/telperiontech) monorepo. Contributions are welcome!
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 MIT © [Telperion Technology](https://github.com/telperiontech)

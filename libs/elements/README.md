@@ -566,6 +566,10 @@ This library is actively being developed. More components will be added over tim
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## 📄 License
 
 MIT © [Telperion Technology](https://github.com/telperiontech)

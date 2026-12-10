@@ -607,6 +607,10 @@ Run `pnpm nx test ng-pack` to execute the unit tests. It runs both suites:
 
 Run `pnpm nx build ng-pack` to build the library.
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/LICENSE) © Telperion Technology

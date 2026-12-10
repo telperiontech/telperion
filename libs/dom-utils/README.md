@@ -328,6 +328,10 @@ Run `pnpm nx run dom-utils:build` to build the library.
 
 Run `pnpm nx run dom-utils:test` to execute the unit tests via [Vitest](https://vitest.dev/).
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](./LICENSE)

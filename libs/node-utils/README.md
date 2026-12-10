@@ -365,6 +365,10 @@ if (!safeEqual(presentedSecret, client.clientSecret)) {
 }
 ```
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License Keys
 
 ### License Key
