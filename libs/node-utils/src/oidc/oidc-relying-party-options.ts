@@ -6,6 +6,8 @@ export interface ClaimMapping {
   name: string;
   /** Treat this provider's emails as verified when it doesn't say (no `email_verified`), e.g. a company directory */
   trustEmail: boolean;
+  /** Claim holding the profile photo's URL (default `picture`, the standard claim, which Google uses too) */
+  picture?: string;
 }
 
 /** Where an {@link OidcRelyingParty} reports what happened: Nest's `Logger` fits, and so does `console` */
@@ -42,6 +44,8 @@ export interface OidcProfile {
   email: string | null;
   emailVerified: boolean;
   name: string | null;
+  /** The profile photo's URL: `https` only, otherwise `null` */
+  picture: string | null;
 }
 
 /** A provider account (`iss` + `sub`) and its profile */

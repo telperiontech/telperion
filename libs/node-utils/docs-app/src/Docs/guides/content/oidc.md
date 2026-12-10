@@ -5,7 +5,7 @@ A minimal OpenID Connect relying party for any standard provider: sign people in
 - `refresh` re-reads the profile from a new ID token or the userinfo endpoint and tells a refused refresh token (`OidcRelyingParty.Rejected`, `invalid_grant`) apart from other failures (`OidcRelyingParty.Failure`)
 - `revoke` (RFC 7009) and `endSessionUrl` (RP-Initiated Logout, when `providerLogout` is on)
 - The discovery document (`<issuerUrl>/.well-known/openid-configuration`) is fetched on first use and cached; its `issuer` must equal `issuerUrl`. A failed fetch is retried on the next call.
-- `claims` maps the profile: which claims hold the email and the name, and whether a missing `email_verified` counts as verified (`trustEmail`, e.g. for a company directory; an explicit `false` never does)
+- `claims` maps the profile: which claims hold the email, the name and the photo URL (`picture` by default; only `https` URLs count), and whether a missing `email_verified` counts as verified (`trustEmail`, e.g. for a company directory; an explicit `false` never does)
 
 ```typescript
 import { OidcRelyingParty } from '@telperion/node-utils/oidc';
