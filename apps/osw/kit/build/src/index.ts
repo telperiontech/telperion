@@ -2,7 +2,7 @@ export { configureExtensions, configureWarnings, overrideMiniCssPluginOptions, o
 export { configureDevServer, DevEnvError, devHost, readDevIdentity, type DevIdentity } from './dev';
 export * from './docs-model';
 export { docsRemoteConfig } from './docs-remote';
-export { labConfig } from './lab';
+export { labConfig, singleFileWorker } from './lab';
 export { skipWorkspaceLicense } from './licenses';
 export { argValue, writeJson } from './model-cli';
 export { resolveVersion } from './resolve-version';

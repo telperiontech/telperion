@@ -162,10 +162,11 @@ export const libraries: Library[] = [
 		name: '@telperion/node-utils',
 		packageName: 'node-utils',
 		tagline: 'Node.js server utilities',
-		description: 'Battle-tested helpers that streamline backend operations.',
+		description: 'Validated environments, password hashing and encryption, Postgres and Redis as observables, SSRF-safe fetches, OIDC, metrics and test doubles.',
 		ecosystem: 'node',
 		icon: 'dns',
 		type: 'npm',
+		docsPath: '/node-utils',
 	},
 	{
 		name: '@telperion/nx-utils',

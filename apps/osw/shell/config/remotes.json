@@ -15,5 +15,6 @@
   { "name": "react-utils" },
   { "name": "ng-pack" },
   { "name": "ng-ui" },
-  { "name": "nest-pack" }
+  { "name": "nest-pack" },
+  { "name": "node-utils" }
 ]

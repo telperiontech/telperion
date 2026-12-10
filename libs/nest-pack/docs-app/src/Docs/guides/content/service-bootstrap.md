@@ -2,7 +2,7 @@
 
 `bootstrapService(AppModule, options)` creates the service's Express app with the usual setup and starts it:
 
-- `trust proxy` from `TRUST_PROXY` (read by `parseTrustProxy` of `@telperion/node-utils/env`; default `1`, the first hop), for a service behind a reverse proxy
+- `trust proxy` from `TRUST_PROXY` (read by [`parseTrustProxy`](/node-utils/env/parse-trust-proxy) of `@telperion/node-utils/env`; default `1`, the first hop), for a service behind a reverse proxy
 - `helmet` without a `Content-Security-Policy` (an API answers JSON; pages set their own policy), signed cookies with `COOKIE_SECRET` (`cookie-parser`), and CORS with credentials for the comma-separated `CORS_ORIGINS`
 - a global `ValidationPipe` with `whitelist` and `transform`
 - the `handlers`, before the routes, on every path (e.g. the [assets of a single-page app](./spa))

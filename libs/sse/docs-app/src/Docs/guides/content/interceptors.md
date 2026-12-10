@@ -45,4 +45,4 @@ const client = new SseClient({
 
 The lab starts with a stale token. The server refuses it, the interceptor takes a fresh one, and the next attempt streams. The server ends the response when the token expires after 4 seconds, and the cycle starts again. Look at the `Authorization` header of each request.
 
-<!-- demo -->
+<!-- demo: interceptors -->

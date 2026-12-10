@@ -1,20 +1,21 @@
 import { Fragment, type ReactNode } from 'react';
 import { Markdown } from '@osw/docs';
-import { useApiDocs } from '@osw/api';
+import { useApiDocs } from '../config/context';
 
 interface GuideArticleProps {
 	title: string;
 	summary: string;
 	/** Markdown of the page; a `<!-- demo: <name> -->` line marks where `demos[name]` goes */
 	source: string;
-	demos: Record<string, ReactNode>;
+	/** Live demos by name, placed at their markers */
+	demos?: Readonly<Record<string, ReactNode>>;
 }
 
 /** Splits the markdown at its demo markers: the captured names land at the odd indexes */
 const DEMO_MARKER = /^<!-- demo: ([\w-]+) -->$/m;
 
-/** A guide page: breadcrumb, title and lead, then its markdown with live demos inside */
-export function GuideArticle({ title, summary, source, demos }: GuideArticleProps) {
+/** A guide page (`ApiGuide.page`): breadcrumb, title and lead, then its markdown with live demos inside */
+export function GuideArticle({ title, summary, source, demos = {} }: GuideArticleProps) {
 	const { name, overviewPath } = useApiDocs();
 	const parts = source.split(DEMO_MARKER);
 

@@ -1,0 +1,47 @@
+/**
+ * Generates `docs-model.json` for the osw/node-utils docs remote from the node-utils sources.
+ *
+ * Usage: node -r @swc-node/register libs/node-utils/docs-app/scripts/generate-docs-model.ts [--out <path>] [--strict]
+ *   --strict  exit with an error when a module is undocumented
+ */
+import { join } from 'node:path';
+// Relative: plain `node -r @swc-node/register` does not apply tsconfig paths
+import { generateApiModel } from '../../../../apps/osw/kit/api/generator';
+import { BASE_PATH } from '../src/Docs/base-path';
+
+generateApiModel({
+	workspaceRoot: join(__dirname, '../../../..'),
+	libRoot: 'libs/node-utils',
+	packageName: '@telperion/node-utils',
+	tagPrefix: 'node-utils-v',
+	basePath: BASE_PATH,
+	out: 'libs/node-utils/docs-app/src/generated/docs-model.json',
+	// `ensure-directory`, the one root-level module
+	rootCategory: 'fs',
+	// One category per entry point, in sidebar order
+	categories: {
+		env: { title: 'Environment', description: 'Environment variables validated once at startup into a typed config, with every problem reported together.' },
+		crypto: { title: 'Crypto', description: 'Password hashing, authenticated encryption, sealed values, derived keys, tokens and constant-time comparison.' },
+		pg: { title: 'Postgres', description: 'LISTEN/NOTIFY as observables, live queries, advisory locks, error codes, and SQL fragments with their parameters.' },
+		redis: { title: 'Redis', description: 'Pub/sub as observables, leases shared by many servers, and Lua scripts that survive a restart.' },
+		net: { title: 'Network', description: 'Outgoing requests to public addresses only, for URLs your users give you (SSRF), and host allowlists.' },
+		oidc: { title: 'OpenID Connect', description: 'A relying party: authorization URLs with PKCE, the code exchange and the ID token verified against the issuer\'s keys.' },
+		license: { title: 'License keys', description: 'Offline license keys signed with Ed25519, and a watch that tells the app when one expires.' },
+		sitemap: { title: 'Sitemap', description: 'sitemap.xml and robots.txt for prerendered sites, written at build time.' },
+		promtext: { title: 'Prometheus text', description: 'Metrics in the Prometheus exposition format, without a metrics registry.' },
+		'event-loop': { title: 'Event loop', description: 'Event loop delay as an observable, for health checks and metrics.' },
+		'testing/http': { title: 'Testing: HTTP', description: 'An HTTP session with a cookie jar for e2e tests, and Server-Sent Events read as an observable.' },
+		'testing/mail': { title: 'Testing: mail', description: 'A nodemailer transport that keeps sent mails in memory for tests.' },
+		'testing/typeorm': { title: 'Testing: TypeORM', description: 'In-memory TypeORM repositories and data source with transactions, for unit tests without a database.' },
+		fs: { title: 'File system', description: 'A directory that exists, created with its parents when missing; also as the `nu ensure-dir` command.' },
+	},
+	// Internal helpers: neither a barrel nor the package's exports reach them
+	exclude: [
+		'env/env-problems',
+		'env/parse-env-fields',
+		'net/bare-host',
+		'testing/typeorm/column-values',
+		'testing/typeorm/find-order',
+		'testing/typeorm/where-matcher',
+	],
+});

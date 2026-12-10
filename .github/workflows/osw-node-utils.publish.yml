@@ -1,0 +1,30 @@
+name: OSW / Node Utils Docs / Publish
+
+# Deploys the node-utils docs remote (https://open-source.telperion.tr/node-utils).
+# - Called by node-utils.publish.yml after every npm release, with that release's version.
+# - Pushing an `osw-node-utils-vX.Y.Z` tag redeploys UI-only changes; the version shown is
+#   then the latest `node-utils-v*` tag.
+
+on:
+  push:
+    tags:
+      - 'osw-node-utils-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      package-version:
+        description: node-utils version the docs are generated for
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/osw-deploy.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      project: osw/node-utils
+      site: osw-node-utils
+      sitemap: https://node-utils.open-source.telperion.tr/sitemap.xml
+      package-version: ${{ inputs.package-version }}
+    secrets: inherit

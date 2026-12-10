@@ -1,3 +1,5 @@
+import type { FetchDemoRequest } from '@osw/lab';
+
 /** The live demos: each is a Nest app of its own in the lab's Service Worker, under `api/<name>/` */
 export type DemoName = 'jwt-auth' | 'bearer-token' | 'claim-binding' | 'access' | 'dtos';
 
@@ -9,29 +11,8 @@ export interface DemoTokenSpec {
 	ttl: number;
 }
 
-/** One request of a demo, as the docs page lists it and the lab frame sends it */
-export interface DemoRequest {
-	method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-	/** Path inside the demo's app, e.g. `huddles` */
-	path: string;
+/** One request of a demo: a {@link FetchDemoRequest} that may carry a token */
+export interface DemoRequest extends FetchDemoRequest {
 	/** Sent as `Authorization: Bearer <token>` */
 	token?: DemoTokenSpec;
-	headers?: Record<string, string>;
-	/** Sent as JSON */
-	body?: unknown;
-}
-
-/** What the docs page asks the lab frame to send */
-export interface DemoSend {
-	demo: DemoName;
-	request: DemoRequest;
-}
-
-/** The Nest app's answer to a {@link DemoSend} */
-export interface DemoExchange {
-	status: number;
-	/** The response body as sent */
-	body: string;
-	/** Milliseconds from sending the request until the body was read */
-	ms: number;
 }

@@ -11,6 +11,10 @@
  *   `LabApiServer` serves a demo HTTP API from `ApiRoutes`, `LabFetchServer` real server apps on a
  *   fetch runtime (e.g. Nest through `@telperion/nest-pack/fetch`), one folder each
  *
+ * Request demos ready-made: the page renders `FetchDemo` (a list of requests and their answers),
+ * the lab page starts a `FetchDemoHost` (sends them) and the Service Worker a `LabFetchServer`
+ * (answers them); `FetchDemoRequest` and its kin are what the ends share.
+ *
  * A remote tagged `lab:angular` builds its lab page with Angular's builder instead (`src/lab/main.ts`
  * bootstraps an Angular app). That builder bundles no Service Worker, so `build/lab-server` builds
  * `src/lab/server/service-worker.ts` apart and copies it next to the page, as `service-worker.js`.
@@ -20,3 +24,4 @@
  */
 export * from './api';
 export * from './channel';
+export * from './fetch-demo';

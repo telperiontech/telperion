@@ -2,7 +2,7 @@
 
 The lab frame below starts a dedicated worker. When you press a button, the page asks the frame to send the request; the frame is the client and the worker is the host. The wire log shows the frame's side and the worker's side.
 
-<!-- demo -->
+<!-- demo: worker -->
 
 ## The main thread
 
