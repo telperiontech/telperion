@@ -16,17 +16,17 @@ function renderToken(token: string, key: number): ReactNode {
 
 	// Paths on this site (`/frp-gate/metrics`, `#anchor`) stay in the tab and go through the shell's router
 	if (href.startsWith('/') || href.startsWith('#')) {
-		return <a key={key} href={href} className={linkClass}>{label}</a>;
+		return <a key={key} href={href} className={linkClass}><Inline text={label} /></a>;
 	}
 
 	return (
 		<ExternalLink key={key} href={href} className={linkClass}>
-			{label}
+			<Inline text={label} />
 		</ExternalLink>
 	);
 }
 
-/** Inline markdown: code spans, bold and links */
+/** Inline markdown: code spans, bold and links, whose label is inline markdown too (``[`name`](url)``) */
 export function Inline({ text }: { text: string }) {
 	return (
 		<>
