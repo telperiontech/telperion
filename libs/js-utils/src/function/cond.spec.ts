@@ -86,5 +86,13 @@ describe('cond', () => {
 
       expect(fn(2)).toBe(4);
     });
+
+    it('rejects calling the result of an unwrapped function then', () => {
+      const log = (): void => undefined;
+      const result = cond([true, log]);
+
+      // @ts-expect-error the unwrapped function was called, so the result is its return value
+      expect(() => result()).toThrow(TypeError);
+    });
   });
 });

@@ -469,6 +469,18 @@ const problem = cond(
 ); // string | null
 ```
 
+A function given as `then` is called, never returned. To get the function itself, wrap it once more:
+
+```typescript
+cond([bar, console.log]);       // calls console.log() and gives undefined: void | undefined
+cond([bar, () => console.log]); // gives console.log
+
+const action = cond([foo, () => getUsers], [bar, () => () => getUsers(page)]);
+action?.(); // runs later
+```
+
+The types catch the unwrapped form: its result is the function's return type, so calling it does not compile.
+
 #### [Debounce](https://open-source.telperion.tr/js-utils/modules/_function_debounce_.html)
 Debounces a function that delays invoking until after configured time have elapsed since the last time the debounced function was invoked
 

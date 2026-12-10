@@ -26,6 +26,16 @@
  *   [true, null],
  * ); // string | null
  * ```
+ *
+ * A function given as `then` is called, never returned. To get the function itself, wrap it once more:
+ * ```typescript
+ * cond([bar, console.log]);       // calls console.log() and gives undefined: void | undefined
+ * cond([bar, () => console.log]); // gives console.log: ((...data: any[]) => void) | undefined
+ *
+ * const action = cond([foo, () => getUsers], [bar, () => () => getUsers(page)]);
+ * action?.(); // runs later
+ * ```
+ * The types catch the unwrapped form: its result is the function's return type, so calling it does not compile.
  * * * *
  * @param pairs `[when, then]` pairs, tried in order
  * @returns The `then` of the first pair whose `when` is truthy, or `undefined` when none is
