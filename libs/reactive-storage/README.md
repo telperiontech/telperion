@@ -496,6 +496,10 @@ pnpm nx run reactive-storage:build
 pnpm nx run reactive-storage:test
 ```
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 MIT © Telperion Technology

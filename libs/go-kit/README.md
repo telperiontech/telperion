@@ -30,6 +30,10 @@ Pair `session` with `http.CrossOriginProtection` for CSRF.
 
 `nx test go-kit` runs `go vet` and `go test` in Docker. The test stages of Beacon and frp-gate run them too.
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [Apache-2.0](LICENSE)

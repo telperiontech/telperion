@@ -195,6 +195,10 @@ of({ type: 'retry' as const, retry: 5000 }).pipe(EventStreamFormatter.format());
 
 [`@telperion/ng-pack/sse-client`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/sse-client) provides this client through DI, with interceptors that can `inject()`.
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](https://github.com/telperiontech/telperion/blob/main/libs/sse/LICENSE) © Telperion Technology

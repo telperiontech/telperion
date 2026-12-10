@@ -433,6 +433,10 @@ nx build nx-utils
 nx test nx-utils
 ```
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](./LICENSE)

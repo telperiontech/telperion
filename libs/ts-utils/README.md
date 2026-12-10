@@ -47,6 +47,10 @@ nx build ts-utils   # build the library
 nx test ts-utils    # run the unit tests
 ```
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 MIT

@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![GitHub](https://img.shields.io/github/stars/telperiontech/telperion?style=social)](https://github.com/telperiontech/telperion)
 [![Twitter Follow](https://img.shields.io/twitter/follow/telperion?style=social)](https://twitter.com/telperion)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/telperiontech)
 
 **A collection of high-quality, framework-independent utilities and tools for modern web development.**
 
@@ -409,14 +410,22 @@ Each package carries its own `LICENSE` file, which takes precedence. Packages wi
 
 ---
 
-## 💖 Support
+## 💖 Sponsors
 
-If you find these libraries helpful, please consider:
+All Telperion libraries are and stay free and open source (MIT / Apache-2.0). Sponsorship pays for the time to maintain them.
+Tiers: **Supporter** $5, **Backer** $15, **Maintainer's Circle** $50 (priority triage on one issue a month), **Company Sponsor** $200 (logo here and an invoice), **Partner** $500 (max 3, 2 hours a month of direct help).
 
-- ⭐ Starring the repository
-- 🐛 Reporting bugs or suggesting features via [issues](https://github.com/telperiontech/telperion/issues)
-- 💰 [Supporting on Patreon](https://www.patreon.com/alisahin)
-- 📢 Sharing with your network
+- 💖 [Sponsor on GitHub](https://github.com/sponsors/telperiontech) (main channel)
+- 💰 [Support on Patreon](https://www.patreon.com/alisahin)
+- 🏢 Companies that need an invoice, or consulting on these libraries: [telperion.tr](https://telperion.tr/en/contact/)
+
+<p align="center">
+  <a href="https://github.com/sponsors/telperiontech">
+    <img src="https://raw.githubusercontent.com/telperiontech/telperion/main/.github/sponsorkit/sponsors.svg" alt="Telperion sponsors" />
+  </a>
+</p>
+
+Other ways to help: ⭐ star the repository, report bugs or suggest features via [issues](https://github.com/telperiontech/telperion/issues), and share the libraries with your network.
 
 ---
 

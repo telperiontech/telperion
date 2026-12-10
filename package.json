@@ -13,10 +13,16 @@
     "email": "alisahinozcelik@gmail.com",
     "url": "https://alisah.in"
   },
-  "funding": {
-    "type": "patreon",
-    "url": "https://www.patreon.com/alisahin"
-  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/telperiontech"
+    },
+    {
+      "type": "patreon",
+      "url": "https://www.patreon.com/alisahin"
+    }
+  ],
   "scripts": {
     "nx": "nx"
   },

@@ -122,6 +122,10 @@ pnpm nx run osw/ng-ui:serve      # docs and live demos (docs-app/), see docs/OSW
 
 See also: [./form/README.md](./form/README.md), [./form/field/README.md](./form/field/README.md).
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](https://github.com/telperiontech/telperion/blob/main/libs/ng-ui/LICENSE) © Telperion Technology

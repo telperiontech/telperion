@@ -1319,6 +1319,10 @@ Promise.timeout(1000)
  .then(() => console.log("will be logged after a second"));
 ```
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](./LICENSE)

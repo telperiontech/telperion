@@ -22,6 +22,10 @@ Import from the sub-path of the module you need, e.g. `@telperion/react-utils/ho
 
 Run `nx test react-utils` to execute the unit tests via [Jest](https://jestjs.io).
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 [MIT](./LICENSE) © Telperion Technology

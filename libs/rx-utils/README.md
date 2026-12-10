@@ -597,6 +597,10 @@ This library is written in TypeScript and provides full type definitions. All fu
 - `@telperion/js-utils`: For OpenPromise utility (used internally)
 - `tslib`: TypeScript runtime helpers
 
+## Support this project
+
+If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
 ## License
 
 MIT
