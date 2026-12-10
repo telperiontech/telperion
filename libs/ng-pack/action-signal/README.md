@@ -258,6 +258,46 @@ const BOARD_ERRORS: ErrorCodeMessages = {
 
 Other codes and statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message.
 
+### Writes to one API with the same header and codes
+
+When every write to an API carries the same header (e.g. one that its server requires against CSRF)
+and words the same error codes, you don't need a wrapper around `actionSignal`. Give the API a service
+in [`provideApi()`](../http/README.md) and let [`apiHeadersInterceptor`](../http/README.md#apiheadersinterceptoroptions-httpinterceptorfn)
+add the header to its requests; share the codes as one constant:
+
+```ts
+provideHttpClient(withInterceptors([
+  apiHeadersInterceptor({ service: 'admin', authenticated: false, headers: () => ({ 'x-admin': '1' }) }),
+  apiInterceptor,
+])),
+provideApi({ services: { admin: '/api/admin' } }),
+```
+
+```ts
+const ADMIN_ERRORS: ErrorCodeMessages = {
+  sign_in_required: 'Your sign-in is too old. Sign in again to go on.',
+  not_admin: 'This account is not an admin.',
+};
+
+readonly invite = actionSignal({
+  request: (body: InviteRequest, { http }) => http.post<Invitation>('@admin/invitations', body),
+  codes: ADMIN_ERRORS,
+  reloads: [this.people],
+});
+
+readonly remove = actionSignal({
+  request: (id: string, { http }) => http.delete<void>(`@admin/people/${id}`),
+  codes: ADMIN_ERRORS,
+  reloads: [this.people],
+});
+```
+
+`@admin/…` is an anonymous request (no access token), which suits a cookie session; use `@@admin/…`
+and `authenticated: true` (the default) for an API behind `provideApi({ auth })`. The header also goes on
+the `fetcherSignal`s of the service, which does no harm. On the server, `createSignInGuard` of
+[`@telperion/nest-pack/auth`](https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#create-sign-in-guard)
+requires such a header on writes.
+
 ### State that several actions update
 
 Some state is held from one action's result and changed or dropped by others: a secret shown once
