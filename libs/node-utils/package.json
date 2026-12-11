@@ -113,7 +113,11 @@
     "relying party",
     "pkce",
     "jwks",
-    "id token"
+    "id token",
+    "webhooks",
+    "standard webhooks",
+    "webhook signature",
+    "hmac"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -248,6 +252,13 @@
     "sitemap/route-filter",
     "sitemap/sitemap-xml",
     "sitemap/write-sitemap",
+    "webhooks/",
+    "webhooks/sign-webhook",
+    "webhooks/verify-webhook",
+    "webhooks/webhook-headers",
+    "webhooks/webhook-secret",
+    "webhooks/webhook-signature",
+    "webhooks/webhook-verification-error",
     "testing/http/",
     "testing/http/event-stream",
     "testing/http/http-session",

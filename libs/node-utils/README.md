@@ -17,9 +17,10 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv` | |
+| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `WebhookVerificationError` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, types `LegacyPasswordFormat`, `PasswordNormalization`, `PasswordHashExport` | `@node-rs/argon2` 2 for Argon2 and `bcryptjs` 3 for bcrypt in `PhcPasswordHasher` (optional peer dependencies, loaded on first use) |
+| `@telperion/node-utils/webhooks` | `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `webhookSecretKey`, `webhookSignature`, `WebhookVerificationError`, types `WebhookHeaders`, `WebhookBody`, `WebhookSecrets`, `VerifiedWebhook`, `WebhookVerificationFailure` | |
 | `@telperion/node-utils/oidc` | `OidcRelyingParty`, types `OidcRelyingPartyOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6 (optional peer dependency) |
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/net` | `isPublicAddress`, `resolvePublic`, `publicOnlyConnector`, `HostAllowlist`, `NonPublicAddressError` | `undici` 6 or 7 for `publicOnlyConnector` (optional peer dependency) |
@@ -364,6 +365,45 @@ if (!safeEqual(presentedSecret, client.clientSecret)) {
   throw new UnauthorizedException();
 }
 ```
+
+## Webhooks
+
+### Standard Webhooks
+Signs and verifies webhooks as the [Standard Webhooks](https://www.standardwebhooks.com/) specification defines them, so receivers can use this package or any Standard Webhooks library:
+
+- the `webhook-id`, `webhook-timestamp` (seconds) and `webhook-signature` headers
+- the signature is HMAC-SHA256 of `<id>.<timestamp>.<body>`, sent as `v1,<base64>`; several signatures are separated by spaces
+- secrets are `whsec_` and the HMAC key in base64; the prefix is optional when verifying
+- the timestamp must be within a tolerance (default 5 minutes) of now, either way, against replays
+- signatures are compared in constant time with `safeEqual`
+
+Pass several secrets to rotate without downtime: the sender signs with the new and the previous secret, and a receiver accepts a match with any of the secrets it knows.
+
+```typescript
+import { generateWebhookSecret, signWebhook } from '@telperion/node-utils/webhooks';
+
+// Sender: one secret per receiver, shown once and stored encrypted
+const secret = generateWebhookSecret(); // 'whsec_…' (32 random bytes)
+
+const body = JSON.stringify({ type: 'subscription.updated', data });
+const headers = signWebhook({ id: delivery.id, body, secrets: [receiver.secret, receiver.previousSecret] });
+await fetch(receiver.url, { method: 'POST', body, headers: { ...headers, 'content-type': 'application/json' } });
+```
+
+```typescript
+import { verifyWebhook, WebhookVerificationError } from '@telperion/node-utils/webhooks';
+
+// Receiver: verify the raw body exactly as it arrived, then parse it
+try {
+  const { id } = verifyWebhook({ headers: request.headers, body: request.rawBody, secrets: config.webhookSecret });
+  // skip the message if `id` was handled before
+} catch (error) {
+  if (error instanceof WebhookVerificationError) throw new UnauthorizedException(error.reason);
+  throw error;
+}
+```
+
+`id` defaults to `msg_` and random characters; keep the same id when you retry a message. `verifyWebhook` takes Node's or Express' `request.headers` or a fetch `Headers`, and throws a `WebhookVerificationError` whose `reason` is `missing-header`, `invalid-timestamp`, `timestamp-out-of-range` or `no-matching-signature`.
 
 ## Support this project
 

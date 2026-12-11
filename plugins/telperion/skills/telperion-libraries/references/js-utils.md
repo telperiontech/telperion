@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -128,7 +128,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 ## `@telperion/js-utils/object`
 
 - `changedProperties` *function* — Finds which of the given properties a patch really changes, with their previous and next values, e.g. to skip no-op updates, to update only what changed, or to put `[previous, next]` pairs in an audit log or event.
-- `ChangedProperties` *type* — The properties {@link changedProperties} found changed, as `[previous, next]` pairs; unchanged properties are missing
+- `ChangedProperties` *type* — The properties {@link changedProperties} found changed, as `[previous, next]` pairs; unchanged properties are missing.
 - `ChangesPatch` *type* — The patch {@link changesToPatch} creates: the next value of each change
 - `changesToPatch` *function* — Turns `[previous, next]` pairs, as {@link changedProperties } returns them, into a patch of the next values, e.g. to update only the properties that changed
 - `clone` *function* — A function to recursively clone objects, arrays etc. with [cloning options]{@link ICloneOptions}
@@ -140,6 +140,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `jsonEqual` *function* — Primitives are compared with `===`, arrays item by item in order, and plain objects key by key regardless of key order. Meant for values that came from (or could go through) `JSON.parse`; it is not a general-purpose deep equality:
 - `map` *function* — Similar to `Array.prototype.map`, but for objects. Iterates over own enumerable properties and returns a new object with the same keys and transformed values.
 - `PolyfillRequired` *type*
+- `PropertyChanges` *type* — `[previous, next]` pairs by property name, whatever the properties are
 - `TInstanceCloner` *type* — Custom Cloner Function
 - `TNonOptionalCloneOptions` *type* — Cloning options with all properties required
 
@@ -191,9 +192,12 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 ## `@telperion/js-utils/string`
 
+- `currencyDigits` *function* — How many decimals a currency's minor unit has, as `Intl` knows it (ISO 4217 through CLDR): `2` for `EUR` and `USD` (cents), `0` for `JPY` and `KRW`, `3` for `KWD` and `BHD`
 - `escapeHtml` *function* — Escapes `&`, `<`, `>`, `"` and `'` so a string can be put into HTML as text content or as a quoted attribute value
 - `formatBytes` *function* — Formats a byte count with decimal (SI, 1000-based) units in the reader's locale: `B`, `kB`, `MB`, `GB`, `TB` and `PB`, with `Intl.NumberFormat`'s `unit` style.
 - `FormatBytesOptions` *interface* — Options of {@link formatBytes}
+- `formatMoney` *function* — Formats an amount in a currency's minor unit (cents for `EUR`), as payment providers and databases keep money, for people in the reader's locale: `1900` `EUR` is `€19.00`. The currency's own number of decimals divides the amount ({@link currencyDigits}), so `500` `JPY` is `¥500`, not `¥5.00`, and `1500` `KWD` is `KWD 1.500`.
+- `FormatMoneyOptions` *interface* — Options of {@link formatMoney}
 - `limit` *function* — Limits the string to `n` character
 
 ## `@telperion/js-utils/time`

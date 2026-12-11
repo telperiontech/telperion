@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token, webhooks, standard webhooks, webhook signature, hmac
 
 ## `@telperion/node-utils/crypto`
 
@@ -156,3 +156,22 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `writeSitemap` *function* — Writes `sitemap.xml` and `robots.txt` for a prerendered Angular app (`outputMode: "static"` or prerendered routes of `"server"`), from the build's `prerendered-routes.json`. Run it after `ng build`; also available as `nu sitemap <distDir> --origin <url>`.
 - `WriteSitemapOptions` *interface* — Options of {@link writeSitemap}
 - `WrittenSitemap` *interface* — What {@link writeSitemap} wrote
+
+## `@telperion/node-utils/webhooks`
+
+- `generateWebhookSecret` *function* — Creates a Standard Webhooks secret: `whsec_` and random bytes in base64
+- `signWebhook` *function* — Signs a webhook as the [Standard Webhooks](https://www.standardwebhooks.com/) specification defines it: an HMAC-SHA256 of `<id>.<timestamp>.<body>` with each secret, returned as the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers to send with the body. The receiver checks them with {@link verifyWebhook } or any Standard Webhooks library.
+- `SignWebhookOptions` *interface* — Options of {@link signWebhook}
+- `toFetchHeaders` *function* — Turns either kind of headers into a fetch `Headers`, whose names are case-insensitive
+- `VerifiedWebhook` *interface* — A webhook {@link verifyWebhook} accepted
+- `verifyWebhook` *function* — Checks a webhook signed as the [Standard Webhooks](https://www.standardwebhooks.com/) specification defines it, e.g. by {@link signWebhook }:
+- `VerifyWebhookOptions` *interface* — Options of {@link verifyWebhook}
+- `WebhookBody` *type* — A webhook's body: the exact bytes that are sent, or their text (UTF-8)
+- `WebhookHeaders` *type* — The headers of a Standard Webhooks request, as {@link signWebhook } returns them (a type, not an interface, so it fits a `Record<string, string>` of headers)
+- `WebhookHeadersInput` *type* — Headers {@link verifyWebhook } reads: Node's or Express' `request.headers`, or a fetch `Headers`
+- `webhookSecretKey` *function* — The HMAC key of a Standard Webhooks secret: the base64 after `whsec_` (the prefix is optional)
+- `webhookSecretList` *function* — Lists one or several secrets as an array
+- `WebhookSecrets` *type* — The secrets of a webhook, one or several (e.g. the current and the previous one during a rotation)
+- `webhookSignature` *function* — The `v1,<base64>` signature of a webhook with one secret: HMAC-SHA256 of `<id>.<timestamp>.<body>`, as the Standard Webhooks specification defines it
+- `WebhookVerificationError` *class* — Thrown by {@link verifyWebhook } for a webhook it refuses; answer it with 400 or 401
+- `WebhookVerificationFailure` *type* — Why {@link verifyWebhook } refused a webhook:

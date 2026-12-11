@@ -4,7 +4,6 @@ import {
   createParamDecorator,
   type ExecutionContext,
   ForbiddenException,
-  Inject,
   Injectable,
   type InjectionToken,
   NotFoundException,
@@ -15,6 +14,7 @@ import {
 import { Reflector } from '@nestjs/core';
 
 import type { AccessGuardOptions, AccessGuardRequest, AccessGuardSource, AccessGuardType, InjectedDependencies } from './access-guard-options';
+import { injectDependencies } from '../internal/inject-dependencies';
 
 /**
  * #### Create Access Guard
@@ -163,7 +163,7 @@ export function createAccessGuard<
     }
   }
 
-  [Reflector, ...inject].forEach((token, index) => Inject(token)(AccessGuard, undefined, index));
+  injectDependencies(AccessGuard, [Reflector, ...inject]);
 
   return AccessGuard;
 }

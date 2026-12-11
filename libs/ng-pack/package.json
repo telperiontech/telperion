@@ -82,7 +82,7 @@
   "dependencies": {
     "@telperion/dom-utils": "^2.0.0",
     "@telperion/extra-ts-types": "^1.5.0",
-    "@telperion/js-utils": "^4.0.0",
+    "@telperion/js-utils": "^4.18.0",
     "@telperion/messenger": "^8.6.0",
     "@telperion/reactive-storage": "^1.4.0",
     "@telperion/rx-utils": "^1.15.0",

@@ -234,6 +234,37 @@ export class RatingComponent {
 }
 ```
 
+### `money`
+
+Formats an amount in a currency's minor unit (cents for `EUR`) as money for people, with [`formatMoney`](https://github.com/telperiontech/telperion/tree/main/libs/js-utils#format-money) of `@telperion/js-utils/string`. The currency's own number of decimals divides the amount, so `JPY` has none.
+
+| Input | Output |
+|---|---|
+| `1900`, `'EUR'` | `'€19.00'` (in the runtime's locale) |
+| `500`, `'JPY'` | `'¥500'` |
+| `null \| undefined` | `''` |
+
+The third argument takes the options of `formatMoney`: `locale` (default: the runtime's locale, i.e. the browser's, not Angular's `LOCALE_ID`), `digits` and `currencyDisplay`.
+
+#### Usage
+
+```typescript
+import { Component, input } from '@angular/core';
+import { MoneyPipe } from '@telperion/ng-pack/common';
+
+@Component({
+  selector: 'app-price',
+  imports: [MoneyPipe],
+  template: `
+    <span>{{ plan().price | money: plan().currency }}</span>
+    <span>{{ plan().price | money: plan().currency : { currencyDisplay: 'code' } }}</span>
+  `,
+})
+export class PriceComponent {
+  readonly plan = input.required<{ price: number; currency: string }>();
+}
+```
+
 ## Directives
 
 ### `tngObserveSize`
@@ -351,6 +382,7 @@ export class ExampleComponent {
 | `ValuesPipe` | Pipe (`values`) | Extracts values from Map, Set, or object |
 | `EntriesPipe` | Pipe (`entries`) | Extracts entries as `{ key, value }` objects |
 | `TimesPipe` | Pipe (`times`) | Generates `[0, 1, ..., n-1]` array from a number |
+| `MoneyPipe` | Pipe (`money`) | Formats an amount in minor units as money in its currency |
 | `ObserveSizeDirective` | Directive (`tngObserveSize`) | Observes element size via `ResizeObserver` with signal-based API |
 | `UnlessDirective` | Directive (`*tngUnless`) | Structural directive that renders when the expression is falsy (inverse of `*ngIf`) |
 | `KeyValue<K, V>` | Interface | Shape of entries pipe output items |

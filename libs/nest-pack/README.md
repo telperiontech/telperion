@@ -22,7 +22,8 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack` | `createAccessGuard`, `createHostResolver` | |
 | `@telperion/nest-pack/access` | `createAccessGuard` | |
 | `@telperion/nest-pack/host` | `createHostResolver` | |
-| `@telperion/nest-pack/auth` | `createJwtAuthGuard`, `createBearerTokenGuard`, `createSignInGuard`, `createClaimBoundVerifier` | `@nestjs/jwt` 11 or 12 (optional peer dependency) for `createJwtAuthGuard` and `createClaimBoundVerifier`, unless they have a `verifier` |
+| `@telperion/nest-pack/auth` | `createJwtAuthGuard`, `createBearerTokenGuard`, `createSignInGuard`, `createApiKeyGuard`, `createClaimBoundVerifier` | `@nestjs/jwt` 11 or 12 (optional peer dependency) for `createJwtAuthGuard` and `createClaimBoundVerifier`, unless they have a `verifier` |
+| `@telperion/nest-pack/webhooks` | `RawJsonBody`, types `RawJson`, `RawJsonBodyOptions` | |
 | `@telperion/nest-pack/signing-keys` | `SigningKeys`, `SigningKeySchedule`, `SigningKeyRecord`, `SigningKeysModule`, `SigningKeysCommand` | `@nestjs/typeorm`, `typeorm`, `jose` 6, `rxjs` 7 and `pg` 8 (optional peer dependencies) |
 | `@telperion/nest-pack/signing-keys/testing` | `TestSigningKeys` | as `signing-keys` |
 | `@telperion/nest-pack/bootstrap` | `bootstrapService` | `@nestjs/platform-express`, `@nestjs/swagger`, `helmet` and `cookie-parser` (optional peer dependencies) |
@@ -33,7 +34,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
-The root entry point does not include `auth`, `signing-keys`, `bootstrap`, `spa`, `fetch`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `webhooks`, `signing-keys`, `bootstrap`, `spa`, `fetch`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -251,6 +252,69 @@ A cross-site page can make the browser send a cookie with a form post, but it ca
 | `unauthorized` | `'Unauthorized'` | The 401's message, or `(request) => HttpException` |
 | `forbidden` | `'Forbidden'` | The 403's message, or `(request) => HttpException` |
 
+#### A more recent sign-in for sensitive routes
+
+Key changes and money moves can ask for a sign-in younger than the panel's own `maxAge`. `recent()` makes a guard of the same options with its own `maxAge` and, optionally, its own `unauthorized`, so the client can tell "sign in again" apart from "not signed in". It checks everything the first guard checks, so a route needs only one of them; read its principal with its own `principal()`.
+
+```typescript
+export const RecentAdminGuard = AdminGuard.recent({
+  maxAge: 5 * 60 * 1000,
+  unauthorized: () => new HttpException({ code: 'recent_sign_in_required' }, HttpStatus.UNAUTHORIZED),
+});
+
+@Post('keys/:id/rotate')
+@UseGuards(RecentAdminGuard)
+rotate(@RecentAdminGuard.principal() admin: AdminSignIn) {}
+```
+
+Without `unauthorized`, the recent guard answers as the first one does. `recent()` is a static method, so a guard class that extends the created one (`class AdminGuard extends createSignInGuard({ … })`) has it too.
+
+### Create API Key Guard
+
+`createApiKeyGuard` makes a guard for machine clients that send one of many API keys as `Authorization: Bearer <key>`, e.g. the keys a tenant makes for its products. The app stores only each key's hash; the guard hashes the presented key (SHA-256 in hex by default) and `find` looks the hash up, e.g. through a unique index. Unlike `createBearerTokenGuard` (one fixed token), the keys live in the database and each belongs to something: the guard hands that to the handler.
+
+```typescript
+import { createApiKeyGuard } from '@telperion/nest-pack/auth';
+import { randomToken, sha256 } from '@telperion/node-utils/crypto';
+
+// Making a key: show it once, keep its hash and a short prefix to tell keys apart
+const key = `pdk_${tenantId}_${randomToken(32)}`;
+await keys.save({ tenantId, hash: sha256(key, 'hex'), prefix: key.slice(0, 16) });
+
+export const ProductKeyGuard = createApiKeyGuard({
+  inject: [getRepositoryToken(TenantApiKey)],
+  format: /^pdk_[a-z0-9-]+_[A-Za-z0-9_-]{43}$/,
+  find: (hash, _request, keys: Repository<TenantApiKey>) => keys.findOneBy({ hash, revokedAt: IsNull() }),
+  touch: (key, _request, keys: Repository<TenantApiKey>) => keys.update(key.id, { lastUsedAt: new Date() }),
+  unauthorized: () => new HttpException({ code: 'invalid_api_key' }, HttpStatus.UNAUTHORIZED),
+});
+
+@Controller('v1/subscriptions')
+@UseGuards(ProductKeyGuard)
+export class SubscriptionsController {
+  @Get()
+  list(@ProductKeyGuard.entity() key: TenantApiKey) {}
+}
+```
+
+| Request | Answer |
+| --- | --- |
+| no `Authorization: Bearer` header | **401** `unauthorized` |
+| a key that doesn't match `format` | **401** `unauthorized`, without calling `find` |
+| `find` gives `null` or `undefined` (unknown or revoked) | **401** `unauthorized` |
+| otherwise | passes; the entity is on `@ProductKeyGuard.entity()` and `ProductKeyGuard.entityOf(request)`, and `touch` runs |
+
+The key is found by its hash, so the lookup reveals nothing through its timing: guessing a stored hash needs the key itself. `touch` runs after the request passed and does not delay it; a failure is logged with Nest's `Logger`.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `find` | | `(hash, request, ...deps)`: what the key belongs to, or `null`/`undefined`; may be async |
+| `inject` | `[]` | Providers handed to `find` and `touch` |
+| `format` | any key | A `RegExp` the key must match (no `g` or `y` flag) |
+| `hash` | `sha256(key, 'hex')` | How a key becomes the stored hash |
+| `touch` | none | `(entity, request, ...deps)`, e.g. to set the key's last use; not awaited |
+| `unauthorized` | `'Unauthorized'` | The 401's message, or `(request) => HttpException` |
+
 ### Create Claim Bound Verifier
 
 `createClaimBoundVerifier` makes a verifier for `createJwtAuthGuard` that binds a claim of the token to a value taken from the request. A token passes only when it verifies and `claim(payload)` equals `expected(request)` (`Object.is`); otherwise the guard answers **401**. Use it to keep tokens where they were issued: a tenant's token on the tenant's host, an organization's token on its routes, a device's token with its header.
@@ -436,6 +500,36 @@ export class SettingsController {
   settings(@TenantResolver.resolved() tenant: Tenant | null) {}
 }
 ```
+
+## Webhooks
+
+### Raw JSON Body
+
+`@RawJsonBody()` gives a webhook route the request body's bytes as they arrived and their parsed JSON, so it can check a signature over the exact bytes (e.g. with `verifyWebhook` of [`@telperion/node-utils/webhooks`](https://github.com/telperiontech/telperion/tree/main/libs/node-utils#webhooks)) and then read the payload. Create the app with Nest's `rawBody: true`; with `bootstrapService`, pass `application: { rawBody: true }`.
+
+```typescript
+import { RawJsonBody, type RawJson } from '@telperion/nest-pack/webhooks';
+import { verifyWebhook } from '@telperion/node-utils/webhooks';
+
+@Controller('webhooks')
+export class WebhooksController {
+  @Post('billing')
+  @HttpCode(204)
+  receive(@RawJsonBody({ limit: 64 * 1024 }) body: RawJson, @Headers() headers: Record<string, string>) {
+    verifyWebhook({ headers, body: body.raw, secrets: this.config.webhookSecret });
+    return this.events.handle(body.json);
+  }
+}
+```
+
+| Request | Answer |
+| --- | --- |
+| no raw body (not `application/json`, or the app lacks `rawBody: true`) | **400** |
+| larger than `limit` bytes | **413** |
+| not valid JSON | **400** |
+| otherwise | the handler gets `{ raw: Buffer, json: unknown }` |
+
+`limit` can only lower the app's body-parser limit (Express' default is 100 kB), which refuses larger bodies before the route runs. `json` is not validated: check its shape before use.
 
 ## Signing Keys
 

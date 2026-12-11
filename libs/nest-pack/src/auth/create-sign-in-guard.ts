@@ -3,14 +3,13 @@ import {
   createParamDecorator,
   type ExecutionContext,
   ForbiddenException,
-  type HttpException,
-  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { PARAMTYPES_METADATA } from '@nestjs/common/constants';
-import type { SignIn, SignInGuardOptions, SignInGuardRefusal, SignInGuardRequest, SignInGuardType } from './sign-in-guard-options';
+import type { RecentSignInOptions, SignIn, SignInGuardOptions, SignInGuardRequest, SignInGuardType } from './sign-in-guard-options';
+import { injectDependencies } from '../internal/inject-dependencies';
+import { refusal } from '../internal/refusal';
 
 /**
  * #### Create Sign-In Guard
@@ -54,15 +53,25 @@ import type { SignIn, SignInGuardOptions, SignInGuardRefusal, SignInGuardRequest
  * }
  * ```
  *
+ * For key changes and money moves, `recent()` makes a guard of the same options that needs a more recent sign-in,
+ * with a refusal of its own so the client knows to send the user through sign-in again:
+ *
+ * ```typescript
+ * export const RecentAdminGuard = AdminGuard.recent({
+ *   maxAge: 5 * 60 * 1000,
+ *   unauthorized: () => new HttpException({ code: 'recent_sign_in_required' }, HttpStatus.UNAUTHORIZED),
+ * });
+ * ```
+ *
  * To give the guard a class name of its own (in stack traces, or to inject it), extend it:
  * `@Injectable() export class AdminGuard extends createSignInGuard({ ... }) {}`.
  * * * *
  * @param options How to find the sign-in, how old it may be, who is allowed, and the CSRF header
- * @returns An injectable guard class with `principal()` and `principalOf()`
+ * @returns An injectable guard class with `principal()`, `principalOf()` and `recent()`
  */
 export function createSignInGuard<Principal, Request extends SignInGuardRequest = SignInGuardRequest, Deps extends unknown[] = unknown[]>(
   options: SignInGuardOptions<Principal, Request, Deps>,
-): SignInGuardType<Principal> {
+): SignInGuardType<Principal, Request, Deps> {
   const { inject = [], resolve, maxAge = Infinity, allows = () => true, header, unauthorized = 'Unauthorized', forbidden = 'Forbidden' } = options;
   const principalKey = Symbol('sign-in-guard:principal');
 
@@ -85,13 +94,13 @@ export function createSignInGuard<Principal, Request extends SignInGuardRequest 
       this.maxAge = typeof maxAge === 'function' ? maxAge(...this.deps) : maxAge;
     }
 
-    static principalOf(request: object): Principal | undefined {
-      return (request as Partial<Record<symbol, Principal>>)[principalKey];
+    /** A guard of the same options that needs a more recent sign-in, see {@link SignInGuardType.recent} */
+    static recent(recentOptions: RecentSignInOptions<Request, Deps>): SignInGuardType<Principal, Request, Deps> {
+      return createSignInGuard<Principal, Request, Deps>({ ...options, maxAge: recentOptions.maxAge, unauthorized: recentOptions.unauthorized ?? options.unauthorized });
     }
 
-    /** A refusal option as a function of the request: a message becomes Nest's own exception */
-    private static refusal(answer: SignInGuardRefusal<Request>, exception: new (message: string) => HttpException): (request: Request) => HttpException {
-      return typeof answer === 'string' ? () => new exception(answer) : answer;
+    static principalOf(request: object): Principal | undefined {
+      return (request as Partial<Record<symbol, Principal>>)[principalKey];
     }
 
     /** Whether the request reads, or carries the `header` (any value); always true without a `header` */
@@ -113,12 +122,12 @@ export function createSignInGuard<Principal, Request extends SignInGuardRequest 
 
       return Promise.resolve(resolve(request, ...this.deps))
         .then(signIn => {
-          if (!signIn || !this.recent(signIn)) throw SignInGuard.refusal(unauthorized, UnauthorizedException)(request);
+          if (!signIn || !this.recent(signIn)) throw refusal<Request>(unauthorized, UnauthorizedException)(request);
 
           return Promise.all([signIn.principal, allows(signIn.principal, request, ...this.deps)]);
         })
         .then(([principal, allowed]) => {
-          if (!allowed || !SignInGuard.carriesHeader(request)) throw SignInGuard.refusal(forbidden, ForbiddenException)(request);
+          if (!allowed || !SignInGuard.carriesHeader(request)) throw refusal<Request>(forbidden, ForbiddenException)(request);
 
           Object.assign(request, { [principalKey]: principal });
 
@@ -127,10 +136,7 @@ export function createSignInGuard<Principal, Request extends SignInGuardRequest 
     }
   }
 
-  // Nest takes the constructor's parameters from `design:paramtypes`. Compilers emit `[Object]` for the rest
-  // parameter, which Nest cannot resolve when nothing is injected; one entry per injected provider instead
-  Reflect.defineMetadata(PARAMTYPES_METADATA, inject.map(() => Object), SignInGuard);
-  inject.forEach((dependency, index) => Inject(dependency)(SignInGuard, undefined, index));
+  injectDependencies(SignInGuard, inject);
 
   return SignInGuard;
 }

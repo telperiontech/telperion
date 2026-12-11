@@ -16,6 +16,14 @@ Angular's `@for` loops over arrays. The `keys`, `values` and `entries` pipes fro
 }
 ```
 
+## Money: `money`
+
+The `money` pipe formats an amount in a currency's minor unit, as payment providers keep money, with the currency's own decimals:
+
+```html
+<td>{{ plan.price | money: plan.currency }}</td>  <!-- 1900 EUR: €19.00, 500 JPY: ¥500 -->
+```
+
 ## Element size: `tngObserveSize`
 
 Observes its host with a `ResizeObserver`. As a template reference it gives signals; as an output it emits on every change. Sizes are logical (inline and block), so they follow the writing mode.

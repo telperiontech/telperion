@@ -92,9 +92,27 @@ export interface SignInGuardOptions<Principal, Request extends SignInGuardReques
 }
 
 /**
+ * Options of {@link SignInGuardType.recent}: what the recent-sign-in guard changes; the rest stays as in its guard
+ */
+export interface RecentSignInOptions<Request extends SignInGuardRequest = SignInGuardRequest, Deps extends unknown[] = unknown[]> {
+  /**
+   * How old the sign-in may be, in milliseconds, see {@link SignInGuardOptions.maxAge}
+   */
+  maxAge: number | ((...deps: Deps) => number);
+
+  /**
+   * The answer without a sign-in or with an older one, e.g. a `recent_sign_in_required` code, so the client sends the
+   * user through sign-in again
+   *
+   * @default the `unauthorized` of its guard
+   */
+  unauthorized?: SignInGuardRefusal<Request>;
+}
+
+/**
  * The guard class {@link createSignInGuard} returns
  */
-export interface SignInGuardType<Principal> extends Type<CanActivate> {
+export interface SignInGuardType<Principal, Request extends SignInGuardRequest = SignInGuardRequest, Deps extends unknown[] = unknown[]> extends Type<CanActivate> {
   /**
    * Parameter decorator: the principal the guard let through.
    * Throws when the route does not use the guard.
@@ -105,4 +123,14 @@ export interface SignInGuardType<Principal> extends Type<CanActivate> {
    * The principal the guard let through for a request, or `undefined` before the guard ran or when it refused the request
    */
   principalOf(request: object): Principal | undefined;
+
+  /**
+   * Creates a guard of the same options that needs a more recent sign-in, e.g. for key changes and money moves:
+   * its own `maxAge` and, optionally, its own `unauthorized` answer. It checks everything its guard checks, so a route
+   * needs only one of the two. It keeps its own principal: read it with the new guard's `principal()`.
+   *
+   * @param options The max age and the refusal of the new guard
+   * @returns A new injectable guard class
+   */
+  recent(options: RecentSignInOptions<Request, Deps>): SignInGuardType<Principal, Request, Deps>;
 }
