@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { SseConnectionMessage } from '@telperion/sse';
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { withSseInterceptors, withSseReconnect } from './features';
 import { provideSseClient } from './provider';
@@ -38,5 +38,15 @@ describe('sseStateSignal', () => {
         { type: 'message', data: 'b', id: '2' },
       ],
     });
+  });
+
+  it('should hold closed with the error once the stream failed, without throwing', () => {
+    const error = new Error('down');
+
+    TestBed.configureTestingModule({ providers: [provideSseClient(withSseInterceptors(() => throwError(() => error)), withSseReconnect(false))] });
+
+    const state = TestBed.runInInjectionContext(() => sseStateSignal('/events'));
+
+    expect(state().status).toEqual({ type: 'closed', error });
   });
 });
