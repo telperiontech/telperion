@@ -1,6 +1,6 @@
 ---
 name: rtcpeer
-description: How to integrate @rtcpeer/sdk (rtcpeer), the commercial RxJS WebRTC SDK, correctly. Use whenever a project uses or wants @rtcpeer/sdk, @rtcpeer/sdk/relay or @rtcpeer/sdk/isv, or the user asks to add a video or audio call, screen sharing, peer-to-peer data channels, chat or file transfer with rtcpeer, in the browser (Angular, React, Vue, Svelte, plain TypeScript), with SSR (Next.js, Nuxt, Angular SSR), in Node.js, Bun, Deno or React Native. Covers the private registry, license key, identity keys and end-to-end encryption, ICE/TURN servers, signaling (own transport or the hosted relay with backend-signed tickets), framework recipes, group calls and server-side peers.
+description: How to integrate @rtcpeer/sdk (rtcpeer), the commercial RxJS WebRTC SDK, correctly. Use whenever a project uses or wants @rtcpeer/sdk, @rtcpeer/sdk/relay or @rtcpeer/sdk/isv, or the user asks to add a video or audio call, screen sharing, peer-to-peer data channels, chat or file transfer with rtcpeer, in the browser (Angular, React, Vue, Svelte, plain TypeScript), with SSR (Next.js, Nuxt, Angular SSR), in a browser extension, an Electron or Capacitor app, in Node.js, Bun, Deno or React Native. Covers the private registry, license key, identity keys and end-to-end encryption, ICE/TURN servers, signaling (own transport or the hosted relay with backend-signed tickets), framework recipes, group calls and server-side peers.
 ---
 
 # rtcpeer (`@rtcpeer/sdk`)
@@ -32,7 +32,7 @@ Before writing or changing rtcpeer code, read:
 | --- | --- |
 | What rtcpeer is, the API at a glance | https://rtcpeer.telperion.tr/docs.md |
 | First working call, step by step | https://rtcpeer.telperion.tr/docs/quickstart.md |
-| License key, domains, CI, ISV licensing | https://rtcpeer.telperion.tr/docs/license.md |
+| License key, domains, extension and app IDs, CI, ISV licensing | https://rtcpeer.telperion.tr/docs/license.md |
 | Identity keys, `e2ee`, safety numbers | https://rtcpeer.telperion.tr/docs/encryption.md |
 | Signaling: hosted relay, tickets, own transport | https://rtcpeer.telperion.tr/docs/signaling.md |
 | Camera, microphone, screen sharing | https://rtcpeer.telperion.tr/docs/media.md |
@@ -89,7 +89,10 @@ Do each step in the user's project; ask the user for what only they have.
 
   Then install `@rtcpeer/sdk` and `rxjs` (7, a peer dependency) with the project's package manager.
 - **License.** A JWT from the project's dashboard, read from configuration (for example an
-  environment variable of the build). It is signed and bound to domains, not a secret. In CI it is
+  environment variable of the build). It is signed and bound to the project's domains, browser extension IDs and Capacitor/Electron app
+  IDs, not a secret. Inside an app there is no `localhost` exemption: the app ID must be in the
+  license (Capacitor needs `@capacitor/app`; Electron exposes `rtcpeerApp.id` from its preload
+  script). Unpacked Chromium extensions always pass. In CI it is
   fetched with a project API token: see the license page.
 - **Identity keys (`e2ee`).** The app creates a key pair per user (or per session for guests),
   stores it, publishes the public half through its own backend and passes the remote's expected
