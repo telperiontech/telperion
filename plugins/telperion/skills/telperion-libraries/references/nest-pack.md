@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, recent sign-in and access guards, claim-bound token verification, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body
 
 ## `@telperion/nest-pack/access`
 
@@ -23,10 +23,14 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 ## `@telperion/nest-pack/auth`
 
+- `ApiKeyGuardOptions` *interface* — Options of {@link createApiKeyGuard }
+- `ApiKeyGuardRequest` *interface* — The parts of an HTTP request an API key guard reads itself: the headers (for `Authorization`)
+- `ApiKeyGuardType` *interface* — The guard class {@link createApiKeyGuard } returns
 - `BearerTokenGuardOptions` *interface* — Options of {@link createBearerTokenGuard }
 - `BearerTokenGuardWhenUnset` *type* — How a {@link createBearerTokenGuard } answers while no token is configured:
 - `ClaimBoundVerifierOptions` *interface* — Options of {@link createClaimBoundVerifier }
 - `ClaimBoundVerifierType` *type* — The verifier class {@link createClaimBoundVerifier } returns
+- `createApiKeyGuard` *function* — Creates a guard for machine clients that send one of many API keys as `Authorization: Bearer <key>`, e.g. the keys a tenant makes for its products. The app stores only each key's hash (SHA-256 by default); the guard hashes the presented key and `find` looks the hash up:
 - `createBearerTokenGuard` *function* — Creates a guard that lets a request through when its `Authorization: Bearer <token>` header carries one fixed token, e.g. for a Prometheus `/metrics` endpoint or an internal webhook. The token is compared with `safeEqual` of `@telperion/node-utils/crypto`, in constant time and without revealing its length; the scheme is case-insensitive.
 - `createClaimBoundVerifier` *function* — Creates a {@link JwtAuthGuardVerifier} for `createJwtAuthGuard` that binds a claim of the token to a value taken from the request: a token is accepted only when it verifies and its claim equals the request's value (`Object.is`), otherwise the guard answers **401**. Use it to keep tokens where they were issued, e.g. a tenant's token on the tenant's host, an organization's token on the organization's routes, or a device's token with the device's header.
 - `createJwtAuthGuard` *function* — Creates a guard that requires a valid JWT on every route, for use as the global `APP_GUARD`:
@@ -39,6 +43,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `JwtAuthGuardRequest` *interface* — What a {@link createJwtAuthGuard } reads from a request
 - `JwtAuthGuardType` *interface* — The guard class {@link createJwtAuthGuard } returns, with its decorators
 - `JwtAuthGuardVerifier` *interface* — Verifies tokens for a {@link createJwtAuthGuard } in place of the `JwtService` of `@nestjs/jwt`, e.g. with `jwtVerify` and a JWKS of `jose`. Provide it under the token given as `verifier`.
+- `RecentSignInOptions` *interface* — Options of {@link SignInGuardType.recent}: what the recent-sign-in guard changes; the rest stays as in its guard
 - `SignIn` *interface* — A sign-in {@link SignInGuardOptions.resolve} found for a request: who signed in, and when
 - `SignInGuardOptions` *interface* — Options of {@link createSignInGuard }
 - `SignInGuardRefusal` *type* — How a sign-in guard answers a refusal: the message of Nest's own exception, or a function that builds the exception for the request, e.g. one with a `{ code }` body of the app's API
@@ -109,3 +114,9 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 ## `@telperion/nest-pack/validation`
 
 - `Trim` *function* — A class-transformer decorator that trims string values when a plain object becomes a DTO (`plainToInstance`, which `ValidationPipe` runs before validating), so `' '` fails `@IsNotEmpty()` and `' a@example.com '` passes `@IsEmail()`. Other values (numbers, `null`, arrays, …) pass unchanged.
+
+## `@telperion/nest-pack/webhooks`
+
+- `RawJson` *interface* — A JSON request body as {@link RawJsonBody} gives it: the bytes as they arrived, and their parsed JSON
+- `RawJsonBody` *function* — Parameter decorator for webhook routes: the request body's bytes as they arrived and their parsed JSON, so a route can check a signature over the exact bytes (e.g. with `verifyWebhook` of `@telperion/node-utils/webhooks`) and then read the payload.
+- `RawJsonBodyOptions` *interface* — Options of {@link RawJsonBody}

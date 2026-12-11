@@ -40,6 +40,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `EntriesPipe` *class* — Angular pipe that lists the entries of a `Map`, a `Set` or a plain object as `{ key, value }` pairs, in insertion order (unlike Angular's `keyvalue` pipe, which sorts them).
 - `KeysPipe` *class* — Angular pipe that lists the keys of a `Map`, a `Set` or a plain object, so a template can loop over them.
 - `KeyValue` *interface* — An entry of the `entries` pipe
+- `MoneyPipe` *class* — Angular pipe that formats an amount in a currency's minor unit (`1900`, `'EUR'`) for people (`€19.00`), with `formatMoney` of `@telperion/js-utils/string`: the currency's own number of decimals, so `500` `JPY` is `¥500`.
 - `ObserveSizeDirective` *class* — Directive that observes the size of its host element using `ResizeObserver` and exposes the dimensions as Angular signals and outputs.
 - `TimesPipe` *class* — Angular pipe that generates an array of sequential integers `[0, 1, ..., n-1]` from a given number, useful for repeating template blocks a specific number of times.
 - `UnlessContext` *interface* — Context object exposed to templates rendered by {@link UnlessDirective}.
@@ -58,6 +59,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `CheckOptionDirective` *class* — A checkbox of a {@link CheckListDirective}: checked while its `value` is in the list's value, and adds or drops it when the user (un)checks it.
 - `ModelArrayDirective` *class* — The template-driven counterpart of `formArrayName`: collects its {@link ModelItemDirective} rows into an array, in their order on the page, so a form yields `{ options: [{ … }, { … }] }` instead of an object keyed by row ids.
 - `ModelItemDirective` *class* — A row of a {@link ModelArrayDirective}: groups its `ngModel` controls into one item of the array, like an `ngModelGroup` without a name. Its place in the array is its place on the page.
+- `provideParentForm` *function* — Lets the template-driven controls of a component join the form around the component's element, instead of needing a form of their own: put it in the component's **`viewProviders`** (not `providers`, which the view's controls don't see).
 - `ResetOnDirective` *class* — Resets a template-driven form whenever an `Observable` emits, so "clear the form after it was sent" stays in the template instead of a component method calling `form.resetForm()`.
 - `SelectCompareWith` *type* — Compares an option's value with the form's value, as Angular's `compareWith` of a `<select>`.
 - `SelectOptionDirective` *class* — Gives a `<tp-option>` (from `@telperion/elements/select`) a value of any type, as Angular's `ngValue` does for a native `<option>`: a boolean, a number, an object…
