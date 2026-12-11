@@ -10,6 +10,7 @@ Helpers that keep template-driven form logic in the template.
 - 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component. `tngResetTo="model"` brings back the `[ngModel]` values instead of `null`
 - ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
 - 🔽 **`<tp-select ngModel>`** — `<tp-select>` from `@telperion/elements/select` as a form control: a string (single) or `string[]` (multi), or any value with `<tp-option [ngValue]>`, only the user's picks mark it dirty, and `<tui-field>` shows its errors
+- 🧩 **`provideParentForm()`** — a component's controls join the form around it, for reusable groups of fields (an address, a plan's fields) shared by several forms
 - 📋 **`tngModelArray`** — rows of controls as an ordered array (`[{ id, name }, …]`, not an object keyed by row ids), with rows added and removed in the template
 - 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
 
@@ -361,3 +362,36 @@ identity (`track option`): an added row has no id yet.
 | `items()` | `Signal<readonly T[]>` | The start rows with the rows added and removed since |
 | `add(row)` / `remove(row)` | `void` | Adds a row at the end / removes a row (compared with `===`) |
 | `array` | `FormArray<FormGroup>` | The array's form control |
+
+## `provideParentForm()`
+
+Lets a component's template-driven controls join the form around the component's element, instead of needing a `<form>` of their own. Put it in the component's **`viewProviders`**: the controls of a component's view don't see its `providers`.
+
+```typescript
+import { Component, input } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { provideParentForm } from '@telperion/ng-pack/forms';
+
+@Component({
+  selector: 'app-address-fields',
+  imports: [FormsModule],
+  viewProviders: [provideParentForm()],
+  template: `
+    <input name="street" [ngModel]="address()?.street" required />
+    <input name="city" [ngModel]="address()?.city" required />
+  `,
+})
+export class AddressFieldsComponent {
+  readonly address = input<Address | null>(null);
+}
+```
+
+```html
+<form (tngValidSubmit)="saves.next($event)">
+  <input name="name" ngModel required />
+  <app-address-fields ngModelGroup="address" />
+</form>
+<!-- value: { name, address: { street, city } } -->
+```
+
+The controls register with the nearest `<form>` or `ngModelGroup` around the element, so the form's value, validity, `(tngValidSubmit)` and `[tngResetOn]` include them. The component must sit inside a form. It is the same as `{ provide: ControlContainer, useFactory: () => inject(ControlContainer, { skipSelf: true }) }`.

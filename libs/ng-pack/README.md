@@ -26,6 +26,7 @@ Common Angular pipes and directives for key-value data structures (`Map`, `Set`,
 - 📦 `values` pipe — extract values from any key-value structure
 - 📋 `entries` pipe — extract entries as `{ key, value }` objects
 - 🔁 `times` pipe — generate `[0, 1, ..., n-1]` array for repeating template blocks
+- 💶 `money` pipe — an amount in minor units as money: `1900 | money: 'EUR'` is `€19.00`, `500 | money: 'JPY'` is `¥500`
 - 📐 `tngObserveSize` directive — observe element size via `ResizeObserver` with signal-based API
 - � `*tngUnless` structural directive — render a template when the expression is falsy (inverse of `*ngIf`)
 - �🗺️ Supports `Map`, `Set`, and plain objects
@@ -459,6 +460,7 @@ Helpers that keep template-driven form logic in the template.
 - ☑️ `tngCheckList` + `tngCheckOption` — checkboxes as one control whose value is the list of checked values (`required` = at least one)
 - 🔽 `SelectValueAccessorDirective` — `<tp-select>` (`@telperion/elements/select`) with `ngModel` / `formControl`: a string or `string[]` (any value with `<tp-option [ngValue]>`, `SelectOptionDirective`), dirty only on the user's picks
 - 📋 `tngModelArray` + `tngModelItem` — rows of controls as an ordered array, with rows added and removed in the template
+- 🧩 `provideParentForm()` — a component's `ngModel`s join the form (or `ngModelGroup`) around it, for reusable groups of fields
 - 🌊 Built on `outputFromObservable`: the output is a stream derived from `NgForm.ngSubmit`
 
 #### Quick Start
