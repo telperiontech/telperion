@@ -1,4 +1,4 @@
-import { catchError, concat, EMPTY, firstValueFrom, lastValueFrom, of, take, throwError, toArray } from 'rxjs';
+import { concat, firstValueFrom, lastValueFrom, of, take, throwError, toArray } from 'rxjs';
 
 import { EventServer } from '../../testing/event-server';
 
@@ -24,12 +24,15 @@ describe('SseClient connection state', () => {
       ]);
     });
 
-    it('should end with closed and the error, then error', async () => {
+    it('should end with closed and the error, and complete instead of erroring', async () => {
       const error = new Error('gone');
       const messages = concat(of<SseMessage>({ type: 'open', response }), throwError(() => error));
 
-      expect(await lastValueFrom(messages.pipe(SseClient.foldState())).catch((thrown: unknown) => thrown)).toBe(error);
-      expect((await lastValueFrom(messages.pipe(SseClient.foldState(), catchError(() => EMPTY)))).status).toEqual({ type: 'closed', error });
+      expect((await lastValueFrom(messages.pipe(SseClient.foldState(), toArray()))).map(state => state.status)).toEqual([
+        { type: 'connecting' },
+        { type: 'open', response },
+        { type: 'closed', error },
+      ]);
     });
 
     it('should keep the last event ID and events in the closed state', async () => {
@@ -109,10 +112,8 @@ describe('SseClient connection state', () => {
       server.handle = ({ response }) => response.writeHead(403).end();
 
       const client = new SseClient();
-      const failure = await lastValueFrom(client.state(`${server.url}/events`)).catch((error: unknown) => error);
-      const closed = await lastValueFrom(client.state(`${server.url}/events`).pipe(catchError(() => EMPTY)));
+      const closed = await lastValueFrom(client.state(`${server.url}/events`));
 
-      expect(failure).toBeInstanceOf(SseResponseError);
       expect(closed.status).toEqual({ type: 'closed', error: expect.any(SseResponseError) });
     });
   });

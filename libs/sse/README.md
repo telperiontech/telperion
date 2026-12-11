@@ -74,10 +74,12 @@ client.state('/api/ticks', { keep: 5 }).subscribe(({ status, lastEventId, events
 });
 ```
 
-When the stream ends for good (the server ended it with `reconnect: false`, or it failed past reconnection), the last state has the status `closed`, with the `error` if it failed; then the state stream completes or errors as `connect()` does. To show "closed" without handling the error, drop it after that state:
+When the stream ends for good (the server ended it with `reconnect: false`, or it failed past reconnection), the last state has the status `closed`, with the `error` if it failed, and the state stream completes. It never errors (`connect()` and `events()` still do), so a view reads every end of the stream from the state:
 
 ```typescript
-client.state('/api/ticks').pipe(catchError(() => EMPTY)); // ends with { status: { type: 'closed', error } }
+client.state('/api/ticks').subscribe(({ status }) => {
+  // …, then { type: 'closed' } or { type: 'closed', error }
+});
 ```
 
 For a `connect()` stream already at hand (e.g. shared), the same fold is an operator: `messages.pipe(SseClient.foldState({ keep: 5 }))`.
@@ -200,6 +202,17 @@ of({ type: 'retry' as const, retry: 5000 }).pipe(EventStreamFormatter.format());
 ## Angular
 
 [`@telperion/ng-pack/sse-client`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/sse-client) provides this client through DI, with interceptors that can `inject()`.
+
+## Migrating from 1.x
+
+`state()` and `SseClient.foldState()` no longer error. When the stream fails past reconnection, the last state is `{ status: { type: 'closed', error } }` and the state stream completes. Read `status.error` where you caught the error of `state()`, and drop a `catchError` that only kept the last state. `connect()` and `events()` are unchanged: they still error.
+
+```typescript
+// 1.x
+client.state(url).pipe(catchError(() => EMPTY));
+// 2.0
+client.state(url);
+```
 
 ## Support this project
 

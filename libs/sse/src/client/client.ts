@@ -3,10 +3,8 @@ import { seconds } from '@telperion/js-utils/time/seconds';
 import {
   catchError,
   concat,
-  concatMap,
   connect,
   defer,
-  dematerialize,
   EMPTY,
   filter,
   from,
@@ -136,10 +134,8 @@ export class SseClient {
    * An event stream folded into its connection state: the status (`connecting`, `open`, `reconnecting` with its
    * delay and error, `closed`), the last event ID and the latest `keep` events. It starts with `connecting`, then
    * emits a new state on each message of {@link connect}. When that ends, it emits a last state with the status
-   * `closed` (with the `error`, if it failed), then completes or errors as that does.
-   *
-   * To show the end in a view without handling the error, drop it after the `closed` state:
-   * `client.state(url).pipe(catchError(() => EMPTY))`.
+   * `closed`, with the `error` if it failed, and completes: the state stream never errors, so a view shows every
+   * end of the stream from the state alone.
    *
    * ```typescript
    * client.state('/api/ticks', { keep: 5 }).subscribe(({ status, events }) => {
@@ -157,7 +153,7 @@ export class SseClient {
   /**
    * Folds the messages of {@link connect} into a connection state, starting with `connecting`: the operator of
    * {@link state}, for a stream already at hand (e.g. one shared with `share()`). Its last state is `closed`, as
-   * with {@link state}.
+   * with {@link state}, and it never errors: an error of the messages is the `error` of that state.
    *
    * ```typescript
    * const messages = client.connect('/api/ticks').pipe(share());
@@ -169,10 +165,9 @@ export class SseClient {
 
     return source =>
       source.pipe(
+        // The end of the messages, completion or error, is one more notification: it folds into `closed`
         materialize(),
-        scan(({ state }, notification) => SseClient.#settle(state, notification, keep), { state: initial, notifications: [] as ObservableNotification<SseConnectionState>[] }),
-        concatMap(({ notifications }) => notifications),
-        dematerialize(),
+        scan((state, notification) => SseClient.#settle(state, notification, keep), initial),
         startWith(initial),
       );
   }
@@ -289,20 +284,12 @@ export class SseClient {
   }
 
   /**
-   * The state after a notification of the messages, and what the folded stream emits for it: the new state, then
-   * the end of the messages (completion or error) as it is, with the status `closed` before it
+   * The state after a notification of the messages: a message folds into it, their end (completion or error) closes it
    */
-  static #settle(
-    state: SseConnectionState,
-    notification: ObservableNotification<SseMessage>,
-    keep: number,
-  ): { state: SseConnectionState; notifications: ObservableNotification<SseConnectionState>[] } {
-    const next = notification.kind === 'N'
+  static #settle(state: SseConnectionState, notification: ObservableNotification<SseMessage>, keep: number): SseConnectionState {
+    return notification.kind === 'N'
       ? SseClient.#fold(state, notification.value, keep)
-      : { ...state, status: { type: 'closed' as const, ...compact({ error: notification.kind === 'E' ? notification.error : undefined }) } };
-    const end = notification.kind === 'N' ? [] : [notification];
-
-    return { state: next, notifications: [{ kind: 'N', value: next }, ...end] };
+      : { ...state, status: { type: 'closed', ...compact({ error: notification.kind === 'E' ? notification.error : undefined }) } };
   }
 
   /**
