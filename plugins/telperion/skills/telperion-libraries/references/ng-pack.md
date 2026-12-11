@@ -178,7 +178,7 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `describeErrorCode` *function* — Words the `code` of a plain body with `codes`, as {@link describeHttpError } words the body of an error response.
 - `describeHttpError` *function* — Turns a failed request (or any thrown value) into a message to show the user.
 - `DescribeHttpErrorOptions` *interface* — Options of {@link describeHttpError}
-- `DescribeHttpErrorPipe` *class* — `{{ error | describeHttpError }}`: a failed request (or any thrown value) as {@link describeHttpError} words it, with its options as the pipe's argument. Keep the options in one constant of the app, so every template words the same codes the same way.
+- `DescribeHttpErrorPipe` *class* — `{{ error | describeHttpError }}`: a failed request (or any thrown value) as {@link describeHttpError} words it, with its options as the pipe's argument over the app's defaults (`provideHttpErrorMessages`). Keep the options in one constant of the app, or in those defaults, so every template words the same codes the same way.
 - `ErrorCodeBody` *interface* — The body of an error response that names its reason in `code`, with the details the server sent next to it: e.g. `{ code: 'MEMBERS_LIMIT', message: '…', limit: 10 }`
 - `ErrorCodeMessage` *type* — The message of an error code: a text, or a function that words it from the body's details
 - `ErrorCodeMessages` *type* — Messages by the `code` of an error response's body
@@ -187,9 +187,12 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `FetcherMethods` *type* — Promise-based `HttpClient` methods of a {@link Fetcher}
 - `FetcherRetryOptions` *interface* — Retry options of {@link Fetcher.withRetry}: js-utils {@link RetryOptions}, with the error typed as the fetcher's error type
 - `fromHostEvent` *function* — The DOM events of the host element (or of `target`) as an `Observable`, to declare an output for an event a template cannot bind, such as a custom element's `cevik:item-open` (Angular reads `(cevik:item-open)` as event `item-open` on a global target named `cevik`).
+- `HTTP_ERROR_MESSAGES` *const* — The app's default options of `describeHttpError` where it is injected: in `actionSignal`'s `message` and in the `describeHttpError` pipe. Set them with {@link provideHttpErrorMessages}; none by default.
 - `MaybeErrorCodeBody` *type* — A body that may name a reason in `code`: an {@link ErrorCodeBody}, one whose `code` is missing, `null` or not a string, or no body at all
+- `mergeHttpErrorMessages` *function* — Options of `describeHttpError` over defaults: `codes` and `statuses` entry by entry, the other options (when given) in place of the defaults'.
 - `observableSignalToSignal` *function* — Converts an Observable Signal into an Signal that updates with the latest emitted value.
 - `provideEventModifiersPlugin` *function* — Provides the Event Modifiers Plugin.
+- `provideHttpErrorMessages` *function* — Sets default messages for failed requests in this injector and below: the texts every `actionSignal`'s `message` and every `describeHttpError` pipe start from, so the app states its general sentences once.
 - `provideServiceDirective` *function* — Utility function to create a provider for a directive/component that can be injected as a service. This is useful for cases where you want to inject a directive/component instance into another directive/component.
 - `signalize` *function* — Ensures that a value is wrapped in an Angular Signal. If the input is already a Signal, it is returned as-is; otherwise, it is wrapped in a new Signal.
 - `toObservable` *function* — Converts a value that can be a plain value, a Signal, a Promise, or an Observable into an Observable.
