@@ -10,6 +10,7 @@ export {
 } from './describe-error-code';
 export { describeHttpError, type DescribeHttpErrorOptions } from './describe-http-error';
 export { DescribeHttpErrorPipe } from './describe-http-error.pipe';
+export { HTTP_ERROR_MESSAGES, mergeHttpErrorMessages, provideHttpErrorMessages } from './http-error-messages';
 export type { Fetcher, FetcherError, FetcherMethods, FetcherRetryOptions } from './fetcher';
 export * from './observable-signal-to-signal';
 export * from './signalize';

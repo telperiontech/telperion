@@ -509,7 +509,7 @@ Angular utility functions and plugins for enhanced development experience.
 - 🎯 Event modifier syntax for templates (`.pd`, `.sp`)
 - 🔗 Directive-as-service provider utility
 - 🌐 Promise-based HTTP client with tuple error handling
-- 💬 `describeHttpError` (and its pipe) — a user-facing message from a failed request: by the body's error `code`, by status, or from NestJS `{ message }` bodies
+- 💬 `describeHttpError` (and its pipe) — a user-facing message from a failed request: by the body's error `code`, by status, or from NestJS `{ message }` bodies; app-wide defaults with `provideHttpErrorMessages`
 - 🏷️ `describeErrorCode` — the same wording by `code` for a refusal that came in a successful answer
 - � Unified `toSignal` — convert values, Promises, or Observables to Signals
 - �📦 Tree-shakeable and type-safe

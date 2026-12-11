@@ -75,6 +75,7 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
    * Messages by HTTP status for `message`, in place of what `describeHttpError` reads from the
    * response: e.g. `{ 404: 'This board was deleted', 409: 'The name is taken' }`. A status without
    * an entry (and an error that is not an `HttpErrorResponse`) keeps `describeHttpError`'s message.
+   * Merged entry by entry over the `statuses` of `provideHttpErrorMessages`.
    */
   messages?: Readonly<Partial<Record<number, string>>>;
 
@@ -82,6 +83,7 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
    * Messages by the `code` of the response body for `message`, before `messages`: e.g.
    * `{ LAST_OWNER: 'Keep one owner', MEMBERS_LIMIT: ({ limit }) => 'Up to ' + limit + ' members' }`.
    * A code without an entry keeps the `messages` entry of its status, else `describeHttpError`'s message.
+   * Merged entry by entry over the `codes` of `provideHttpErrorMessages`.
    */
   codes?: ErrorCodeMessages;
 
@@ -89,7 +91,7 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
    * The `message` when the request never got an answer (status `0`: offline, CORS, DNS), as
    * `describeHttpError`'s `offline` option
    *
-   * @default 'Cannot reach the server'
+   * @default the `offline` of `provideHttpErrorMessages`, else 'Cannot reach the server'
    */
   offline?: string;
 
@@ -98,7 +100,7 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
    * server's text (and of the description of an error that is not an `HttpErrorResponse`), as
    * `describeHttpError`'s `fallback` option: e.g. `'Something went wrong. Please try again.'`
    *
-   * @default `describeHttpError`'s message
+   * @default the `fallback` of `provideHttpErrorMessages`, else `describeHttpError`'s message
    */
   fallback?: string;
 }

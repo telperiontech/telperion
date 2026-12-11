@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
-import { constructFetcher, describeHttpError, type FetcherError } from '@telperion/ng-pack/utils';
+import { constructFetcher, describeHttpError, type FetcherError, HTTP_ERROR_MESSAGES, mergeHttpErrorMessages } from '@telperion/ng-pack/utils';
 import {
   catchError,
   concat,
@@ -116,6 +116,8 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
   const { request, strategy = 'exhaust', reloads = [], runs = EMPTY, messages, codes, offline, fallback } = options;
   const destroyRef = injector.get(DestroyRef);
   const context = actionContext<E>(injector);
+  // The app's defaults (provideHttpErrorMessages) under the action's own messages; none in an injector without root
+  const messageOptions = mergeHttpErrorMessages(injector.get(HTTP_ERROR_MESSAGES, {}), { codes, statuses: messages, offline, fallback });
   // Called inside the run's `defer`: whatever it throws, e.g. a context read without a provider, fails that run
   const send = (input: Input): Observable<Result> => from(request(input, context));
   const runs$ = new Subject<Input>();
@@ -161,7 +163,7 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     message: computed(() => {
       const failed = failure();
 
-      return failed ? describeHttpError(failed.error, { codes, statuses: messages, offline, fallback }) : null;
+      return failed ? describeHttpError(failed.error, messageOptions) : null;
     }),
     result: computed(() => state().result),
     started: events$.pipe(
