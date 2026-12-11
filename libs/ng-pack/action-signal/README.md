@@ -269,7 +269,50 @@ readonly rename = actionSignal({
 });
 ```
 
-Share them as constants of the app, like the codes.
+### App-wide messages: `provideHttpErrorMessages`
+
+Most pages say the same two sentences: one for a request that got no answer, one for anything else.
+State them once for the app with `provideHttpErrorMessages` from `@telperion/ng-pack/utils`, and let
+each action word only what is its own:
+
+```ts
+// app.config.ts
+import { provideHttpErrorMessages } from '@telperion/ng-pack/utils';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHttpErrorMessages({
+      offline: 'The service could not be reached. Please try again.',
+      fallback: 'Something went wrong. Please try again.',
+      statuses: { 403: 'You may not do this.' },
+    }),
+  ],
+};
+
+// a page
+readonly rename = actionSignal({
+  request: (name: string, { http }) => http.patch<Board>('/api/boards/1', { name }),
+  messages: { 409: 'The name is taken.' }, // 403, 0 and the rest come from the app
+});
+```
+
+An action's options merge over the defaults: its `messages` and `codes` entry by entry over the
+provider's `statuses` and `codes`, its own `offline` and `fallback` in place of the provider's. A
+provider in a route or component injector merges over its parent's the same way, and the
+`describeHttpError` pipe starts from the same defaults, so templates word errors as the actions do.
+
+### One message for several actions
+
+When one place shows the error of several actions, read their messages in order: each is already
+worded by its own options over the app defaults. Share the page's status texts as a constant:
+
+```ts
+const BOARD_MESSAGES = { 404: 'This board was deleted.', 409: 'The board is locked.' };
+
+readonly rename = actionSignal({ request: …, messages: BOARD_MESSAGES });
+readonly archive = actionSignal({ request: …, messages: BOARD_MESSAGES });
+readonly error = computed(() => this.rename.message() ?? this.archive.message());
+```
 
 ### Writes to one API with the same header and codes
 
@@ -384,10 +427,10 @@ readonly project = foldActions<Project>(initialProject, [
 | `strategy` | `'exhaust' \| 'concat' \| 'merge' \| 'switch'` | See [Strategies](#strategies); default `'exhaust'` |
 | `reloads` | `readonly FetcherSignal<unknown>[]` | Reloaded in parallel after each success; a failed reload does not fail the action |
 | `runs` | `Observable<Input>` | More inputs, next to `run()` |
-| `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError` |
-| `codes` | `ErrorCodeMessages` | `message` texts (or functions of the body) by the body's `code`, before `messages` |
-| `offline` | `string` | `message` when the request never got an answer (status `0`); default `'Cannot reach the server'` |
-| `fallback` | `string` | `message` of every other error, in place of the server's text |
+| `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError`; over the `statuses` of `provideHttpErrorMessages` |
+| `codes` | `ErrorCodeMessages` | `message` texts (or functions of the body) by the body's `code`, before `messages`; over the `codes` of `provideHttpErrorMessages` |
+| `offline` | `string` | `message` when the request never got an answer (status `0`); default the provider's, else `'Cannot reach the server'` |
+| `fallback` | `string` | `message` of every other error, in place of the server's text; default the provider's |
 
 ### `ActionContext<E>`
 

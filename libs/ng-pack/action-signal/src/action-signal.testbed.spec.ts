@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { createEnvironmentInjector, EnvironmentInjector, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
+import { provideHttpErrorMessages } from '@telperion/ng-pack/utils';
 import { Subject } from 'rxjs';
 
 import { actionSignal } from './action-signal';
@@ -294,6 +295,33 @@ describe('actionSignal', () => {
     backend.expectOne('/api/boards/c').flush(null, { status: 404, statusText: 'Not Found' });
     await settle();
     expect(remove.message()).toBe('This board was deleted');
+  });
+
+  it('starts its messages from the app defaults of provideHttpErrorMessages', async () => {
+    const app = createEnvironmentInjector(
+      [provideHttpErrorMessages({ offline: 'Unreachable.', fallback: 'Something went wrong.', statuses: { 403: 'Not allowed.', 404: 'Gone.' } })],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const remove = actionSignal({
+      request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
+      messages: { 404: 'This board was deleted' },
+    }, app);
+    const failWith = async (id: string, status: number) => {
+      remove.run(id);
+      backend.expectOne(`/api/boards/${id}`).flush({ message: 'server text' }, { status, statusText: 'Refused' });
+      await settle();
+
+      return remove.message();
+    };
+
+    expect(await failWith('a', 403)).toBe('Not allowed.');
+    expect(await failWith('b', 404)).toBe('This board was deleted');
+    expect(await failWith('c', 500)).toBe('Something went wrong.');
+
+    remove.run('d');
+    backend.expectOne('/api/boards/d').error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    await settle();
+    expect(remove.message()).toBe('Unreachable.');
   });
 
   it('words errors by the code of their body with codes, before messages', async () => {

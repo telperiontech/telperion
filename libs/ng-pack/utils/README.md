@@ -398,6 +398,28 @@ export class MembersPage {
 
 `actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it, with its `codes`, `messages` (statuses), `offline` and `fallback` options.
 
+#### App-wide defaults: `provideHttpErrorMessages`
+
+`provideHttpErrorMessages(options)` sets the options that every `describeHttpError` pipe and every
+`actionSignal`'s `message` start from in its injector, so the app states its general sentences once:
+
+```typescript
+providers: [
+  provideHttpErrorMessages({
+    offline: 'The service could not be reached. Please try again.',
+    fallback: 'Something went wrong. Please try again.',
+    codes: ORGANIZATION_ERRORS,
+  }),
+]
+```
+
+- Options given to the pipe or the action merge over them: `codes` and `statuses` entry by entry,
+  `offline`, `fallback` and `separator` in place of the defaults.
+- A provider in a child injector (a lazy route, a component) merges over its parent's the same way.
+- `HTTP_ERROR_MESSAGES` is the token (no defaults without a provider); `mergeHttpErrorMessages(defaults,
+  own)` merges as described, e.g. for a plain `describeHttpError` call:
+  `describeHttpError(error, mergeHttpErrorMessages(inject(HTTP_ERROR_MESSAGES), { statuses }))`.
+
 ### fromHostEvent
 
 The DOM events of the host element (or of a given target) as an `Observable`. Hand it to

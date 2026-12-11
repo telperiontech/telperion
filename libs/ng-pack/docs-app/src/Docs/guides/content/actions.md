@@ -47,7 +47,7 @@ The form hands its value over on a valid submit, and resets itself after a succe
 </form>
 ```
 
-`message()` is the error as a sentence for the user (see [`describeHttpError`](../utils/describe-http-error)); `messages: { 404: 'This board was deleted' }` words known statuses, and `codes: { LAST_OWNER: 'Keep one owner' }` words the error `code` of the response body before them (an entry may be a function of the body's details); `offline` words a request that got no answer, and `fallback` every other error, in place of the server's text. `succeeded` and `settled` are `Observable`s of each run's outcome.
+`message()` is the error as a sentence for the user (see [`describeHttpError`](../utils/describe-http-error)); `messages: { 404: 'This board was deleted' }` words known statuses, and `codes: { LAST_OWNER: 'Keep one owner' }` words the error `code` of the response body before them (an entry may be a function of the body's details); `offline` words a request that got no answer, and `fallback` every other error, in place of the server's text. State the app's general sentences once with `provideHttpErrorMessages({ offline, fallback, statuses, codes })` from `@telperion/ng-pack/utils`: every action's options merge over them (`messages` and `codes` entry by entry), and the `describeHttpError` pipe starts from them too. For one message from several actions, read `a.message() ?? b.message()`. `succeeded` and `settled` are `Observable`s of each run's outcome.
 
 ## State from several actions
 
