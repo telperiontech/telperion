@@ -60,7 +60,7 @@ export class LoginPage {
 | `INVALID` | Nothing is emitted. Every control is marked as touched and the first invalid, focusable control (in document order) is focused |
 | `PENDING` (async validators running) | Nothing happens |
 
-The first invalid control is found through the `ng-invalid` class Angular puts on each `ngModel` element: the first `input`, `select`, `textarea` or element with a `tabindex` that has it.
+The first invalid control is found through the `ng-invalid` class Angular puts on each `ngModel` element: the first `input`, `select`, `textarea`, `<tp-select>` (focused through its own `focus()`, which moves to its combobox) or element with a `tabindex` that has it.
 
 ### The value
 
