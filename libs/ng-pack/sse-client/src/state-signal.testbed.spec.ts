@@ -18,7 +18,7 @@ describe('sseStateSignal', () => {
     expect(state()).toEqual({ status: { type: 'connecting' }, lastEventId: '2', events: [] });
   });
 
-  it('should hold the status, the last event ID and the latest events', () => {
+  it('should hold the last event ID and the latest events, and closed once the stream ended', () => {
     TestBed.configureTestingModule({
       providers: [
         provideSseClient(
@@ -31,7 +31,7 @@ describe('sseStateSignal', () => {
     const state = TestBed.runInInjectionContext(() => sseStateSignal('/events', { keep: 2 }));
 
     expect(state()).toEqual({
-      status: { type: 'open', response },
+      status: { type: 'closed' },
       lastEventId: '3',
       events: [
         { type: 'message', data: 'c', id: '3' },

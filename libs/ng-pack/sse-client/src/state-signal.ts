@@ -11,8 +11,8 @@ export type { SseConnectionState, SseConnectionStatus, SseStateOptions } from "@
  * starts with `connecting` and then holds the status, the last event ID and the latest `keep` events.
  *
  * Call it in an injection context (a field initializer, a constructor): the stream opens at once and closes
- * when that context is destroyed, e.g. with its component. If the stream errors, reading the signal throws
- * that error, as with `toSignal()`.
+ * when that context is destroyed, e.g. with its component. When the stream ends, the status is `closed` (with
+ * the `error` if it failed); if it errors, reading the signal then throws that error, as with `toSignal()`.
  *
  * @param url - The stream's URL
  * @param options - `fetch` options, `lastEventId`, reconnection options, and `keep`: how many of the latest

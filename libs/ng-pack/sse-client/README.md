@@ -74,7 +74,7 @@ export class StockTickerComponent {
 
 ### Connection state as a signal
 
-`sseStateSignal(url, options?)` is `state()` of the injected `SseClient` as a signal. Call it in an injection context: the stream opens at once and closes with that context (e.g. the component). It starts with `connecting`; if the stream errors, reading the signal throws.
+`sseStateSignal(url, options?)` is `state()` of the injected `SseClient` as a signal. Call it in an injection context: the stream opens at once and closes with that context (e.g. the component). It starts with `connecting` and ends with `closed` (`@telperion/sse` 1.3+); if the stream errors, reading the signal then throws.
 
 ```typescript
 import { Component } from '@angular/core';
