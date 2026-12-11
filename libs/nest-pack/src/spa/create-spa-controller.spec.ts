@@ -122,6 +122,12 @@ describe('createSpaController', () => {
     expect(await missing.text()).toBe(createSpaController.UNAVAILABLE);
   });
 
+  it('declares one constructor parameter per injected provider', () => {
+    // Compilers that emit decorator metadata write `[Object]` for the constructor's rest parameter
+    expect(Reflect.getMetadata('design:paramtypes', createSpaController({ root, paths: 'sign-in' }))).toEqual([]);
+    expect(Reflect.getMetadata('design:paramtypes', WebController())).toHaveLength(1);
+  });
+
   it('applies the given decorators to the controller', async () => {
     const marks: unknown[] = [];
     const controller = createSpaController({ root, paths: 'sign-in', decorators: [target => void marks.push(target)] });
