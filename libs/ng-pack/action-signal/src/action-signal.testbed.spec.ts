@@ -272,6 +272,30 @@ describe('actionSignal', () => {
     expect(remove.message()).toBe('board is locked');
   });
 
+  it('words unanswered requests with offline and other errors with fallback', async () => {
+    const remove = actionSignal({
+      request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
+      messages: { 404: 'This board was deleted' },
+      offline: 'The service could not be reached.',
+      fallback: 'Something went wrong.',
+    }, injector);
+
+    remove.run('a');
+    backend.expectOne('/api/boards/a').flush({ message: 'board is locked' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(remove.message()).toBe('Something went wrong.');
+
+    remove.run('b');
+    backend.expectOne('/api/boards/b').error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    await settle();
+    expect(remove.message()).toBe('The service could not be reached.');
+
+    remove.run('c');
+    backend.expectOne('/api/boards/c').flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(remove.message()).toBe('This board was deleted');
+  });
+
   it('words errors by the code of their body with codes, before messages', async () => {
     const remove = actionSignal({
       request: (id: string, { http }) => http.delete(`/api/boards/${id}`),

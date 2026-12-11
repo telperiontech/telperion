@@ -34,6 +34,31 @@ describe('describeHttpError', () => {
     expect(describeHttpError(response({ status: 500, statusText: '', error: { message: '' } }))).toBe('500 Unknown Error');
   });
 
+  describe('fallback', () => {
+    const fallback = 'Something went wrong. Please try again.';
+
+    it('takes the place of the body, the text and the status', () => {
+      expect(describeHttpError(response({ status: 404, statusText: 'Not Found', error: { message: 'Project not found' } }), { fallback })).toBe(fallback);
+      expect(describeHttpError(response({ status: 400, statusText: 'Bad Request', error: { message: ['a', 'b'] } }), { fallback })).toBe(fallback);
+      expect(describeHttpError(response({ status: 502, statusText: 'Bad Gateway', error: 'Upstream is down' }), { fallback })).toBe(fallback);
+      expect(describeHttpError(response({ status: 500, statusText: 'Internal Server Error', error: null }), { fallback })).toBe(fallback);
+    });
+
+    it('comes after codes, statuses and offline', () => {
+      const options = { fallback, codes: { LAST_OWNER: 'Keep one owner' }, statuses: { 409: 'The name is taken' }, offline: 'Offline' };
+
+      expect(describeHttpError(response({ status: 409, statusText: 'Conflict', error: { code: 'LAST_OWNER' } }), options)).toBe('Keep one owner');
+      expect(describeHttpError(response({ status: 409, statusText: 'Conflict', error: { code: 'OTHER', message: 'taken' } }), options)).toBe('The name is taken');
+      expect(describeHttpError(response({ status: 0, statusText: 'Unknown Error', error: { type: 'error' } }), options)).toBe('Offline');
+      expect(describeHttpError(response({ status: 0, statusText: 'Unknown Error', error: { type: 'error' } }), { fallback })).toBe('Cannot reach the server');
+    });
+
+    it('takes the place of the description of other values', () => {
+      expect(describeHttpError(new Error('boom'), { fallback })).toBe(fallback);
+      expect(describeHttpError('boom', { fallback })).toBe(fallback);
+    });
+  });
+
   it('ignores an empty message list', () => {
     expect(describeHttpError(response({ status: 422, statusText: 'Unprocessable Entity', error: { message: [] } }))).toBe('422 Unprocessable Entity');
   });
