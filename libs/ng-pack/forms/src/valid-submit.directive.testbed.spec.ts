@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Observable, Subject } from 'rxjs';
 
+import { SelectValueAccessorDirective } from './select-value-accessor.directive';
 import { ValidSubmitDirective } from './valid-submit.directive';
 
 interface LoginRequest {
@@ -38,6 +39,41 @@ class LoginForm {
 })
 class NestedForm {
   readonly submits = new Subject<{ age: number | null; address: { city: string } }>();
+}
+
+/**
+ * Stands in for `<tp-select>` (`@telperion/elements/select`): like the element (`delegatesFocus`), its
+ * `focus()` moves focus to the combobox inside it, which jsdom does not do for a shadow root.
+ */
+class FakeSelect extends HTMLElement {
+  value = '';
+  max = 1;
+  readonly combobox = Object.assign(document.createElement('span'), { tabIndex: 0 });
+
+  connectedCallback(): void {
+    this.append(this.combobox);
+  }
+
+  override focus(): void {
+    this.combobox.focus();
+  }
+}
+
+if (!customElements.get('tp-select')) customElements.define('tp-select', FakeSelect);
+
+@Component({
+  imports: [FormsModule, ValidSubmitDirective, SelectValueAccessorDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <form (tngValidSubmit)="submits.next($event)">
+      <tp-select name="role" ngModel required></tp-select>
+      <input name="name" ngModel required />
+      <button type="submit">Save</button>
+    </form>
+  `,
+})
+class RoleForm {
+  readonly submits = new Subject<{ role: string; name: string }>();
 }
 
 describe('ValidSubmitDirective', () => {
@@ -120,6 +156,15 @@ describe('ValidSubmitDirective', () => {
     await submit();
 
     expect(document.activeElement).toBe(input('password'));
+  });
+
+  it('focuses an invalid tp-select through its own focus()', async () => {
+    const { submit, fixture } = await render(RoleForm);
+    const select = (fixture.nativeElement as HTMLElement).querySelector<FakeSelect>('tp-select')!;
+
+    await submit();
+
+    expect(document.activeElement).toBe(select.combobox);
   });
 
   it('emits NgForm.value as it is, with groups', async () => {

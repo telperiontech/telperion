@@ -35,9 +35,10 @@ import { filter, map, share } from 'rxjs';
 export class ValidSubmitDirective {
   /**
    * Controls Angular marks invalid (`NgControlStatus` adds `ng-invalid` to each control): focusable
-   * elements, and check lists (`tngCheckList`), which are focused through their first checkbox.
+   * elements, `<tp-select>`s (`@telperion/elements/select`, whose `focus()` moves to their combobox),
+   * and check lists (`tngCheckList`), which are focused through their first checkbox.
    */
-  private static readonly INVALID_CONTROL = ':is(input, select, textarea, [tabindex], [tng-check-list]).ng-invalid';
+  private static readonly INVALID_CONTROL = ':is(input, select, textarea, [tabindex], tp-select, [tng-check-list]).ng-invalid';
 
   /**
    * What to focus for an invalid control: the control itself, or in a check list its first invalid
