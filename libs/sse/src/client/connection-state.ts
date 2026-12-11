@@ -9,8 +9,10 @@ import type { SseMessage } from './message';
  * - `open`: a connection was accepted; `response` is its `Response`
  * - `reconnecting`: the next connection starts after `delay` milliseconds; `error` is why the last one failed,
  *   or `undefined` when the server ended it
+ * - `closed`: the stream ended and no connection follows: the server ended it with reconnection off (`error` is
+ *   `undefined`), or it failed past reconnection (`error` is why). The last status of a stream.
  */
-export type SseConnectionStatus = { type: 'connecting' } | Exclude<SseMessage, { type: 'event' }>;
+export type SseConnectionStatus = { type: 'connecting' } | Exclude<SseMessage, { type: 'event' }> | { type: 'closed'; error?: unknown };
 
 /**
  * An event stream folded into what a view shows: the connection's status, the last event ID and the latest events

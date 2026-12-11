@@ -68,10 +68,16 @@ client.connect('/api/events').subscribe(message => {
 
 ```typescript
 client.state('/api/ticks', { keep: 5 }).subscribe(({ status, lastEventId, events }) => {
-  // status: { type: 'connecting' } | { type: 'open', response } | { type: 'reconnecting', delay, error? }
+  // status: { type: 'connecting' } | { type: 'open', response } | { type: 'reconnecting', delay, error? } | { type: 'closed', error? }
   // lastEventId: the latest event's id, or the `lastEventId` option until one arrives
   // events: the latest 5 events, newest first
 });
+```
+
+When the stream ends for good (the server ended it with `reconnect: false`, or it failed past reconnection), the last state has the status `closed`, with the `error` if it failed; then the state stream completes or errors as `connect()` does. To show "closed" without handling the error, drop it after that state:
+
+```typescript
+client.state('/api/ticks').pipe(catchError(() => EMPTY)); // ends with { status: { type: 'closed', error } }
 ```
 
 For a `connect()` stream already at hand (e.g. shared), the same fold is an operator: `messages.pipe(SseClient.foldState({ keep: 5 }))`.
