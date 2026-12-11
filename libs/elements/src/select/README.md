@@ -250,6 +250,8 @@ Everything except the option roles lives in the shadow root, so none of it lands
 </tui-field>
 ```
 
+For values that are not strings (`true`/`false`, objects), give the options `[ngValue]` with `SelectOptionDirective` of the same entry point: the form gets the picked option's `ngValue`.
+
 `<tui-field>` (ng-ui 1.8+) names the `<tp-select>` by its label: the select gets `aria-labelledby` pointing at the field's legend and forwards it to its combobox.
 
 ## `<tp-option>`
