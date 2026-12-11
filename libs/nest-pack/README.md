@@ -533,13 +533,13 @@ const keys = await TestSigningKeys.start();
 `bootstrapService(AppModule, options)` creates a service's Express app with the usual setup and starts it:
 
 - `trust proxy` from `TRUST_PROXY` (read by `parseTrustProxy` of `@telperion/node-utils/env`; default `1`, the first hop)
-- `helmet` without a `Content-Security-Policy`, signed cookies with `COOKIE_SECRET` (`cookie-parser`), CORS with credentials for the comma-separated `CORS_ORIGINS`
+- `helmet` without a `Content-Security-Policy`, signed cookies with `COOKIE_SECRET` (`cookie-parser`), CORS with credentials for the comma-separated `CORS_ORIGINS`, exposing the `exposedHeaders` (e.g. `['ETag']`)
 - a global `ValidationPipe` with `whitelist` and `transform`
 - the `handlers` before the routes, on every path (e.g. `assets()` of a [SPA controller](#create-spa-controller))
 - URI versioning with `apiVersion` (`'1'` puts every route under `/v1`), shutdown hooks
 - `GET /health` answering `{ "status": "ok" }`, and the API document (Swagger UI, bearer auth) at `/docs`
 
-It listens on `PORT`, or else `defaultPort`, and answers the started app. The variables come from `env` (default `process.env`), read once the module is created, so after `ConfigModule.forRoot()` loaded its `.env` file. `docsPath`, `documentVersion`, `helmet`, `validation` (both over the defaults) and `application` (options of `NestFactory.create`) change the rest.
+It listens on `PORT`, or else `defaultPort`, and answers the started app. Idle keep-alive connections stay open for `keepAliveTimeout` (default `120_000` ms, `bootstrapService.KEEP_ALIVE_TIMEOUT`), longer than the reverse proxy in front reuses them, so the proxy closes them, not the service; `headersTimeout` defaults to `keepAliveTimeout + 1_000`. The variables come from `env` (default `process.env`), read once the module is created, so after `ConfigModule.forRoot()` loaded its `.env` file. `docsPath`, `documentVersion`, `helmet`, `validation` (both over the defaults) and `application` (options of `NestFactory.create`) change the rest.
 
 ```typescript
 // main.ts

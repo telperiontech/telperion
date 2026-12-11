@@ -16,13 +16,14 @@ import type { ServiceBootstrapEnv, ServiceBootstrapOptions } from './service-boo
  *
  * - `trust proxy` from `TRUST_PROXY` (default: the first hop), for services behind a reverse proxy
  * - `helmet` (without a `Content-Security-Policy`, see `helmet`), signed cookies with `COOKIE_SECRET`, and CORS with
- *   credentials for the comma-separated `CORS_ORIGINS`
+ *   credentials for the comma-separated `CORS_ORIGINS`, exposing the `exposedHeaders`
  * - a global `ValidationPipe` (`whitelist`, `transform`)
  * - the `handlers` before the routes, e.g. the assets of a single-page app
  * - URI versioning with `apiVersion`, shutdown hooks
  * - `GET /health` answering `{ "status": "ok" }`, and the API document (Swagger UI) at `/docs`, with bearer auth
  *
- * It listens on `PORT`, or else `defaultPort`, and answers the started app.
+ * It listens on `PORT`, or else `defaultPort`, keeps idle connections open for `keepAliveTimeout` (default 120 s, longer
+ * than the proxies in front reuse them), and answers the started app.
  *
  * * * *
  * Example:
@@ -47,11 +48,12 @@ export async function bootstrapService(module: Type<unknown>, options: ServiceBo
   const env: ServiceBootstrapEnv = options.env ?? process.env;
   const port = Number.parseInt(env.PORT || String(options.defaultPort), 10);
   const docsPath = options.docsPath ?? 'docs';
+  const keepAliveTimeout = options.keepAliveTimeout ?? bootstrapService.KEEP_ALIVE_TIMEOUT;
 
   app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY) ?? 1);
   app.use(helmet({ contentSecurityPolicy: false, ...options.helmet }));
   app.use(cookieParser(env.COOKIE_SECRET || undefined));
-  app.enableCors({ origin: bootstrapService.corsOrigins(env.CORS_ORIGINS), credentials: true });
+  app.enableCors({ origin: bootstrapService.corsOrigins(env.CORS_ORIGINS), credentials: true, exposedHeaders: [...(options.exposedHeaders ?? [])] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, ...options.validation }));
   (options.handlers ?? []).forEach(handler => app.use(handler));
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: options.apiVersion ?? VERSION_NEUTRAL });
@@ -72,7 +74,7 @@ export async function bootstrapService(module: Type<unknown>, options: ServiceBo
     ),
   );
 
-  await app.listen(port);
+  Object.assign(await app.listen(port), { keepAliveTimeout, headersTimeout: options.headersTimeout ?? keepAliveTimeout + 1_000 });
   new Logger(options.title).log(`Listening on ${await app.getUrl()} (API document at /${docsPath})`);
 
   return app;
@@ -89,3 +91,9 @@ bootstrapService.corsOrigins = (list: string | undefined): string[] =>
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean);
+
+/**
+ * The default `keepAliveTimeout`, in milliseconds: 120 s, longer than the reverse proxies in front (frp 60 s, Traefik
+ * 90 s) keep idle connections to reuse them
+ */
+bootstrapService.KEEP_ALIVE_TIMEOUT = 120_000;

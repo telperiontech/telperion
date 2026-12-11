@@ -52,6 +52,31 @@ export interface ServiceBootstrapOptions {
   docsPath?: string;
 
   /**
+   * Answer headers that browsers on the `CORS_ORIGINS` may read (`Access-Control-Expose-Headers`), e.g.
+   * `['ETag', 'Idempotent-Replayed']`
+   *
+   * @default none
+   */
+  exposedHeaders?: readonly string[];
+
+  /**
+   * How long, in milliseconds, an idle keep-alive connection stays open (`server.keepAliveTimeout`). Keep it longer
+   * than any reverse proxy in front reuses its idle connections (e.g. frp 60 s, Traefik 90 s), so the proxy, not the
+   * service, closes them: a request the proxy sends on a connection the service is closing fails at the proxy.
+   *
+   * @default 120_000 (Node's own default is 5 s)
+   */
+  keepAliveTimeout?: number;
+
+  /**
+   * How long, in milliseconds, the server waits for a request's headers (`server.headersTimeout`). It has to be
+   * longer than `keepAliveTimeout`, or Node may drop a reused connection while its next request arrives.
+   *
+   * @default keepAliveTimeout + 1_000
+   */
+  headersTimeout?: number;
+
+  /**
    * Express handlers that run before the routes, on every path, e.g. `assets()` of `createSpaController`
    */
   handlers?: readonly RequestHandler[];

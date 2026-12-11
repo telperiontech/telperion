@@ -102,6 +102,30 @@ describe('bootstrapService', () => {
     expect((await from('https://evil.example.org')).headers.get('access-control-allow-origin')).toBeNull();
   });
 
+  it('exposes no answer headers by default, and the exposedHeaders when given', async () => {
+    const exposed = async (options: Partial<Parameters<typeof bootstrapService>[1]>) =>
+      (await fetch(`${await start(options)}/items`, { headers: { Origin: 'https://app.example.com' } })).headers.get('access-control-expose-headers');
+
+    expect(await exposed({})).toBeNull();
+    await app?.close();
+    expect(await exposed({ exposedHeaders: ['ETag', 'Idempotent-Replayed'] })).toBe('ETag,Idempotent-Replayed');
+  });
+
+  it('keeps idle connections open for 120 s, and headers 1 s longer, by default', async () => {
+    await start();
+
+    expect(app?.getHttpServer()).toMatchObject({ keepAliveTimeout: 120_000, headersTimeout: 121_000 });
+  });
+
+  it('takes the keepAliveTimeout and headersTimeout given', async () => {
+    await start({ keepAliveTimeout: 65_000 });
+    expect(app?.getHttpServer()).toMatchObject({ keepAliveTimeout: 65_000, headersTimeout: 66_000 });
+    await app?.close();
+
+    await start({ keepAliveTimeout: 65_000, headersTimeout: 90_000 });
+    expect(app?.getHttpServer()).toMatchObject({ keepAliveTimeout: 65_000, headersTimeout: 90_000 });
+  });
+
   it('reads signed cookies with COOKIE_SECRET and trusts the first proxy', async () => {
     const base = await start();
     const response = await fetch(`${base}/items/cookie`, {
