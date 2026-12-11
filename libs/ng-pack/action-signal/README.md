@@ -256,7 +256,20 @@ const BOARD_ERRORS: ErrorCodeMessages = {
 };
 ```
 
-Other codes and statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message.
+Other codes and statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message,
+unless you give a `fallback`. When the server's messages are written for developers, give the page one
+sentence for anything else, and an `offline` one for a request that never got an answer:
+
+```ts
+readonly rename = actionSignal({
+  request: (name: string, { http }) => http.patch<Board>('/api/boards/1', { name }),
+  messages: { 409: 'The name is taken.' },
+  offline: 'The service could not be reached. Please try again.',
+  fallback: 'Something went wrong. Please try again.',
+});
+```
+
+Share them as constants of the app, like the codes.
 
 ### Writes to one API with the same header and codes
 
@@ -373,6 +386,8 @@ readonly project = foldActions<Project>(initialProject, [
 | `runs` | `Observable<Input>` | More inputs, next to `run()` |
 | `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError` |
 | `codes` | `ErrorCodeMessages` | `message` texts (or functions of the body) by the body's `code`, before `messages` |
+| `offline` | `string` | `message` when the request never got an answer (status `0`); default `'Cannot reach the server'` |
+| `fallback` | `string` | `message` of every other error, in place of the server's text |
 
 ### `ActionContext<E>`
 

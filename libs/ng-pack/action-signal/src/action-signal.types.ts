@@ -84,6 +84,23 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
    * A code without an entry keeps the `messages` entry of its status, else `describeHttpError`'s message.
    */
   codes?: ErrorCodeMessages;
+
+  /**
+   * The `message` when the request never got an answer (status `0`: offline, CORS, DNS), as
+   * `describeHttpError`'s `offline` option
+   *
+   * @default 'Cannot reach the server'
+   */
+  offline?: string;
+
+  /**
+   * The `message` of every error that `codes`, `messages` and `offline` don't word, in place of the
+   * server's text (and of the description of an error that is not an `HttpErrorResponse`), as
+   * `describeHttpError`'s `fallback` option: e.g. `'Something went wrong. Please try again.'`
+   *
+   * @default `describeHttpError`'s message
+   */
+  fallback?: string;
 }
 
 /**

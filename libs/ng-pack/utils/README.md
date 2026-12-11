@@ -323,6 +323,9 @@ if (error) {
 }
 
 describeHttpError(error, { offline: 'Cannot reach the admin API', separator: ', ' });
+
+// The server's messages are written for developers: known statuses get a text, anything else a general one
+describeHttpError(error, { statuses: { 409: 'The name is taken.' }, fallback: 'Something went wrong. Please try again.' });
 ```
 
 For an `HttpErrorResponse`, in this order:
@@ -331,13 +334,14 @@ For an `HttpErrorResponse`, in this order:
 | --- | --- |
 | body `{ code: 'LAST_OWNER' }` with an entry in `codes` | that entry: a text, or a function of the body |
 | a status with an entry in `statuses` | that entry |
+| status `0` (no answer: offline, CORS, DNS) | `offline` (default `'Cannot reach the server'`) |
+| anything else, with a `fallback` | `fallback` |
 | body `{ message: 'Project not found' }` | `Project not found` |
 | body `{ message: ['email must be an email', 'role is invalid'] }` | the messages joined with `separator` (default `'; '`) |
 | plain text body | that text |
-| status `0` (no answer: offline, CORS, DNS) | `offline` (default `'Cannot reach the server'`) |
 | anything else | `<status> <statusText>` |
 
-Any other value goes through `describeError` from `@telperion/js-utils/error`: an `Error`'s message with its causes, strings as they are, and so on.
+Any other value is the `fallback`, when given, else goes through `describeError` from `@telperion/js-utils/error`: an `Error`'s message with its causes, strings as they are, and so on.
 
 #### Messages by error code
 
@@ -392,7 +396,7 @@ export class MembersPage {
 }
 ```
 
-`actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it, with its `codes` and `messages` (statuses) options.
+`actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it, with its `codes`, `messages` (statuses), `offline` and `fallback` options.
 
 ### fromHostEvent
 

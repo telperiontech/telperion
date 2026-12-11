@@ -82,6 +82,6 @@ Submit the empty form to see every error at once and the focus move to the name.
 
 ## `<tp-select>` as a control
 
-`SelectValueAccessorDirective` lets `<tp-select>` from `@telperion/elements/select` take `ngModel` like a native `<select>`: a string, or a `string[]` when it is `multiple`.
+`SelectValueAccessorDirective` lets `<tp-select>` from `@telperion/elements/select` take `ngModel` like a native `<select>`: a string, or a `string[]` when it is `multiple`. For other values (`true`/`false`, numbers, objects), put `[ngValue]` on the options with `SelectOptionDirective`, as with Angular's `ngValue`, and `[compareWith]` on the select to match objects by id.
 
 With `@telperion/ng-ui`, wrap controls in `<tui-field>`: it reads each control's errors and required state from its `NgModel`.

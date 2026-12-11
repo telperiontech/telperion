@@ -113,7 +113,7 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
   options: ActionSignalOptions<Input, Result, E> & RejectTryCatchResult<Result>,
   injector: Injector = inject(Injector),
 ): ActionSignal<Input, Result> {
-  const { request, strategy = 'exhaust', reloads = [], runs = EMPTY, messages, codes } = options;
+  const { request, strategy = 'exhaust', reloads = [], runs = EMPTY, messages, codes, offline, fallback } = options;
   const destroyRef = injector.get(DestroyRef);
   const context = actionContext<E>(injector);
   // Called inside the run's `defer`: whatever it throws, e.g. a context read without a provider, fails that run
@@ -161,7 +161,7 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     message: computed(() => {
       const failed = failure();
 
-      return failed ? describeHttpError(failed.error, { codes, statuses: messages }) : null;
+      return failed ? describeHttpError(failed.error, { codes, statuses: messages, offline, fallback }) : null;
     }),
     result: computed(() => state().result),
     started: events$.pipe(

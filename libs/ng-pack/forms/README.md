@@ -9,7 +9,7 @@ Helpers that keep template-driven form logic in the template.
 - 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
 - 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component. `tngResetTo="model"` brings back the `[ngModel]` values instead of `null`
 - ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
-- 🔽 **`<tp-select ngModel>`** — `<tp-select>` from `@telperion/elements/select` as a form control: a string (single) or `string[]` (multi), only the user's picks mark it dirty, and `<tui-field>` shows its errors
+- 🔽 **`<tp-select ngModel>`** — `<tp-select>` from `@telperion/elements/select` as a form control: a string (single) or `string[]` (multi), or any value with `<tp-option [ngValue]>`, only the user's picks mark it dirty, and `<tui-field>` shows its errors
 - 📋 **`tngModelArray`** — rows of controls as an ordered array (`[{ id, name }, …]`, not an object keyed by row ids), with rows added and removed in the template
 - 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
 
@@ -252,6 +252,45 @@ which the element forwards to its combobox). Outside a field, a `<label for>` na
 - Only the user's picks (mouse or keyboard) call `onChange`: the element marks them with
   `SelectChangeEvent.userInitiated`, so writing a value never makes the control dirty and
   `(ngModelChange)` fires only for the user.
+
+### Values that are not strings: `[ngValue]`
+
+`SelectOptionDirective` (selector `tp-option[ngValue]`) gives an option a value of any type, as
+Angular's `ngValue` does for a native `<option>`: a boolean, a number, an object. The form gets the
+picked option's `ngValue` (a list of them for a multi-select), and a value written from the model
+selects the option whose `ngValue` matches. Import it next to `SelectValueAccessorDirective`:
+
+```typescript
+@Component({
+  imports: [FieldModule, SelectValueAccessorDirective, SelectOptionDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './item-filter.html',
+})
+export class ItemFilter {
+  readonly sameId = (a: User | null, b: User | null) => a?.id === b?.id;
+}
+```
+
+```html
+<tp-select name="archived" [ngModel]="false">
+  <tp-option [ngValue]="false">Active</tp-option>
+  <tp-option [ngValue]="true">Archived</tp-option>
+</tp-select>
+
+<tp-select name="owners" max="infinite" [ngModel]="filter().owners" [compareWith]="sameId">
+  @for (user of users(); track user.id) {
+    <tp-option [ngValue]="user">{{ user.name }}</tp-option>
+  }
+</tp-select>
+```
+
+- Each `[ngValue]` option gets a generated key (`tng-option-<n>`) as its element `value`; the
+  accessor turns keys into values for the form, and values into keys for the element.
+- A value matches an option by `Object.is`, or by the select's `[compareWith]` (`(optionValue,
+  value) => boolean`), e.g. to match objects that were loaded again by their id.
+- A value written before its option is there is selected once the option arrives (and keeps the
+  user's pick when the options change). Options with a plain `value` keep giving their string, so
+  the two kinds can be mixed.
 
 ### Validation and state
 
