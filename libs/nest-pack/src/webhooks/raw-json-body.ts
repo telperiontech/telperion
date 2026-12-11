@@ -68,7 +68,7 @@ function parseJson(body: Buffer): unknown {
  *
  * @Controller('webhooks')
  * export class WebhooksController {
- *   @Post('paydesk')
+ *   @Post('billing')
  *   @HttpCode(204)
  *   receive(@RawJsonBody({ limit: 64 * 1024 }) body: RawJson, @Headers() headers: Record<string, string>) {
  *     verifyWebhook({ headers, body: body.raw, secrets: this.config.webhookSecret });

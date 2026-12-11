@@ -67,7 +67,7 @@ export interface VerifiedWebhook {
  * ```typescript
  * import { verifyWebhook, WebhookVerificationError } from '@telperion/node-utils/webhooks';
  *
- * const { id } = verifyWebhook({ headers: request.headers, body: request.rawBody, secrets: process.env.PAYDESK_WEBHOOK_SECRET });
+ * const { id } = verifyWebhook({ headers: request.headers, body: request.rawBody, secrets: process.env.BILLING_WEBHOOK_SECRET });
  * const event = JSON.parse(request.rawBody.toString());
  * ```
  * * * *
