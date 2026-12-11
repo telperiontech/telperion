@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { applyDecorators, Controller, Get, HttpStatus, Inject, type InjectionToken, Logger, Req, Res } from '@nestjs/common';
+import { PARAMTYPES_METADATA } from '@nestjs/common/constants';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 import express, { type Request, type RequestHandler, type Response } from 'express';
 
@@ -104,6 +105,9 @@ export function createSpaController<const Tokens extends readonly InjectionToken
     }
   }
 
+  // Nest takes the constructor's parameters from `design:paramtypes`. Compilers emit `[Object]` for the rest
+  // parameter, which Nest cannot resolve when nothing is injected; one entry per injected provider instead
+  Reflect.defineMetadata(PARAMTYPES_METADATA, inject.map(() => Object), SpaController);
   inject.forEach((token, index) => Inject(token)(SpaController, undefined, index));
 
   return SpaController;
