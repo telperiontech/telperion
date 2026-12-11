@@ -56,3 +56,20 @@ A cross-site page can make the browser send a cookie with a form post, but it ca
 | `header` | none | The header writes must carry, with any value |
 | `unauthorized` | `'Unauthorized'` | The 401's message, or `(request) => HttpException` |
 | `forbidden` | `'Forbidden'` | The 403's message, or `(request) => HttpException` |
+
+## A more recent sign-in for sensitive routes
+
+Key changes and money moves can ask for a sign-in younger than the panel's own `maxAge`. `recent()` makes a guard of the same options with its own `maxAge` and, optionally, its own `unauthorized`, so the client can tell "sign in again" apart from "not signed in". It checks everything the first guard checks, so a route needs only one of them; read its principal with its own `principal()`.
+
+```typescript
+export const RecentAdminGuard = AdminGuard.recent({
+  maxAge: 5 * 60 * 1000,
+  unauthorized: () => new HttpException({ code: 'recent_sign_in_required' }, HttpStatus.UNAUTHORIZED),
+});
+
+@Post('keys/:id/rotate')
+@UseGuards(RecentAdminGuard)
+rotate(@RecentAdminGuard.principal() admin: AdminSignIn) {}
+```
+
+Without `unauthorized`, the recent guard answers as the first one does. `recent()` is a static method, so a guard class that extends the created one (`class AdminGuard extends createSignInGuard({ … })`) has it too.

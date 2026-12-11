@@ -2,7 +2,6 @@ import {
   type CanActivate,
   createParamDecorator,
   type ExecutionContext,
-  Inject,
   Injectable,
   SetMetadata,
   UnauthorizedException,
@@ -11,6 +10,7 @@ import { ModuleRef, Reflector } from '@nestjs/core';
 
 import type { JwtAuthGuardOptions, JwtAuthGuardRequest, JwtAuthGuardType, JwtAuthGuardVerifier } from './jwt-auth-guard-options';
 import { VerifierSource } from './verifier-source';
+import { injectDependencies } from '../internal/inject-dependencies';
 
 /**
  * #### Create JWT Auth Guard
@@ -156,7 +156,7 @@ export function createJwtAuthGuard<Payload extends object, Request extends objec
     }
   }
 
-  [Reflector, verifier ?? ModuleRef].forEach((token, index) => Inject(token)(JwtAuthGuard, undefined, index));
+  injectDependencies(JwtAuthGuard, [Reflector, verifier ?? ModuleRef]);
 
   return JwtAuthGuard;
 }

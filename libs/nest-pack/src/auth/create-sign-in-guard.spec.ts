@@ -171,4 +171,64 @@ describe('createSignInGuard', () => {
     expect(Reflect.getMetadata('design:paramtypes', createSignInGuard({ resolve: () => null }))).toEqual([]);
     expect(Reflect.getMetadata('design:paramtypes', createSignInGuard({ inject: [DIRECTORY], resolve: () => null }))).toHaveLength(1);
   });
+
+  it('makes a guard of the same options that needs a more recent sign-in, with its own refusal', async () => {
+    const recent = createSignInGuard(adminOptions).recent({
+      maxAge: minutes(5),
+      unauthorized: () => new HttpException({ code: 'recent_sign_in_required' }, HttpStatus.UNAUTHORIZED),
+    });
+
+    @Controller('keys')
+    @UseGuards(recent)
+    class KeysController {
+      @Delete(':id')
+      remove(@recent.principal() account: Account) {
+        return { by: account.id };
+      }
+    }
+
+    @Module({ controllers: [KeysController], providers: [{ provide: DIRECTORY, useValue: directory }] })
+    class KeysModule {}
+
+    const testing = await Test.createTestingModule({ imports: [KeysModule] }).compile();
+    const app = testing.createNestApplication({ logger: false });
+
+    await app.listen(0, '127.0.0.1');
+
+    const base = await app.getUrl();
+    const remove = (headers: Record<string, string>) =>
+      fetch(`${base}/keys/1`, { method: 'DELETE', headers }).then(async response => ({ status: response.status, body: (await response.json()) as unknown }));
+
+    directory.sessions.set('ten-minutes', { account: ada, authTime: Date.now() - minutes(10) });
+
+    expect(await remove({ session: 'fresh', 'x-admin': '1' })).toEqual({ status: 200, body: { by: 'ada' } });
+    expect(await remove({ session: 'ten-minutes', 'x-admin': '1' })).toEqual({ status: 401, body: { code: 'recent_sign_in_required' } });
+    expect(await remove({ session: 'stranger', 'x-admin': '1' })).toMatchObject({ status: 403 });
+    expect(await remove({ session: 'fresh' })).toMatchObject({ status: 403 });
+    await app.close();
+  });
+
+  it('keeps the refusal of its guard when recent gives none', async () => {
+    const Guard = createSignInGuard({ ...adminOptions, unauthorized: 'Sign in again' }).recent({ maxAge: minutes(5) });
+
+    @Controller('recent')
+    @UseGuards(Guard)
+    class RecentController {
+      @Get()
+      get() {
+        return {};
+      }
+    }
+
+    @Module({ controllers: [RecentController], providers: [{ provide: DIRECTORY, useValue: directory }] })
+    class RecentModule {}
+
+    const app = (await Test.createTestingModule({ imports: [RecentModule] }).compile()).createNestApplication({ logger: false });
+    await app.listen(0, '127.0.0.1');
+
+    const response = await fetch(`${await app.getUrl()}/recent`, { headers: { session: 'stale' } });
+
+    expect({ status: response.status, body: await response.json() }).toMatchObject({ status: 401, body: { message: 'Sign in again' } });
+    await app.close();
+  });
 });

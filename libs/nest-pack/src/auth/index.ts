@@ -6,3 +6,5 @@ export * from '@telperion/nest-pack/auth/claim-bound-verifier-options';
 export * from '@telperion/nest-pack/auth/create-claim-bound-verifier';
 export * from '@telperion/nest-pack/auth/sign-in-guard-options';
 export * from '@telperion/nest-pack/auth/create-sign-in-guard';
+export * from '@telperion/nest-pack/auth/api-key-guard-options';
+export * from '@telperion/nest-pack/auth/create-api-key-guard';

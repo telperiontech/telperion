@@ -1,7 +1,8 @@
-import { createParamDecorator, type ExecutionContext, Inject, Injectable, type InjectionToken, type NestMiddleware, NotFoundException } from '@nestjs/common';
+import { createParamDecorator, type ExecutionContext, Injectable, type InjectionToken, type NestMiddleware, NotFoundException } from '@nestjs/common';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { HostResolverOptions, HostResolverRequest, HostResolverType } from './host-resolver-options';
+import { injectDependencies } from '../internal/inject-dependencies';
 
 /**
  * #### Create Host Resolver
@@ -94,7 +95,7 @@ export function createHostResolver<Entity, Request extends HostResolverRequest =
     }
   }
 
-  inject.forEach((token, index) => Inject(token)(HostResolver, undefined, index));
+  injectDependencies(HostResolver, inject);
 
   return HostResolver;
 }

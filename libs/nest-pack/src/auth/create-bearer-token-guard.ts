@@ -1,10 +1,11 @@
-import { type CanActivate, type ExecutionContext, Inject, Injectable, NotFoundException, type Type, UnauthorizedException } from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, Injectable, NotFoundException, type Type, UnauthorizedException } from '@nestjs/common';
 // The subpath, not the `crypto` barrel: that one brings the password hashers (argon2, bcryptjs) into every
 // bundle of `@telperion/nest-pack/auth`, e.g. a Nest app in a Service Worker
 import { safeEqual } from '@telperion/node-utils/crypto/safe-equal';
 
-import { PARAMTYPES_METADATA } from '@nestjs/common/constants';
 import type { BearerTokenGuardOptions } from './bearer-token-guard-options';
+import { bearerToken } from '../internal/bearer-token';
+import { injectDependencies } from '../internal/inject-dependencies';
 
 /**
  * #### Create Bearer Token Guard
@@ -55,17 +56,8 @@ export function createBearerTokenGuard<Deps extends unknown[] = unknown[]>(optio
       this.expected = token(...(deps as Deps)) || undefined;
     }
 
-    /**
-     * The token of an `Authorization: Bearer <token>` header (the scheme is case-insensitive)
-     */
-    private static bearerToken({ headers }: { headers: Record<string, string | string[] | undefined> }): string | undefined {
-      const header = headers['authorization'];
-
-      return (typeof header === 'string' ? /^Bearer +(\S+)$/i.exec(header) : null)?.[1];
-    }
-
     canActivate(context: ExecutionContext): boolean {
-      const presented = BearerTokenGuard.bearerToken(context.switchToHttp().getRequest());
+      const presented = bearerToken(context.switchToHttp().getRequest());
 
       if (this.expected === undefined) {
         throw whenUnset === 'not-found' ? new NotFoundException() : new UnauthorizedException(unauthorizedMessage);
@@ -77,10 +69,7 @@ export function createBearerTokenGuard<Deps extends unknown[] = unknown[]>(optio
     }
   }
 
-  // Nest takes the constructor's parameters from `design:paramtypes`. Compilers emit `[Object]` for the rest
-  // parameter, which Nest cannot resolve when nothing is injected; one entry per injected provider instead
-  Reflect.defineMetadata(PARAMTYPES_METADATA, inject.map(() => Object), BearerTokenGuard);
-  inject.forEach((dependency, index) => Inject(dependency)(BearerTokenGuard, undefined, index));
+  injectDependencies(BearerTokenGuard, inject);
 
   return BearerTokenGuard;
 }

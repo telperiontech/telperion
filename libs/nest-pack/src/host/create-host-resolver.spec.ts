@@ -121,4 +121,10 @@ describe('createHostResolver', () => {
       body: { site: 'site of docs.example.net', property: 'site of docs.example.net', tenant: 'not resolved' },
     });
   });
+
+  it('declares one constructor parameter per injected provider', () => {
+    // Compilers that emit decorator metadata write `[Object]` for the constructor's rest parameter
+    expect(Reflect.getMetadata('design:paramtypes', createHostResolver({ resolve: () => null }))).toEqual([]);
+    expect(Reflect.getMetadata('design:paramtypes', createHostResolver({ inject: [TenantsService], resolve: () => null }))).toHaveLength(1);
+  });
 });
