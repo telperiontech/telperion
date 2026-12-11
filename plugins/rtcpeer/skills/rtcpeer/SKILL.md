@@ -6,8 +6,9 @@ description: How to integrate @rtcpeer/sdk (rtcpeer), the commercial RxJS WebRTC
 # rtcpeer (`@rtcpeer/sdk`)
 
 rtcpeer is a framework-agnostic WebRTC SDK with an RxJS API. One `RtcPeer` is one end-to-end
-authenticated peer-to-peer connection with named media (stream channels) and data channels. The
-application provides the signaling transport, the ICE servers, the license and the identity keys.
+authenticated peer-to-peer connection with named media (stream channels), data channels and
+transfer channels. The application provides the signaling transport, the ICE servers, the license
+and the identity keys.
 
 This skill tells you where the truth is and how to work. It holds no API details of its own: read
 them from the sources below, which always match the SDK.
@@ -35,7 +36,8 @@ Before writing or changing rtcpeer code, read:
 | Identity keys, `e2ee`, safety numbers | https://rtcpeer.telperion.tr/docs/encryption.md |
 | Signaling: hosted relay, tickets, own transport | https://rtcpeer.telperion.tr/docs/signaling.md |
 | Camera, microphone, screen sharing | https://rtcpeer.telperion.tr/docs/media.md |
-| Chat, files, binary data | https://rtcpeer.telperion.tr/docs/data.md |
+| Chat, presence, binary messages | https://rtcpeer.telperion.tr/docs/data.md |
+| Files and large content: transfer, progress, resume | https://rtcpeer.telperion.tr/docs/transfer.md |
 | States, reconnects, hanging up | https://rtcpeer.telperion.tr/docs/connection.md |
 | Error codes and what to do | https://rtcpeer.telperion.tr/docs/errors.md |
 | Call quality, stats, monitoring | https://rtcpeer.telperion.tr/docs/stats.md |
