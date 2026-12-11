@@ -1,12 +1,20 @@
 import { jsonEqual } from '@telperion/js-utils/object/json-equal';
 
 /**
+ * `[previous, next]` pairs by property name, whatever the properties are
+ */
+export type PropertyChanges = { readonly [key: string]: readonly [previous: unknown, next: unknown] };
+
+/**
  * The properties {@link changedProperties} found changed, as `[previous, next]` pairs;
- * unchanged properties are missing
+ * unchanged properties are missing.
+ *
+ * It is also a {@link PropertyChanges}, so code with generic keys reads the pairs without a cast,
+ * e.g. with `Object.entries`.
  */
 export type ChangedProperties<T extends object, P extends object, K extends keyof T & keyof P & string> = {
   [Key in K]?: [previous: T[Key], next: Exclude<P[Key], undefined>];
-};
+} & PropertyChanges;
 
 /**
  * #### Changed Properties

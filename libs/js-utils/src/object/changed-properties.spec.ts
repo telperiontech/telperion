@@ -68,4 +68,19 @@ describe('changedProperties', () => {
 
     expect(title).toEqual(['Write docs', 'Ship docs']);
   });
+
+  it('should read with generic keys without a cast, and keep concrete keys optional', () => {
+    /** Code that does not know the keys, e.g. an audit log helper */
+    function details<T extends object, P extends object, K extends keyof T & keyof P & string>(current: T, patch: P, changed: readonly K[]) {
+      return Object.fromEntries(Object.entries(changedProperties(current, patch, changed)).map(([key, [from, to]]) => [key, { from, to }]));
+    }
+
+    expect(details(task, update({ done: true }), keys)).toEqual({ done: { from: false, to: true } });
+
+    const changes = changedProperties(task, update({ title: 'Ship docs' }), keys);
+    // @ts-expect-error a property that did not change is missing
+    const title: string = changes.title[1];
+
+    expect(title).toBe('Ship docs');
+  });
 });

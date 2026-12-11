@@ -692,6 +692,8 @@ changedProperties(task, { title: 'Write docs', tags: ['docs', 'urgent'], done: u
 // { tags: [['docs'], ['docs', 'urgent']] }
 ```
 
+The result is also a `PropertyChanges` (`[previous, next]` pairs by any key), so code with generic keys reads it without a cast, e.g. `Object.entries(changedProperties(current, patch, keys)).map(([key, [from, to]]) => ...)`.
+
 #### [Changes To Patch](https://open-source.telperion.tr/js-utils/object/changes-to-patch)
 Turns `[previous, next]` pairs, as `changedProperties` returns them, into a patch of the next values
 
@@ -955,6 +957,22 @@ formatBytes(3_420_000); // '3.4 MB'
 formatBytes(3_456_789, { maximumFractionDigits: 2 }); // '3.46 MB'
 formatBytes(1500, { locale: 'de-DE' });               // '1,5 kB'
 ```
+
+#### [Format Money](https://open-source.telperion.tr/js-utils/string/format-money)
+Formats an amount in a currency's minor unit (cents for `EUR`), as payment providers and databases keep money, in the reader's locale with `Intl.NumberFormat`. The currency's own number of decimals divides the amount, so `JPY` has none and `KWD` has three; `currencyDigits(currency)` gives that number, and the `digits` option overrides it (e.g. when a payment provider counts a currency differently). `NaN` or infinite amounts throw a `RangeError`.
+
+```typescript
+import { currencyDigits, formatMoney } from "@telperion/js-utils/string";
+
+formatMoney(1900, 'EUR');                      // '€19.00'
+formatMoney(500, 'JPY');                       // '¥500'
+formatMoney(1900, 'EUR', { locale: 'de-DE' }); // '19,00 €'
+formatMoney(1900, 'EUR', { currencyDisplay: 'code' }); // 'EUR 19.00'
+
+currencyDigits('JPY'); // 0
+```
+
+In Angular templates, the `money` pipe of `@telperion/ng-pack/common` formats with it: `{{ price.amount | money: price.currency }}`.
 
 #### [Limit](https://open-source.telperion.tr/js-utils/modules/_string_limit_.html)
 Limits the string to `n` character
