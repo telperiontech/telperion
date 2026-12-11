@@ -37,10 +37,10 @@ client.connect('/api/feed').pipe(
 ).subscribe(({ error }) => console.warn('Lost the feed, retrying', error));
 ```
 
-`state()` (and `SseClient.foldState()`) ends with a last state whose status is `closed` when no connection follows: `{ type: 'closed' }` when the server ended the stream with `reconnect: false`, `{ type: 'closed', error }` when it failed past reconnection. The state stream then completes or errors as the stream does, so a view that only shows the state drops the error after it:
+`state()` (and `SseClient.foldState()`) ends with a last state whose status is `closed` when no connection follows: `{ type: 'closed' }` when the server ended the stream with `reconnect: false`, `{ type: 'closed', error }` when it failed past reconnection. The state stream then completes: it never errors, so a view that shows the state needs no error handling:
 
 ```ts
-client.state('/api/feed').pipe(catchError(() => EMPTY)).subscribe(({ status }) => {
+client.state('/api/feed').subscribe(({ status }) => {
   // …, then { type: 'closed', error }: show "closed"
 });
 ```

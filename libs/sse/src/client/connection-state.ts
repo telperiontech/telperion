@@ -10,7 +10,8 @@ import type { SseMessage } from './message';
  * - `reconnecting`: the next connection starts after `delay` milliseconds; `error` is why the last one failed,
  *   or `undefined` when the server ended it
  * - `closed`: the stream ended and no connection follows: the server ended it with reconnection off (`error` is
- *   `undefined`), or it failed past reconnection (`error` is why). The last status of a stream.
+ *   `undefined`), or it failed past reconnection (`error` is why). The last status of a stream: the state stream
+ *   then completes, it never errors.
  */
 export type SseConnectionStatus = { type: 'connecting' } | Exclude<SseMessage, { type: 'event' }> | { type: 'closed'; error?: unknown };
 
