@@ -1,7 +1,7 @@
 {
   "name": "@telperion/reactive-storage",
   "version": "0.0.0",
-  "description": "RxJS-based reactive storage library for browser environments. Provides Observable-based wrappers for localStorage, sessionStorage, and cookies with immutability, type safety, and cross-instance synchronization support. Built with TypeScript and RxJS for reactive data management.",
+  "description": "RxJS-based reactive storage library for browser environments. Provides Observable-based wrappers for localStorage, sessionStorage, cookies and chrome.storage with immutability, type safety, and cross-instance synchronization support. Built with TypeScript and RxJS for reactive data management.",
   "keywords": [
     "rxjs",
     "reactive",
@@ -18,7 +18,9 @@
     "state-management",
     "async-storage",
     "cookie-storage",
-    "storage-sync"
+    "storage-sync",
+    "chrome-storage",
+    "chrome-extension"
   ],
   "dependencies": {
     "tslib": "*",
@@ -36,7 +38,11 @@
     "reactive-web-storage",
     "reactive-web-local-storage",
     "reactive-web-session-storage",
-    "reactive-cookie-storage"
+    "reactive-cookie-storage",
+    "reactive-chrome-storage",
+    "reactive-chrome-sync-storage",
+    "reactive-chrome-local-storage",
+    "reactive-chrome-session-storage"
   ],
   "sideEffects": false
 }
