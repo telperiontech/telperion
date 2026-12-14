@@ -5,13 +5,13 @@ export const GUIDE_CATALOG = [
 	{ id: 'encryption', title: 'Encryption and tokens', summary: 'AES-256-GCM at rest, keys per purpose, sealed values for cookies, hashed and random tokens, PKCE and constant-time comparison.' },
 	{ id: 'webhooks', title: 'Webhooks', summary: 'Standard Webhooks: sign deliveries, verify them in constant time against replays, and rotate secrets without downtime.' },
 	{ id: 'license-keys', title: 'License keys', summary: 'Offline license keys signed with Ed25519, verified with public keys only, and a status that follows expiry and new keys.' },
-	{ id: 'postgres', title: 'Postgres', summary: 'LISTEN/NOTIFY as observables, live queries, advisory locks, domain errors, predicates and SQL fragments.' },
+	{ id: 'postgres', title: 'Postgres', summary: 'LISTEN/NOTIFY as observables, live queries, advisory locks, domain errors, predicates, SQL fragments, and an outbox relay that never misses a late commit.' },
 	{ id: 'redis', title: 'Redis', summary: 'Pub/sub as observables, leases shared by many servers with one sweeper per entry, and Lua scripts with EVALSHA.' },
 	{ id: 'network', title: 'Fetching user URLs (SSRF)', summary: 'Requests that reach only public addresses, checked per connection, and allowlists of hosts.' },
 	{ id: 'oidc', title: 'OpenID Connect', summary: 'Sign people in with any standard identity provider: PKCE, verified ID tokens, refresh, revocation and logout.' },
 	{ id: 'sitemaps', title: 'Sitemaps', summary: 'sitemap.xml and robots.txt for a prerendered app, from the command line or code.' },
 	{ id: 'metrics', title: 'Metrics', summary: 'A Prometheus /metrics endpoint without a client library, and the event loop delay per window.' },
-	{ id: 'testing', title: 'Testing', summary: 'HTTP sessions and event streams for e2e tests, a mail transport in memory, and TypeORM repositories without a database.' },
+	{ id: 'testing', title: 'Testing', summary: 'HTTP sessions, event streams and a webhook receiver for e2e tests, a mail transport in memory, and TypeORM repositories without a database.' },
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];

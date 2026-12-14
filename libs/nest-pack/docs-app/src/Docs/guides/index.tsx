@@ -9,6 +9,7 @@ import claimBinding from './content/claim-binding.md';
 import dtos from './content/dtos.md';
 import host from './content/host.md';
 import jwtAuth from './content/jwt-auth.md';
+import relay from './content/relay.md';
 import serviceBootstrap from './content/service-bootstrap.md';
 import serviceCli from './content/service-cli.md';
 import signIn from './content/sign-in.md';
@@ -26,6 +27,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	access: { source: access, demos: { access: <LiveDemo demo="access" /> } },
 	host: { source: host, demos: {} },
 	'signing-keys': { source: signingKeys, demos: {} },
+	relay: { source: relay, demos: {} },
 	webhooks: { source: webhooks, demos: {} },
 	'service-bootstrap': { source: serviceBootstrap, demos: {} },
 	spa: { source: spa, demos: {} },

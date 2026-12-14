@@ -31,6 +31,7 @@ const REQUIREMENTS = [
 	{ entry: 'license', needs: 'rxjs' },
 	{ entry: 'event-loop', needs: 'rxjs' },
 	{ entry: 'testing/http', needs: 'rxjs and @telperion/sse for EventStream' },
+	{ entry: 'testing/webhooks', needs: 'rxjs' },
 	{ entry: 'testing/typeorm', needs: 'typeorm' },
 ];
 

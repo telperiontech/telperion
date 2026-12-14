@@ -22,7 +22,7 @@ generateApiModel({
 	categories: {
 		env: { title: 'Environment', description: 'Environment variables validated once at startup into a typed config, with every problem reported together.' },
 		crypto: { title: 'Crypto', description: 'Password hashing, authenticated encryption, sealed values, derived keys, tokens and constant-time comparison.' },
-		pg: { title: 'Postgres', description: 'LISTEN/NOTIFY as observables, live queries, advisory locks, error codes, and SQL fragments with their parameters.' },
+		pg: { title: 'Postgres', description: 'LISTEN/NOTIFY as observables, live queries, advisory locks, error codes, SQL fragments with their parameters, and an outbox relay with its watermark.' },
 		redis: { title: 'Redis', description: 'Pub/sub as observables, leases shared by many servers, and Lua scripts that survive a restart.' },
 		net: { title: 'Network', description: 'Outgoing requests to public addresses only, for URLs your users give you (SSRF), and host allowlists.' },
 		oidc: { title: 'OpenID Connect', description: 'A relying party: authorization URLs with PKCE, the code exchange and the ID token verified against the issuer\'s keys.' },
@@ -31,6 +31,7 @@ generateApiModel({
 		promtext: { title: 'Prometheus text', description: 'Metrics in the Prometheus exposition format, without a metrics registry.' },
 		'event-loop': { title: 'Event loop', description: 'Event loop delay as an observable, for health checks and metrics.' },
 		'testing/http': { title: 'Testing: HTTP', description: 'An HTTP session with a cookie jar for e2e tests, and Server-Sent Events read as an observable.' },
+		'testing/webhooks': { title: 'Testing: webhooks', description: 'A webhook endpoint on this machine that keeps what it receives, answers the statuses a test queues and verifies signatures.' },
 		'testing/mail': { title: 'Testing: mail', description: 'A nodemailer transport that keeps sent mails in memory for tests.' },
 		'testing/typeorm': { title: 'Testing: TypeORM', description: 'In-memory TypeORM repositories and data source with transactions, for unit tests without a database.' },
 		fs: { title: 'File system', description: 'A directory that exists, created with its parents when missing; also as the `nu ensure-dir` command.' },

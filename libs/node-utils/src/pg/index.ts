@@ -5,3 +5,6 @@ export * from './pg-notifications';
 export * from './pg-statement';
 export * from './pg-predicates';
 export * from './pg-sql';
+export * from './pg-outbox-watermark';
+export * from './pg-queryable';
+export * from './pg-relay';
