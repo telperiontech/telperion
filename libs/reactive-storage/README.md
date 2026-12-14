@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40telperion%2Freactive-storage.svg)](https://badge.fury.io/js/%40telperion%2Freactive-storage)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Reactive RxJS-based wrapper for browser storage APIs (localStorage and sessionStorage). Provides an Observable-based API for real-time storage updates with support for nested property access. Changes made through an instance (or, for cookies, through linked instances) reach all of its subscribers.
+Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStorage, cookies and, in browser extensions, `chrome.storage`). Provides an Observable-based API for real-time storage updates with support for nested property access. Changes made through an instance (or, for cookies, through linked instances) reach all of its subscribers.
 
 ## Features
 
@@ -170,6 +170,38 @@ await storageOne.set('user', '', { name: 'John' });
 // storageTwo subscribers will be notified
 ```
 
+#### `ReactiveChromeStorage<S extends string>`
+
+Reactive wrapper for a `chrome.storage` area in a browser extension: `chrome.storage.sync`, `local`, `session`, `managed` (read-only), or any other `chrome.storage.StorageArea`.
+
+```typescript
+import { ReactiveChromeStorage } from '@telperion/reactive-storage/reactive-chrome-storage';
+
+const storage = new ReactiveChromeStorage<'settings' | 'widgets'>(chrome.storage.sync);
+
+storage.get<'light' | 'dark'>('settings', 'theme').subscribe(theme => console.log(theme));
+
+await storage.set('settings', 'theme', 'dark'); // item "settings" = { theme: 'dark' }
+```
+
+The area is bound already in `ReactiveChromeSyncStorage`, `ReactiveChromeLocalStorage` and `ReactiveChromeSessionStorage`, each from its own subpath:
+
+```typescript
+import { ReactiveChromeSyncStorage } from '@telperion/reactive-storage/reactive-chrome-sync-storage';
+
+const storage = new ReactiveChromeSyncStorage<'settings'>();
+```
+
+**Parameters:**
+- `area`: the `chrome.storage.StorageArea` the stores are saved in.
+
+**How it differs from the Web Storage wrappers:**
+- **One item per store, no prefix**: each store is an item named after the store, holding the value itself (the area serializes it). The area belongs to the extension, so there is no `appName`.
+- **Changes from everywhere**: changes are observed through the area's `onChanged` event (Chrome 73+), so writes from the service worker, a popup, other tabs, other instances and, for `sync`, other devices reach every subscriber.
+- **No `chrome` at import time**: `chrome` is read only through the area you pass (or, for the bound variants, when the instance is created), so the module can be imported in tests and server-side code. Test with a fake `StorageArea`.
+- **Quotas apply**: `chrome.storage.sync` allows about 100 KB in all, 8 KB per item and 120 writes a minute; `local` allows 10 MB (more with the `unlimitedStorage` permission).
+- **Types**: the API types come from `@types/chrome`. Install it as a dev dependency and add it to the `types` of your tsconfig. These classes are exported from their subpaths only, not from the package root, so apps without `@types/chrome` are not affected.
+
 ### Methods
 
 All methods are available on storage instances:
@@ -201,6 +233,8 @@ storage.get<string>('user', 'profile.name').subscribe(name => {
 #### `set(storeName: string, key: string, value: any): Promise<void>`
 
 Set a value in storage. Overwrites existing value. Pass `undefined` to remove.
+
+The value is stored as JSON. A write that would leave the store as it is (compared as JSON), such as deleting a store or property that does not exist, resolves at once and emits nothing.
 
 **Example:**
 ```typescript

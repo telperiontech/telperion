@@ -133,45 +133,42 @@ export abstract class ReactiveStorage<S extends string = string> {
     );
   }
 
+  /** A value as it is stored: through JSON, so `undefined` properties and non-JSON values are dropped */
+  private static asStored<T>(value: T): T {
+    return value === undefined ? undefined! : JSON.parse(JSON.stringify(value));
+  }
+
+  /**
+   * A copy of `node` with `value` at `paths`, creating missing parents; `undefined` removes the
+   * property. With no paths, `value` itself: the whole store is replaced. Removing below a
+   * missing parent leaves `node` as it is, so no empty parents are created for nothing.
+   */
+  private static withValue(node: any, [path, ...rest]: string[], value: any): any {
+    if (path === undefined) return value;
+
+    const isParent = typeof node === 'object' && node !== null;
+    const copy = Array.isArray(node) ? [...node] : isParent ? { ...node } : {};
+    const child = ReactiveStorage.withValue(copy[path], rest, value);
+
+    if (child === undefined && !isParent) return node;
+
+    if (child === undefined) delete copy[path];
+    else copy[path] = child;
+
+    return copy;
+  }
+
   async #set(storeName: S, key: string, value: any): Promise<void> {
     const store = await firstValueFrom(this.get(storeName));
+    const newStore = ReactiveStorage.asStored(ReactiveStorage.withValue(store, compact(key.split('.')), value));
+
+    // Nothing would change, and nothing would be emitted to wait for
+    if (jsonEqual(newStore, store)) return;
+
     const storeChangeEvent = lastValueFrom(this.get(storeName).pipe(take(2)));
-    const paths = compact(key.split('.'));
 
-    if (!paths.length) {
-      if (value === undefined) {
-        await this[REMOVE](storeName);
-      } else {
-        await this[SET](storeName, value);
-      }
-
-      await storeChangeEvent;
-
-      return;
-    }
-
-    const newStore = JSON.parse(JSON.stringify(typeof store === 'object' ? store : {}));
-    let lastPiece = newStore;
-
-    while (paths.length > 1) {
-      if (typeof lastPiece[paths[0]] !== 'object') lastPiece[paths[0]] = {};
-
-      lastPiece = lastPiece[paths[0]];
-      paths.shift();
-    }
-
-    if (lastPiece[paths[0]] === value) return;
-
-    if (value === undefined) {
-      delete lastPiece[paths[0]];
-    } else {
-      lastPiece[paths[0]] = value;
-    }
-
-    await this[SET](storeName, newStore);
+    await (newStore === undefined ? this[REMOVE](storeName) : this[SET](storeName, newStore));
     await storeChangeEvent;
-
-    return;
   }
 
   /**
@@ -179,6 +176,7 @@ export abstract class ReactiveStorage<S extends string = string> {
    *
    * The value is stored as JSON, so it must be JSON-serializable. Passing `undefined` removes
    * the property (or, with an empty key, the whole store).
+   * A write that would leave the store as it is (compared as JSON) resolves at once and emits nothing.
    *
    * Example usage:
    * ```ts
@@ -285,7 +283,7 @@ export abstract class ReactiveStorage<S extends string = string> {
     if (!Array.isArray(existing)) return;
 
     // Compare with the value as it would be stored (e.g. without `undefined` properties)
-    const stored = value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+    const stored = ReactiveStorage.asStored(value);
     const index = existing.findIndex((item) => jsonEqual(item, stored));
 
     if (index < 0) return;

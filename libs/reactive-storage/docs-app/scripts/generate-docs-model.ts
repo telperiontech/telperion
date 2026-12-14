@@ -18,7 +18,7 @@ generateApiModel({
 	out: 'libs/reactive-storage/docs-app/src/generated/docs-model.json',
 	rootCategory: 'storages',
 	categories: {
-		storages: { title: 'Storages', description: 'Observable wrappers for localStorage, sessionStorage, any Web Storage and cookies, plus the base class they share.' },
+		storages: { title: 'Storages', description: 'Observable wrappers for localStorage, sessionStorage, any Web Storage, cookies and chrome.storage, plus the base class they share.' },
 	},
 	// Internal helpers, not in the package's exports
 	exclude: ['json-parse'],

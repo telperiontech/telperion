@@ -76,4 +76,53 @@ describe('ReactiveStorage', () => {
 			await expect(read()).resolves.toEqual({ items: [{ id: 1 }] });
 		});
 	});
+
+	describe('writes that change nothing', () => {
+		// Writes run one at a time across instances: a write that hung would hold up every later one
+		const quickly = <T>(write: Promise<T>) => Promise.race([write, new Promise((_, reject) => setTimeout(() => reject(new Error('still waiting')), 200))]);
+
+		it('resolves at once when deleting a store that does not exist', async () => {
+			await expect(quickly(storage.delete('missing'))).resolves.toBeUndefined();
+			await expect(quickly(storage.set('store', 'name', 'Ada'))).resolves.toBeUndefined();
+
+			await expect(read('name')).resolves.toBe('Ada');
+		});
+
+		it('resolves at once when deleting a property that does not exist', async () => {
+			await storage.set('store', 'name', 'Ada');
+
+			await expect(quickly(storage.delete('store', 'profile.theme'))).resolves.toBeUndefined();
+			await expect(read()).resolves.toEqual({ name: 'Ada' });
+		});
+
+		it('emits nothing when the whole store is written with the same content', async () => {
+			await storage.set('store', '', { name: 'Ada', tags: ['a'] });
+
+			const emissions: unknown[] = [];
+			const subscription = storage.get('store').subscribe((store) => emissions.push(store));
+
+			await expect(quickly(storage.set('store', '', { tags: ['a'], name: 'Ada', note: undefined }))).resolves.toBeUndefined();
+			subscription.unsubscribe();
+
+			expect(emissions).toHaveLength(1);
+		});
+	});
+
+	describe('set', () => {
+		it('keeps arrays on the way to a path', async () => {
+			await storage.set('store', 'items', ['a', 'b']);
+			await storage.set('store', 'items.1', 'c');
+
+			await expect(read('items')).resolves.toEqual(['a', 'c']);
+		});
+
+		it('stores the value as JSON, not the object passed in', async () => {
+			const value = { name: 'Ada', note: undefined };
+
+			await storage.set('store', '', value);
+
+			await expect(read()).resolves.toEqual({ name: 'Ada' });
+			expect(Object.isFrozen(value)).toBe(false);
+		});
+	});
 });
