@@ -411,7 +411,7 @@ readonly tab = queryParam('tab');    // ?tab=members
 
 **Import:** `@telperion/ng-pack/media`
 
-Media devices, camera/microphone tracks, the stream that plays them and the audio level of a track as signals. Listeners and tracks are released with the injection context, and a track is replaced when its constraints change.
+Media devices, camera/microphone tracks, screen captures, the stream that plays them and the audio level of a track as signals. Listeners and tracks are released with the injection context, and a track is replaced when its constraints change.
 
 #### Quick Start
 
@@ -419,6 +419,7 @@ Media devices, camera/microphone tracks, the stream that plays them and the audi
 readonly devices = mediaDevicesSignal();
 readonly camera = userMediaTrackSignal(computed(() => ({ video: { deviceId: { exact: this.cameraId() } } })));
 readonly stream = mediaStreamSignal(this.camera); // <video [srcObject]="stream()">
+readonly screen = displayMediaTracksSignal(this.screenRequests); // screen.video(), screen.audio(), screen.error()
 readonly level = audioLevelSignal(this.microphone); // 0–1, RMS every 100 ms
 ```
 
