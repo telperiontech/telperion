@@ -62,7 +62,7 @@ For requests a user starts (POST, PATCH, DELETE), use [`actionSignal`](./actions
 
 ## Paged lists
 
-For a list endpoint of [`@telperion/nest-pack/pagination`](/nest-pack/guides/dtos#the-page-query) (`?page&pageSize&search` → `{ items, total, page, pageSize }`), `PagedQuery` of [`@telperion/ng-pack/pagination`](../pagination/paged-query) keeps the search and the page: the search is trimmed and debounced, and a new search starts over at page 1.
+For a list endpoint of [`@telperion/nest-pack/pagination`](/nest-pack/guides/dtos#the-page-query) (`?page&pageSize&search` → `{ items, total, page, pageSize }`), `PagedQuery` of [`@telperion/ng-pack/pagination`](../pagination/paged-query) keeps the search, the filters and the page: the search is trimmed and debounced, the form's other values (a status select, a checkbox) are the filters, sent at once with the empty ones left out, and a new search or a changed filter starts over at page 1. Name the filters in the type argument: `new PagedQuery<{ status: Status | null }>()`.
 
 ```ts
 protected readonly query = new PagedQuery();
