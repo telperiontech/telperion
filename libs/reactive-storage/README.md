@@ -234,6 +234,8 @@ storage.get<string>('user', 'profile.name').subscribe(name => {
 
 Set a value in storage. Overwrites existing value. Pass `undefined` to remove.
 
+The value is stored as JSON. A write that would leave the store as it is (compared as JSON), such as deleting a store or property that does not exist, resolves at once and emits nothing.
+
 **Example:**
 ```typescript
 // Set entire store

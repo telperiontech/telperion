@@ -41,6 +41,11 @@ class FakeStorageArea {
     this.#write(Object.entries(items).map(([key, value]) => [key, structuredClone(value)]));
   }
 
+  /** Writes without firing onChanged, as if the event had been missed */
+  setUnnoticed(items: Record<string, unknown>): void {
+    Object.entries(items).forEach(([key, value]) => this.#items.set(key, structuredClone(value)));
+  }
+
   async remove(key: string): Promise<void> {
     this.#write([[key, undefined]]);
   }
@@ -117,13 +122,22 @@ describe('ReactiveChromeStorage', () => {
     await expect(seen).resolves.toBe('tr');
   });
 
-  it('resolves writes that leave the item as it was, which fire no onChanged', async () => {
+  it('resolves a write the area already holds, which fires no onChanged', async () => {
+    const fake = new FakeStorageArea();
+    const storage = new ReactiveChromeStorage(area(fake));
+
+    await storage.set('user', 'name', 'Ada');
+    // The area moved on without this instance hearing of it, e.g. before it started listening
+    fake.setUnnoticed({ user: { name: 'Grace' } });
+
+    await expect(storage.set('user', 'name', 'Grace')).resolves.toBeUndefined();
+    await expect(firstValueFrom(storage.get('user', 'name'))).resolves.toBe('Grace');
+  });
+
+  it('resolves deleting a store that does not exist', async () => {
     const storage = new ReactiveChromeStorage(area(new FakeStorageArea()));
 
-    await storage.set('user', '', { name: 'Ada' });
-    await storage.set('user', '', { name: 'Ada' });
-
-    await expect(firstValueFrom(storage.get('user'))).resolves.toEqual({ name: 'Ada' });
+    await expect(storage.delete('missing')).resolves.toBeUndefined();
   });
 
   it('emits a removal made through delete()', async () => {
