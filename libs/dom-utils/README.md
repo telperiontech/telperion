@@ -26,7 +26,7 @@ pnpm add @telperion/dom-utils
 - 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
 - 💾 **`downloadBlob`** — Save a `Blob` the page received (e.g. fetched with a bearer token) as a file download
-- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
@@ -41,7 +41,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
-| `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/audio` (`/audio-level`) |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
 
@@ -180,7 +180,7 @@ downloadBlob(blob: Blob, fileName: string): void;
 
 ### Async iterators
 
-`events`, `mediaDevices`, `userMediaTrack`, `audioLevel`, `elementSize` and `anchorPosition` turn browser APIs into async generators. They share these rules:
+`events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` turn browser APIs into async generators. They share these rules:
 
 - Each takes an optional `{ signal }`. Aborting it ends the iteration at once, even while a `next()` is waiting, and releases what it holds (listeners, observers, tracks).
 - `break`, `return()` (also before the first `next()` or while one is pending) and `throw()` release the same way.
@@ -233,6 +233,35 @@ for await (const track of userMediaTrack({ video: { deviceId: { exact: cameraId 
 ```
 
 `function userMediaTrack(constraints: UserMediaTrackConstraints, options?: { signal?: AbortSignal }): AsyncGenerator<MediaStreamTrack>`
+
+#### `displayMediaTracks`
+
+Captures a screen, window or tab the user picks (`getDisplayMedia`) and yields its tracks as `{ video, audio }`. `audio` is the tab's or system's sound: `null` unless `constraints.audio` asked for it, the browser gives it for the picked surface and the user ticked it.
+
+```typescript
+import { displayMediaSupported, displayMediaTracks } from '@telperion/dom-utils/media/display-media-tracks';
+
+shareButton.hidden = !displayMediaSupported();
+
+shareButton.addEventListener('click', async () => {
+  for await (const { video, audio } of displayMediaTracks({ video: true, audio: true }, { signal })) {
+    preview.srcObject = new MediaStream([video]);
+    sendAudio(audio);
+  }
+  // here the capture has ended or was stopped
+});
+```
+
+- The picker opens **at the call**, not at the first `next()`: browsers open it only inside a user gesture, so call it in the click handler itself.
+- The tracks come apart, not as a `MediaStream`: each usually goes its own way (e.g. on its own WebRTC sender), and a stream would keep listing a track that has ended. `constraints` are the options of `getDisplayMedia`; the default is video only.
+- The video track is the capture. When it ends (the browser's own "Stop sharing", a closed window), the iteration ends and the audio track is stopped. When only the audio track ends, `{ video, audio: null }` is yielded and the capture goes on.
+- Abort, `break` and `return()` stop every track, so the browser's sharing bar goes away; an abort while the picker is open stops the capture when it arrives.
+- A dismissed picker rejects the first `next()` with the `getDisplayMedia` error (`NotAllowedError`); a browser without screen capture, with a `TypeError`.
+- `displayMediaSupported()` tells whether the browser has `getDisplayMedia` at all (phone browsers do not), e.g. to hide the share button.
+
+`function displayMediaTracks(constraints?: DisplayMediaStreamOptions, options?: { signal?: AbortSignal }): AsyncGenerator<{ video: MediaStreamTrack; audio: MediaStreamTrack | null }>`
+
+`function displayMediaSupported(): boolean`
 
 #### `audioLevel`
 
