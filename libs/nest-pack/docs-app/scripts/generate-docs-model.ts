@@ -22,6 +22,7 @@ generateApiModel({
 		access: { title: 'Access', description: 'Guards for routes about one entity: resolve the caller\'s access from a route parameter, then check the route\'s requirements.' },
 		host: { title: 'Host', description: 'A middleware that resolves each request\'s host to an entity, such as the tenant of a subdomain.' },
 		'signing-keys': { title: 'Signing keys', description: 'RS256 signing keys in the database, encrypted at rest, published as a JWKS and rotated without downtime.' },
+		relay: { title: 'Relay', description: 'An outbox relay run by the service: a table handed to consumers in order, each inside the transaction that moves its cursor.' },
 		bootstrap: { title: 'Bootstrap', description: 'Creating and starting a service\'s HTTP app with helmet, cookies, CORS, validation, /health and the API document.' },
 		spa: { title: 'SPA', description: 'Serving a single-page app\'s build from the service\'s origin: pages with strict headers, assets cached for good.' },
 		fetch: { title: 'Fetch', description: 'Nest on fetch runtimes (Service Workers, Cloudflare Workers, Deno, Bun): an HTTP adapter that answers web Requests with web Responses.' },
@@ -34,6 +35,7 @@ generateApiModel({
 		'signing-keys/signing-key.entity': 'SigningKeyRecord',
 		'signing-keys/signing-keys.command': 'SigningKeysCommand',
 		'signing-keys/signing-keys.module': 'SigningKeysModule',
+		'relay/pg-relay.module': 'PgRelayModule',
 		'signing-keys/signing-key-schedule': 'SigningKeySchedule',
 	},
 	// Internal: the verifier lookup shared by the auth guards

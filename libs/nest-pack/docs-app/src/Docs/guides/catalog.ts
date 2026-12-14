@@ -8,6 +8,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'access', title: 'Access guards', summary: 'Routes about one entity: the caller\'s access from a route parameter, body or query, then 404 or 403.' },
 	{ id: 'host', title: 'Host resolution', summary: 'The tenant of a subdomain, resolved before guards and routes run, with 404 for unknown hosts.' },
 	{ id: 'signing-keys', title: 'Rotating signing keys', summary: 'RS256 keys in the database, encrypted at rest, published as a JWKS ahead of use and rotated without downtime.' },
+	{ id: 'relay', title: 'Outbox relay', summary: 'An outbox table handed to consumers in order, exactly once each, from bootstrap to shutdown and on every instance.' },
 	{ id: 'webhooks', title: 'Webhook routes', summary: 'The raw body and the parsed JSON of a webhook together, with a size limit, to check a signature over the exact bytes.' },
 	{ id: 'service-bootstrap', title: 'Service bootstrap', summary: 'One call in main.ts: helmet, signed cookies, CORS, validation, /health, the API document and the port.' },
 	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, assets cached for good.' },
