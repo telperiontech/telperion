@@ -16,13 +16,47 @@ export interface OidcLogger {
   warn(message: string): void;
 }
 
+/**
+ * A provider's endpoints, for the ones its discovery document leaves out or gets wrong. Each value replaces the
+ * discovered one; an endpoint left out here stays as discovered.
+ */
+export interface OidcEndpoints {
+  /** Instead of `authorization_endpoint` */
+  authorization?: string;
+  /** Instead of `token_endpoint` */
+  token?: string;
+  /** Instead of `jwks_uri` */
+  jwks?: string;
+  /** Instead of `userinfo_endpoint` */
+  userinfo?: string;
+  /** Instead of `end_session_endpoint` */
+  endSession?: string;
+  /** Instead of `revocation_endpoint` */
+  revocation?: string;
+}
+
+/**
+ * How the client proves who it is at the token and revocation endpoints: `client_secret_basic` sends the client id and
+ * secret in an `Authorization: Basic` header, `client_secret_post` sends them as `client_id` and `client_secret` in the
+ * request's form body, with no `Authorization` header
+ */
+export type OidcClientAuth = 'client_secret_basic' | 'client_secret_post';
+
 /** An OpenID provider and the relying party's registration there */
 export interface OidcRelyingPartyOptions {
   /** The provider's issuer identifier; its discovery document is read from `<issuerUrl>/.well-known/openid-configuration` */
   issuerUrl: string;
   clientId: string;
-  /** Sent with `client_secret_basic` */
+  /** Sent the way {@link clientAuth} says */
   clientSecret: string;
+  /** How the client id and secret are sent on code exchange, refresh and revocation (default `client_secret_basic`) */
+  clientAuth?: OidcClientAuth;
+  /**
+   * Endpoints that complete or replace the discovery document's, e.g. `{ token: 'https://id.example.com/token' }` for
+   * a provider whose document has no `token_endpoint`. The issuer always comes from the document and must equal
+   * {@link issuerUrl}.
+   */
+  endpoints?: OidcEndpoints;
   /** The scopes to ask for, e.g. `openid email profile` (add `offline_access` for a refresh token) */
   scope: string;
   claims: ClaimMapping;

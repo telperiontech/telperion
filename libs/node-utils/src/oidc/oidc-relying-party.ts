@@ -9,6 +9,8 @@ import { randomToken } from '../crypto/random-token';
 
 import type {
   ClaimMapping,
+  OidcClientAuth,
+  OidcEndpoints,
   OidcLogger,
   OidcProfile,
   OidcRefresh,
@@ -28,6 +30,12 @@ interface ProviderMetadata {
   revocation_endpoint?: string;
 }
 
+/** How a request proves who the client is: the headers and the form parameters that carry its credentials */
+interface ClientCredentials {
+  headers: Record<string, string>;
+  params: Record<string, string>;
+}
+
 /** The provider's metadata and its keys */
 interface Provider {
   metadata: ProviderMetadata;
@@ -36,10 +44,11 @@ interface Provider {
 
 /**
  * A minimal OpenID Connect relying party for any standard provider: the authorization code flow with PKCE (`S256`),
- * `state` and `nonce`, `client_secret_basic`, ID token verification against the provider's JWKS (`iss`, `aud`,
- * `nonce`, RS256 / ES256 / PS256), refresh with userinfo, token revocation (RFC 7009), RP-initiated logout and the
- * issuer check of RFC 9207. The discovery document is fetched on first use and cached; a failed fetch is retried on
- * the next call.
+ * `state` and `nonce`, `client_secret_basic` or `client_secret_post`, ID token verification against the provider's
+ * JWKS (`iss`, `aud`, `nonce`, RS256 / ES256 / PS256), refresh with userinfo, token revocation (RFC 7009),
+ * RP-initiated logout and the issuer check of RFC 9207. The discovery document is fetched on first use and cached; a
+ * failed fetch is retried on the next call. `endpoints` completes or replaces what that document says, for a provider
+ * whose document leaves an endpoint out.
  *
  * Needs `jose` 6 (optional peer dependency).
  *
@@ -75,15 +84,39 @@ export class OidcRelyingParty {
   static readonly #EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   static readonly #SILENT: OidcLogger = { log: () => undefined, warn: () => undefined };
 
+  /** The discovery document's name for each endpoint of the `endpoints` option */
+  static readonly #ENDPOINTS: Record<keyof OidcEndpoints, keyof ProviderMetadata> = {
+    authorization: 'authorization_endpoint',
+    token: 'token_endpoint',
+    jwks: 'jwks_uri',
+    userinfo: 'userinfo_endpoint',
+    endSession: 'end_session_endpoint',
+    revocation: 'revocation_endpoint',
+  };
+
+  /** What the relying party can't work without */
+  static readonly #REQUIRED = ['issuer', 'authorization_endpoint', 'token_endpoint', 'jwks_uri'] as const satisfies (keyof ProviderMetadata)[];
+
+  /** Where each client authentication method puts the client's credentials */
+  static readonly #CLIENT_AUTH: Record<OidcClientAuth, (clientId: string, clientSecret: string) => ClientCredentials> = {
+    client_secret_basic: (clientId, clientSecret) => ({
+      headers: { Authorization: `Basic ${Buffer.from(`${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`).toString('base64')}` },
+      params: {},
+    }),
+    client_secret_post: (clientId, clientSecret) => ({ headers: {}, params: { client_id: clientId, client_secret: clientSecret } }),
+  };
+
   readonly #options: OidcRelyingPartyOptions;
   readonly #fetch: typeof fetch;
   readonly #logger: OidcLogger;
+  readonly #credentials: ClientCredentials;
   #provider: Promise<Provider> | null = null;
 
   constructor(options: OidcRelyingPartyOptions) {
     this.#options = { ...options, issuerUrl: withoutTrailingSlash(options.issuerUrl) };
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init));
     this.#logger = options.logger ?? OidcRelyingParty.#SILENT;
+    this.#credentials = OidcRelyingParty.#CLIENT_AUTH[options.clientAuth ?? 'client_secret_basic'](options.clientId, options.clientSecret);
   }
 
   /** New random values for one sign-in attempt */
@@ -225,12 +258,7 @@ export class OidcRelyingParty {
         return;
       }
 
-      const response = await this.#fetch(metadata.revocation_endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: this.#basicAuth() },
-        body: new URLSearchParams({ token: refreshToken, token_type_hint: 'refresh_token' }),
-        signal: AbortSignal.timeout(OidcRelyingParty.#TIMEOUT),
-      });
+      const response = await this.#clientRequest(metadata.revocation_endpoint, { token: refreshToken, token_type_hint: 'refresh_token' });
 
       if (!response.ok) {
         this.#logger.warn(`Token revocation answered ${response.status}`);
@@ -268,16 +296,22 @@ export class OidcRelyingParty {
     return url?.protocol === 'https:' ? url.href : null;
   }
 
-  /** POSTs to the token endpoint with client_secret_basic */
+  /**
+   * POSTs a form to an endpoint that authenticates the client (token, revocation), with the client's credentials where
+   * the configured `clientAuth` puts them
+   */
+  #clientRequest(endpoint: string, params: Record<string, string>): Promise<Response> {
+    return this.#fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', ...this.#credentials.headers },
+      body: new URLSearchParams({ ...params, ...this.#credentials.params }),
+      signal: AbortSignal.timeout(OidcRelyingParty.#TIMEOUT),
+    });
+  }
+
+  /** POSTs to the token endpoint as the client */
   async #tokenRequest(metadata: ProviderMetadata, params: Record<string, string>): Promise<Record<string, unknown>> {
-    const [error, response] = await tryCatch(
-      this.#fetch(metadata.token_endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', Authorization: this.#basicAuth() },
-        body: new URLSearchParams(params),
-        signal: AbortSignal.timeout(OidcRelyingParty.#TIMEOUT),
-      }),
-    );
+    const [error, response] = await tryCatch(this.#clientRequest(metadata.token_endpoint, params));
 
     if (error !== null) {
       throw new OidcRelyingParty.Failure(`Token endpoint unreachable: ${describeError(error)}`);
@@ -326,12 +360,6 @@ export class OidcRelyingParty {
     return (await response.json()) as Record<string, unknown>;
   }
 
-  #basicAuth(): string {
-    const { clientId, clientSecret } = this.#options;
-
-    return `Basic ${Buffer.from(`${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`).toString('base64')}`;
-  }
-
   /** Fetches and caches the discovery document; a failure is retried on the next call */
   #discover(): Promise<Provider> {
     this.#provider ??= this.#fetchProvider().catch((error: unknown) => {
@@ -357,17 +385,20 @@ export class OidcRelyingParty {
       throw new OidcRelyingParty.Failure(`Discovery failed: ${url} answered ${response.status}`);
     }
 
-    const document = (await response.json()) as Partial<Record<keyof ProviderMetadata, unknown>>;
-    const { issuer, authorization_endpoint, token_endpoint, jwks_uri } = document;
+    // The configured endpoints complete or replace the discovered ones here, so everything after sees one document.
+    const document: Partial<Record<keyof ProviderMetadata, unknown>> = {
+      ...((await response.json()) as object),
+      ...OidcRelyingParty.#discoveryNames(this.#options.endpoints ?? {}),
+    };
+    const missing = OidcRelyingParty.#REQUIRED.filter(name => typeof document[name] !== 'string');
 
-    if (
-      typeof issuer !== 'string' ||
-      typeof authorization_endpoint !== 'string' ||
-      typeof token_endpoint !== 'string' ||
-      typeof jwks_uri !== 'string'
-    ) {
-      throw new OidcRelyingParty.Failure(`Discovery document at ${url} is incomplete`);
+    if (missing.length > 0) {
+      throw new OidcRelyingParty.Failure(
+        `Discovery document at ${url} is incomplete: no ${missing.join(', ')} (the endpoints option can supply an endpoint)`,
+      );
     }
+
+    const { issuer, authorization_endpoint, token_endpoint, jwks_uri } = document as ProviderMetadata;
 
     if (issuer !== this.#options.issuerUrl) {
       throw new OidcRelyingParty.Failure(`Discovery issuer ${issuer} does not match the configured issuer ${this.#options.issuerUrl}`);
@@ -386,6 +417,15 @@ export class OidcRelyingParty {
     this.#logger.log(`Using OIDC provider ${issuer}`);
 
     return { metadata, keys: createRemoteJWKSet(new URL(jwks_uri), { [customFetch]: this.#fetch }) };
+  }
+
+  /** The configured endpoints under their discovery document names, without the ones left out */
+  static #discoveryNames(endpoints: OidcEndpoints): Partial<Record<keyof ProviderMetadata, string>> {
+    return Object.fromEntries(
+      Object.entries(OidcRelyingParty.#ENDPOINTS)
+        .map(([option, name]) => [name, endpoints[option as keyof OidcEndpoints]] as const)
+        .filter(([, endpoint]) => endpoint !== undefined),
+    );
   }
 
   /** An optional endpoint of the discovery document: a URL, or `undefined` */

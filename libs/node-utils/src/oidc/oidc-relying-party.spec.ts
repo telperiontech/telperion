@@ -140,6 +140,42 @@ describe('OidcRelyingParty', () => {
       await expect(rp.authorizationUrl(rp.newRequest())).resolves.toBeInstanceOf(URL);
     });
 
+    it('should name the endpoint a document leaves out', async () => {
+      const rp = relyingParty();
+      const { token_endpoint: _, ...withoutToken } = provider.discovery;
+
+      provider.discovery = withoutToken;
+
+      const failure = rp.authorizationUrl(rp.newRequest());
+
+      await expect(failure).rejects.toBeInstanceOf(OidcRelyingParty.Failure);
+      await expect(failure).rejects.toThrow('incomplete: no token_endpoint');
+    });
+
+    it('should complete a document with the configured endpoints, and let them replace the discovered ones', async () => {
+      const rp = relyingParty({
+        endpoints: {
+          authorization: 'https://login.example.com/authorize',
+          token: 'https://api.example.com/token',
+          jwks: 'https://keys.example.com/jwks',
+          endSession: 'https://login.example.com/logout',
+        },
+        providerLogout: true,
+      });
+      const request = rp.newRequest();
+
+      provider.discovery = { issuer: ISSUER };
+      provider.routes.set('https://keys.example.com/jwks', () => Response.json({ keys: [keys.jwk] }));
+      provider.routes.set('https://api.example.com/token', async () =>
+        Response.json({ access_token: 'a1', token_type: 'bearer', expires_in: 3600, id_token: await provider.idToken({ sub: 'u1', nonce: request.nonce }) }),
+      );
+
+      expect((await rp.authorizationUrl(request)).href).toContain('https://login.example.com/authorize?response_type=code');
+      expect((await rp.complete('c1', request, undefined)).identity).toMatchObject({ issuer: ISSUER, subject: 'u1' });
+      expect((await rp.endSessionUrl('https://app.example.com/'))?.origin).toBe('https://login.example.com');
+      expect(provider.requests.map(request => request.url)).not.toContain(`${ISSUER}/jwks`);
+    });
+
     it('should fail when the provider is unreachable or answers an error', async () => {
       const unreachable = relyingParty({ fetch: () => Promise.reject(new Error('ECONNREFUSED')) });
 
@@ -173,6 +209,48 @@ describe('OidcRelyingParty', () => {
         redirect_uri: 'https://app.example.com/callback',
         code_verifier: request.codeVerifier,
       });
+    });
+
+    it('should complete a sign-in at a provider without a discovered token endpoint, with client_secret_post', async () => {
+      const { token_endpoint: _, ...withoutToken } = provider.discovery;
+      const rp = relyingParty({ endpoints: { token: 'https://api.example.com/token' }, clientAuth: 'client_secret_post' });
+      const request = rp.newRequest();
+
+      provider.discovery = withoutToken;
+      provider.routes.set('https://api.example.com/token', async () =>
+        Response.json({ access_token: 'a1', token_type: 'bearer', expires_in: 3600, id_token: await provider.idToken({ sub: 'u1', nonce: request.nonce, email: 'ada@example.com' }) }),
+      );
+
+      expect(await rp.complete('c1', request, undefined)).toEqual({
+        identity: { issuer: ISSUER, subject: 'u1', email: 'ada@example.com', emailVerified: false, name: null, picture: null },
+        refreshToken: null,
+      });
+
+      const tokenRequest = provider.requests.find(request => request.url === 'https://api.example.com/token');
+
+      expect(tokenRequest?.method).toBe('POST');
+      expect(tokenRequest?.headers.has('authorization')).toBe(false);
+      expect(Object.fromEntries(new URLSearchParams(await tokenRequest?.text()))).toEqual({
+        grant_type: 'authorization_code',
+        code: 'c1',
+        redirect_uri: 'https://app.example.com/callback',
+        code_verifier: request.codeVerifier,
+        client_id: CLIENT_ID,
+        client_secret: CLIENT_SECRET,
+      });
+    });
+
+    it('should keep every check with configured endpoints and client_secret_post', async () => {
+      const rp = relyingParty({ endpoints: { token: `${ISSUER}/token` }, clientAuth: 'client_secret_post' });
+      const request = rp.newRequest();
+
+      await expect(rp.complete('c1', request, 'https://other.example.com')).rejects.toThrow('another issuer');
+
+      provider.token({ id_token: await provider.idToken({ sub: 'u1', nonce: 'other' }) });
+      await expect(rp.complete('c1', request, undefined)).rejects.toThrow('Nonce mismatch');
+
+      provider.token({ id_token: await provider.idToken({ sub: 'u1', nonce: request.nonce }, { audience: 'other-app' }) });
+      await expect(rp.complete('c1', request, undefined)).rejects.toThrow('Invalid ID token');
     });
 
     it('should refuse a callback of another issuer (RFC 9207)', async () => {
@@ -229,6 +307,21 @@ describe('OidcRelyingParty', () => {
       expect(await relyingParty().refresh('r1', 'u1')).toEqual({
         profile: { email: 'ada@example.com', emailVerified: false, name: 'Ada', picture: null },
         refreshToken: 'r2',
+      });
+    });
+
+    it('should send the client in the body with client_secret_post', async () => {
+      provider.token({});
+      await relyingParty({ clientAuth: 'client_secret_post' }).refresh('r1', 'u1');
+
+      const request = provider.requests.find(request => request.url === `${ISSUER}/token`);
+
+      expect(request?.headers.has('authorization')).toBe(false);
+      expect(Object.fromEntries(new URLSearchParams(await request?.text()))).toEqual({
+        grant_type: 'refresh_token',
+        refresh_token: 'r1',
+        client_id: CLIENT_ID,
+        client_secret: CLIENT_SECRET,
       });
     });
 
@@ -294,8 +387,24 @@ describe('OidcRelyingParty', () => {
 
       const request = provider.requests.find(request => request.url === `${ISSUER}/revoke`);
 
+      expect(request?.headers.get('authorization')).toBe(`Basic ${Buffer.from('my-app:top%3Asecret').toString('base64')}`);
       expect(Object.fromEntries(new URLSearchParams(await request?.text()))).toEqual({ token: 'r1', token_type_hint: 'refresh_token' });
       expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('should revoke with the client in the body with client_secret_post', async () => {
+      provider.routes.set(`${ISSUER}/revoke`, () => new Response(''));
+      await relyingParty({ clientAuth: 'client_secret_post' }).revoke('r1');
+
+      const request = provider.requests.find(request => request.url === `${ISSUER}/revoke`);
+
+      expect(request?.headers.has('authorization')).toBe(false);
+      expect(Object.fromEntries(new URLSearchParams(await request?.text()))).toEqual({
+        token: 'r1',
+        token_type_hint: 'refresh_token',
+        client_id: CLIENT_ID,
+        client_secret: CLIENT_SECRET,
+      });
     });
 
     it('should log failures instead of throwing', async () => {
