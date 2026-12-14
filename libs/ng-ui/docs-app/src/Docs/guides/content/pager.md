@@ -2,7 +2,7 @@
 
 `tui-pager` shows previous and next buttons with where the list stands between them: `Page 2 of 5 · 112 in all`. It works with two pieces of `@telperion/ng-pack`:
 
-- `PagedQuery` (`@telperion/ng-pack/pagination`) holds the search (trimmed, debounced) and the page, which starts over at 1 with every new search, and gives `queryParams` for the request.
+- `PagedQuery` (`@telperion/ng-pack/pagination`) holds the search (trimmed, debounced), the filters (the form's other values) and the page, which starts over at 1 with every new search and every changed filter, and gives `queryParams` for the request.
 - `fetcherSignal` (`@telperion/ng-pack/fetcher-signal`) loads the page whenever those parameters change.
 
 The buttons set the query's page; the summary and the disabled states follow the page the server answered.

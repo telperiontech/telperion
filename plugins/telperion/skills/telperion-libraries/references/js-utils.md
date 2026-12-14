@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -83,6 +83,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 ## `@telperion/js-utils/error`
 
+- `catchInstance` *function* — Makes a handler for `Promise#catch` that turns the errors of one class into a value and lets every other error pass: an instance of `errorClass` (or of a subclass) goes to `handle`, whose answer the promise resolves with; anything else is thrown again as it is, so the promise still rejects with it.
 - `describeError` *function* — Turns any thrown value into a message for logs and wrapped errors. Never throws, always returns a string.
 
 ## `@telperion/js-utils/function`
