@@ -2,11 +2,11 @@
 
 # @telperion/reactive-storage
 
-RxJS-based reactive storage library for browser environments. Provides Observable-based wrappers for localStorage, sessionStorage, and cookies with immutability, type safety, and cross-instance synchronization support. Built with TypeScript and RxJS for reactive data management.
+RxJS-based reactive storage library for browser environments. Provides Observable-based wrappers for localStorage, sessionStorage, cookies and chrome.storage with immutability, type safety, and cross-instance synchronization support. Built with TypeScript and RxJS for reactive data management.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/reactive-storage
 
-Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observable, browser-storage, typescript, immutable, web-storage, reactive-programming, state-management, async-storage, cookie-storage, storage-sync
+Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observable, browser-storage, typescript, immutable, web-storage, reactive-programming, state-management, async-storage, cookie-storage, storage-sync, chrome-storage, chrome-extension
 
 ## `@telperion/reactive-storage/json-parse`
 
@@ -20,6 +20,22 @@ Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observ
 ## `@telperion/reactive-storage/memory-storage`
 
 - `MemoryStorage` *class* — An in-memory implementation of the Web Storage interface (`Storage`): what `localStorage` and `sessionStorage` are, without persistence. Each instance holds its own items.
+
+## `@telperion/reactive-storage/reactive-chrome-local-storage`
+
+- `ReactiveChromeLocalStorage` *class* — Reactive storage on `chrome.storage.local`: kept on this device until the extension removes it or is uninstalled (10 MB, more with the `unlimitedStorage` permission).
+
+## `@telperion/reactive-storage/reactive-chrome-session-storage`
+
+- `ReactiveChromeSessionStorage` *class* — Reactive storage on `chrome.storage.session`: kept in memory while the browser runs, shared by the extension's contexts and cleared when the browser closes or the extension reloads (Chrome 102+). Content scripts see it only after `setAccessLevel`.
+
+## `@telperion/reactive-storage/reactive-chrome-storage`
+
+- `ReactiveChromeStorage` *class* — Reactive storage on a `chrome.storage` area of a browser extension: `chrome.storage.sync`, `local`, `session` or `managed` (read-only), or any other `chrome.storage.StorageArea`.
+
+## `@telperion/reactive-storage/reactive-chrome-sync-storage`
+
+- `ReactiveChromeSyncStorage` *class* — Reactive storage on `chrome.storage.sync`: synced to every browser the user is signed in to, with small quotas (100 KB in all, 8 KB per item, 120 writes a minute).
 
 ## `@telperion/reactive-storage/reactive-cookie-storage`
 
