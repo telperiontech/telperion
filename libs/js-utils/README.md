@@ -397,7 +397,7 @@ const readable = contrastRatio(brandColor, '#ffffff') >= WCAG_CONTRAST.AA;
 
 ### Crypto
 
-Web Crypto helpers that run in browsers (secure contexts), Node.js 19+, Deno, Bun and workers.
+Web Crypto helpers that run in browsers (secure contexts), Node.js 19+, Deno, Bun and workers, and a SHA-256 for large contents that needs no Web Crypto.
 
 #### [Get Subtle](https://open-source.telperion.tr/js-utils/crypto/get-subtle)
 Returns `crypto.subtle`, or throws an error that says why it is missing (browsers expose it only on HTTPS and `localhost`).
@@ -430,6 +430,22 @@ const last = await jwtChain.fold(jwts, { key: ROOT_KEY_BASE64, kid: 'root' }, (s
   key: String(link.claims['key'] ?? signer.key),
   kid: link.claims['sub'] as string | undefined,
 }));
+```
+
+#### [SHA-256](https://open-source.telperion.tr/js-utils/crypto/sha256)
+Incremental SHA-256 in plain TypeScript, for contents too large to hold in memory. Web Crypto's `digest` needs the whole content in one buffer; `Sha256` takes it chunk by chunk and keeps 64 bytes of it. `Sha256.of(content)` hashes a `Blob` or `File` (read in 4 MiB slices), a `ReadableStream`, or an iterable or async iterable of `Uint8Array` chunks. Chunks may be split anywhere and contents over 4 GiB are hashed correctly. No Web Crypto, secure context or WASM needed. For bytes already in memory, `getSubtle().digest` is faster.
+
+```typescript
+import { bytesToHex } from "@telperion/js-utils/bytes";
+import { Sha256 } from "@telperion/js-utils/crypto";
+
+const hex = bytesToHex(await Sha256.of(file)); // a 2 GB file, in constant memory
+const digest = await Sha256.of(response.body); // a byte stream
+
+const hasher = new Sha256();
+
+hasher.update(header).update(body);
+hasher.digest(); // 32 bytes; the hasher stays usable, more chunks may follow
 ```
 
 ### Error
