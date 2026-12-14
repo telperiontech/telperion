@@ -115,6 +115,72 @@ sql`SELECT * FROM ${raw('task')} WHERE ${join([owner, sql`status = ANY(${['open'
 
 `raw(text)` is SQL text as it is: never pass text from users.
 
+## Outbox Watermark
+`PgOutboxWatermark` tells how far an outbox table can be read in the order of its sequence column without missing a row. A sequence value (`bigserial`, an identity column) is given when a row is inserted, not when its transaction commits, so a reader that follows the column alone can pass a row that commits later: 11 commits, the reader moves past it, then 10 commits and is never read. Requires Postgres 13 or later, and `rxjs` (7).
+
+```typescript
+import { PgOutboxWatermark } from '@telperion/node-utils/pg';
+import { distinctUntilChanged, interval } from 'rxjs';
+
+const watermark = new PgOutboxWatermark(dataSource, { table: 'outbox' }); // a TypeORM DataSource, or a pg Pool
+
+watermark.watch(interval(1000)).pipe(distinctUntilChanged()).subscribe(settled => readUpTo(settled));
+```
+
+When it sees rows past its last mark, it notes the highest committed value and takes a transaction id after it (a **mark**). Every transaction that holds a lower value is older than that id, so once no older transaction runs any more (`pg_snapshot_xmin(pg_current_snapshot())` has passed the mark), everything up to the mark's value is **settled**: committed, or never going to be.
+
+- `new PgOutboxWatermark(database, { table, column = 'seq' })`: `database` is anything with `query(text, values)`; `table` is a name or its parts (`['app', 'outbox']`), quoted either way
+- `watch(ticks)` returns an `Observable<number>`: the settled value after each tick, one look per tick. It never moves back, and starts at 0 with each subscription, so the first rows are settled on the second look at the earliest
+- A transaction id is only taken when there is something new: an idle database uses none
+- Any write transaction that stays open holds the watermark back, in whichever database of the server it runs; a transaction that only reads does not
+- `look(marked)`, `PgOutboxWatermark.statement(options, marked)`, and the pure fold `PgOutboxWatermark.settle(state, look)` with `PgOutboxWatermark.START` and `PgOutboxWatermark.marked(state)` are the parts, for other schedules or drivers
+
+It holds as long as:
+
+- **a transaction has its id before it inserts into the outbox**: one that inserted, updated, deleted or locked (`FOR UPDATE`) a row before has; a transaction that writes nothing else runs `SELECT pg_current_xact_id()` first
+- **the sequence has `CACHE 1`** (the default), so its values are handed out in order across connections
+- the values fit a JavaScript number (below 2^53), and the looks run on their own, not inside a longer transaction
+
+## Outbox Relay
+`PgRelay` hands the rows of an outbox table to named consumers in the order of its sequence column, each consumer with a durable cursor, and never past the watermark. It knows neither what the rows are nor what a consumer does with them. Requires `rxjs` (7).
+
+```typescript
+import { PgOutboxWatermark, PgRelay } from '@telperion/node-utils/pg';
+import { interval } from 'rxjs';
+
+const relay = new PgRelay(dataSource, {
+  source: PgRelay.rows('outbox'),
+  watermark: new PgOutboxWatermark(dataSource, { table: 'outbox' }),
+  consumers: [{ name: 'mailer', consume: (manager, rows) => manager.query('INSERT INTO mail_queue (outbox_seq) SELECT unnest($1::bigint[])', [rows.map(row => row['seq'])]) }],
+  failed: error => logger.error(error),
+});
+
+relay.run(interval(1000)).subscribe(); // until unsubscribed
+```
+
+- A consumer's place is a row of the cursor table, locked while a batch is handed over (`FOR UPDATE SKIP LOCKED`): when several instances of a service run the relay, one at a time feeds a consumer and the others skip it
+- `consume(session, rows)` runs inside the transaction that moves the cursor past the rows, so what it writes with `session` is written **exactly once** per row; when it rejects, nothing is written and the rows come again. Work that can fail or take long (a request to another system) is queued there and done elsewhere, at least once
+- `run(ticks)` returns a cold `Observable<number>` of batch sizes: each tick looks at the watermark, then feeds every consumer that is behind it, batch after batch (`batch`, default 200) until one comes back short. Ticks during a round are skipped. A failure goes to `failed` and the relay starts again after `restart` ms (default 5000): the stream never errors
+- `advance(consumer, safe)` hands over one batch up to `safe` and resolves with its size
+- `source` reads the outbox: `PgRelay.rows(table, column = 'seq')` gives the rows as the driver does (every column, `bigint` as text with `pg`); for entities, give `{ read: (session, { after, upTo, limit }) => …, seq: event => … }`, e.g. a TypeORM repository's `find`
+- `database` is a TypeORM `DataSource`, or anything with `query(text, values)` and `transaction(work)` whose session has `query`; `watermark` is anything with `watch(ticks)`
+- It polls rather than listens: the watermark has to look again anyway until the transactions around a row have ended, and retries need a clock
+
+The cursor table (`cursors`, default `relay_cursor`) is the service's to create, with one row per consumer; a consumer without a row is not fed:
+
+```sql
+CREATE TABLE relay_cursor (
+  consumer   text        PRIMARY KEY,
+  seq        bigint      NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- a consumer that starts with the rows to come (0 instead of the subquery: with every row there is)
+INSERT INTO relay_cursor (consumer, seq) SELECT 'mailer', COALESCE(max(seq), 0) FROM outbox;
+```
+
+In a NestJS service, `PgRelayModule` of [`@telperion/nest-pack/relay`](/nest-pack) runs it from bootstrap to shutdown.
+
 ## Live demo
 
 The lab frame below is a separate document on this docs remote's origin. Its Service Worker runs a small app that calls node-utils unchanged: the request body is a predicate, and the app answers with the statement `PgPredicates` and `PgSql` make of it. No database is involved: the text and values are what `client.query` would get.

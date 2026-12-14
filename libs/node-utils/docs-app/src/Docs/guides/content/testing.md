@@ -45,6 +45,33 @@ await stream.close();
 
 Waiting needs no test framework and does not poll. Events are parsed as the SSE standard says (by `EventStreamParser` of `@telperion/sse`): `event` (default `'message'`), multi-line `data`, and `id`, the last event ID, which carries over to later events (`''` before the first one) as in `EventSource`; comments (`: keep-alive`) and blocks without `data` are skipped, and any line ending is accepted.
 
+## Webhook Receiver
+A webhook endpoint on this machine (`http://127.0.0.1:<port>/hook`) for the system under test to deliver to: it keeps every request and answers 204, or the statuses you queue first. Requires `rxjs` (7).
+
+```typescript
+import { WebhookReceiver } from '@telperion/node-utils/testing/webhooks';
+
+const receiver = await WebhookReceiver.listen<{ type: string }>();
+const { secret } = await createWebhook({ url: receiver.url });
+
+receiver.answer(500); // the first delivery fails, the retry gets 204
+await createOrder();
+
+const [failed, retried] = await receiver.received(2, { where: request => request.data.type === 'order.created' });
+
+expect(retried.verify(secret).id).toBe(failed.headers['webhook-id']);
+await receiver.close();
+```
+
+- `WebhookReceiver.listen<T>({ path = '/hook', status = 204 })`: starts on a free port of `127.0.0.1`; `T` is what the bodies hold. Requests of any method and path are kept and answered
+- `answer(...statuses)`: queues statuses for the next requests, first in first out; afterwards requests get the default again
+- `received(count, { where?, timeout = 30000 })`: the requests so far (those `where` keeps), as soon as there are at least `count`; `received(0)` answers at once with what has arrived. Rejects when the time is up (`Got 1 of 2 webhooks in 30000 ms`) or the receiver closes first
+- `requests$`: every request so far, again after each new one, as an observable
+- A request (`ReceivedWebhook<T>`) has `method`, `path`, `headers`, the raw `body`, `data` (the body parsed as JSON) and `verify(secrets, { tolerance?, now? })`, which checks its Standard Webhooks signature with `verifyWebhook` and throws a `WebhookVerificationError` when it does not hold
+- `close()`: closes the connections and the port
+
+Waiting needs no test framework and does not poll. The sender must be allowed to reach loopback addresses: one that refuses private addresses (see [Network](/node-utils)) needs that turned off for the test.
+
 ## Memory Mail Transport
 A nodemailer transport that keeps every mail in memory instead of sending it: no network, no SMTP server.
 

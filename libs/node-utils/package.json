@@ -117,7 +117,13 @@
     "webhooks",
     "standard webhooks",
     "webhook signature",
-    "hmac"
+    "hmac",
+    "outbox",
+    "transactional outbox",
+    "outbox relay",
+    "watermark",
+    "skip locked",
+    "webhook receiver"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -238,7 +244,10 @@
     "pg/pg-advisory-locks",
     "pg/pg-errors",
     "pg/pg-notifications",
+    "pg/pg-outbox-watermark",
     "pg/pg-predicates",
+    "pg/pg-queryable",
+    "pg/pg-relay",
     "pg/pg-sql",
     "pg/pg-statement",
     "redis/",
@@ -265,6 +274,9 @@
     "testing/http/server-sent-event",
     "testing/mail/",
     "testing/mail/memory-mail-transport",
+    "testing/webhooks/",
+    "testing/webhooks/received-webhook",
+    "testing/webhooks/webhook-receiver",
     "testing/typeorm/",
     "testing/typeorm/memory-data-source",
     "testing/typeorm/memory-repository"
