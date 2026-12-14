@@ -450,6 +450,23 @@ hasher.digest(); // 32 bytes; the hasher stays usable, more chunks may follow
 
 ### Error
 
+#### [Catch Instance](https://open-source.telperion.tr/js-utils/error/catch-instance)
+Makes a handler for `Promise#catch` that turns the errors of one class (and its subclasses) into a value and lets every other error pass. The handler gets the typed instance; what it does not handle is thrown again as it is, so the promise still rejects with it. As it throws, the same handler fits RxJS's `catchError` (with a handler that returns an observable or a promise) and a `catch` block.
+
+```typescript
+import { catchInstance } from "@telperion/js-utils/error";
+
+class NotFoundError extends Error {}
+
+const user = await loadUser(id).catch(catchInstance(NotFoundError, () => null)); // a network error still rejects
+const names = await loadNames().catch(catchInstance(NotFoundError, ({ message }) => (console.warn(message), [])));
+
+// Chain handlers to treat several classes
+await save()
+  .catch(catchInstance(ConflictError, () => 'taken'))
+  .catch(catchInstance(NotFoundError, () => 'gone'));
+```
+
 #### [Describe Error](https://open-source.telperion.tr/js-utils/error/describe-error)
 Turns any thrown value into a message for logs and wrapped errors. Never throws, always returns a string. Follows `cause` and the inner errors of an `AggregateError`.
 
