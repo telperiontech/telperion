@@ -332,7 +332,7 @@ providers: [
 
 **Import:** `@telperion/ng-pack/pagination`
 
-The client side of `@telperion/nest-pack/pagination`: `PagedQuery` holds a list's search (debounced) and page (back to 1 on a new search) and gives them as `fetcherSignal` query parameters; `Page<T>` and `PageQuery` are the JSON shapes of the server's classes.
+The client side of `@telperion/nest-pack/pagination`: `PagedQuery` holds a list's search (debounced), its filters (the form's other values, e.g. a status select) and page (back to 1 on a new search or a changed filter) and gives them as `fetcherSignal` query parameters; `Page<T>` and `PageQuery` are the JSON shapes of the server's classes.
 
 #### Quick Start
 
