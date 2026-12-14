@@ -6,7 +6,7 @@ DOM utility functions for web development: async iterators over events, media de
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url
 
 ## `@telperion/dom-utils/element`
 
@@ -49,6 +49,10 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 
 - `audioLevel` *function* — Iterates the loudness of an audio track with `for await`: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds with a Web Audio `AnalyserNode`.
 - `AudioLevelOptions` *interface* — Options of {@link audioLevel}
+- `displayMediaSupported` *function* — Whether this browser can capture a screen, window or tab (`getDisplayMedia`). Phone browsers cannot: hide the share button there.
+- `displayMediaTracks` *function* — Captures a screen, window or tab the user picks, for as long as the iteration runs.
+- `DisplayMediaTracks` *interface* — The tracks of a screen capture, as {@link displayMediaTracks} yields them
+- `DisplayMediaTracksOptions` *interface* — Options of {@link displayMediaTracks}
 - `mediaDevices` *function* — Iterates the media devices (cameras, microphones, speakers) with `for await`.
 - `MediaDevicesOptions` *interface* — Options of {@link mediaDevices}
 - `userMediaTrack` *function* — Opens a camera or microphone track for as long as the iteration runs.
