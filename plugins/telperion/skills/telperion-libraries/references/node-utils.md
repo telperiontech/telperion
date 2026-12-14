@@ -87,11 +87,13 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 ## `@telperion/node-utils/oidc`
 
 - `ClaimMapping` *interface* — Which provider claims hold the profile
+- `OidcClientAuth` *type* — How the client proves who it is at the token and revocation endpoints: `client_secret_basic` sends the client id and secret in an `Authorization: Basic` header, `client_secret_post` sends them as `client_id` and `client_secret` in the request's form body, with no `Authorization` header
+- `OidcEndpoints` *interface* — A provider's endpoints, for the ones its discovery document leaves out or gets wrong. Each value replaces the discovered one; an endpoint left out here stays as discovered.
 - `OidcIdentity` *interface* — A provider account (`iss` + `sub`) and its profile
 - `OidcLogger` *interface* — Where an {@link OidcRelyingParty } reports what happened: Nest's `Logger` fits, and so does `console`
 - `OidcProfile` *interface* — What the provider says about the person, from a verified ID token or the userinfo endpoint
 - `OidcRefresh` *interface* — Result of refreshing at the provider
-- `OidcRelyingParty` *class* — A minimal OpenID Connect relying party for any standard provider: the authorization code flow with PKCE (`S256`), `state` and `nonce`, `client_secret_basic`, ID token verification against the provider's JWKS (`iss`, `aud`, `nonce`, RS256 / ES256 / PS256), refresh with userinfo, token revocation (RFC 7009), RP-initiated logout and the issuer check of RFC 9207. The discovery document is fetched on first use and cached; a failed fetch is retried on the next call.
+- `OidcRelyingParty` *class* — A minimal OpenID Connect relying party for any standard provider: the authorization code flow with PKCE (`S256`), `state` and `nonce`, `client_secret_basic` or `client_secret_post`, ID token verification against the provider's JWKS (`iss`, `aud`, `nonce`, RS256 / ES256 / PS256), refresh with userinfo, token revocation (RFC 7009), RP-initiated logout and the issuer check of RFC 9207. The discovery document is fetched on first use and cached; a failed fetch is retried on the next call. `endpoints` completes or replaces what that document says, for a provider whose document leaves an endpoint out.
 - `OidcRelyingPartyOptions` *interface* — An OpenID provider and the relying party's registration there
 - `OidcRequest` *interface* — Values kept between redirecting to the provider and its callback, e.g. in a sealed cookie
 - `OidcSignIn` *interface* — Result of a completed sign-in
