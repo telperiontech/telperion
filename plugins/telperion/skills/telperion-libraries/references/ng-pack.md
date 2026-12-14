@@ -106,10 +106,10 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 ## `@telperion/ng-pack/pagination`
 
 - `Page` *interface* — A page of a paged list endpoint, as JSON: the client side of `Page` of `@telperion/nest-pack/pagination` (`Page.of(items, total, query)`). The items of one page, the count of all matching items, and the page and page size the server answered.
-- `PagedQuery` *class* — The query of a paged list, for a list endpoint that takes `PageQuery` of `@telperion/nest-pack/pagination` (`?page&pageSize&search`): the search a form types (trimmed and debounced), and the page, which starts over at 1 with every new search. Feed `searches` from the search form and the page from a pager (`tui-pager` of `@telperion/ng-ui/pager`), and give `queryParams` to `fetcherSignal`.
+- `PagedQuery` *class* — The query of a paged list, for a list endpoint that takes `PageQuery` of `@telperion/nest-pack/pagination` (`?page&pageSize&search`): the search a form types (trimmed and debounced), the filters the form's other controls choose, and the page, which starts over at 1 with every new search and every changed filter. Feed `searches` from the form and the page from a pager (`tui-pager` of `@telperion/ng-ui/pager`), and give `queryParams` to `fetcherSignal`.
 - `PagedQueryOptions` *interface* — Options of a {@link PagedQuery}
 - `PageQuery` *interface* — The query of a paged list endpoint (`?page=2&pageSize=50&search=ada`): the client side of `PageQuery` of `@telperion/nest-pack/pagination`, which defaults `page` to 1 and `pageSize` to 25 (at most 100), and takes a `search` of at most 200 characters.
-- `PageSearch` *interface* — A value of a search form: what `(tngValueChange)` (or `NgForm`'s `valueChanges`) gives for a form with a control named `search`
+- `PageSearch` *interface* — A value of a search form: what `(tngValueChange)` (or `NgForm`'s `valueChanges`) gives for a form with a control named `search`. The form's other controls are the filters of a {@link PagedQuery}.
 
 ## `@telperion/ng-pack/router`
 
