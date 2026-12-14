@@ -820,6 +820,8 @@ export class UserPageQuery extends PageQuery {
 }
 ```
 
+In an Angular client, `PagedQuery` of [`@telperion/ng-pack/pagination`](../ng-pack/pagination/README.md) sends this query: the page, the search and the filters of one form (`new PagedQuery<{ status: 'active' | 'invited' | null }>()`). It leaves an empty filter out, so declare filters `@IsOptional()`, and sends every value as a string (a checked checkbox as `true`), so convert the ones that are not strings.
+
 #### Swagger
 
 The package does not depend on `@nestjs/swagger`, so the properties carry no `@ApiProperty` decorators. Either:

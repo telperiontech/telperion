@@ -13,6 +13,9 @@ import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validato
  * - `search`: optional free text, at most 200 characters
  *
  * Extend it to add filters or to redeclare a property with other limits or Swagger metadata.
+ * `PagedQuery` of `@telperion/ng-pack/pagination` is its Angular client: it sends the page, the search and
+ * the filters of one form, leaves an empty filter out (declare filters `@IsOptional()`) and sends every value
+ * as a string.
  * Requires `class-transformer` and `class-validator` in your project.
  *
  * * * *
