@@ -1,6 +1,6 @@
 # @telperion/ng-pack/media
 
-Media devices, camera/microphone tracks, the stream that plays them and the audio level of a track as Angular signals, built on the async iterators of `@telperion/dom-utils`.
+Media devices, camera/microphone tracks, screen captures, the stream that plays them and the audio level of a track as Angular signals, built on the async iterators of `@telperion/dom-utils`.
 
 ## Motivation
 
@@ -53,6 +53,52 @@ export class MediaService {
 - When the constraints change, the old track is stopped before the new one opens; when the injection context is destroyed, the track is stopped
 
 `userMediaTrackSignal(constraints: Signal<UserMediaTrackConstraints | null | undefined>, options?: { injector?: Injector }): UserMediaTrackSignal`
+
+## `displayMediaTracksSignal`
+
+A screen capture (`getDisplayMedia`): the video track of the screen, window or tab the user picks and, when shared with it, the audio track.
+
+Unlike a camera, a screen share is asked for by an event, not held as a state: the browser can end it by itself (its own "Stop sharing"), and its picker opens only inside a user gesture. So this signal is driven by a stream of requests, and the capture starts synchronously with each one: emit from the click handler itself.
+
+```typescript
+import { Injectable } from '@angular/core';
+import { displayMediaSupported } from '@telperion/dom-utils/media/display-media-tracks';
+import { displayMediaTracksSignal, mediaStreamSignal } from '@telperion/ng-pack/media';
+import { Subject } from 'rxjs';
+
+@Injectable()
+export class MediaService {
+  readonly canShareScreen = displayMediaSupported();
+
+  /** The options of `getDisplayMedia` to share with, `null` to stop sharing */
+  readonly screenRequests = new Subject<DisplayMediaStreamOptions | null>();
+  readonly screen = displayMediaTracksSignal(this.screenRequests);
+  readonly screenPreview = mediaStreamSignal(this.screen.video);
+}
+```
+
+```html
+@if (media.canShareScreen) {
+  <button (click)="media.screenRequests.next({ audio: true })">Share screen</button>
+  <button (click)="media.screenRequests.next(null)">Stop sharing</button>
+}
+<video [srcObject]="media.screenPreview()" autoplay muted></video>
+```
+
+- A request with options (`{}` for video only, `{ audio: true }` to also ask for the tab's or system's sound) opens the picker; `null`/`undefined` is a request to stop. Each request stops the capture before it
+- The signal is `{ video, audio }`, and `null` while nothing is shared: before the first request, while the user picks, after a request to stop, after the capture ended by itself and when opening failed
+- `video()` and `audio()` are the tracks on their own, e.g. one for each WebRTC sender. `audio()` is `null` when the capture has no sound (not asked for, not given for the picked surface, left unticked), and turns `null` when the audio track ends before the video. When the video track ends, the capture is over and the audio track is stopped
+- `error()` holds the error of the last request (`undefined` otherwise): a `NotAllowedError` when the user dismissed the picker, a `TypeError` where the browser has no screen capture
+- The capture is stopped when the injection context is destroyed, so the browser's sharing bar never stays on
+- Tests have no picker: provide `DISPLAY_MEDIA_CAPTURE` with a capture of your own
+
+```typescript
+TestBed.configureTestingModule({
+  providers: [{ provide: DISPLAY_MEDIA_CAPTURE, useValue: async function* () { yield { video, audio: null }; } }],
+});
+```
+
+`displayMediaTracksSignal(requests: Observable<DisplayMediaStreamOptions | null | undefined>, options?: { injector?: Injector }): DisplayMediaTracksSignal`
 
 ## `mediaStreamSignal`
 

@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
 
 ## `@telperion/ng-pack`
 
@@ -91,6 +91,11 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 - `audioLevelSignal` *function* — The loudness of an audio track as a signal: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds. Built on `audioLevel` from `@telperion/dom-utils/media/audio`.
 - `AudioLevelSignalOptions` *interface* — Options of {@link audioLevelSignal}
+- `DISPLAY_MEDIA_CAPTURE` *const* — The screen capture {@link displayMediaTracksSignal} uses: `displayMediaTracks` of `@telperion/dom-utils`. Provide another one in tests, which have no picker.
+- `DisplayMediaCapture` *type* — Captures a screen for {@link displayMediaTracksSignal}: opens the picker at the call, yields the tracks of the capture, ends when the capture ends and stops it when `signal` aborts, like `displayMediaTracks`
+- `displayMediaTracksSignal` *function* — A screen capture as signals, driven by requests.
+- `DisplayMediaTracksSignal` *interface* — The signal {@link displayMediaTracksSignal} returns: the tracks of the capture, each track on its own, and why opening failed
+- `DisplayMediaTracksSignalOptions` *interface* — Options of {@link displayMediaTracksSignal}
 - `mediaDevicesSignal` *function* — The media devices (cameras, microphones, speakers) as a signal: `[]` at first, then the current list, updated on every `devicechange`. Listening stops when the injection context is destroyed.
 - `MediaDevicesSignalOptions` *interface* — Options of {@link mediaDevicesSignal}
 - `mediaStreamSignal` *function* — The stream that plays the given tracks, as a signal, e.g. for `<video [srcObject]="stream()">`.
