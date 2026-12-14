@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay
 
 ## `@telperion/nest-pack/access`
 
@@ -82,6 +82,13 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 - `Page` *class* — Response of a paged list endpoint: the items of one page, the total count of matching items, and the page and page size of the request. Create it with {@link Page.of}.
 - `PageQuery` *class* — Query DTO of a paged list endpoint: `?page=2&pageSize=50&search=ada`. Query values arrive as strings and are converted to numbers (`@Type(() => Number)`), so use it with `ValidationPipe({ transform: true })`; missing values keep their defaults.
+
+## `@telperion/nest-pack/relay`
+
+- `PgRelayConsumer` *type* — A consumer of the relay in a TypeORM service: `consume(manager, events)` gets the `EntityManager` of the transaction that moves its cursor
+- `PgRelayModule` *class* — Runs an outbox relay (`PgRelay` of `@telperion/node-utils/pg`) in a Nest service with TypeORM: from bootstrap to shutdown it polls the outbox table and hands its rows, in the order of the sequence column and never past the `PgOutboxWatermark`, to the consumers, each inside the transaction that moves its cursor. Failures are logged (`PgRelay` logger) and the relay starts again. Every instance of the service may run it: one at a time feeds a consumer.
+- `PgRelayModuleOptions` *interface* — Options of {@link PgRelayModule.forRoot}
+- `PgRelayRunner` *class* — Runs a relay for as long as the application does: it starts at bootstrap and stops at shutdown (enable the shutdown hooks, `app.enableShutdownHooks()`, so a batch in flight is not followed by another). {@link PgRelayModule } provides it.
 
 ## `@telperion/nest-pack/signing-keys`
 
