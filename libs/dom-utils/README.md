@@ -29,6 +29,7 @@ pnpm add @telperion/dom-utils
 - 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
+- 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
 - 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators and `IndexedDb`); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
@@ -44,6 +45,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
 
@@ -266,6 +268,43 @@ it('adds tags to the todos', async () => {
   after.close();
 });
 ```
+
+### Storage quota and persistence
+
+`@telperion/dom-utils/storage` wraps `navigator.storage` for large client-side caches (IndexedDB, the Cache API, OPFS): read how much of the quota the origin uses, to evict before it runs out, and ask the browser not to clear the data under storage pressure.
+
+```typescript
+import { persistStorage, storagePersisted, storageUsage, storageUsages } from '@telperion/dom-utils/storage';
+
+const usage = await storageUsage();
+// { usage: 250_000_000, quota: 1_000_000_000, free: 750_000_000, percent: 25 } or null
+
+const persistent = await persistStorage(); // true, false or null; Firefox may prompt
+const kept = await storagePersisted(); // never prompts
+
+for await (const { percent } of storageUsages({ interval: 60_000, signal })) {
+  if (percent > 80) await evictOldestChunks();
+}
+```
+
+```typescript
+storageUsage(): Promise<StorageUsage | null>;
+storageUsages(options?: { interval?: number; signal?: AbortSignal }): AsyncGenerator<StorageUsage, void, undefined>;
+persistStorage(): Promise<boolean | null>;
+storagePersisted(): Promise<boolean | null>;
+
+interface StorageUsage {
+  usage: number; // bytes in use
+  quota: number; // bytes allowed
+  free: number; // quota - usage, never below 0
+  percent: number; // 0 to 100
+}
+```
+
+- **Unavailable API → `null`, not an error.** Where `navigator.storage` or the method is missing (Node, an insecure `http:` context, an old engine), the functions resolve with `null` and `storageUsages` ends without a value. Callers tell "unsupported" from an answer without a `try`/`catch`. A rejection of the browser's own call (e.g. a `SecurityError`) still rejects.
+- They read `globalThis.navigator`, never `window` or `document`, so they run in windows, workers and Service Workers. `persist()` exists only in windows: in a worker `persistStorage` resolves with `null`; call it from a page.
+- `storageUsages` reads once right away and then `interval` milliseconds (default `30_000`) after the loop asks for the next value; browsers fire no event when usage changes. It follows the [async iterator](#async-iterators) rules: aborting `signal`, `break` and `return()` end it at once and clear the timer.
+- Browsers round `usage` and `quota` and may pad `usage`, so treat them as an estimate; a missing number counts as `0`.
 
 ### Async iterators
 
