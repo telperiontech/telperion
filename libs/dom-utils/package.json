@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download",
+  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download",
   "keywords": [
     "dom",
     "utilities",
@@ -47,7 +47,12 @@
     "popover",
     "download",
     "blob",
-    "object url"
+    "object url",
+    "indexeddb",
+    "idb",
+    "migrations",
+    "offline storage",
+    "broadcastchannel"
   ],
   "homepage": "https://open-source.telperion.tr/dom-utils",
   "repository": {
@@ -60,7 +65,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
-    "@telperion/js-utils": "^4.4.0",
+    "@telperion/js-utils": "^4.17.0",
     "tslib": "*"
   },
   "peerDependencies": {
@@ -87,6 +92,18 @@
     "event/events",
     "file/",
     "file/download-blob",
+    "indexed-db/",
+    "indexed-db/change",
+    "indexed-db/errors",
+    "indexed-db/indexed-db",
+    "indexed-db/key-range",
+    "indexed-db/migration",
+    "indexed-db/options",
+    "indexed-db/reader",
+    "indexed-db/schema",
+    "indexed-db/store",
+    "indexed-db/store-index",
+    "indexed-db/transaction",
     "iframe/",
     "iframe/auto-size/",
     "iframe/auto-size/iframe-size",
