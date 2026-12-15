@@ -171,7 +171,8 @@
           "nx run messenger:build",
           "nx run messenger:publish/prepare/copy",
           "nx run messenger:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run messenger:publish/verify-exports"
+          "nx run messenger:publish/verify-exports",
+          "nx run messenger:publish/verify-file-names"
         ],
         "parallel": false
       }
@@ -195,6 +196,12 @@
     },
     "publish/verify-exports": {
       "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/messenger"
+      }
+    },
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
       "options": {
         "outputPath": "dist/libs/messenger"
       }

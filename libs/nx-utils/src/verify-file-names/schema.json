@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "version": 2,
+  "title": "VerifyFileNames executor",
+  "description": "Fails when two files or folders of a built package differ only in case (e.g. a LICENSE file next to a license/ subpath folder), which a case-insensitive filesystem cannot hold.",
+  "type": "object",
+  "properties": {
+    "outputPath": {
+      "type": "string",
+      "description": "The built package's output directory (relative to the workspace root), the one that is published."
+    }
+  },
+  "required": ["outputPath"]
+}
