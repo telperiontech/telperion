@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519
 
 ## `@telperion/nest-pack/access`
 
@@ -77,6 +77,14 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `HostResolverOptions` *interface* — Options of {@link createHostResolver }
 - `HostResolverRequest` *interface* — What a {@link createHostResolver } reads from a request: Express' `hostname` (which honors `trust proxy`), or else the `Host` header (e.g. the raw request Fastify hands to middleware)
 - `HostResolverType` *interface* — The middleware class {@link createHostResolver } returns, with its readers
+
+## `@telperion/nest-pack/license`
+
+- `LicensedApp` *interface* — What `LicenseGate.run` starts and stops: a Nest application or application context, for instance
+- `LicenseGate` *class* — Runs a service only while its offline license allows it, with `LicenseWatch` of `@telperion/node-utils/license`:
+- `LicenseLogger` *interface* — Where `LicenseGate.run` reports its verdicts: Nest's `Logger` fits
+- `LicenseRequirement` *interface* — What a service needs to run under an offline license (see `LicenseGate.run`): the key, whether one is required, and how to verify it (`trustedKeys`, `parse`, and the re-check timer `recheckEvery` / `scheduler`).
+- `LicenseVerdict` *interface* — Where a service stands under its license: the status of its key, and why it may not run (`null`: it may)
 
 ## `@telperion/nest-pack/pagination`
 

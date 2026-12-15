@@ -123,7 +123,9 @@
     "outbox relay",
     "watermark",
     "skip locked",
-    "webhook receiver"
+    "webhook receiver",
+    "license cli",
+    "sign license"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -218,6 +220,7 @@
     "license/license-error",
     "license/license-key",
     "license/license-watch",
+    "license/license-vendor",
     "promtext/",
     "promtext/content-type",
     "promtext/escape",

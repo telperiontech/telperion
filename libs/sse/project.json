@@ -58,7 +58,8 @@
           "nx run sse:build",
           "nx run sse:publish/prepare/copy",
           "nx run sse:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run sse:publish/verify-exports"
+          "nx run sse:publish/verify-exports",
+          "nx run sse:publish/verify-file-names"
         ],
         "parallel": false
       }
@@ -79,6 +80,12 @@
     },
     "publish/verify-exports": {
       "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/sse"
+      }
+    },
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
       "options": {
         "outputPath": "dist/libs/sse"
       }

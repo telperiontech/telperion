@@ -25,7 +25,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/net` | `isPublicAddress`, `resolvePublic`, `publicOnlyConnector`, `HostAllowlist`, `NonPublicAddressError` | `undici` 6 or 7 for `publicOnlyConnector` (optional peer dependency) |
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
-| `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseWatchOptions` | `rxjs` 7 (optional peer dependency) |
+| `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseVendor`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseWatchOptions`, `LicenseIssue` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
 | `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, `PgPredicates`, `PgSql`, `PgOutboxWatermark`, `PgRelay`, `pgRows`, `pgIdentifier`, types `PgStatement`, `PgErrorFields`, `PgQueryable`, `PgName` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
@@ -468,6 +468,36 @@ LicenseWatch.watch(keys$, { trustedKeys: [VENDOR_PUBLIC_KEY], parse: payload => 
   // status.state: 'valid' | 'missing' | 'invalid'
 });
 ```
+
+### License CLI
+
+Vendors create the signing key and sign license keys with the `nu` binary, without writing code. Both commands need `rxjs` installed next to the package, as the `license` subpath does.
+
+```bash
+# Once: writes the private key (PKCS#8 PEM, mode 0600; an existing file is never overwritten)
+# and prints the public key (raw 32 bytes, base64url) for the app's trustedKeys
+npx nu license keypair --out vendor.pem
+
+# Per customer: prints the license key
+npx nu license sign --key vendor.pem --until 2027-12-31 --field customer="Acme Corp" --json-field seats=25 --json-field 'modules=["sso"]'
+```
+
+| Command | Options |
+| --- | --- |
+| `nu license keypair` | `--out <private.pem>` (required): where the private key is written |
+| `nu license sign` | `--key <private.pem>` (required); `--until <ISO date>` (required): `validUntil`; `--issued <ISO date>`: `issuedAt` (default: now); `--field name=value`: a string field; `--json-field name=<JSON>`: a JSON field (both repeatable) |
+
+The dates are ISO 8601 dates or date-times (`2027-12-31`, `2027-12-31T23:59:59Z`), signed in seconds since the epoch; `--until` must be after `--issued`. Fields may not be named `validUntil` or `issuedAt`. Only the public key and the license key are printed, never the private key; errors go to stderr with exit code 1.
+
+The same from code, e.g. in a vendor's issuing script: `LicenseVendor.writeKeyPair(path)` and `LicenseVendor.issue({ privateKeyFile, validUntil, issuedAt, fields, jsonFields })`.
+
+```typescript
+import { LicenseVendor } from '@telperion/node-utils/license';
+
+const key = await LicenseVendor.issue({ privateKeyFile: 'vendor.pem', validUntil: '2027-12-31', fields: ['customer=Acme'], jsonFields: ['seats=25'] });
+```
+
+To gate a NestJS service with these keys, see `LicenseGate` of [`@telperion/nest-pack/license`](https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#licensing).
 
 ## Sitemap
 
