@@ -1,6 +1,6 @@
 # @telperion/ng-pack/storage-signals
 
-Angular signals-based wrapper for browser's localStorage, sessionStorage, and cookies with reactive updates.
+Angular signals-based wrapper for browser's localStorage, sessionStorage, cookies and (in extensions) chrome.storage with reactive updates.
 
 ## Features
 
@@ -13,6 +13,7 @@ Angular signals-based wrapper for browser's localStorage, sessionStorage, and co
 - 🧹 **Simple API** - Signal interface with `set()`, `update()`, and `delete()` methods
 - 🍪 **Cookie configuration** - Full control over cookie options (secure, sameSite, maxAge, etc.)
 - 🔗 **Cross-tab sync** - Local storage and cookie signals follow changes made in other tabs and frames; session storage signals those of frames in the same tab
+- 🧩 **Chrome extensions** - `chrome.storage.sync`, `local` and `session` as signals, following changes from the service worker and other extension pages (`@telperion/ng-pack/storage-signals/chrome`)
 
 ## Installation
 
@@ -259,6 +260,44 @@ export class HeaderComponent {
 // Both components will show the same value and update together!
 ```
 
+## Chrome Extension Storage
+
+Extension pages (a new tab page, a popup, an options page) can read `chrome.storage` items as signals from the secondary entry point `@telperion/ng-pack/storage-signals/chrome`. It is separate from `@telperion/ng-pack/storage-signals`, so apps that are no extension never load the `chrome.storage` code.
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { provideChromeLocalStorage, provideChromeSyncStorage } from '@telperion/ng-pack/storage-signals/chrome';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideChromeSyncStorage(), provideChromeLocalStorage()],
+};
+```
+
+```typescript
+import { Component } from '@angular/core';
+import { chromeSyncStorageSignal } from '@telperion/ng-pack/storage-signals/chrome';
+
+@Component({
+  selector: 'app-board',
+  template: `<p>{{ layout()?.columns ?? 3 }} columns</p>`,
+})
+export class BoardComponent {
+  readonly layout = chromeSyncStorageSignal<{ columns: number }>('board', 'layout');
+}
+```
+
+| Provider | Signal | Area |
+|----------|--------|------|
+| `provideChromeSyncStorage()` | `chromeSyncStorageSignal<T>(store, key)` | `chrome.storage.sync`: follows the user to their other browsers (100 KB in all, 8 KB per item, 120 writes a minute) |
+| `provideChromeLocalStorage()` | `chromeLocalStorageSignal<T>(store, key)` | `chrome.storage.local`: this device (10 MB, unlimited with `unlimitedStorage`) |
+| `provideChromeSessionStorage()` | `chromeSessionStorageSignal<T>(store, key)` | `chrome.storage.session`: in memory until the browser closes |
+
+- **Built on** `ReactiveChromeSyncStorage`, `ReactiveChromeLocalStorage` and `ReactiveChromeSessionStorage` from `@telperion/reactive-storage`. The extension needs the `storage` permission.
+- **Layout:** each store is one item of the area, named after the store, holding the store's value as it is (no JSON strings and no app name: the area belongs to the extension). `chromeSyncStorageSignal('board', 'layout')` reads `layout` of the item `board`, so the service worker reads the same data with `new ReactiveChromeSyncStorage().get('board', 'layout')`.
+- **Changes from elsewhere:** the signals follow the area's `onChanged` event, so writes from the service worker, other extension pages and (for `sync`) the user's other devices reach them.
+- **Timing:** `chrome.storage` answers asynchronously. A signal reads `undefined` until its effect has run and the area has answered; templates render again then. `await defer()` from `@telperion/js-utils`, enough for web storage in a guard, is not enough here: code that must wait for the stored value reads the area once, e.g. `await firstValueFrom(new ReactiveChromeSyncStorage().get('board', 'layout'))`.
+- **When `chrome` is read:** the providers create their storage when the app first injects it, never at import time, so the entry point can be imported where there is no extension API (tests). The typings of this entry point name no `chrome` types; `@types/chrome` is needed only where your own code uses `chrome.*`.
+
 ## Server-Side Rendering and Prerendering
 
 `provideLocalStorage()`, `provideSessionStorage()` and `provideCookieStorage()` can stay in an app config that the server uses too (Angular SSR, or SSG with `outputMode: 'static'`). They create their storage with each app instead of when the config is evaluated, and on the server, where there is no `window` or `document`, the storage keeps its values in memory for that render. Signals read `undefined` until something sets them, and nothing written on the server reaches the browser.
@@ -356,6 +395,26 @@ Creates a signal connected to browser cookies. Must be called within an injectio
 - Use `sameSite: 'strict'` for CSRF protection
 - Set appropriate `maxAge` for sensitive data
 - Never store unencrypted sensitive data
+
+---
+
+### `provideChromeSyncStorage()`, `provideChromeLocalStorage()`, `provideChromeSessionStorage()`: `Provider`
+
+From `@telperion/ng-pack/storage-signals/chrome`. Each provides the storage of one `chrome.storage` area, created once per app when it is first injected. See [Chrome Extension Storage](#chrome-extension-storage).
+
+---
+
+### `chromeSyncStorageSignal<T>()`, `chromeLocalStorageSignal<T>()`, `chromeSessionStorageSignal<T>()`: `(store: string, key: StorageKeyType) => StorageSignal<T>`
+
+From `@telperion/ng-pack/storage-signals/chrome`. A signal of `key` in the item `store` of the area. Reads `undefined` until the area has answered.
+
+---
+
+### `storageSignal<T>(storage: ReactiveStorage, store: string, key: StorageKeyType): StorageSignal<T>`
+
+The factory behind every signal above, for any other `ReactiveStorage` of `@telperion/reactive-storage`. Call it in an injection context; the value arrives after its effect has run (and, for an async storage, after the storage has answered).
+
+`StorageKeyType` is `string | Signal<string | undefined> | undefined`: a key given as a signal is followed as it changes.
 
 ---
 

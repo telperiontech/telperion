@@ -76,6 +76,7 @@
       "@telperion/ng-pack/storage-signals": [
         "libs/ng-pack/storage-signals/src/index.ts"
       ],
+      "@telperion/ng-pack/storage-signals/chrome": ["libs/ng-pack/storage-signals/chrome/src/index.ts"],
       "@telperion/ng-pack/sse-client": ["libs/ng-pack/sse-client/src/index.ts"],
       "@telperion/ng-pack/fetcher-signal": ["libs/ng-pack/fetcher-signal/src/index.ts"],
       "@telperion/ng-pack/action-signal": ["libs/ng-pack/action-signal/src/index.ts"],
