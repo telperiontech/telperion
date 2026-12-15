@@ -62,6 +62,12 @@ export interface StorageSignal<T> extends WritableSignal<T | null | undefined> {
   delete(): void;
 }
 
+/**
+ * The key of a storage signal: a fixed key, or a signal of the key to follow it as it changes
+ * (`undefined` reads the empty key).
+ *
+ * @public
+ */
 export type StorageKeyType = string | Signal<string | undefined> | undefined;
 
 /**
@@ -79,6 +85,12 @@ export type StorageKeyType = string | Signal<string | undefined> | undefined;
  * - {@link localStorageSignal} for localStorage
  * - {@link sessionStorageSignal} for sessionStorage
  * - {@link cookieStorageSignal} for cookies
+ * - `chromeSyncStorageSignal`, `chromeLocalStorageSignal` and `chromeSessionStorageSignal` from
+ *   `@telperion/ng-pack/storage-signals/chrome` for `chrome.storage`
+ *
+ * Use it directly for any other {@link ReactiveStorage}. Call it in an injection context: the
+ * signal reads the storage through an effect, so the stored value arrives only after that effect
+ * has run (and, for an async storage, after the storage has answered). Until then it reads `undefined`.
  *
  * The function:
  * 1. Converts the ReactiveStorage Observable into an Angular signal using `observableToSignal`
@@ -107,7 +119,7 @@ export type StorageKeyType = string | Signal<string | undefined> | undefined;
  * userSignal.delete();
  * ```
  *
- * @internal This is primarily for internal use. Use the specialized signal creators instead.
+ * @public
  */
 export function storageSignal<T>(
   storage: ReactiveStorage,
@@ -149,5 +161,5 @@ export function storageSignal<T>(
           return Reflect.get(target, prop, receiver);
       }
     }
-  })
+  });
 }

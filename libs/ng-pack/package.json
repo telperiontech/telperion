@@ -1,7 +1,7 @@
 {
   "name": "@telperion/ng-pack",
   "version": "0.0.0",
-  "description": "Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.",
+  "description": "Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage/chrome.storage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.",
   "keywords": [
     "angular",
     "angular-signals",
@@ -63,7 +63,9 @@
     "twitter-card",
     "canonical-url",
     "prerender",
-    "ssr"
+    "ssr",
+    "chrome-storage",
+    "chrome-extension"
   ],
   "scripts": {
     "ng": "ng"
@@ -91,7 +93,8 @@
     "@telperion/sse": "^1.0.0 || ^2.0.0"
   },
   "devDependencies": {
-    "@angular/cli": "*"
+    "@angular/cli": "*",
+    "@types/chrome": "*"
   },
   "sideEffects": false
 }

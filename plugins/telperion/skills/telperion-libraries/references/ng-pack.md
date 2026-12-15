@@ -2,11 +2,11 @@
 
 # @telperion/ng-pack
 
-Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.
+Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage/chrome.storage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, chrome-storage, chrome-extension
 
 ## `@telperion/ng-pack`
 
@@ -173,7 +173,18 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `provideLocalStorage` *function* — Provides a ReactiveWebLocalStorage instance for dependency injection.
 - `provideSessionStorage` *function* — Provides a ReactiveWebSessionStorage instance for dependency injection.
 - `sessionStorageSignal` *function* — Creates a reactive signal connected to browser's sessionStorage.
+- `StorageKeyType` *type* — The key of a storage signal: a fixed key, or a signal of the key to follow it as it changes (`undefined` reads the empty key).
+- `storageSignal` *function* — Creates a StorageSignal from a ReactiveStorage instance.
 - `StorageSignal` *interface* — A specialized writable signal interface for browser storage that extends Angular's WritableSignal with storage-specific operations.
+
+## `@telperion/ng-pack/storage-signals/chrome`
+
+- `chromeLocalStorageSignal` *function* — Creates a signal of a value in `chrome.storage.local`: kept on this device, 10 MB by default (unlimited with the `unlimitedStorage` permission).
+- `chromeSessionStorageSignal` *function* — Creates a signal of a value in `chrome.storage.session`: kept in memory until the browser closes (10 MB); by default only extension pages and the service worker can read it, not content scripts.
+- `chromeSyncStorageSignal` *function* — Creates a signal of a value in `chrome.storage.sync`: synced to every browser the user is signed in to, with small quotas (100 KB in all, 8 KB per item, 120 writes a minute).
+- `provideChromeLocalStorage` *function* — Provides the storage behind chromeLocalStorageSignal, on `chrome.storage.local`: kept on this device, 10 MB by default (unlimited with the `unlimitedStorage` permission).
+- `provideChromeSessionStorage` *function* — Provides the storage behind chromeSessionStorageSignal, on `chrome.storage.session`: kept in memory until the browser closes (10 MB); by default only extension pages and the service worker can read it, not content scripts.
+- `provideChromeSyncStorage` *function* — Provides the storage behind chromeSyncStorageSignal, on `chrome.storage.sync`: synced to every browser the user is signed in to, with small quotas (100 KB in all, 8 KB per item, 120 writes a minute).
 
 ## `@telperion/ng-pack/tsf`
 

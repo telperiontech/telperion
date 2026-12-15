@@ -17,7 +17,7 @@ export default defineConfig(() => ({
   test: {
     globals: true,
     environment: 'jsdom',
-    include: ['*/src/**/*.testbed.spec.ts'],
+    include: ['*/src/**/*.testbed.spec.ts', '*/*/src/**/*.testbed.spec.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '.tmp/**', 'src/**'],
     setupFiles: ['test-setup.testbed.ts'],
     // Load every Angular package through vite-node: Vitest inlines the `@angular/*/testing` bundles, and
@@ -29,7 +29,7 @@ export default defineConfig(() => ({
       reportsDirectory: path.join(__dirname, '../../coverage/libs/ng-pack-testbed'),
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
-      include: ['*/src/**/*.ts'],
+      include: ['*/src/**/*.ts', '*/*/src/**/*.ts'],
       exclude: ['**/index.ts', '**/*.spec.ts', '**/*.stories.ts', '.tmp/**', 'src/**'],
     },
   },

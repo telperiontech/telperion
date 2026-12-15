@@ -73,6 +73,7 @@ Angular signals-based wrapper for browser's localStorage, sessionStorage, and co
 - 🔑 Namespaced storage organization
 - 🍪 Full cookie configuration (secure, sameSite, maxAge, etc.)
 - 🔗 Cross-instance synchronization for cookie storage
+- 🧩 `chrome.storage` (sync, local, session) as signals in extension pages, from `@telperion/ng-pack/storage-signals/chrome`
 
 #### Quick Start
 
