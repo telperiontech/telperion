@@ -140,6 +140,20 @@ export interface AccessGuardType<Access, Requirement> extends Type<CanActivate> 
   require(...requirements: Requirement[]): MethodDecorator & ClassDecorator;
 
   /**
+   * The requirements a route has with this guard: its method's, when the method has `require(...)`, else its controller's, else none.
+   * The same requirements the guard checks, for code that lists routes with their requirements (specs of a route table, docs, an OpenAPI extension).
+   * Only this guard's `require(...)` counts: another guard's requirements on the same route are not included.
+   *
+   * ```typescript
+   * ProjectAccessGuard.requirementsOf(ItemsController.prototype.create, ItemsController); // ['items.edit']
+   * ```
+   *
+   * @param handler The route's method, e.g. `ItemsController.prototype.create` or `context.getHandler()`
+   * @param controller The controller class, e.g. `ItemsController` or `context.getClass()`
+   */
+  requirementsOf(handler: Function, controller: Type): readonly Requirement[];
+
+  /**
    * Parameter decorator: the access the guard resolved for this request.
    * Throws when the route does not use the guard.
    */
