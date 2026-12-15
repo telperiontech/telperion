@@ -377,7 +377,7 @@ provideRuntimeConfigSource(AppConfig, () => ({ apiBaseUrl: 'https://api.example.
 
 **Import:** `@telperion/ng-pack/seo`
 
-Keeps the document head in step with the active route: title (with a template), description, Open Graph and Twitter card tags, `robots`, one canonical URL and schema.org JSON-LD. Per-route metadata in route `data`, inherited from parent routes; works with SSR and prerendering.
+Keeps the document head in step with the active route: title (with a template), description, Open Graph and Twitter card tags, `robots`, one canonical URL and schema.org JSON-LD. Per-route metadata in route `data`, inherited from parent routes; works with SSR and prerendering. The origin may be a signal (e.g. from a runtime config), and the options may come from a function that `inject()`s services.
 
 #### Quick Start
 

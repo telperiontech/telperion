@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, effect, inject, Injectable, type Signal } from '@angular/core';
+import { computed, effect, inject, Injectable, isSignal, type Signal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { type ActivatedRouteSnapshot, type Data, NavigationEnd, Router } from '@angular/router';
@@ -42,6 +42,8 @@ interface SeoNavigation {
  * client-side navigation. JSON-LD scripts the app ships itself (without the `data-telperion-seo` attribute)
  * are left alone.
  * Works while prerendering and on the server: it writes through `DOCUMENT`, `Title` and `Meta`.
+ * The origin may be a signal: every URL derived from it (canonical, `og:url`, image URLs, the `url` that
+ * JSON-LD functions receive) is written again when it changes.
  */
 @Injectable({ providedIn: 'root' })
 export class Seo {
@@ -68,6 +70,9 @@ export class Seo {
   readonly #document = inject(DOCUMENT);
   readonly #options = inject(SEO_OPTIONS);
 
+  /** The site's origin as a signal, whichever form the options give it in */
+  readonly #origin: Signal<string> = Seo.originSignal(this.#options.origin);
+
   readonly #navigation: Signal<SeoNavigation | undefined> = toSignal(
     this.#router.events.pipe(
       filter(event => event instanceof NavigationEnd),
@@ -80,14 +85,14 @@ export class Seo {
   readonly page: Signal<ActivePageSeo | undefined> = computed(() => {
     const navigation = this.#navigation();
 
-    return navigation && Seo.resolve(this.#options.origin, navigation);
+    return navigation && Seo.resolve(this.#origin(), navigation);
   });
 
   readonly #head = computed(() => {
     const navigation = this.#navigation();
     const page = this.page();
 
-    return navigation && page && Seo.head(this.#options, page, navigation.levels);
+    return navigation && page && Seo.head(this.#options, this.#origin(), page, navigation.levels);
   });
 
   /** Writes the head of every page; the only place the document is changed */
@@ -109,6 +114,14 @@ export class Seo {
 
     Seo.canonicalLink(this.#document).setAttribute('href', canonical);
     Seo.writeJsonLd(this.#document, jsonLd);
+  }
+
+  /**
+   * Both forms of the origin as one signal: a signal as is, a string as a signal that keeps it.
+   * (Not `signalize()` of `@telperion/ng-pack/utils`: that entry point's barrel does not load on the server.)
+   */
+  private static originSignal(origin: string | Signal<string>): Signal<string> {
+    return isSignal(origin) ? origin : signal(origin).asReadonly();
   }
 
   /** The attribute that marks the JSON-LD script the service owns */
@@ -135,10 +148,10 @@ export class Seo {
     return route.firstChild ? Seo.leaf(route.firstChild) : route;
   }
 
-  private static head(options: SeoOptions, page: ActivePageSeo, levels: readonly PageSeo[]): SeoHead {
+  private static head(options: SeoOptions, origin: string, page: ActivePageSeo, levels: readonly PageSeo[]): SeoHead {
     const shareTitle = page.title ?? options.siteName;
     const { url } = page;
-    const image = page.image && { url: Seo.absolute(options.origin, page.image.url), alt: page.image.alt };
+    const image = page.image && { url: Seo.absolute(origin, page.image.url), alt: page.image.alt };
 
     return {
       title: page.title === undefined ? options.siteName : Seo.applyTemplate(page.title, page.titleTemplate ?? options.titleTemplate),
@@ -190,7 +203,7 @@ export class Seo {
     return typeof template === 'function' ? template(title) : template.replace('%s', title);
   }
 
-  /** An absolute URL as is; a path appended to the origin */
+  /** An absolute URL as is; a path appended to the origin (a root-relative path while the origin is empty) */
   private static absolute(origin: string, url: string): string {
     if (/^[a-z][a-z\d+.-]*:/i.test(url)) return url;
 

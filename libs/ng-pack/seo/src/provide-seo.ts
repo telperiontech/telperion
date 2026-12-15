@@ -21,11 +21,27 @@ import type { SeoOptions } from './seo.types';
  * };
  * ```
  *
- * @param options The site's origin, name, title template and default metadata
+ * The options can also come from a function, called once in an injection context when the service
+ * starts, so it may `inject()` services; e.g. an origin from the runtime config:
+ *
+ * ```ts
+ * provideSeo(() => {
+ *   const config = inject(AppConfig);
+ *
+ *   return { origin: computed(() => config.value()?.siteUrl ?? ''), siteName: 'Acme' };
+ * })
+ * ```
+ *
+ * @param options The site's origin, name, title template and default metadata, or a function that returns them
  */
-export function provideSeo(options: SeoOptions): EnvironmentProviders {
+export function provideSeo(options: SeoOptions | (() => SeoOptions)): EnvironmentProviders {
   return makeEnvironmentProviders([
-    { provide: SEO_OPTIONS, useValue: options },
+    { provide: SEO_OPTIONS, useFactory: seoOptionsFactory(options) },
     provideEnvironmentInitializer(() => void inject(Seo)),
   ]);
+}
+
+/** Both forms of the options as one factory: a function as is, an object as a function that returns it */
+function seoOptionsFactory(options: SeoOptions | (() => SeoOptions)): () => SeoOptions {
+  return typeof options === 'function' ? options : () => options;
 }
