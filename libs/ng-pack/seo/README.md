@@ -1,6 +1,6 @@
 # @telperion/ng-pack/seo
 
-Keeps the document head in step with the active route: title, meta description, Open Graph and Twitter card tags, `robots`, and the canonical URL. Works while prerendering, on the server and after client-side navigation with hydration.
+Keeps the document head in step with the active route: title, meta description, Open Graph and Twitter card tags, `robots`, the canonical URL and schema.org structured data (JSON-LD). Works while prerendering, on the server and after client-side navigation with hydration.
 
 ## Features
 
@@ -8,6 +8,7 @@ Keeps the document head in step with the active route: title, meta description, 
 - 🌳 **Inherited** — a route inherits what its parents set; the deepest route that sets a value wins, over app-wide `defaults`
 - 🏷️ **Title template** — `'%s · Acme'` or a function; a page can override it or opt out (`titleTemplate: false`)
 - 🔗 **Canonical URL and `og:url`** — `origin` + the route's path, without query and fragment; exactly one `<link rel="canonical">`, the prerendered one is reused
+- 🧩 **Structured data** — schema.org JSON-LD nodes from the defaults and every route on the chain, joined into one `@graph` in one owned `<script type="application/ld+json">`, escaped for safe embedding
 - 🧹 **No leftovers** — a tag the next page leaves unset (`og:image`, `robots`, …) is removed on navigation
 - 🖥️ **SSR and prerendering** — writes through `DOCUMENT`, `Title` and `Meta`, never `window`
 - ⚡ **Reactive** — the active page is a signal derived from router events; one effect writes the head
@@ -84,7 +85,55 @@ export const routes: Routes = [
 <link rel="canonical" href="https://example.com/pricing">
 ```
 
-The active page is also a signal, e.g. for JSON-LD or breadcrumbs:
+### Structured data (JSON-LD)
+
+`jsonLd` takes one schema.org node, a list of nodes, or a function of the active page (`ActivePageSeo`) that returns either. The function form builds absolute URLs from the page's canonical `url`:
+
+```ts
+provideSeo({
+  origin: 'https://example.com',
+  siteName: 'Acme',
+  defaults: {
+    jsonLd: [
+      { '@type': 'Organization', '@id': 'https://example.com/#org', name: 'Acme', url: 'https://example.com/' },
+      { '@type': 'WebSite', name: 'Acme', url: 'https://example.com/', publisher: { '@id': 'https://example.com/#org' } },
+    ],
+  },
+});
+
+export const routes: Routes = [
+  {
+    path: 'app',
+    component: AppPage,
+    data: Seo.data({
+      title: 'The Acme app',
+      jsonLd: page => ({
+        '@type': 'SoftwareApplication',
+        name: 'Acme',
+        url: page.url,
+        applicationCategory: 'BusinessApplication',
+        offers: { '@type': 'Offer', url: page.url },
+      }),
+    }),
+  },
+];
+```
+
+`/app` then has one script with every node, the defaults first:
+
+```html
+<script type="application/ld+json" data-telperion-seo="">{"@context":"https://schema.org","@graph":[{"@type":"Organization",…},{"@type":"WebSite",…},{"@type":"SoftwareApplication","name":"Acme","url":"https://example.com/app",…}]}</script>
+```
+
+Unlike the other fields, `jsonLd` **adds up** instead of being overridden: the defaults and every route on the active route chain (root first) each contribute their nodes. Site-wide nodes (`Organization`, `WebSite`) stay on every page, a section route adds its own (`Blog`), and the page adds the deepest one (`BlogPosting`) — the way schema.org graphs are meant to be built. A page that should drop the site-wide nodes cannot; keep such nodes out of `defaults` and set them on the routes that need them.
+
+- The service owns exactly one script, marked with `data-telperion-seo`: it is written on the server (prerendered HTML has it), reused after hydration, updated on navigation, and removed when the page has no nodes. JSON-LD scripts in `index.html` without that attribute are never touched.
+- The JSON is escaped for embedding: `<`, `>`, `&`, U+2028 and U+2029 become `\u` escapes, so a value holding `</script>` cannot end the tag. The parsed data is unchanged.
+- Nodes need no `@context`: the graph carries `https://schema.org`.
+
+### The active page
+
+The active page is also a signal, e.g. for breadcrumbs:
 
 ```ts
 readonly page = inject(Seo).page; // Signal<ActivePageSeo | undefined>
@@ -116,6 +165,7 @@ Registers the `Seo` service and starts it with the app (no `provideAppInitialize
 | `twitterCard` | `twitter:card` | Default `'summary_large_image'` with an image, `'summary'` without |
 | `robots` | `robots` | e.g. `'noindex'`; no tag when unset |
 | `canonical` | `<link rel="canonical">`, `og:url` | A path or absolute URL when the canonical page is another one; default is the route's path |
+| `jsonLd` | `<script type="application/ld+json" data-telperion-seo>` | `SeoJsonLdNode`, `SeoJsonLdNode[]` or `(page: ActivePageSeo) => SeoJsonLdNode \| SeoJsonLdNode[]`; adds up over defaults and the route chain into one `@graph` |
 
 ### `Seo`
 
@@ -123,7 +173,15 @@ Registers the `Seo` service and starts it with the app (no `provideAppInitialize
 | --- | --- |
 | `static data(page: PageSeo): Data` | Route data holding the page's metadata |
 | `static dataKey` | The symbol `Seo.data()` stores the metadata under |
-| `page: Signal<ActivePageSeo \| undefined>` | The active page's resolved metadata and `path`; `undefined` until the first navigation ends |
+| `page: Signal<ActivePageSeo \| undefined>` | The active page's resolved metadata (without `jsonLd`), its `path` and its absolute canonical `url`; `undefined` until the first navigation ends |
+
+### `ActivePageSeo`
+
+`PageSeo` without `jsonLd`, resolved for the active route, plus `path` (the active path, without query and fragment) and `url` (the absolute canonical URL, as in `<link rel="canonical">` and `og:url`).
+
+### `SeoJsonLdNode`
+
+One schema.org node: an object with an optional `@type` and `@id` and any other properties.
 
 ## Notes
 

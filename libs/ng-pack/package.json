@@ -63,7 +63,10 @@
     "twitter-card",
     "canonical-url",
     "prerender",
-    "ssr"
+    "ssr",
+    "json-ld",
+    "structured-data",
+    "schema-org"
   ],
   "scripts": {
     "ng": "ng"
