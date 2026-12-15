@@ -4,7 +4,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'passwords', title: 'Password hashing', summary: 'Argon2id as PHC strings, scrypt, verifying bcrypt and legacy hashes, and rehashing them on the next sign-in.' },
 	{ id: 'encryption', title: 'Encryption and tokens', summary: 'AES-256-GCM at rest, keys per purpose, sealed values for cookies, hashed and random tokens, PKCE and constant-time comparison.' },
 	{ id: 'webhooks', title: 'Webhooks', summary: 'Standard Webhooks: sign deliveries, verify them in constant time against replays, and rotate secrets without downtime.' },
-	{ id: 'license-keys', title: 'License keys', summary: 'Offline license keys signed with Ed25519, verified with public keys only, and a status that follows expiry and new keys.' },
+	{ id: 'license-keys', title: 'License keys', summary: 'Offline license keys signed with Ed25519, verified with public keys only, and a status that follows expiry and new keys, and a CLI that signs them.' },
 	{ id: 'postgres', title: 'Postgres', summary: 'LISTEN/NOTIFY as observables, live queries, advisory locks, domain errors, predicates, SQL fragments, and an outbox relay that never misses a late commit.' },
 	{ id: 'redis', title: 'Redis', summary: 'Pub/sub as observables, leases shared by many servers with one sweeper per entry, and Lua scripts with EVALSHA.' },
 	{ id: 'network', title: 'Fetching user URLs (SSRF)', summary: 'Requests that reach only public addresses, checked per connection, and allowlists of hosts.' },

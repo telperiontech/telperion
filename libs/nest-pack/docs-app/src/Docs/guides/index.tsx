@@ -9,6 +9,7 @@ import claimBinding from './content/claim-binding.md';
 import dtos from './content/dtos.md';
 import host from './content/host.md';
 import jwtAuth from './content/jwt-auth.md';
+import licenseGate from './content/license-gate.md';
 import relay from './content/relay.md';
 import serviceBootstrap from './content/service-bootstrap.md';
 import serviceCli from './content/service-cli.md';
@@ -32,6 +33,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	'service-bootstrap': { source: serviceBootstrap, demos: {} },
 	spa: { source: spa, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },
+	'license-gate': { source: licenseGate, demos: {} },
 	dtos: { source: dtos, demos: { dtos: <LiveDemo demo="dtos" /> } },
 };
 

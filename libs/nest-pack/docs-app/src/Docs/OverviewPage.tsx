@@ -34,6 +34,7 @@ const REQUIREMENTS = [
 	{ entry: 'spa', needs: 'express (with @nestjs/platform-express)' },
 	{ entry: 'signing-keys', needs: '@nestjs/typeorm, typeorm, jose, rxjs and pg' },
 	{ entry: 'relay', needs: '@nestjs/typeorm, typeorm and rxjs' },
+	{ entry: 'license', needs: 'rxjs' },
 	{ entry: 'validation', needs: 'class-transformer, usually with class-validator' },
 	{ entry: 'pagination', needs: 'class-transformer and class-validator' },
 ];

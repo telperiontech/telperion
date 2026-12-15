@@ -43,7 +43,8 @@
           "nx run reactive-storage:build",
           "nx run reactive-storage:publish/prepare/copy",
           "nx run reactive-storage:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run reactive-storage:publish/verify-exports"
+          "nx run reactive-storage:publish/verify-exports",
+          "nx run reactive-storage:publish/verify-file-names"
         ],
         "parallel": false
       }
@@ -64,6 +65,12 @@
     },
     "publish/verify-exports": {
       "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/reactive-storage"
+      }
+    },
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
       "options": {
         "outputPath": "dist/libs/reactive-storage"
       }

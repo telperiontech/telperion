@@ -40,7 +40,8 @@
           "nx run ng-pack:publish/prepare/copy",
           "nx run ng-pack:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
           "nx run ng-pack:publish/prepare/install-deps",
-          "nx run ng-pack:publish/prepare/build"
+          "nx run ng-pack:publish/prepare/build",
+          "nx run ng-pack:publish/verify-file-names"
         ],
         "parallel": false
       }
@@ -99,6 +100,12 @@
       "options": {
         "outputPath": "libs/ng-pack/.tmp",
         "populateExports": false
+      }
+    },
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
+      "options": {
+        "outputPath": "libs/ng-pack/.tmp/dist"
       }
     },
     "publish/to-npm": {

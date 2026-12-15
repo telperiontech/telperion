@@ -1,5 +1,5 @@
 # @telperion/nest-pack
-NestJS utilities: auth and access guards, host resolution, rotating signing keys, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: auth and access guards, host resolution, rotating signing keys, service bootstrap and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 [![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
 [![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
@@ -32,10 +32,11 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
 | `@telperion/nest-pack/fetch/node` | `FetchBundling`, and stand-ins for Node built-ins (`fetch/node/http`, `fetch/node/util`, …) | |
 | `@telperion/nest-pack/cli` | `runServiceCli`, type `CliCommand` | |
+| `@telperion/nest-pack/license` | `LicenseGate`, types `LicenseRequirement`, `LicenseVerdict`, `LicensedApp`, `LicenseLogger` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 
-The root entry point does not include `auth`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `spa`, `fetch`, `cli`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `spa`, `fetch`, `cli`, `license`, `validation` or `pagination`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -378,6 +379,7 @@ The guard class has:
 - `require(...requirements)`: route or controller decorator that applies the guard (`UseGuards`) and sets the requirements (`SetMetadata`). A method's requirements replace its controller's; with no requirements any resolved access passes
 - `access()`: parameter decorator giving the resolved access. It throws (500) on routes without the guard
 - `accessOf(request)`: the resolved access of a request, e.g. in an interceptor; `undefined` when the guard did not let it through
+- `requirementsOf(handler, controller)`: the requirements of a route, to list routes with their requirements (see below)
 
 Types are inferred: `require` accepts only the `allows` requirement type, and the `inject` providers arrive typed in `resolve` (string and symbol tokens arrive as `unknown`; annotate those parameters).
 
@@ -433,6 +435,24 @@ export const GroupAccessGuard = createAccessGuard({
   // ...
 });
 ```
+
+#### Listing routes with their requirements
+
+`requirementsOf(handler, controller)` gives the requirements the guard checks on a route: the method's when it has `require(...)`, else the controller's, else `[]`. It reads the metadata `require` sets, so code that lists routes (a spec that proves a route table, docs, an OpenAPI extension) does not record the requirements a second time. Each guard reads only its own `require`: two guards on one route keep their requirements apart.
+
+```typescript
+import { MetadataScanner } from '@nestjs/core';
+
+const routes = new MetadataScanner()
+  .getAllMethodNames(ItemsController.prototype)
+  .map(name => ({
+    name,
+    requirements: ProjectAccessGuard.requirementsOf(Reflect.get(ItemsController.prototype, name), ItemsController),
+  }));
+// [{ name: 'create', requirements: ['items.edit'] }]; a method without its own require(...) lists ['project.view']
+```
+
+The result is typed by the guard's requirement type (`readonly ProjectPermission[]` here). Inside a guard or interceptor, pass `context.getHandler()` and `context.getClass()`.
 
 #### Example: two guards, a few lines each
 
@@ -787,6 +807,38 @@ const users: CliCommand = async (app, [email]) => JSON.stringify(await app.get(U
 
 void runServiceCli(AppModule, { users });
 ```
+
+## Licensing
+
+### License Gate
+`LicenseGate.run(start, requirement)` starts a service only under a valid offline license and closes it when the license runs out. It is built on `LicenseWatch` of [`@telperion/node-utils/license`](https://github.com/telperiontech/telperion/tree/main/libs/node-utils#license-keys) (Ed25519 keys `base64url(payload).base64url(signature)`, verified with public keys only):
+
+- The key is verified before `start` is called, so before the app is created. A refusal is logged as fatal and thrown as the key's `LicenseError`, and `start` is never called. Without a key, the service starts only when `required` is `false`; a missing key that is required is refused as `malformed` (`LicenseGate.MISSING`). A key that is set is always verified.
+- A valid key logs `Licensed to <licensee> until <ISO date>`, `licensee(license)` naming the licensee. The key itself is never logged.
+- After the start, the key is verified again on the watch's timer (`recheckEvery`, one hour by default; `scheduler` for tests). On the first refusal (e.g. `expired`) the app is closed with `app.close()` and `process.exitCode` is set to 1.
+
+The requirement holds the `key`, `required`, `licensee` and the `LicenseWatchOptions` (`trustedKeys`, `parse`, `recheckEvery`, `scheduler`). `start` may return anything with `close()`: the app of `bootstrapService`, a Nest application context, … The verdicts go to a Nest `Logger` with the context `License`, or to the `logger` passed as the third argument (`log` and `fatal`).
+
+```typescript
+// main.ts
+import { bootstrapService } from '@telperion/nest-pack/bootstrap';
+import { LicenseGate } from '@telperion/nest-pack/license';
+import type { LicenseTerms } from '@telperion/node-utils/license';
+
+interface License extends LicenseTerms {
+  customer: string;
+}
+
+await LicenseGate.run(() => bootstrapService(AppModule, { title: 'Accounts', description: '…', defaultPort: 3000 }), {
+  key: process.env['LICENSE_KEY'],
+  required: process.env['DEPLOYMENT'] === 'on-premise',
+  trustedKeys: [VENDOR_PUBLIC_KEY],
+  parse: (payload): License => ({ ...payload, customer: String(payload['customer']) }),
+  licensee: ({ customer }) => customer,
+});
+```
+
+Vendors create the signing key pair and the license keys with `nu license keypair` and `nu license sign` of [`@telperion/node-utils`](https://github.com/telperiontech/telperion/tree/main/libs/node-utils#license-cli).
 
 ## Validation
 

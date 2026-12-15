@@ -419,6 +419,34 @@ at a file that is not in the output, so `_exports` is a reliable contract.
 
 ---
 
+### 🔠 Verify File Names
+
+Fail when two files or folders of a built package differ only in case. A case-insensitive
+filesystem (Windows, macOS) holds one of them, so `npm install` loses the other: a `LICENSE` file
+next to a `license/` subpath folder drops the folder, and `import … from '<pkg>/license'` fails
+with `ERR_MODULE_NOT_FOUND`. Name the legal file `LICENSE.md` in a package with such a subpath.
+
+**Usage:** run it last in `publish/prepare`, after everything is copied into the package.
+
+```json
+{
+  "targets": {
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
+      "options": {
+        "outputPath": "dist/libs/my-lib"
+      }
+    }
+  }
+}
+```
+
+**Options:**
+
+- `outputPath` (required): The published package directory, relative to the workspace root
+
+---
+
 ## Development
 
 ### Building

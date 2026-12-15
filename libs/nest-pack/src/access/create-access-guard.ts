@@ -60,7 +60,7 @@ import { injectDependencies } from '../internal/inject-dependencies';
  * `@Injectable() export class ProjectAccessGuard extends createAccessGuard({ ... }) {}`.
  * * * *
  * @param options Which parameter to read (or the `id`), how to resolve the access, and how to check a requirement
- * @returns An injectable guard class with `require()`, `access()` and `accessOf()`
+ * @returns An injectable guard class with `require()`, `requirementsOf()`, `access()` and `accessOf()`
  * @throws When neither or both of `param` and `id` are given
  */
 export function createAccessGuard<
@@ -99,21 +99,24 @@ export function createAccessGuard<
         AccessGuard.accessOf(context.switchToHttp().getRequest<object>()) ?? AccessGuard.notGuarded(),
     );
 
-    private readonly reflector: Reflector;
+    /** Reads the requirements `require()` sets; `Reflector` needs no dependencies */
+    private static readonly reflector = new Reflector();
+
     private readonly dependencies: InjectedDependencies<Tokens>;
 
     /**
-     * @param injected The `Reflector`, then the `inject` providers
+     * @param dependencies The `inject` providers
      */
-    constructor(...injected: [Reflector, ...unknown[]]) {
-      const [reflector, ...dependencies] = injected;
-
-      this.reflector = reflector;
+    constructor(...dependencies: unknown[]) {
       this.dependencies = dependencies as InjectedDependencies<Tokens>;
     }
 
     static require(this: Type<CanActivate>, ...requirements: Requirement[]): MethodDecorator & ClassDecorator {
       return applyDecorators(SetMetadata(requirementsKey, requirements), UseGuards(this));
+    }
+
+    static requirementsOf(handler: Function, controller: Type): readonly Requirement[] {
+      return AccessGuard.reflector.getAllAndOverride<Requirement[] | undefined>(requirementsKey, [handler, controller]) ?? [];
     }
 
     static accessOf(request: object): Access | undefined {
@@ -145,7 +148,7 @@ export function createAccessGuard<
     canActivate(context: ExecutionContext): Promise<boolean> {
       const request = context.switchToHttp().getRequest<Request>();
       const value = AccessGuard.idOf(request);
-      const required = this.reflector.getAllAndOverride<Requirement[] | undefined>(requirementsKey, [context.getHandler(), context.getClass()]) ?? [];
+      const required = AccessGuard.requirementsOf(context.getHandler(), context.getClass());
 
       return (
         typeof value === 'string' && validate(value)
@@ -163,7 +166,7 @@ export function createAccessGuard<
     }
   }
 
-  injectDependencies(AccessGuard, [Reflector, ...inject]);
+  injectDependencies(AccessGuard, inject);
 
   return AccessGuard;
 }
