@@ -1,5 +1,6 @@
 import type { NestApplicationOptions, ValidationPipeOptions } from '@nestjs/common';
-import type { RequestHandler } from 'express';
+import type { CorsOptions, CorsOptionsDelegate } from '@nestjs/common/interfaces/external/cors-options.interface';
+import type { Request, RequestHandler } from 'express';
 import type { HelmetOptions } from 'helmet';
 
 /**
@@ -58,6 +59,15 @@ export interface ServiceBootstrapOptions {
    * @default none
    */
   exposedHeaders?: readonly string[];
+
+  /**
+   * The service's CORS, in place of the default: Nest's CORS options, or a delegate that chooses them per request
+   * (e.g. other origins and no credentials for some paths). It is enabled where the default is, before the handlers
+   * and the routes; `application.cors` would run after it, so it can't change what this one answers.
+   *
+   * @default { origin: CORS_ORIGINS, credentials: true, exposedHeaders }
+   */
+  cors?: CorsOptions | CorsOptionsDelegate<Request>;
 
   /**
    * How long, in milliseconds, an idle keep-alive connection stays open (`server.keepAliveTimeout`). Keep it longer
