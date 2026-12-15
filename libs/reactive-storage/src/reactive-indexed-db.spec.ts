@@ -3,9 +3,9 @@
  */
 import 'fake-indexeddb/auto';
 import { firstValueFrom } from 'rxjs';
-import { IndexedDb, IndexedDbClosedError, KeyRange } from '@telperion/dom-utils/indexed-db';
+import { IndexedDb, IndexedDbClosedError, IndexedDbOutdatedError, IndexedDbUnavailableError, KeyRange } from '@telperion/dom-utils/indexed-db';
 
-import { appDb, flush, uniqueName, until } from '../testing/indexed-db';
+import { APP_MIGRATIONS, AppDb, appDb, flush, uniqueName, until } from '../testing/indexed-db';
 import { ReactiveIndexedDb } from './reactive-indexed-db';
 
 describe('ReactiveIndexedDb', () => {
@@ -159,6 +159,42 @@ describe('ReactiveIndexedDb', () => {
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((storage as any)[ReactiveIndexedDb.Props.LOCK]).toBe('indexeddb/lock-name/settings');
+    });
+  });
+
+  describe('when the database is outdated', () => {
+    it('keeps the last values: no more changes, writes reject', async () => {
+      const name = uniqueName();
+      const db = appDb(name);
+      const storage = track(new ReactiveIndexedDb<'theme'>(db, 'settings'));
+      const seen: unknown[] = [];
+
+      storage.get<unknown>('theme').subscribe((theme) => seen.push(theme));
+      await storage.set('theme', '', 'dark');
+      await until(storage.get<unknown>('theme'), (theme) => theme === 'dark');
+
+      const newer = new IndexedDb<AppDb>(name, { migrations: [...APP_MIGRATIONS, (m) => m.createStore('extra')] });
+      dbs.push(newer);
+
+      await newer.store('settings').put('light', 'theme');
+      await db.outdated;
+      await flush();
+
+      expect(seen).toEqual([undefined, 'dark']);
+      await expect(storage.set('theme', '', 'blue')).rejects.toBeInstanceOf(IndexedDbOutdatedError);
+      expect(await firstValueFrom(storage.get<unknown>('theme'))).toBe('dark');
+    });
+  });
+
+  describe('when IndexedDB is unavailable', () => {
+    it('is empty, and writes reject', async () => {
+      const factory = { open: () => { throw new DOMException('blocked', 'SecurityError'); } } as unknown as IDBFactory;
+      const db = new IndexedDb(uniqueName(), { migrations: APP_MIGRATIONS, factory });
+      const storage = track(new ReactiveIndexedDb<'theme'>(db, 'settings'));
+
+      expect(await firstValueFrom(storage.get<unknown>('theme'))).toBeUndefined();
+      await expect(storage.set('theme', '', 'dark')).rejects.toBeInstanceOf(IndexedDbUnavailableError);
+      expect(await firstValueFrom(storage.get<unknown>('theme'))).toBeUndefined();
     });
   });
 });

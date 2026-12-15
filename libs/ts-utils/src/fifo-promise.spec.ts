@@ -61,6 +61,7 @@ describe('FifoPromise', () => {
     const jobs = createJobs();
 
     jobs.run('a', 10, true).catch(() => undefined);
+
     const next = jobs.run('b', 10);
 
     await jest.advanceTimersByTimeAsync(100);
