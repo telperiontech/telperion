@@ -18,24 +18,22 @@ const COOKIE_OPTIONS = { path: '/', maxAge: 60 * 60, sameSite: 'strict' } as con
 
 export interface DemoStorages {
 	storage: ReactiveStorage;
-	/** A second cookie storage linked to `storage`, to show linked instances */
-	linked?: ReactiveStorage;
+	/** A second instance on the same data, to show that instances stay in step */
+	linked: ReactiveStorage;
 	/** Releases the instances when the playground unmounts */
 	dispose: () => void;
 }
 
+const CREATE: Record<DemoKind, () => ReactiveStorage> = {
+	local: () => new ReactiveWebLocalStorage(DEMO_APP),
+	session: () => new ReactiveWebSessionStorage(DEMO_APP),
+	cookie: () => new ReactiveCookieStorage(DEMO_APP, COOKIE_OPTIONS),
+};
+
 export function createDemoStorages(kind: DemoKind): DemoStorages {
-	if (kind === 'cookie') {
-		const linker = Symbol('osw-demo');
-		const storage = new ReactiveCookieStorage(DEMO_APP, COOKIE_OPTIONS, linker);
-		const linked = new ReactiveCookieStorage(DEMO_APP, COOKIE_OPTIONS, linker);
+	const [storage, linked] = [CREATE[kind](), CREATE[kind]()];
 
-		return { storage, linked, dispose: () => [storage, linked].forEach((instance) => instance.destroy()) };
-	}
-
-	const storage = kind === 'local' ? new ReactiveWebLocalStorage(DEMO_APP) : new ReactiveWebSessionStorage(DEMO_APP);
-
-	return { storage, dispose: () => undefined };
+	return { storage, linked, dispose: () => [storage, linked].forEach((instance) => instance.destroy()) };
 }
 
 /** Where the store lives, as a reader would look it up in devtools */

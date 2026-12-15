@@ -12,7 +12,7 @@ Angular signals-based wrapper for browser's localStorage, sessionStorage, and co
 - 🎯 **Nested property access** - Access deep object properties using dot notation
 - 🧹 **Simple API** - Signal interface with `set()`, `update()`, and `delete()` methods
 - 🍪 **Cookie configuration** - Full control over cookie options (secure, sameSite, maxAge, etc.)
-- 🔗 **Cross-instance sync** - Cookie signals support instance synchronization
+- 🔗 **Cross-tab sync** - Local storage and cookie signals follow changes made in other tabs and frames; session storage signals those of frames in the same tab
 
 ## Installation
 
@@ -228,7 +228,7 @@ This approach provides several benefits:
 
 ### Cross-Component Synchronization
 
-Changes to storage signals are automatically synchronized across all components:
+Changes to storage signals are automatically synchronized across all components, and across the tabs and frames that share the storage (local storage and cookies: every tab of the site; session storage: the frames of one tab):
 
 ```typescript
 // Component A

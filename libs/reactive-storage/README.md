@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40telperion%2Freactive-storage.svg)](https://badge.fury.io/js/%40telperion%2Freactive-storage)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStorage, cookies and, in browser extensions, `chrome.storage`). Provides an Observable-based API for real-time storage updates with support for nested property access. Changes made through an instance (or, for cookies, through linked instances) reach all of its subscribers.
+Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStorage, cookies and, in browser extensions, `chrome.storage`). Provides an Observable-based API for real-time storage updates with support for nested property access. Instances on the same data stay in step: in the same page, and across tabs, windows and frames.
 
 ## Features
 
@@ -11,7 +11,8 @@ Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStora
 - 📦 **Type-Safe**: Full TypeScript support with generics
 - 🎯 **Nested Access**: Support for dot notation to access deep object properties
 - 🔒 **Immutable**: Deep-frozen data guarantees immutability
-- ⚡ **FIFO Queue**: Ordered write operations prevent race conditions
+- 🔁 **In step everywhere**: Instances in the same page, other tabs and frames observe each other's writes
+- ⚡ **Ordered writes**: A FIFO queue per page and a Web Lock per store across tabs, so no write is lost
 - 🌲 **Tree-Shakeable**: Import only what you need
 - 🎨 **Framework Agnostic**: Works with any framework or vanilla JS
 
@@ -100,7 +101,7 @@ An in-memory stand-in for `document.cookie`: writing `name=value; …` sets a co
 
 #### `ReactiveCookieStorage<S extends string>`
 
-Reactive wrapper for browser cookies. Provides cookie-specific features including expiration control and optional polling for external changes.
+Reactive wrapper for browser cookies. Provides cookie-specific features including expiration control, and observes every change of its cookies, whoever makes it.
 
 ```typescript
 const storage = new ReactiveCookieStorage(
@@ -121,12 +122,10 @@ const storage = new ReactiveCookieStorage(
 - `secure` (boolean): HTTPS only flag. Default: `false`
 - `sameSite` ('strict' | 'lax' | 'none'): CSRF protection level. Default: not set (the browser default, `lax` in current browsers)
 
-**Third Parameter (optional):**
-- `linker` (any): Value to link multiple instances for cross-instance synchronization. Can be a Symbol, string, number, object, or any other value.
-
 **Important Limitations:**
 - **Size Limit**: Cookies are limited to ~4KB each. The library enforces a 4000 byte limit and throws an error if exceeded.
-- **Change Detection**: Cookies have no native change events. By default, only changes made through this instance are detected. Use a linker to synchronize multiple instances.
+- **Change Detection**: Every change of the app's cookies is observed: by another instance, another tab or frame, plain `document.cookie`, or the server's `Set-Cookie`. Browsers with the Cookie Store API (`cookieStore`, secure contexts only) report them with its `change` event; elsewhere `document.cookie` is read again every second. A cookie that expires is not reported by the Cookie Store API, and is noticed with the next change.
+- **Cleanup**: Call `destroy()` when an instance is no longer used; it stops the listener or the timer.
 - **httpOnly Cookies**: Cannot access cookies set by the server with the httpOnly flag.
 
 **Example:**
@@ -149,25 +148,12 @@ storage.get('preferences', 'theme').subscribe(theme => {
 // Set with default options
 await storage.set('preferences', '', { theme: 'dark' });
 
-// Multiple linked instances for cross-instance sync
-const linker = Symbol('cookie-sync'); // Can also use strings, numbers, objects, etc.
-const storageOne = new ReactiveCookieStorage('my-app', {
-  path: '/',
-  maxAge: 86400,
-  secure: true,
-  sameSite: 'strict'
-}, linker);
+// Another instance on the same cookies, here or in another tab, is notified too
+const elsewhere = new ReactiveCookieStorage('my-app', { path: '/' });
 
-const storageTwo = new ReactiveCookieStorage('my-app', {
-  path: '/',
-  maxAge: 86400,
-  secure: false,
-  sameSite: 'lax'
-}, linker);
-
-// Changes in storageOne will automatically notify storageTwo
-await storageOne.set('user', '', { name: 'John' });
-// storageTwo subscribers will be notified
+elsewhere.get('preferences', 'theme').subscribe(theme => {
+  console.log('Theme elsewhere:', theme);
+});
 ```
 
 #### `ReactiveChromeStorage<S extends string>`
@@ -427,28 +413,15 @@ const tempStorage = new ReactiveCookieStorage('my-app', {
 
 await tempStorage.set('temp', '', { data: 'value' });
 
-// Cross-instance synchronization using linker (any value works)
-const linker = Symbol('my-app-sync'); // Symbols, strings, objects, etc.
+// Instances on the same cookies stay in step, whatever their options
+const storageOne = new ReactiveCookieStorage('my-app', { path: '/', secure: true, sameSite: 'strict' });
+const storageTwo = new ReactiveCookieStorage('my-app', { path: '/', sameSite: 'lax' });
 
-const storageOne = new ReactiveCookieStorage('my-app', {
-  path: '/',
-  secure: true,
-  sameSite: 'strict'
-}, linker);
-
-const storageTwo = new ReactiveCookieStorage('my-app', {
-  path: '/',
-  secure: false,
-  sameSite: 'lax'
-}, linker);
-
-// Subscribe in second instance
 storageTwo.get('preferences', 'theme').subscribe(theme => {
-  // Will receive updates from both storageOne and storageTwo
+  // Receives the writes of storageOne, of other tabs and of the server too
   console.log('Theme changed:', theme);
 });
 
-// Set in first instance - will notify second instance
 await storageOne.set('preferences', '', { theme: 'dark' });
 
 // Size limit handling
@@ -461,16 +434,15 @@ try {
 }
 
 // Cleanup when done
-storageOne.destroy(); // Unregisters from linker group
-storageTwo.destroy(); // Unregisters from linker group
+storageOne.destroy(); // Stops its change listener or timer
+storageTwo.destroy();
 ```
 
 **Cookie Best Practices:**
 - Use cookies for small, security-sensitive data (auth tokens, preferences)
 - Use `secure: true` in production for HTTPS
 - Use `sameSite: 'strict'` for CSRF protection
-- Use a linker (symbol, string, etc.) when you need multiple instances with different configurations
-- Call `destroy()` when disposing instances to prevent memory leaks
+- Call `destroy()` when disposing instances: it stops the change listener or timer
 - Use localStorage for data > 4KB
 
 ### Integration with Framework-Specific Wrappers
@@ -486,20 +458,31 @@ This library serves as the foundation for framework-specific integrations:
 
 1. **Storage Namespacing**: Data is stored with app-prefixed keys (e.g., `my-app/user`)
 2. **JSON Serialization**: All data is serialized to JSON for storage compatibility
-3. **Change Tracking**: Internal Subject emits changes that update all subscribers
-4. **FIFO Queue**: Write operations are queued using `@FifoPromise` decorator to prevent race conditions
+3. **Change Tracking**: Instances on the same `Storage` object in a page tell each other which key they wrote; the browser's `storage` event reports what other tabs, windows and frames wrote (through this library or not, `clear()` included). The value is then read from the storage
+4. **FIFO Queue**: Write operations of a page are queued using `@FifoPromise` decorator to prevent race conditions
 5. **Immutability**: All emitted values are deep-frozen to prevent accidental mutations
-6. **Scope**: Only changes made through the same instance are observed; changes from other tabs or other instances are not
+6. **Scope**: `localStorage` is shared by every tab and frame of the origin, so all of them stay in step. `sessionStorage` belongs to one tab: it is shared, and kept in step, only with same-origin frames inside that tab
 
 ### Cookie Storage
 
 1. **Cookie Namespacing**: Cookie names are prefixed with app name (e.g., `my-app_user`)
 2. **JSON Serialization + Encoding**: Data is JSON-stringified then URL-encoded for cookie compatibility
-3. **Change Tracking**: RxJS Subject emits changes to this instance and linked instances
-4. **FIFO Queue**: Write operations are queued using `@FifoPromise` decorator to prevent race conditions
+3. **Change Tracking**: A write here, the Cookie Store API's `change` event, or a one-second timer where the browser lacks that API, leads to reading `document.cookie` again; cookies that differ from the last reading are emitted
+4. **FIFO Queue**: Write operations of a page are queued using `@FifoPromise` decorator to prevent race conditions
 5. **Immutability**: All emitted values are deep-frozen to prevent accidental mutations
 6. **Size Validation**: Enforces 4KB limit before setting cookies
-7. **Cross-Instance Sync**: Optional linker (any value) enables synchronous change notification between instances
+
+### Writes from several tabs
+
+A write (`set`, `patch`, `delete`, `push`, `drop`) reads the store as it is saved at that moment, not as the instance last observed it, and holds a [Web Lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) on the store while it reads and saves. Two tabs that `push` to the same array at the same time therefore both keep their item.
+
+- The lock is per store: writes to different stores do not wait for each other.
+- Web Locks exist in secure contexts (HTTPS, `localhost`). Elsewhere, and in Node, only the writes of one page are kept in order.
+- Locks belong to an origin. Cookies shared between subdomains with `domain` are observed across them, but their writes are not kept apart.
+
+### Releasing an instance
+
+`destroy()` stops an instance from observing its storage (the `storage` listener, the cookie listener or timer, `chrome.storage.onChanged`). Call it for instances that do not live as long as the page.
 
 ## Server-Side Rendering
 

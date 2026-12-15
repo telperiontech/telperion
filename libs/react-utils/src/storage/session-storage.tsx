@@ -13,8 +13,8 @@ export const SessionStorageContext = createContext<ReactiveWebStorage>(null!);
  * Provides one `ReactiveWebSessionStorage` (from `@telperion/reactive-storage`) to the components below it.
  * Its data lasts as long as the tab.
  *
- * Components that use the same storage see each other's changes; changes made in other tabs or by
- * other instances are not observed.
+ * Components that use the same storage see each other's changes, and so do other storage instances
+ * of the same app in the same tab (the page and its same-origin frames).
  *
  * @example
  * ```tsx

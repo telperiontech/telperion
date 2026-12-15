@@ -4,7 +4,8 @@ import { AbstractReactiveWebStorage } from "./reactive-web-storage";
  * Reactive storage on `sessionStorage`: data belongs to the tab and is cleared when the tab is closed.
  *
  * Works exactly like {@link ReactiveWebLocalStorage}, with the same `<appName>/<storeName>` keys;
- * only the underlying storage differs.
+ * only the underlying storage differs. `sessionStorage` is not shared between tabs, so instances
+ * stay in step inside one tab: in the same page and in its same-origin frames.
  *
  * Example usage:
  * ```ts

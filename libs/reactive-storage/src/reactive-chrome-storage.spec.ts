@@ -106,6 +106,8 @@ describe('ReactiveChromeStorage', () => {
 
     await firstValueFrom(storage.get('settings')); // started listening
     await fake.set({ settings: { theme: 'dark' } });
+    // A change is read from the area when its event arrives: wait for it, or only the removal is seen
+    await firstValueFrom(storage.get('settings', 'theme').pipe(filter(Boolean)));
     await fake.remove('settings');
 
     await expect(themes).resolves.toEqual([undefined, 'dark', undefined]);
@@ -132,6 +134,27 @@ describe('ReactiveChromeStorage', () => {
 
     await expect(storage.set('user', 'name', 'Grace')).resolves.toBeUndefined();
     await expect(firstValueFrom(storage.get('user', 'name'))).resolves.toBe('Grace');
+  });
+
+  it('writes onto what the area holds, not onto what the instance last saw', async () => {
+    const fake = new FakeStorageArea();
+    const storage = new ReactiveChromeStorage(area(fake));
+
+    await storage.set('todos', 'items', ['a']);
+    fake.setUnnoticed({ todos: { items: ['a', 'b'] } });
+    await storage.push('todos', 'items', 'c');
+
+    await expect(fake.get('todos')).resolves.toEqual({ todos: { items: ['a', 'b', 'c'] } });
+  });
+
+  it('stops listening to onChanged when destroyed', async () => {
+    const fake = new FakeStorageArea();
+    const storage = new ReactiveChromeStorage(area(fake));
+
+    await storage.set('user', 'name', 'Ada');
+    storage.destroy();
+
+    expect(fake.listenerCount).toBe(0);
   });
 
   it('resolves deleting a store that does not exist', async () => {

@@ -13,9 +13,9 @@ import { StorageKeyType, storageSignal } from "./storage-signal";
  * - Ensuring consistent change detection across components
  * - Optimizing memory usage
  *
- * **Linker Pattern:**
- * All instances created by this provider share a common linker (Symbol) to enable
- * cross-instance synchronization even when using different option combinations.
+ * **Synchronization:**
+ * Instances on the same cookies stay in step by themselves, even with different option
+ * combinations, and with other tabs too.
  *
  * **Instance Deduplication:**
  * Two `cookieStorageSignal` calls with the same options will reuse the same storage instance,
@@ -29,12 +29,6 @@ class CookieStorageProvider {
    * Filters out any invalid properties from being passed to cookie operations.
    */
   static #VALID_OPTIONS = ['path', 'domain', 'secure', 'sameSite', 'expires', 'maxAge'] as (keyof ReactiveCookieStorageOptions)[];
-
-  /**
-   * Shared linker symbol used to synchronize all cookie storage instances
-   * created by this provider, enabling cross-instance change notifications.
-   */
-  #linker = Symbol('ReactiveCookieStorage Linker');
 
   /**
    * Registry of ReactiveCookieStorage instances keyed by their configuration options.
@@ -54,7 +48,7 @@ class CookieStorageProvider {
   ) {
     const parsedOptions = this.#parseOptions(baseOptions);
 
-    this.#stores.set(parsedOptions, new ReactiveCookieStorage(appName, parsedOptions, this.#linker));
+    this.#stores.set(parsedOptions, new ReactiveCookieStorage(appName, parsedOptions));
   }
 
   /**
@@ -68,15 +62,13 @@ class CookieStorageProvider {
    * 1. Merges provided options with base options (provided options take precedence)
    * 2. Checks if an instance with these exact options already exists
    * 3. Returns existing instance if found, otherwise creates and caches a new one
-   *
-   * All instances share the same linker for cross-instance synchronization.
    */
   getStore(options: ReactiveCookieStorageOptions = {}): ReactiveCookieStorage {
     const parsedOptions = this.#parseOptions({...this.baseOptions, ...options});
     let existingKey = this.#getStoredOptions(parsedOptions);
 
     if (!existingKey) {
-      this.#stores.set(parsedOptions, new ReactiveCookieStorage(this.appName, parsedOptions, this.#linker));
+      this.#stores.set(parsedOptions, new ReactiveCookieStorage(this.appName, parsedOptions));
       existingKey = parsedOptions;
     }
 
@@ -148,7 +140,7 @@ class CookieStorageProvider {
  * **Instance Management:**
  * The provider automatically deduplicates storage instances:
  * - Signals with identical options share the same storage instance
- * - All instances are linked for cross-instance synchronization
+ * - All instances stay in step with each other, and with other tabs
  * - Memory-efficient for applications with many cookie signals
  *
  * @example

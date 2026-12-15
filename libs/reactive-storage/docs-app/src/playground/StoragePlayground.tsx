@@ -12,19 +12,18 @@ interface Subscriber {
 	linked: boolean;
 }
 
-function initialSubscribers(hasLinked: boolean): Subscriber[] {
-	return [
-		{ id: 1, path: '', linked: false },
-		{ id: 2, path: 'profile.name', linked: false },
-		...(hasLinked ? [{ id: 3, path: 'profile.name', linked: true }] : []),
-	];
-}
+/** The last one listens on a second instance: it receives the writes made through the first */
+const INITIAL_SUBSCRIBERS: Subscriber[] = [
+	{ id: 1, path: '', linked: false },
+	{ id: 2, path: 'profile.name', linked: false },
+	{ id: 3, path: 'profile.name', linked: true },
+];
 
 /** Writes on the left; live subscribers and the raw stored value on the right */
 export function StoragePlayground({ kind }: { kind: DemoKind }) {
 	const id = useId();
 	const [demo, setDemo] = useState<DemoStorages>();
-	const [subscribers, setSubscribers] = useState(() => initialSubscribers(kind === 'cookie'));
+	const [subscribers, setSubscribers] = useState(INITIAL_SUBSCRIBERS);
 	const [newPath, setNewPath] = useState('profile');
 	const [lastCall, setLastCall] = useState<WriteCall>();
 
@@ -70,9 +69,9 @@ export function StoragePlayground({ kind }: { kind: DemoKind }) {
 					{subscribers.map((subscriber) => (
 						<SubscriberLog
 							key={subscriber.id}
-							storage={subscriber.linked && demo.linked ? demo.linked : demo.storage}
+							storage={subscriber.linked ? demo.linked : demo.storage}
 							path={subscriber.path}
-							instance={demo.linked ? (subscriber.linked ? 'linked instance' : 'storage') : undefined}
+							instance={subscriber.linked ? 'second instance' : 'storage'}
 							onRemove={() => setSubscribers((current) => current.filter((candidate) => candidate !== subscriber))}
 						/>
 					))}

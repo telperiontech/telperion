@@ -24,8 +24,8 @@ await storage.delete("user", "profile");                // removes the property`
 const notes = [
 	['Current value first', 'get() emits the current value as soon as you subscribe, then every change. Missing stores and paths are undefined.'],
 	['Frozen values', 'Emitted values are deep-frozen. Copy before you change them; write the new value back with set().'],
-	['Ordered writes', 'Writes run one at a time, in call order, and resolve once subscribers have the new value. A write that takes over a second is rejected.'],
-	['Same-instance changes', 'A storage observes the writes made through itself. Cookie storages created with the same linker also observe each other; nothing else is picked up, including other tabs.'],
+	['Ordered writes', 'Writes run one at a time, in call order, and resolve once subscribers have the new value. A write that takes over a second is rejected. Across tabs, a Web Lock per store keeps concurrent writes from overwriting each other.'],
+	['In step everywhere', 'Instances on the same data observe each other: in the same page, and in other tabs, windows and frames. sessionStorage belongs to one tab, so it reaches only the frames inside it.'],
 ] as const;
 
 export function OverviewPage() {
