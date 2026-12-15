@@ -67,7 +67,7 @@
     "publish/prepare/copy": {
       "executor": "@telperion/nx-utils:copy",
       "options": {
-        "input": ["libs/nest-pack/README.md", "libs/nest-pack/LICENSE"],
+        "input": ["libs/nest-pack/README.md", "libs/nest-pack/LICENSE.md"],
         "output": "dist/libs/nest-pack"
       }
     },

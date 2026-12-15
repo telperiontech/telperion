@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
+  "description": "NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -64,7 +64,11 @@
     "raw body",
     "outbox",
     "transactional outbox",
-    "outbox relay"
+    "outbox relay",
+    "license",
+    "license key",
+    "offline license",
+    "ed25519"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
   "repository": {
@@ -78,7 +82,7 @@
   "typings": "./index.d.ts",
   "dependencies": {
     "@telperion/js-utils": "^4.13.0",
-    "@telperion/node-utils": "^2.15.0",
+    "@telperion/node-utils": "^2.17.0",
     "path-to-regexp": "^8.0.0",
     "tslib": "*"
   },
@@ -185,6 +189,10 @@
     "host/",
     "host/create-host-resolver",
     "host/host-resolver-options",
+    "license/",
+    "license/license-gate",
+    "license/license-requirement",
+    "license/license-verdict",
     "pagination/",
     "pagination/page",
     "pagination/page-query",
