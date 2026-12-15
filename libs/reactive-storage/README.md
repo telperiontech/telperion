@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40telperion%2Freactive-storage.svg)](https://badge.fury.io/js/%40telperion%2Freactive-storage)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStorage, cookies and, in browser extensions, `chrome.storage`). Provides an Observable-based API for real-time storage updates with support for nested property access. Instances on the same data stay in step: in the same page, and across tabs, windows and frames.
+Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStorage, cookies, IndexedDB and, in browser extensions, `chrome.storage`). Provides an Observable-based API for real-time storage updates with support for nested property access. Instances on the same data stay in step: in the same page, and across tabs, windows and frames.
 
 ## Features
 
@@ -187,6 +187,44 @@ const storage = new ReactiveChromeSyncStorage<'settings'>();
 - **No `chrome` at import time**: `chrome` is read only through the area you pass (or, for the bound variants, when the instance is created), so the module can be imported in tests and server-side code. Test with a fake `StorageArea`.
 - **Quotas apply**: `chrome.storage.sync` allows about 100 KB in all, 8 KB per item and 120 writes a minute; `local` allows 10 MB (more with the `unlimitedStorage` permission).
 - **Types**: the API types come from `@types/chrome`. Install it as a dev dependency and add it to the `types` of your tsconfig. These classes are exported from their subpaths only, not from the package root, so apps without `@types/chrome` are not affected.
+
+#### `ReactiveIndexedDb<S extends string>`
+
+Reactive storage on an IndexedDB object store, built on `IndexedDb` from `@telperion/dom-utils/indexed-db`. Each store is one record of the object store, keyed by the store name.
+
+Let it open a database of its own:
+
+```typescript
+import { ReactiveIndexedDb } from '@telperion/reactive-storage/reactive-indexed-db';
+
+// Database "my-app/reactive-storage", object store "stores"
+const storage = new ReactiveIndexedDb<'settings'>('my-app');
+```
+
+Or use an object store of the database your app already declares, next to its other stores. Your migration creates it with out-of-line keys:
+
+```typescript
+import { IndexedDb } from '@telperion/dom-utils/indexed-db';
+import { ReactiveIndexedDb } from '@telperion/reactive-storage/reactive-indexed-db';
+
+const db = new IndexedDb<AppDb>('my-app', {
+  migrations: [
+    m => m.createStore('chunks', { keyPath: ['contentId', 'index'] }),
+    m => m.createStore('settings'), // for ReactiveIndexedDb
+  ],
+});
+
+const storage = new ReactiveIndexedDb<'player' | 'peers'>(db, 'settings');
+```
+
+- `db`: the `IndexedDb` the stores are saved in; `objectStore`: its object store.
+- **JSON-like values only**: every write goes through JSON, as in the other storages. Keep files, `Blob`s and other large or binary data in `IndexedDb` directly, ideally in the same database: the browser keeps `Blob`s on disk and reads them only when asked.
+- **In step everywhere**: changes come from `IndexedDb.changes()`, so writes of other instances, tabs, frames and workers of the origin reach the subscribers, whether they wrote through `ReactiveIndexedDb` or `IndexedDb` (writes of migrations are not reported). A range delete or `clear()` of the object store re-reads every store seen so far.
+- **No IndexedDB** (server-side rendering, Node, a browser that blocks it): the stores are empty and writes reject with `IndexedDbUnavailableError`.
+- **Outdated or closed database**: when another tab opens the database with a newer version (`db.outdated`), or it is closed, subscribers keep the last values, no more changes arrive and writes reject with `IndexedDbOutdatedError` / `IndexedDbClosedError`.
+- **First write and upgrades**: the database opens on first use, inside the write's one-second limit. An upgrade that waits for another tab to close an older connection can make that write time out; use the database's `onBlocked` option to ask the user to close it.
+- **`destroy()`** stops listening, and closes the database only when the instance opened it (the short form).
+- Exported from its subpath only, not from the package root, so apps that do not use it do not load `@telperion/dom-utils`.
 
 ### Methods
 
@@ -472,6 +510,13 @@ This library serves as the foundation for framework-specific integrations:
 5. **Immutability**: All emitted values are deep-frozen to prevent accidental mutations
 6. **Size Validation**: Enforces 4KB limit before setting cookies
 
+### IndexedDB
+
+1. **One record per store**: in the object store you name, or `stores` of the database `<appName>/reactive-storage`; the key is the store name
+2. **JSON Serialization**: values go through JSON before they are saved, as in the other storages
+3. **Change Tracking**: `IndexedDb.changes()` reports the keys others wrote, over a `BroadcastChannel` named after the database; each is read again, in order. A range delete or `clear()` names no keys, so every store seen so far is read again
+4. **FIFO Queue**, **Web Lock** per store (`indexeddb/<database>/<objectStore>`) and **Immutability** as everywhere
+
 ### Writes from several tabs
 
 A write (`set`, `patch`, `delete`, `push`, `drop`) reads the store as it is saved at that moment, not as the instance last observed it, and holds a [Web Lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) on the store while it reads and saves. Two tabs that `push` to the same array at the same time therefore both keep their item.
@@ -482,7 +527,7 @@ A write (`set`, `patch`, `delete`, `push`, `drop`) reads the store as it is save
 
 ### Releasing an instance
 
-`destroy()` stops an instance from observing its storage (the `storage` listener, the cookie listener or timer, `chrome.storage.onChanged`). Call it for instances that do not live as long as the page.
+`destroy()` stops an instance from observing its storage (the `storage` listener, the cookie listener or timer, `chrome.storage.onChanged`, the IndexedDB changes). Call it for instances that do not live as long as the page.
 
 ## Server-Side Rendering
 
@@ -490,6 +535,7 @@ The storages can be created where there is no browser (Node, server-side renderi
 
 - `ReactiveWebLocalStorage` and `ReactiveWebSessionStorage` use a new `MemoryStorage` when there is no `localStorage` / `sessionStorage`, or when reading it throws (blocked storage, sandboxed iframes).
 - `ReactiveCookieStorage` uses a new `MemoryCookieJar` when there is no `document`.
+- `ReactiveIndexedDb` is empty where there is no IndexedDB, and its writes reject.
 
 Nothing is read from the browser when a module is loaded. On the server each instance has its own memory, so create one per request or render (framework integrations such as `@telperion/ng-pack/storage-signals` do this). Values written there are not sent to the browser.
 
@@ -498,6 +544,7 @@ Nothing is read from the browser when a module is loaded. On the server each ins
 Works in all modern browsers that support:
 - Web Storage API (localStorage/sessionStorage) - for web storage classes
 - Cookie API (document.cookie) - for cookie storage class
+- IndexedDB and `BroadcastChannel` - for `ReactiveIndexedDb`
 - ES2015+ features
 - RxJS 7+
 

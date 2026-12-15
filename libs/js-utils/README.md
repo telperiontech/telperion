@@ -238,7 +238,7 @@ uniquifyByKey(array, 'a'); // [{a: 1}, {a: 2}, {a: 3}, {a: 4}]
 
 ### Async Iterator
 
-Building blocks for async iterators over callback sources (events, observers) that end at once on an `AbortSignal`, `break` or `return()`, even while a `next()` is waiting.
+Building blocks for async iterators over callback sources (events, observers) that end at once on an `AbortSignal`, `break` or `return()`, even while a `next()` is waiting, and for handing an async iterator to web streams.
 
 #### [Abortable Queue](https://open-source.telperion.tr/js-utils/async-iterator/abortable-queue)
 A push-to-pull bridge: callbacks `push` values, a `for await` loop pulls them in order (or only the latest with `latestOnly`). The iteration ends when the signal aborts.
@@ -268,6 +268,19 @@ const messages = (port: MessagePort, signal?: AbortSignal) =>
 
     return queue;
   });
+```
+
+#### [Async Iterable to Readable Stream](https://open-source.telperion.tr/js-utils/async-iterator/async-iterable-to-readable-stream)
+Turns an async iterable (an async generator, a queue, a database cursor) into a pull-based `ReadableStream`: `next()` runs only while a read waits, so a slow reader holds the source back. The iterator's error errors the stream; cancelling it (or aborting the optional `signal`) calls the iterator's `return()`, so the source releases what it holds. The same implementation runs in every engine, since `ReadableStream.from` is not available everywhere yet. For Observables, see `toReadableStream` in `@telperion/rx-utils`.
+
+```typescript
+import { asyncIterableToReadableStream } from "@telperion/js-utils/async-iterator";
+
+async function* chunks(count: number) {
+  for (let index = 0; index < count; index++) yield await readChunk(index);
+}
+
+new Response(asyncIterableToReadableStream(chunks(10), { signal }));
 ```
 
 ### Bytes
