@@ -1,3 +1,5 @@
+import type { Signal } from '@angular/core';
+
 /**
  * Turns a page title into the document title: a string with a `%s` placeholder (`'%s · Acme'`)
  * or a function (`title => title.toUpperCase()`)
@@ -105,9 +107,13 @@ export type SeoJsonLd =
 export interface SeoOptions {
   /**
    * Where the site is served, e.g. `https://example.com` (with the base path, if the app has one):
-   * the canonical URL and `og:url` are this origin plus the route's path, without query and fragment
+   * the canonical URL and `og:url` are this origin plus the route's path, without query and fragment.
+   *
+   * A signal when the origin is known only later, e.g. from a runtime config loaded at start: the head is
+   * written again whenever it changes. While it is empty (`''`), the canonical URL, `og:url` and image
+   * URLs are root-relative paths (`/pricing`); they become absolute once the origin is there.
    */
-  origin: string;
+  origin: string | Signal<string>;
 
   /** `og:site_name` */
   siteName?: string;
