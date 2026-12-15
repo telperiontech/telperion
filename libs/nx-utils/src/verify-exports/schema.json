@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/schema",
   "version": 2,
   "title": "VerifyExports executor",
-  "description": "Fails when a built package imports a subpath of a workspace package (e.g. @telperion/ts-utils/fifo-promise) that the target package does not export.",
+  "description": "Fails when a built package imports a subpath of a workspace package (e.g. @telperion/ts-utils/fifo-promise) that the target package does not export, or when its ESM files import a subpath of another package that Node's ESM loader may not resolve (e.g. @nestjs/common/constants without .js).",
   "type": "object",
   "properties": {
     "outputPath": {

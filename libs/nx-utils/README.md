@@ -391,6 +391,15 @@ Fail when a built package imports a subpath of a workspace package (e.g.
 ship imports its consumers can't resolve. Every `.js`, `.cjs`, `.mjs` and declaration file in the
 output is scanned.
 
+It also fails when an ESM file (`.js`, `.mjs`) imports a subpath of another installed package that
+Node's ESM loader may not resolve in every version a consumer can install. A package without an
+`exports` map only resolves a subpath with its file extension (`@nestjs/common/constants.js`, not
+`@nestjs/common/constants`, in Nest 11). So the subpath must be an exact key of the installed
+package's `exports` map, or carry its file extension; a match through a pattern such as `./*`
+alone is not enough, since an older version may not have it. `require()` calls, `.cjs` files and
+Node builtins are not checked, and a package not installed at the workspace root is skipped with a
+warning.
+
 A target package's subpaths are its source `package.json` `exports` and `_exports` entries, the
 entries its `ts-builder-v2` build emits (resolved from the `entry` option, so the target need not
 be built), plus its built `package.json` when it has been built (e.g. ng-packagr output). `fill-package-json-v2` fails

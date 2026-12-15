@@ -32,6 +32,7 @@ describe('VerifyExports Executor', () => {
     await write('libs/consumer/package.json', { name: '@telperion/consumer' });
     jest.spyOn(logger, 'info').mockImplementation(() => undefined);
     jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+    jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(async () => {
@@ -87,5 +88,44 @@ describe('VerifyExports Executor', () => {
 
     expect((await run()).success).toBe(false);
     expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('not a project in this workspace'));
+  });
+
+  describe('subpaths of other packages in ESM files', () => {
+    beforeEach(async () => {
+      await write('node_modules/@nestjs/common/package.json', { name: '@nestjs/common', main: 'index.js' });
+      await write('node_modules/rxjs/package.json', { name: 'rxjs', exports: { '.': './index.js', './operators': './operators.js' } });
+    });
+
+    it('fails for an extensionless subpath of a package without an exports map', async () => {
+      await write('dist/libs/consumer/internal/inject.js', `import { PARAMTYPES_METADATA } from '@nestjs/common/constants';`);
+
+      expect((await run()).success).toBe(false);
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining(`internal/inject.js: "@nestjs/common/constants" — Node's ESM loader may not resolve it`),
+      );
+    });
+
+    it('fails for a subpath an exports map does not list', async () => {
+      await write('dist/libs/consumer/fesm/consumer.mjs', `import { x } from 'rxjs/internal/x';`);
+
+      expect((await run()).success).toBe(false);
+    });
+
+    it('passes for exported subpaths, file paths with extensions and CommonJS files', async () => {
+      await write(
+        'dist/libs/consumer/index.js',
+        `import { map } from 'rxjs/operators';\nimport { C } from '@nestjs/common/constants.js';\nimport { readFile } from 'node:fs/promises';`,
+      );
+      await write('dist/libs/consumer/index.cjs', `const c = require('@nestjs/common/constants');`);
+
+      expect((await run()).success).toBe(true);
+    });
+
+    it('warns and passes for packages not installed in the workspace', async () => {
+      await write('dist/libs/consumer/index.js', `import { Pool } from 'pg/lib/pool';`);
+
+      expect((await run()).success).toBe(true);
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('pg is not installed in the workspace'));
+    });
   });
 });
