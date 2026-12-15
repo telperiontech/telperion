@@ -32,4 +32,4 @@ Remounting the provider creates a new storage instance: it reads the list back f
 
 ## What is not observed
 
-Changes made in other tabs, or through another storage instance, do not reach the hook. Keep one provider per app near the root, so every component shares its instance.
+Changes made in other tabs, or through another storage instance of the same app, reach the hook too (for `sessionStorage`: inside the same tab only). One provider per app near the root is still enough for every component.

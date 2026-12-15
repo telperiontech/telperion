@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Observable, distinctUntilChanged, firstValueFrom, from, lastValueFrom, map, startWith, switchMap, take } from "rxjs";
+import { Observable, Subject, distinctUntilChanged, filter, firstValueFrom, from, map, merge, startWith, switchMap } from "rxjs";
 import { compact } from "@telperion/js-utils/array/compact";
 import { compact as compactObject } from "@telperion/js-utils/object/compact";
 import { deepFreeze } from "@telperion/js-utils/object/deep-freeze";
@@ -9,6 +9,8 @@ import { shareLast } from "@telperion/rx-utils/operators/share-last";
 import { FifoPromise } from "@telperion/ts-utils/fifo-promise";
 
 const GET_ALL = Symbol('Reactive Storage Get All');
+const GET = Symbol('Reactive Storage Get');
+const LOCK = Symbol('Reactive Storage Lock');
 const CHANGES = Symbol('Reactive Storage Changes');
 const SET = Symbol('Reactive Storage Set');
 const REMOVE = Symbol('Reactive Storage Remove');
@@ -24,6 +26,11 @@ export interface ReactiveStorageChangeEvent<S = string> {
   value: any;
 }
 
+/** The part of the Web Locks API the storages use: one task at a time per lock name, across tabs and frames */
+interface StorageLocks {
+  request<T>(name: string, task: () => Promise<T>): Promise<T>;
+}
+
 /**
  * Abstract base class of every reactive storage: the shared `get`/`set`/`patch`/`delete`/`push`/`drop` API.
  *
@@ -37,7 +44,12 @@ export interface ReactiveStorageChangeEvent<S = string> {
  * - Writes return a Promise that resolves once subscribers have been notified. Writes from every
  *   storage instance run one at a time, first in first out; one that takes longer than a second
  *   is rejected with a `TimeoutError`.
- * - Only writes made through the same instance (or, for cookies, linked instances) are observed.
+ * - Instances on the same data stay in step, in the same page and across tabs, windows and frames:
+ *   each observes the writes of the others. How far that reaches is up to the storage, see its class.
+ * - A write reads the store as it is saved at that moment and holds a Web Lock (`navigator.locks`)
+ *   on it meanwhile, so writes from several tabs to one store follow each other and none is lost.
+ *   Where there are no Web Locks (Node, pages that are not a secure context) only the writes of
+ *   the same page are kept apart.
  *
  * Example usage:
  * ```ts
@@ -75,21 +87,47 @@ export abstract class ReactiveStorage<S extends string = string> {
     return value;
   }
 
-  static Props = { GET_ALL, CHANGES, SET, REMOVE } as const;
+  static Props = { GET_ALL, GET, CHANGES, SET, REMOVE, LOCK } as const;
 
+  /**
+   * The Web Locks of this context, or, where there are none (Node, pages that are not a secure
+   * context), locks that run the task at once: the writes of one context are already queued.
+   */
+  static get #locks(): StorageLocks {
+    return (globalThis as { navigator?: { locks?: StorageLocks } }).navigator?.locks ?? { request: async (_name, task) => await task() };
+  }
+
+  /** Every store as it is saved now, by store name */
   protected abstract [GET_ALL](): Promise<any>;
+  /** One store as it is saved now, `undefined` when there is none */
+  protected abstract [GET](store: S): Promise<any>;
+  /**
+   * Changes of the saved stores this instance did not make itself: by other instances, other tabs
+   * and frames, anything else writing to the storage. Reporting a change twice, or one that
+   * changed nothing, is fine: values equal to the known ones are skipped.
+   */
   protected abstract [CHANGES]: AsyncGenerator<ReactiveStorageChangeEvent<S>>;
   protected abstract [SET](store: S, value: any): Promise<void>;
   protected abstract [REMOVE](store: S): Promise<void>;
+  /**
+   * Names the data this instance writes to, e.g. `web/my-app`: instances with the same name, in
+   * any tab or frame of the origin, write to a store one after the other.
+   */
+  protected abstract readonly [LOCK]: string;
 
   #_stream$: Observable<Readonly<Record<S, any>>> = null!;
+
+  /** Each store as a write of this instance found or left it: the instance needs no event to learn of its own writes */
+  readonly #written$ = new Subject<ReactiveStorageChangeEvent<S>>();
 
   #initializeStream() {
     this.#_stream$ = from(this[GET_ALL]()).pipe(
       switchMap(data => {
         data ??= {};
 
-        return from(this[CHANGES]).pipe(
+        return merge(from(this[CHANGES]), this.#written$).pipe(
+          // The same change can arrive more than once (own write and its event, a re-read): once is enough
+          filter(({ storeName, value }) => !jsonEqual(data[storeName], value)),
           map(({ storeName, value }) => {
             if (value === undefined) delete data[storeName];
             else data[storeName] = value;
@@ -138,6 +176,19 @@ export abstract class ReactiveStorage<S extends string = string> {
     return value === undefined ? undefined! : JSON.parse(JSON.stringify(value));
   }
 
+  /** `value` when it is a plain object, an empty one otherwise: what `patch` merges into */
+  private static asRecord(value: unknown): Record<string, any> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {};
+  }
+
+  /** `value` without its first item that matches; `value` as it is when it is no array or nothing matches */
+  private static withoutFirst(value: unknown, matches: (item: unknown) => boolean): unknown {
+    const items = Array.isArray(value) ? value : [];
+    const index = items.findIndex(matches);
+
+    return index < 0 ? value : items.filter((_, position) => position !== index);
+  }
+
   /**
    * A copy of `node` with `value` at `paths`, creating missing parents; `undefined` removes the
    * property. With no paths, `value` itself: the whole store is replaced. Removing below a
@@ -158,17 +209,36 @@ export abstract class ReactiveStorage<S extends string = string> {
     return copy;
   }
 
-  async #set(storeName: S, key: string, value: any): Promise<void> {
-    const store = await firstValueFrom(this.get(storeName));
-    const newStore = ReactiveStorage.asStored(ReactiveStorage.withValue(store, compact(key.split('.')), value));
+  /**
+   * The one way a store is written: under the store's lock, read it as it is saved now, put
+   * `change(value at key)` at `key`, save it when that changed it, and tell the subscribers.
+   */
+  async #update(storeName: S, key: string, change: (existing: any) => any): Promise<void> {
+    // Listening before the write, so the subscribers hear of it
+    await firstValueFrom(this.#stream$);
 
-    // Nothing would change, and nothing would be emitted to wait for
-    if (jsonEqual(newStore, store)) return;
+    await ReactiveStorage.#locks.request(`@telperion/reactive-storage/${this[LOCK]}/${storeName}`, async () => {
+      // As saved, not as last observed: another tab may have written since
+      const store = await this[GET](storeName);
+      const newStore = ReactiveStorage.asStored(
+        ReactiveStorage.withValue(store, compact(key.split('.')), change(ReactiveStorage.extractData(store, key)))
+      );
 
-    const storeChangeEvent = lastValueFrom(this.get(storeName).pipe(take(2)));
+      // A write that changes nothing is not made: it would cost quota, or renew a cookie
+      if (!jsonEqual(newStore, store)) await (newStore === undefined ? this[REMOVE](storeName) : this[SET](storeName, newStore));
 
-    await (newStore === undefined ? this[REMOVE](storeName) : this[SET](storeName, newStore));
-    await storeChangeEvent;
+      // Still inside the lock, so nothing newer can have been saved yet
+      this.#written$.next({ storeName, value: newStore });
+    });
+  }
+
+  /**
+   * Stops observing the storage: removes its event listeners and timers. Call it when the instance
+   * is no longer used. Subscribers get no more values, and writes made afterwards are not emitted.
+   */
+  destroy(): void {
+    void this[CHANGES].return(undefined);
+    this.#written$.complete();
   }
 
   /**
@@ -191,7 +261,7 @@ export abstract class ReactiveStorage<S extends string = string> {
    */
   @FifoPromise({ group: ReactiveStorage.FifoGroup, timeout: 1000 })
   async set(storeName: S, key: string, value: any): Promise<void> {
-    return await this.#set(storeName, key, value);
+    return await this.#update(storeName, key, () => value);
   }
 
   /**
@@ -214,10 +284,7 @@ export abstract class ReactiveStorage<S extends string = string> {
    */
   @FifoPromise({ group: ReactiveStorage.FifoGroup, timeout: 1000 })
   async patch(storeName: S, key: string, value: Record<string, any>): Promise<void> {
-    const existing = await firstValueFrom(this.get<unknown>(storeName, key));
-    const base = typeof existing === 'object' && existing !== null && !Array.isArray(existing) ? existing : {};
-
-    await this.#set(storeName, key, { ...base, ...compactObject(value) });
+    await this.#update(storeName, key, (existing) => ({ ...ReactiveStorage.asRecord(existing), ...compactObject(value) }));
   }
 
   /**
@@ -235,7 +302,7 @@ export abstract class ReactiveStorage<S extends string = string> {
    */
   @FifoPromise({ group: ReactiveStorage.FifoGroup, timeout: 1000 })
   async delete(storeName: S, key = ''): Promise<void> {
-    return await this.#set(storeName, key, undefined);
+    return await this.#update(storeName, key, () => undefined);
   }
 
   /**
@@ -253,9 +320,7 @@ export abstract class ReactiveStorage<S extends string = string> {
    */
   @FifoPromise({ group: ReactiveStorage.FifoGroup, timeout: 1000 })
   async push(storeName: S, key: string, ...values: any[]): Promise<void> {
-    const existing = await firstValueFrom(this.get<any[]>(storeName, key)) ?? [];
-
-    await this.#set(storeName, key, [...existing, ...values]);
+    await this.#update(storeName, key, (existing) => [...(existing ?? []), ...values]);
   }
 
   /**
@@ -278,16 +343,9 @@ export abstract class ReactiveStorage<S extends string = string> {
    */
   @FifoPromise({ group: ReactiveStorage.FifoGroup, timeout: 1000 })
   async drop(storeName: S, key: string, value: any): Promise<void> {
-    const existing = await firstValueFrom(this.get<unknown>(storeName, key));
-
-    if (!Array.isArray(existing)) return;
-
     // Compare with the value as it would be stored (e.g. without `undefined` properties)
     const stored = ReactiveStorage.asStored(value);
-    const index = existing.findIndex((item) => jsonEqual(item, stored));
 
-    if (index < 0) return;
-
-    await this.#set(storeName, key, existing.filter((_, position) => position !== index));
+    await this.#update(storeName, key, (existing) => ReactiveStorage.withoutFirst(existing, (item) => jsonEqual(item, stored)));
   }
 }

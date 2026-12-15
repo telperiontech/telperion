@@ -13,8 +13,8 @@ export const LocalStorageContext = createContext<ReactiveWebStorage>(null!);
  * Provides one `ReactiveWebLocalStorage` (from `@telperion/reactive-storage`) to the components below it.
  * Its data stays until it is removed, across reloads and browser restarts.
  *
- * Components that use the same storage see each other's changes; changes made in other tabs or by
- * other instances are not observed.
+ * Components that use the same storage see each other's changes, and so do other storage instances
+ * of the same app: in the same page and in other tabs, windows and frames.
  *
  * @example
  * ```tsx
