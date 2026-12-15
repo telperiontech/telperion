@@ -17,6 +17,6 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nx-
 - `run-parallel` — Execute multiple commands in parallel with sequential readiness control
 - `ts-builder` — Build TypeScript files with custom configurations and output paths
 - `ts-builder-v2` — Modern Rollup-based TypeScript library builder with selectable outputs (ESM, FESM, CJS, IIFE/UMD, types) and tree-shaking
-- `verify-exports` — Fail when a built package imports a subpath of a workspace package that the target package does not export
+- `verify-exports` — Fail when a built package imports a subpath of a workspace package that the target package does not export, or an ESM subpath import of another package that Node may not resolve
 - `verify-file-names` — Fail when two files or folders of a built package differ only in case, which a case-insensitive filesystem cannot hold
 - `watch` — Watch files and execute commands on changes with path placeholder support
