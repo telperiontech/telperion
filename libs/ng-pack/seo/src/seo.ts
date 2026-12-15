@@ -1,10 +1,9 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, effect, inject, Injectable, type Signal } from '@angular/core';
+import { computed, effect, inject, Injectable, isSignal, type Signal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { type ActivatedRouteSnapshot, type Data, NavigationEnd, Router } from '@angular/router';
 import { withoutTrailingSlash } from '@telperion/js-utils/url/without-trailing-slash';
-import { signalize } from '@telperion/ng-pack/utils';
 import { filter, map } from 'rxjs';
 
 import { SEO_OPTIONS } from './seo-options';
@@ -72,7 +71,7 @@ export class Seo {
   readonly #options = inject(SEO_OPTIONS);
 
   /** The site's origin as a signal, whichever form the options give it in */
-  readonly #origin: Signal<string> = signalize(this.#options.origin);
+  readonly #origin: Signal<string> = Seo.originSignal(this.#options.origin);
 
   readonly #navigation: Signal<SeoNavigation | undefined> = toSignal(
     this.#router.events.pipe(
@@ -115,6 +114,14 @@ export class Seo {
 
     Seo.canonicalLink(this.#document).setAttribute('href', canonical);
     Seo.writeJsonLd(this.#document, jsonLd);
+  }
+
+  /**
+   * Both forms of the origin as one signal: a signal as is, a string as a signal that keeps it.
+   * (Not `signalize()` of `@telperion/ng-pack/utils`: that entry point's barrel does not load on the server.)
+   */
+  private static originSignal(origin: string | Signal<string>): Signal<string> {
+    return isSignal(origin) ? origin : signal(origin).asReadonly();
   }
 
   /** The attribute that marks the JSON-LD script the service owns */
