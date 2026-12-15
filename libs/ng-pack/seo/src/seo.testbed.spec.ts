@@ -170,6 +170,7 @@ describe('Seo', () => {
       robots: 'noindex',
       title: 'Blog',
       path: '/blog',
+      url: 'https://example.com/blog',
     });
   });
 });

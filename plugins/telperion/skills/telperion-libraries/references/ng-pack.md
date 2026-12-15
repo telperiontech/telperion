@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, chrome-storage, chrome-extension
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension
 
 ## `@telperion/ng-pack`
 
@@ -129,11 +129,13 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/seo`
 
-- `ActivePageSeo` *interface* — A page's metadata as resolved for the active route: the route's (and its parents') {@link PageSeo} over the defaults, and the page's path
-- `PageSeo` *interface* — The metadata of a page, set per route with `Seo.data()` and app-wide with the `defaults` of `provideSeo()`. A route inherits what its parent routes set; the deepest route that sets a value wins.
+- `ActivePageSeo` *interface* — A page's metadata as resolved for the active route: the route's (and its parents') {@link PageSeo} over the defaults, the page's path and its canonical URL. `jsonLd` is not part of it: it adds up over the route chain instead of being overridden, and its function form receives this object.
+- `PageSeo` *interface* — The metadata of a page, set per route with `Seo.data()` and app-wide with the `defaults` of `provideSeo()`. A route inherits what its parent routes set; the deepest route that sets a value wins (`jsonLd` adds up instead).
 - `provideSeo` *function* — Keeps the document head in step with the active route (see {@link Seo}), from the app's start:
-- `Seo` *class* — Keeps the document head in step with the active route: title, `description`, `robots`, Open Graph and Twitter card tags, and one `<link rel="canonical">`. Activated by `provideSeo()`; routes set their metadata with {@link Seo.data}.
+- `Seo` *class* — Keeps the document head in step with the active route: title, `description`, `robots`, Open Graph and Twitter card tags, one `<link rel="canonical">` and one `<script type="application/ld+json">` of schema.org structured data. Activated by `provideSeo()`; routes set their metadata with {@link Seo.data}.
 - `SeoImage` *interface* — The image shared with a page (`og:image`, `twitter:image`)
+- `SeoJsonLd` *type* — The structured data of a page ({@link PageSeo.jsonLd}): a node, a list of nodes, or a function of the active page that returns either
+- `SeoJsonLdNode` *interface* — One schema.org node, e.g. `{ '@type': 'Organization', name: 'Acme', url: 'https://example.com' }`. Nodes are joined into one `@graph` with the `https://schema.org` context, so a node needs no `@context`.
 - `SeoOptions` *interface* — Options of `provideSeo()`
 - `SeoTitleTemplate` *type* — Turns a page title into the document title: a string with a `%s` placeholder (`'%s · Acme'`) or a function (`title => title.toUpperCase()`)
 - `SeoTwitterCard` *type* — The `twitter:card` type

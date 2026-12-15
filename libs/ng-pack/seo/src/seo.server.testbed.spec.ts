@@ -15,7 +15,7 @@ class App {}
 @Component({ template: '<h1>Pricing</h1>' })
 class PricingPage {}
 
-const document = `<!doctype html><html><head><title>App</title><link rel="canonical" href="https://example.com/"></head><body><tng-root></tng-root></body></html>`;
+const document = `<!doctype html><html><head><title>App</title><link rel="canonical" href="https://example.com/"><script type="application/ld+json">{"@type":"Organization","name":"Acme"}</script></head><body><tng-root></tng-root></body></html>`;
 
 function bootstrap(context: BootstrapContext) {
   return bootstrapApplication(
@@ -23,8 +23,19 @@ function bootstrap(context: BootstrapContext) {
     {
       providers: [
         provideServerRendering(),
-        provideRouter([{ path: 'pricing', component: PricingPage, data: Seo.data({ title: 'Pricing', robots: 'noindex' }) }]),
-        provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s · Acme' }),
+        provideRouter([
+          {
+            path: 'pricing',
+            component: PricingPage,
+            data: Seo.data({ title: 'Pricing', robots: 'noindex', jsonLd: page => ({ '@type': 'WebPage', name: '</script>', url: page.url }) }),
+          },
+        ]),
+        provideSeo({
+          origin: 'https://example.com',
+          siteName: 'Acme',
+          titleTemplate: '%s · Acme',
+          defaults: { jsonLd: { '@type': 'WebSite', name: 'Acme' } },
+        }),
       ],
     },
     context,
@@ -41,5 +52,16 @@ describe('Seo on the server', () => {
     expect(html).toContain('<meta name="robots" content="noindex">');
     expect(html.match(/<link rel="canonical"[^>]*>/g)).toEqual(['<link rel="canonical" href="https://example.com/pricing">']);
     expect(html).toContain('<h1>Pricing</h1>');
+  });
+
+  it('renders the JSON-LD script into the HTML, next to the one the app ships', async () => {
+    const html = await renderApplication(bootstrap, { document, url: '/pricing' });
+
+    expect(html).toContain('<script type="application/ld+json">{"@type":"Organization","name":"Acme"}</script>');
+    expect(html.match(/<script type="application\/ld\+json" data-telperion-seo="">[^<]*<\/script>/g)).toEqual([
+      '<script type="application/ld+json" data-telperion-seo="">' +
+        '{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Acme"},' +
+        '{"@type":"WebPage","name":"\\u003c/script\\u003e","url":"https://example.com/pricing"}]}</script>',
+    ]);
   });
 });

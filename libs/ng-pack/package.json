@@ -64,6 +64,9 @@
     "canonical-url",
     "prerender",
     "ssr",
+    "json-ld",
+    "structured-data",
+    "schema-org",
     "chrome-storage",
     "chrome-extension"
   ],
