@@ -684,7 +684,7 @@ The service's own migration creates the cursor table and one row per consumer; s
 `bootstrapService(AppModule, options)` creates a service's Express app with the usual setup and starts it:
 
 - `trust proxy` from `TRUST_PROXY` (read by `parseTrustProxy` of `@telperion/node-utils/env`; default `1`, the first hop)
-- `helmet` without a `Content-Security-Policy`, signed cookies with `COOKIE_SECRET` (`cookie-parser`), CORS with credentials for the comma-separated `CORS_ORIGINS`, exposing the `exposedHeaders` (e.g. `['ETag']`)
+- `helmet` without a `Content-Security-Policy`, signed cookies with `COOKIE_SECRET` (`cookie-parser`), CORS with credentials for the comma-separated `CORS_ORIGINS`, exposing the `exposedHeaders` (e.g. `['ETag']`); `cors` replaces it with Nest's CORS options or a per-request delegate (`application.cors` is applied later by Nest, so it can't change this one's answers)
 - a global `ValidationPipe` with `whitelist` and `transform`
 - the `handlers` before the routes, on every path (e.g. `assets()` of a [SPA controller](#create-spa-controller))
 - URI versioning with `apiVersion` (`'1'` puts every route under `/v1`), shutdown hooks
