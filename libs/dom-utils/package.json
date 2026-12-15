@@ -60,7 +60,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
-    "@telperion/js-utils": "^4.4.0",
+    "@telperion/js-utils": "^4.17.0",
     "tslib": "*"
   },
   "peerDependencies": {
@@ -95,6 +95,7 @@
     "media/",
     "media/audio/",
     "media/audio/audio-level",
+    "media/display-media-failure",
     "media/display-media-tracks",
     "media/media-devices",
     "media/user-media-track",

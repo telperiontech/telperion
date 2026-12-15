@@ -41,7 +41,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
-| `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
 
@@ -256,12 +256,43 @@ shareButton.addEventListener('click', async () => {
 - The tracks come apart, not as a `MediaStream`: each usually goes its own way (e.g. on its own WebRTC sender), and a stream would keep listing a track that has ended. `constraints` are the options of `getDisplayMedia`; the default is video only.
 - The video track is the capture. When it ends (the browser's own "Stop sharing", a closed window), the iteration ends and the audio track is stopped. When only the audio track ends, `{ video, audio: null }` is yielded and the capture goes on.
 - Abort, `break` and `return()` stop every track, so the browser's sharing bar goes away; an abort while the picker is open stops the capture when it arrives.
-- A dismissed picker rejects the first `next()` with the `getDisplayMedia` error (`NotAllowedError`); a browser without screen capture, with a `TypeError`.
+- A dismissed picker rejects the first `next()` with the `getDisplayMedia` error (`NotAllowedError`); a browser without screen capture, with a `TypeError`. [`displayMediaFailure`](#displaymediafailure) tells the cases apart.
 - `displayMediaSupported()` tells whether the browser has `getDisplayMedia` at all (phone browsers do not), e.g. to hide the share button.
 
 `function displayMediaTracks(constraints?: DisplayMediaStreamOptions, options?: { signal?: AbortSignal }): AsyncGenerator<{ video: MediaStreamTrack; audio: MediaStreamTrack | null }>`
 
 `function displayMediaSupported(): boolean`
+
+#### `displayMediaFailure`
+
+Tells why a `getDisplayMedia` request did not start, from its error, so the page can stay silent when the user dismissed the picker themself and say so when something refused or broke.
+
+```typescript
+import { displayMediaFailure } from '@telperion/dom-utils/media/display-media-failure';
+import { displayMediaTracks } from '@telperion/dom-utils/media/display-media-tracks';
+
+const messages = { dismissed: '', blocked: 'Screen sharing is blocked here.', failed: 'Screen sharing could not start.' };
+
+shareButton.addEventListener('click', async () => {
+  const error = await Array.fromAsync(displayMediaTracks()).then(() => undefined, (reason: unknown) => reason);
+
+  alertBox.textContent = messages[displayMediaFailure(error) ?? 'dismissed'];
+});
+```
+
+| Result | Meaning | Errors |
+| --- | --- | --- |
+| `undefined` | Nothing failed | `undefined`, `null` |
+| `'dismissed'` | The user closed the picker without picking | Any other `NotAllowedError`: Chromium's "Permission denied by user", "Permission dismissed" and plain "Permission denied", and the one message Firefox and Safari have |
+| `'blocked'` | The system, the browser or the page's permissions policy refused | A `NotAllowedError` while the permissions policy disallows `display-capture`, or worded as a refusal by the system, a policy or a kill switch (Chromium: "Permission denied by system", "… disallowed by permissions policy.", "Killswitch on") |
+| `'failed'` | Anything else | Every other error: `NotFoundError`, `NotReadableError`, `AbortError`, `InvalidStateError` (no user gesture), `TypeError` (no screen capture, bad constraints), … |
+
+- Browsers reject a dismissed picker and a refusal with the same `NotAllowedError`. The two are told apart by the page's permissions policy and by the wording of the error, which only Chromium varies.
+- `policyAllows` is the answer of the permissions policy. By default it is asked from `document.featurePolicy`, which only Chromium has, and is `true` elsewhere. Give it when you know better (e.g. from `navigator.permissions.query({ name: 'display-capture' })`, which Chromium and Safari answer), or in tests.
+- **Known limit:** a refusal that comes without a picker and is worded like a dismissal cannot be told apart from one, and reads as `'dismissed'`. That is every refusal in Firefox and Safari (a disallowing permissions policy included, unless `policyAllows` is given), and in Chromium a capture disallowed by an enterprise policy or by the app that embeds the browser.
+- Firefox on macOS without the system's screen recording permission rejects with `NotFoundError`, which reads as `'failed'`.
+
+`function displayMediaFailure(error: unknown, options?: { policyAllows?: boolean }): 'dismissed' | 'blocked' | 'failed' | undefined`
 
 #### `audioLevel`
 
