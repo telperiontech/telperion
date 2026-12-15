@@ -75,12 +75,14 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
    * where there is only `document.cookie`, and nothing for an in-memory jar, which nobody else writes to.
    */
   static #changedElsewhere(): Observable<unknown> {
-    const { cookieStore, document } = globalThis as { cookieStore?: EventTarget; document?: unknown };
-
-    return [
+    const { cookieStore, document } = globalThis as { cookieStore?: EventTarget; document?: object };
+    // In order of preference; a source the context lacks is `undefined`
+    const sources: (Observable<unknown> | undefined)[] = [
       cookieStore && fromEvent(cookieStore, 'change'),
       document && interval(ReactiveCookieStorage.#POLL_INTERVAL),
-    ].find((source): source is Observable<unknown> => !!source) ?? NEVER;
+    ];
+
+    return sources.find((source) => source !== undefined) ?? NEVER;
   }
 
   /** A cookie's JSON text as its value; `undefined` for a missing cookie or text that is not JSON */
