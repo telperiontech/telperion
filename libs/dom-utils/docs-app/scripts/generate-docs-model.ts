@@ -20,9 +20,19 @@ generateApiModel({
 		element: { title: 'Element', description: 'Ancestors, live clones, sizes and anchored positions of elements.' },
 		event: { title: 'Event', description: 'Events of a target as an async iterator.' },
 		file: { title: 'File', description: 'Saving a Blob the page received as a file download.' },
+		'indexed-db': { title: 'IndexedDB', description: 'IndexedDB with promises, batched iterations, migrations and the changes of every tab.' },
+		storage: { title: 'Storage', description: 'Storage quota, usage and persistence of the origin, over navigator.storage.' },
 		media: { title: 'Media', description: 'Media devices, camera and microphone tracks, and the audio level of a track.' },
 		style: { title: 'Style', description: 'Constructed stylesheets adopted into the document.' },
 		iframe: { title: 'Iframe', description: 'Sizing an iframe to the content of the framed page.' },
 	},
-	exclude: ['media/audio/shared-audio-context'],
+	// Internal helpers, not exported from their entry points
+	exclude: [
+		'media/audio/shared-audio-context',
+		'indexed-db/change-channel',
+		'indexed-db/cursor',
+		'indexed-db/idb-events',
+		'indexed-db/open',
+		'indexed-db/store-scope',
+	],
 });
