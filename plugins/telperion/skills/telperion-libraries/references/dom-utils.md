@@ -2,11 +2,11 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download
+DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url, indexeddb, idb, migrations, offline storage, broadcastchannel, storage, navigator.storage, storage manager, storage quota, storage estimate, persistent storage, persist, eviction, worker, service worker
 
 ## `@telperion/dom-utils/element`
 
@@ -45,6 +45,36 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `IframeSize` *type* — The size an {@link IframeAutoSizeClient } reports to its {@link IframeAutoSizeHost }, in CSS pixels
 - `IframeSizeApply` *type* — Applies a reported size to the frame
 
+## `@telperion/dom-utils/indexed-db`
+
+- `IndexedDb` *class* — An IndexedDB database with promises and `for await`: object stores and indexes with reads, writes and batched iterations, transactions over several stores, migrations as an append-only list, and the changes of every tab of the origin.
+- `IndexedDbChange` *type* — A change to the records of one object store, as {@link IndexedDb.changes } reports it once its transaction committed. It names the keys, never the values: read the records again when you need them.
+- `IndexedDbChangesOptions` *interface* — Options of {@link IndexedDb.changes }
+- `IndexedDbClosedError` *class* — The database was closed with `close()`; it cannot be used any more.
+- `IndexedDbIndex` *class* — An index of an object store: the store's records, read by the index key. Get it with `store.index(name)`. Indexes are created in migrations (`m.store(name).createIndex(...)`).
+- `IndexedDbIndexKey` *type* — The key an index of a store sorts by
+- `IndexedDbIndexName` *type* — The names of a store's indexes
+- `IndexedDbIterateOptions` *interface* — Options of the iterations of a store or an index (`values()`, `keys()`, `entries()`)
+- `IndexedDbKeyBounds` *interface* — The bounds of a key range as plain data, e.g. to send it in a message (an `IDBKeyRange` cannot be cloned). A missing bound is open-ended: no bounds at all mean every key.
+- `IndexedDbMigration` *class* — What a migration step works with: changes to the object stores and indexes, and the reads and writes of their records, all in the upgrade transaction.
+- `IndexedDbMigrationError` *class* — A migration step failed while the database was upgraded. Every step of the upgrade was rolled back: the database is still at the version it had before.
+- `IndexedDbMigrationRecords` *type* — The records of a store as a migration sees them: of any shape, as they were stored by an older version
+- `IndexedDbMigrationStep` *type* — One step of a database's migration list: it upgrades the database to the version of its position in the list (the first step to version 1). Steps run in one transaction, so they may only wait for the requests they make (no `fetch`, no timers): the transaction commits when nothing is pending. A step that throws rolls back the whole upgrade.
+- `IndexedDbMigrationStore` *class* — An object store during a migration: the reads and writes of every store, and changes to its indexes. Its records are untyped, as a migration sees them in an older shape.
+- `IndexedDbOptions` *interface* — Options of an {@link IndexedDb }
+- `IndexedDbOutdatedError` *class* — The database was opened with a newer version than this code knows, by another tab or a newer release of the app: this code must not touch it any more. Show a "reload the page" notice, or fall back to working without the database.
+- `IndexedDbQuery` *type* — Which records a read, count or delete covers: one key, a range of keys, or every record (`undefined`)
+- `IndexedDbQuotaExceededError` *class* — The browser refused a write because the origin's storage quota is used up. Free some space (delete what can be fetched again) and retry.
+- `IndexedDbReader` *class* — The reads a store and its indexes share: single records, counts, and iterations in batches.
+- `IndexedDbSchema` *type* — The types of a database's object stores, by store name. Describe the current version: migration steps work on older shapes and see the stores untyped.
+- `IndexedDbStore` *class* — An object store: reads, writes and iterations of its records. Get it with `db.store(name)`, or with `tx.store(name)` inside `db.transaction(...)`.
+- `IndexedDbStoreSchema` *interface* — The types of one object store: its key, its records and, by index name, the key each index sorts by.
+- `IndexedDbTransaction` *class* — A transaction over several object stores, as `db.transaction(...)` hands it to its body: every read and write of its stores runs in it, so they see one snapshot and are kept or rolled back together.
+- `IndexedDbTransactionOptions` *interface* — Options of `db.store(name, options)` and `db.transaction(..., options)`
+- `IndexedDbUnavailableError` *class* — IndexedDB cannot be used here: there is none (Node, server-side rendering), the browser blocks it (private browsing in some browsers, storage turned off, a sandboxed frame), or it closed the database (e.g. the user cleared the site's data). Fall back to working without the database.
+- `IndexedDbUpdate` *type* — Gives the new value of a record for {@link IndexedDbStore.update}: the value itself keeps the record as it is, `undefined` deletes it. It runs inside the transaction: it must not wait for anything.
+- `KeyRange` *class* — Key ranges for compound (array) keys, and between `IDBKeyRange` and plain {@link IndexedDbKeyBounds}.
+
 ## `@telperion/dom-utils/media`
 
 - `audioLevel` *function* — Iterates the loudness of an audio track with `for await`: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds with a Web Audio `AnalyserNode`.
@@ -58,6 +88,15 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `userMediaTrack` *function* — Opens a camera or microphone track for as long as the iteration runs.
 - `UserMediaTrackConstraints` *type* — Constraints of exactly one kind of track, so `getUserMedia` returns one track
 - `UserMediaTrackOptions` *interface* — Options of {@link userMediaTrack}
+
+## `@telperion/dom-utils/storage`
+
+- `persistStorage` *function* — Asks the browser to keep the origin's storage under storage pressure, with `navigator.storage.persist()`.
+- `storagePersisted` *function* — Reads whether the browser keeps the origin's storage under storage pressure, with `navigator.storage.persisted()`.
+- `storageUsage` *function* — Reads how much of its storage quota the origin uses, with `navigator.storage.estimate()`.
+- `StorageUsage` *interface* — How much of its storage quota the origin uses, from {@link storageUsage}
+- `storageUsages` *function* — Reads the origin's storage usage with `for await`, once right away and then every `interval`.
+- `StorageUsagesOptions` *interface* — Options of {@link storageUsages}
 
 ## `@telperion/dom-utils/style`
 
