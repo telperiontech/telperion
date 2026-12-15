@@ -7,7 +7,7 @@ import { withoutTrailingSlash } from '@telperion/js-utils/url/without-trailing-s
 import { filter, map } from 'rxjs';
 
 import { SEO_OPTIONS } from './seo-options';
-import type { ActivePageSeo, PageSeo, SeoOptions } from './seo.types';
+import type { ActivePageSeo, PageSeo, SeoJsonLd, SeoJsonLdNode, SeoOptions } from './seo.types';
 
 /** A `<meta>` tag the service owns: written when it has content, removed when it has none */
 interface SeoTag {
@@ -21,15 +21,26 @@ interface SeoHead {
   readonly title: string | undefined;
   readonly canonical: string;
   readonly tags: readonly SeoTag[];
+  /** The JSON-LD script's text, `undefined` when the page has no nodes */
+  readonly jsonLd: string | undefined;
+}
+
+/** What a navigation hands the service: the metadata of the defaults and each active route, root first */
+interface SeoNavigation {
+  readonly levels: readonly PageSeo[];
+  readonly path: string;
 }
 
 /**
  * Keeps the document head in step with the active route: title, `description`, `robots`, Open Graph and
- * Twitter card tags, and one `<link rel="canonical">`. Activated by `provideSeo()`; routes set their
+ * Twitter card tags, one `<link rel="canonical">` and one `<script type="application/ld+json">` of schema.org
+ * structured data. Activated by `provideSeo()`; routes set their
  * metadata with {@link Seo.data}.
  *
  * The tags the service owns are written for every page: a tag the active page leaves unset (an
- * `og:image`, a `robots`) is removed, so nothing of the previous page stays after a client-side navigation.
+ * `og:image`, a `robots`, the JSON-LD script) is removed, so nothing of the previous page stays after a
+ * client-side navigation. JSON-LD scripts the app ships itself (without the `data-telperion-seo` attribute)
+ * are left alone.
  * Works while prerendering and on the server: it writes through `DOCUMENT`, `Title` and `Meta`.
  */
 @Injectable({ providedIn: 'root' })
@@ -57,19 +68,26 @@ export class Seo {
   readonly #document = inject(DOCUMENT);
   readonly #options = inject(SEO_OPTIONS);
 
-  /** The metadata of the active page, `undefined` until the first navigation ends */
-  readonly page: Signal<ActivePageSeo | undefined> = toSignal(
+  readonly #navigation: Signal<SeoNavigation | undefined> = toSignal(
     this.#router.events.pipe(
       filter(event => event instanceof NavigationEnd),
-      map(event => Seo.resolve(this.#options.defaults, this.#router.routerState.snapshot.root, event.urlAfterRedirects)),
+      map(event => Seo.navigation(this.#options.defaults, this.#router.routerState.snapshot.root, event.urlAfterRedirects)),
     ),
     { initialValue: undefined },
   );
 
+  /** The metadata of the active page, `undefined` until the first navigation ends */
+  readonly page: Signal<ActivePageSeo | undefined> = computed(() => {
+    const navigation = this.#navigation();
+
+    return navigation && Seo.resolve(this.#options.origin, navigation);
+  });
+
   readonly #head = computed(() => {
+    const navigation = this.#navigation();
     const page = this.page();
 
-    return page && Seo.head(this.#options, page);
+    return navigation && page && Seo.head(this.#options, page, navigation.levels);
   });
 
   /** Writes the head of every page; the only place the document is changed */
@@ -79,7 +97,7 @@ export class Seo {
     if (head) this.#write(head);
   });
 
-  #write({ title, canonical, tags }: SeoHead): void {
+  #write({ title, canonical, tags, jsonLd }: SeoHead): void {
     if (title !== undefined) this.#title.setTitle(title);
 
     tags.forEach(({ attr, key, content }) => {
@@ -90,23 +108,36 @@ export class Seo {
     });
 
     Seo.canonicalLink(this.#document).setAttribute('href', canonical);
+    Seo.writeJsonLd(this.#document, jsonLd);
   }
 
-  /** The page's metadata: the defaults, then each route from the root to the deepest active one */
-  private static resolve(defaults: PageSeo | undefined, root: ActivatedRouteSnapshot, url: string): ActivePageSeo {
-    return Seo.leaf(root).pathFromRoot.reduce<ActivePageSeo>(
-      (page, route) => ({ ...page, ...(route.data[Seo.dataKey] as PageSeo | undefined) }),
-      { ...defaults, path: Seo.withoutQuery(url) },
-    );
+  /** The attribute that marks the JSON-LD script the service owns */
+  private static readonly jsonLdAttribute = 'data-telperion-seo';
+
+  /** The metadata of each level of the page: the defaults, then each route from the root to the deepest active one */
+  private static navigation(defaults: PageSeo | undefined, root: ActivatedRouteSnapshot, url: string): SeoNavigation {
+    return {
+      levels: [defaults, ...Seo.leaf(root).pathFromRoot.map(route => route.data[Seo.dataKey] as PageSeo | undefined)].map(
+        level => level ?? {},
+      ),
+      path: Seo.withoutQuery(url),
+    };
+  }
+
+  /** The page's metadata: each level over the one before; `jsonLd` is left out, it adds up instead (see {@link Seo.jsonLd}) */
+  private static resolve(origin: string, { levels, path }: SeoNavigation): ActivePageSeo {
+    const page = levels.reduce<PageSeo>((resolved, { jsonLd: _, ...level }) => ({ ...resolved, ...level }), {});
+
+    return { ...page, path, url: Seo.withoutQuery(Seo.absolute(origin, page.canonical ?? path)) };
   }
 
   private static leaf(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
     return route.firstChild ? Seo.leaf(route.firstChild) : route;
   }
 
-  private static head(options: SeoOptions, page: ActivePageSeo): SeoHead {
+  private static head(options: SeoOptions, page: ActivePageSeo, levels: readonly PageSeo[]): SeoHead {
     const shareTitle = page.title ?? options.siteName;
-    const url = Seo.withoutQuery(Seo.absolute(options.origin, page.canonical ?? page.path));
+    const { url } = page;
     const image = page.image && { url: Seo.absolute(options.origin, page.image.url), alt: page.image.alt };
 
     return {
@@ -129,7 +160,28 @@ export class Seo {
         { attr: 'name', key: 'twitter:image', content: image?.url },
         { attr: 'name', key: 'twitter:image:alt', content: image?.alt },
       ],
+      jsonLd: Seo.jsonLd(levels, page),
     };
+  }
+
+  /** The nodes of every level joined into one schema.org graph, as script text; `undefined` without nodes */
+  private static jsonLd(levels: readonly PageSeo[], page: ActivePageSeo): string | undefined {
+    const graph = levels.flatMap(level => Seo.jsonLdNodes(level.jsonLd, page));
+
+    return graph.length ? Seo.scriptJson({ '@context': 'https://schema.org', '@graph': graph }) : undefined;
+  }
+
+  /** Any form of `jsonLd` as a list of nodes: a function is called with the page, a node becomes a list of one */
+  private static jsonLdNodes(jsonLd: SeoJsonLd = [], page: ActivePageSeo): readonly SeoJsonLdNode[] {
+    return [typeof jsonLd === 'function' ? jsonLd(page) : jsonLd].flat();
+  }
+
+  /**
+   * JSON that is safe as the text of a `<script>`: `<`, `>` and `&` (and the line separators JavaScript
+   * once rejected) are written as `\u` escapes, so a value holding `</script>` or `<!--` cannot end the tag
+   */
+  private static scriptJson(value: unknown): string {
+    return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, char => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
   }
 
   private static applyTemplate(title: string, template: PageSeo['titleTemplate']): string {
@@ -160,6 +212,30 @@ export class Seo {
     const created = document.createElement('link');
 
     created.setAttribute('rel', 'canonical');
+
+    return document.head.appendChild(created);
+  }
+
+  /**
+   * Keeps the document's one owned JSON-LD script in step: the first one found gets the text (others are
+   * removed), a new one is made when there is none, and none is left when there is no text
+   */
+  private static writeJsonLd(document: Document, json: string | undefined): void {
+    const [script, ...duplicates] = Array.from(
+      document.head.querySelectorAll<HTMLScriptElement>(`script[type="application/ld+json"][${Seo.jsonLdAttribute}]`),
+    );
+
+    duplicates.forEach(duplicate => duplicate.remove());
+
+    if (json === undefined) script?.remove();
+    else (script ?? Seo.jsonLdScript(document)).textContent = json;
+  }
+
+  private static jsonLdScript(document: Document): HTMLScriptElement {
+    const created = document.createElement('script');
+
+    created.setAttribute('type', 'application/ld+json');
+    created.setAttribute(Seo.jsonLdAttribute, '');
 
     return document.head.appendChild(created);
   }
