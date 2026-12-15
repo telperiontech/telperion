@@ -57,10 +57,16 @@ export class IdbChangeChannel {
       const wanted = ({ source }: IdbChangeMessage) => own || source !== id;
 
       channel.addEventListener('message', ({ data }: MessageEvent<IdbChangeMessage>) => wanted(data) && queue.push(data.changes), { signal: ended });
-      ended.addEventListener('abort', () => channel.close(), { once: true });
+      IdbChangeChannel.#onAbort(ended, () => channel.close());
 
       return IdbChangeChannel.#each(queue);
     });
+  }
+
+  /** Runs `task` once `signal` aborts, or now when it already has: a listener added to an aborted signal never runs */
+  static #onAbort(signal: AbortSignal, task: () => void): void {
+    if (signal.aborted) task();
+    else signal.addEventListener('abort', task, { once: true });
   }
 
   static #post(name: string, message: IdbChangeMessage): void {

@@ -11,6 +11,7 @@ Keeps the document head in step with the active route: title, meta description, 
 - 🧩 **Structured data** — schema.org JSON-LD nodes from the defaults and every route on the chain, joined into one `@graph` in one owned `<script type="application/ld+json">`, escaped for safe embedding
 - 🧹 **No leftovers** — a tag the next page leaves unset (`og:image`, `robots`, …) is removed on navigation
 - 🖥️ **SSR and prerendering** — writes through `DOCUMENT`, `Title` and `Meta`, never `window`
+- 🌐 **Origin from runtime config** — `origin` may be a signal, and the options may come from a function that `inject()`s services; every URL is written again when the origin changes
 - ⚡ **Reactive** — the active page is a signal derived from router events; one effect writes the head
 
 ## Installation
@@ -131,6 +132,35 @@ Unlike the other fields, `jsonLd` **adds up** instead of being overridden: the d
 - The JSON is escaped for embedding: `<`, `>`, `&`, U+2028 and U+2029 become `\u` escapes, so a value holding `</script>` cannot end the tag. The parsed data is unchanged.
 - Nodes need no `@context`: the graph carries `https://schema.org`.
 
+### An origin known only at runtime
+
+`origin` may be a `Signal<string>`, and `provideSeo()` also takes a function that returns the options. The function is called once, in an injection context, when the service starts (in an environment initializer, before app initializers run), so it can `inject()` services. Together they let the origin come from a runtime config that is loaded later, e.g. by `provideRuntimeConfig()` of `@telperion/ng-pack/runtime-config`:
+
+```ts
+// app-config.ts
+export const AppConfig = defineRuntimeConfig<{ siteUrl: string }>({
+  normalize: raw => ({ siteUrl: String((raw as { siteUrl?: unknown } | undefined)?.siteUrl ?? '') }),
+});
+
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideRuntimeConfig(AppConfig),
+    provideSeo(() => {
+      const config = inject(AppConfig);
+
+      return { origin: computed(() => config.value()?.siteUrl ?? ''), siteName: 'Example' };
+    }),
+  ],
+};
+```
+
+- Every URL derived from the origin follows it: `<link rel="canonical">`, `og:url`, `og:image`/`twitter:image` built from a path, `Seo.page().url`, and so every JSON-LD node a `jsonLd` function builds from `page.url`. When the origin changes, the head is written again.
+- While the origin is empty (`''`, e.g. before the config has loaded), those URLs are root-relative paths (`/pricing`, `/og.png`); nothing throws. They become absolute as soon as the origin is there.
+- On the server and while prerendering, give the server its config up front (`provideRuntimeConfigSource()`), so the origin is known when the service starts and the rendered HTML holds absolute URLs.
+- A fixed string keeps working as before: `provideSeo({ origin: 'https://example.com', … })`.
+
 ### The active page
 
 The active page is also a signal, e.g. for breadcrumbs:
@@ -141,13 +171,13 @@ readonly page = inject(Seo).page; // Signal<ActivePageSeo | undefined>
 
 ## API Reference
 
-### `provideSeo(options: SeoOptions): EnvironmentProviders`
+### `provideSeo(options: SeoOptions | (() => SeoOptions)): EnvironmentProviders`
 
-Registers the `Seo` service and starts it with the app (no `provideAppInitializer` needed).
+Registers the `Seo` service and starts it with the app (no `provideAppInitializer` needed). A function is called once in an injection context when the service starts, so it may `inject()` services.
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `origin` | `string` | Where the site is served (with the base path, if any); canonical URL, `og:url` and relative image URLs are built from it |
+| `origin` | `string \| Signal<string>` | Where the site is served (with the base path, if any); canonical URL, `og:url` and relative image URLs are built from it. A signal is followed: the head is written again when it changes; while it is empty, those URLs are root-relative |
 | `siteName` | `string` | `og:site_name`; also the title of a page that sets none |
 | `titleTemplate` | `string \| (title: string) => string` | `%s` is replaced by the page title |
 | `defaults` | `PageSeo` | Metadata of every page, under what the routes set |

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TestDb, flush, testDb, uniqueName } from '../../testing/indexed-db';
 import { IndexedDbChange } from './change';
@@ -103,5 +103,18 @@ describe('IndexedDb transactions and changes', () => {
 
     reader.close();
     expect((await next).done).toBe(true);
+  });
+
+  it('closes its channel when the instance had already closed', async () => {
+    const close = vi.spyOn(BroadcastChannel.prototype, 'close');
+
+    reader.close();
+    close.mockClear();
+
+    const changes = reader.changes();
+
+    expect((await changes.next()).done).toBe(true);
+    expect(close).toHaveBeenCalled();
+    close.mockRestore();
   });
 });
