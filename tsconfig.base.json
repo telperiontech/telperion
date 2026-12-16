@@ -87,6 +87,7 @@
       "@telperion/ng-pack/seo": ["libs/ng-pack/seo/src/index.ts"],
       "@telperion/ng-pack/router": ["libs/ng-pack/router/src/index.ts"],
       "@telperion/ng-pack/pagination": ["libs/ng-pack/pagination/src/index.ts"],
+      "@telperion/ng-pack/view-transition": ["libs/ng-pack/view-transition/src/index.ts"],
       "@telperion/ng-ui": ["libs/ng-ui/src/index.ts"],
       "@telperion/ng-ui/form": ["libs/ng-ui/form/src/index.ts"],
       "@telperion/ng-ui/form/field": ["libs/ng-ui/form/field/src/index.ts"],
