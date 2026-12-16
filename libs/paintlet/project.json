@@ -19,6 +19,15 @@
         }
       }
     },
+    "build/worklets": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "inputs": ["{projectRoot}/scripts/write-worklets.mjs", "^production", "production"],
+      "outputs": ["{workspaceRoot}/dist/libs/paintlet/worklets"],
+      "options": {
+        "command": "node libs/paintlet/scripts/write-worklets.mjs dist/libs/paintlet"
+      }
+    },
     "publish": {
       "executor": "nx:run-commands",
       "options": {
@@ -34,6 +43,7 @@
       "options": {
         "commands": [
           "nx run paintlet:build",
+          "nx run paintlet:build/worklets",
           "nx run paintlet:publish/prepare/copy",
           "nx run paintlet:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
           "nx run paintlet:publish/verify-exports",
