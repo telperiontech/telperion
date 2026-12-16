@@ -258,6 +258,48 @@ Drifting dots that bounce off the element edges, joined by lines that fade in as
 
 Each dot makes a whole number of round trips per cycle, so the loop is seamless. The distance travelled scales with the element size, so larger elements need longer durations to keep a calm pace.
 
+## Strict Content-Security-Policy
+
+By default a paintlet's worklet is serialized into a `blob:` URL and loaded with `CSS.paintWorklet.addModule()`. A page whose policy allows scripts only from its own origin (`script-src 'self'`, no `blob:`) blocks that, and the paintlet draws nothing. Serve the worklet files from the page's origin instead:
+
+1. **Ship the worklet files.** The package contains one self-contained ES module per built-in paintlet (no imports), named after its paint name: `worklets/tp-check.js`, `worklets/tp-low-poly-mesh.js`, `worklets/tp-pal-gradient.js`, `worklets/tp-plexus.js`, `worklets/tp-rain.js`, `worklets/tp-ripple.js`. Copy them into your build output, for example with an Angular `assets` entry in `angular.json`:
+
+   ```json
+   { "glob": "*.js", "input": "node_modules/@telperion/paintlet/worklets", "output": "paintlets" }
+   ```
+
+2. **Declare the folder** in the page's `<head>`. The folder ends with `/` and is resolved against the document's base URL:
+
+   ```html
+   <meta name="tp-paintlet-worklets" content="/paintlets/">
+   ```
+
+3. **Import the paintlets as usual.** With the meta element on the page, each paintlet loads `<folder><paint name>.js` (e.g. `/paintlets/tp-low-poly-mesh.js`) instead of a `blob:` URL. Its custom properties, `--tp-*()` CSS functions and animations are registered the same way.
+
+   ```ts
+   import '@telperion/paintlet/low-poly-mesh';
+   ```
+
+With the meta element, every paintlet on the page loads from that folder, your own too. For your own paintlets, write the module with `paintletModuleSource()` at build time, or pass its URL to `registerPaintlet` as `moduleUrl`, which takes precedence over the meta element:
+
+```ts
+// build script (Node)
+import { writeFile } from 'node:fs/promises';
+import { paintletModuleSource } from '@telperion/paintlet/register';
+import { MyPaintlet } from './my-paintlet';
+
+await writeFile('public/paintlets/my-paintlet.js', paintletModuleSource('my-paintlet', MyPaintlet));
+```
+
+```ts
+// app
+import { registerPaintlet } from '@telperion/paintlet/register';
+
+registerPaintlet({ name: 'my-paintlet', worklet: MyPaintlet, moduleUrl: '/paintlets/my-paintlet.js' });
+```
+
+A paint worklet is fetched as a script, so `script-src 'self'` covers it; no `blob:`, `'unsafe-eval'` or `'unsafe-inline'` is needed. Keep the worklet files and the package's JavaScript from the same version, e.g. by copying them from `node_modules` on every build.
+
 ## Browser Support
 
 CSS Paint API is supported in:

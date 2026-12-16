@@ -50,6 +50,7 @@ Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observ
 
 - `ReactiveStorage` *class* — Abstract base class of every reactive storage: the shared `get`/`set`/`patch`/`delete`/`push`/`drop` API.
 - `ReactiveStorageChangeEvent` *interface* — A change to one store, as a storage implementation reports it to {@link ReactiveStorage}. `value` is the store's new content, or `undefined` when the store was removed.
+- `ReactiveStorageLookup` *type* — A store as it is at one moment, read by key path: what {@link ReactiveStorage.lookup} emits. The empty key (default) reads the whole store; a path that does not exist reads `undefined`.
 
 ## `@telperion/reactive-storage/reactive-web-local-storage`
 

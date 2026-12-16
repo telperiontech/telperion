@@ -395,13 +395,15 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 **Import:** `@telperion/ng-pack/router`
 
-Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between.
+Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages.
 
 #### Quick Start
 
 ```typescript
 readonly id = routeParam('id');      // :id of meetings/:id
 readonly tab = queryParam('tab');    // ?tab=members
+
+provideMemoryLocation()              // next to provideRouter(routes)
 
 withViewTransitions(routeTransitionTypes({ '>settings': () => ['open'], 'settings>': () => ['close'] }));
 ```

@@ -75,6 +75,51 @@ describe('registerPaintlet', () => {
     expect(source.startsWith('registerPaint("tp-test", class TestPaintlet')).toBe(true);
   });
 
+  describe('worklet module URL', () => {
+    afterEach(() => document.head.querySelector('meta[name="tp-paintlet-worklets"]')?.remove());
+
+    function declareWorkletFolder(folder: string): void {
+      document.head.insertAdjacentHTML('beforeend', `<meta name="tp-paintlet-worklets" content="${folder}">`);
+    }
+
+    it.each([
+      ['a string', '/paintlets/test.js'],
+      ['a URL', new URL('https://example.com/paintlets/test.js')],
+    ])('loads moduleUrl given as %s instead of a blob', async (_, moduleUrl) => {
+      await expect(registerPaintlet({ name: 'tp-test', worklet: TestPaintlet, moduleUrl })).resolves.toBe(true);
+
+      expect(addModule).toHaveBeenCalledWith(String(moduleUrl));
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      expect(registerProperty).toHaveBeenCalledWith(expect.objectContaining({ name: '--tp-test-color' }));
+    });
+
+    it('loads <name>.js from the folder the meta element declares, relative to the document', async () => {
+      declareWorkletFolder('paintlets/');
+
+      await registerPaintlet({ name: 'tp-test', worklet: TestPaintlet });
+
+      expect(addModule).toHaveBeenCalledWith(new URL('paintlets/tp-test.js', document.baseURI).href);
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    });
+
+    it('prefers moduleUrl over the declared folder', async () => {
+      declareWorkletFolder('/paintlets/');
+
+      await registerPaintlet({ name: 'tp-test', worklet: TestPaintlet, moduleUrl: '/elsewhere/test.js' });
+
+      expect(addModule).toHaveBeenCalledWith('/elsewhere/test.js');
+    });
+
+    it('falls back to a blob when the meta element is empty', async () => {
+      declareWorkletFolder('');
+
+      await registerPaintlet({ name: 'tp-test', worklet: TestPaintlet });
+
+      expect(addModule).toHaveBeenCalledWith('blob:test');
+    });
+  });
+
   it('inserts each rule separately so unsupported rules do not drop the rest', async () => {
     await registerPaintlet({ name: 'tp-test', worklet: TestPaintlet, animations: { 'tp-test-anim': '--tp-test-frame' } });
 

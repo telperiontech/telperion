@@ -295,7 +295,7 @@ export class BoardComponent {
 - **Built on** `ReactiveChromeSyncStorage`, `ReactiveChromeLocalStorage` and `ReactiveChromeSessionStorage` from `@telperion/reactive-storage`. The extension needs the `storage` permission.
 - **Layout:** each store is one item of the area, named after the store, holding the store's value as it is (no JSON strings and no app name: the area belongs to the extension). `chromeSyncStorageSignal('board', 'layout')` reads `layout` of the item `board`, so the service worker reads the same data with `new ReactiveChromeSyncStorage().get('board', 'layout')`.
 - **Changes from elsewhere:** the signals follow the area's `onChanged` event, so writes from the service worker, other extension pages and (for `sync`) the user's other devices reach them.
-- **Timing:** `chrome.storage` answers asynchronously. A signal reads `undefined` until its effect has run and the area has answered; templates render again then. `await defer()` from `@telperion/js-utils`, enough for web storage in a guard, is not enough here: code that must wait for the stored value reads the area once, e.g. `await firstValueFrom(new ReactiveChromeSyncStorage().get('board', 'layout'))`.
+- **Timing:** `chrome.storage` answers asynchronously. A signal reads `undefined` until the area has answered; templates render again then. `await defer()` from `@telperion/js-utils`, enough for web storage in a guard, is not enough here: code that must wait for the stored value reads the area once, e.g. `await firstValueFrom(new ReactiveChromeSyncStorage().get('board', 'layout'))`.
 - **When `chrome` is read:** the providers create their storage when the app first injects it, never at import time, so the entry point can be imported where there is no extension API (tests). The typings of this entry point name no `chrome` types; `@types/chrome` is needed only where your own code uses `chrome.*`.
 
 ## Server-Side Rendering and Prerendering
@@ -412,9 +412,9 @@ From `@telperion/ng-pack/storage-signals/chrome`. A signal of `key` in the item 
 
 ### `storageSignal<T>(storage: ReactiveStorage, store: string, key: StorageKeyType): StorageSignal<T>`
 
-The factory behind every signal above, for any other `ReactiveStorage` of `@telperion/reactive-storage`. Call it in an injection context; the value arrives after its effect has run (and, for an async storage, after the storage has answered).
+The factory behind every signal above, for any other `ReactiveStorage` of `@telperion/reactive-storage`. Call it in an injection context. It reads `undefined` until the storage has answered its first read; on a storage that has answered already, it reads the stored value right away.
 
-`StorageKeyType` is `string | Signal<string | undefined> | undefined`: a key given as a signal is followed as it changes.
+`StorageKeyType` is `string | Signal<string | undefined> | undefined`: a key given as a signal is followed as it changes. The key is read in the same computation as the stored value (from the store's `lookup()`), so after a change every reader gets the new key's value at once, in the same task, and never the previous key's value.
 
 ---
 

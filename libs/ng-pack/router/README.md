@@ -1,6 +1,6 @@
 # @telperion/ng-pack/router
 
-Parameters of the current route as Angular signals, and view transition types by route.
+Parameters of the current route as Angular signals, view transition types by route, and a router history kept in memory instead of the address bar.
 
 ## Motivation
 
@@ -77,9 +77,31 @@ provideRouter(
 
 The second argument is passed on (`skipInitialTransition`). Browsers without types (Chrome before 125) run the transition untyped. For view transitions around a signal write instead of a navigation, see [`viewTransitionSignal`](../view-transition/README.md).
 
+## `provideMemoryLocation`
+
+Keeps the router's history in memory: navigation never reads or changes the address bar. For pages whose URL is not the app's to change, such as a browser extension's new tab or popup, an embedded widget, or a dialog with routes of its own.
+
+```typescript
+import { provideRouter } from '@angular/router';
+import { provideMemoryLocation } from '@telperion/ng-pack/router';
+
+bootstrapApplication(App, {
+  providers: [provideRouter(routes), provideMemoryLocation({ url: '/' })],
+});
+```
+
+`provideMemoryLocation(options?: { url?: string }): EnvironmentProviders`
+
+- **The app's own history.** `routerLink`, `router.navigate()`, guards, `Location.back()` and `Location.forward()` work as usual; they move through the app's history, not the browser's.
+- **Starting point.** The app starts at `url` (`'/'` by default) on every load: nothing of the history survives a reload. Keep what must survive (the open page, a tab) in storage, e.g. with `@telperion/ng-pack/storage-signals`, and navigate to it on start.
+- **Browser semantics.** A push drops the entries after the current one and a replace keeps them. Only moving through the history sends events: a `popstate`, and a `hashchange` when the hash changed. The browser's own Back button does not move the app's history.
+- **`MemoryPlatformLocation`** is the `PlatformLocation` behind it, exported for `{ provide: PlatformLocation, useClass: MemoryPlatformLocation }` (it starts at `'/'`) or for use in tests.
+
+Angular's `MockPlatformLocation` (`@angular/common/testing`) works in a similar way, but it is a testing utility: it also simulates a host, and it is not meant for production code.
+
 ## Notes
 
-- Both read the `ActivatedRoute` of the injection context: call them in a routed component (or a service it provides), not in a root service, which only sees the root route.
+- `routeParam` and `queryParam` read the `ActivatedRoute` of the injection context: call them in a routed component (or a service it provides), not in a root service, which only sees the root route.
 - Outside an injection context, pass an `injector` that can give the `ActivatedRoute`, e.g. a routed component's.
 - The signals have a value from the start (`ActivatedRoute`'s maps replay theirs) and change only when the parameter does.
 - `@angular/router` is an optional peer dependency of `@telperion/ng-pack`; this entry point needs it.

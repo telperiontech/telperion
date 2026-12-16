@@ -44,6 +44,17 @@ export interface RegisterPaintletOptions {
   name: string;
   /** Self-contained worklet class. */
   worklet: PaintletClass;
+  /**
+   * URL of the paint worklet module to load instead of serializing `worklet`
+   * into a `blob:` URL, for pages whose Content-Security-Policy blocks `blob:`
+   * scripts. The module must call `registerPaint(name, …)`, e.g. a file
+   * written from `paintletModuleSource()`.
+   *
+   * Defaults to `<name>.js` in the folder declared by
+   * `<meta name="tp-paintlet-worklets" content="/paintlets/">` when the page
+   * has that element, else to a `blob:` URL.
+   */
+  moduleUrl?: string | URL;
   /** Custom properties to register. Defaults to `worklet.PROPERTIES`. */
   properties?: readonly CSSPropertyDefinition[];
   /** Arguments of the generated `--<name>()` CSS function. */
