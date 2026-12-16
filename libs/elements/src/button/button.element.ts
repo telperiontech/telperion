@@ -43,6 +43,8 @@ declare global {
  *   disabled (see {@link ImplicitSubmissionController}).
  * - When `disabled`, blocks click and keyboard activation and updates `aria-disabled`.
  * - Announces `role="button"` to assistive technology via `ElementInternals`.
+ * - With `pressed` set it is a toggle button: `aria-pressed` is announced through `ElementInternals`,
+ *   so no ARIA attribute is needed on the host. The consumer flips `pressed` (e.g. on `click`).
  *
  * Color is supplied through {@link ShadeMixerLitElement}: pick a palette token via `color`,
  * then lighten or darken it through `shade` (`0`&ndash;`1000`, `500` is the base color).
@@ -58,6 +60,7 @@ declare global {
  * @attr {"solid" | "outline" | "ghost" | "text"} [variant="solid"] - Visual treatment.
  * @attr {"button" | "submit" | "reset"} [type="button"] - Native button semantics.
  * @attr {boolean} [disabled=false] - Disables interaction and removes the button from the tab order.
+ * @attr {"true" | "false"} [pressed] - Makes it a toggle button and states whether it is pressed (`aria-pressed` through `ElementInternals`). `pressed` or `pressed="true"` is pressed, `pressed="false"` is not pressed, no attribute is not a toggle button. Reflected as `"true"` / `"false"`.
  * @attr {string} [color="contrast"] - Palette token (`primary`, `secondary`, `success`, &hellip;) inherited from {@link ShadeMixerLitElement}.
  * @attr {number} [shade=500] - Shade between `0` (lightest) and `1000` (darkest); `500` is the base color.
  * @attr {"none" | "black" | "white"} [mixer="none"] - Auto-derived from `shade` (read-only output).
@@ -195,6 +198,15 @@ export class ButtonElement extends ShadeMixerLitElement {
     return style;
   })();
 
+  /**
+   * `pressed` attribute ⇄ property: like `aria-pressed`, `"false"` is a state of its own, so a
+   * plain boolean attribute cannot carry it. A missing attribute is `null` (not a toggle button).
+   */
+  private static readonly pressedConverter = {
+    fromAttribute: (value: string | null): boolean | null => (value === null ? null : value !== "false"),
+    toAttribute: (value: boolean | null): string | null => value?.toString() ?? null,
+  };
+
   @property({ type: String, reflect: true })
   variant: ButtonVariant = "solid";
 
@@ -212,6 +224,13 @@ export class ButtonElement extends ShadeMixerLitElement {
    */
   @property({ type: Boolean, reflect: true })
   disabled = false;
+
+  /**
+   * Toggle state, announced as `aria-pressed` through `ElementInternals`: `true` pressed, `false`
+   * not pressed, `null` (the default) not a toggle button. The button does not flip it itself.
+   */
+  @property({ reflect: true, converter: ButtonElement.pressedConverter })
+  pressed: boolean | null = null;
 
   readonly #internals: ElementInternals;
 
@@ -254,6 +273,10 @@ export class ButtonElement extends ShadeMixerLitElement {
     if (changed.has("disabled")) {
       this.setAttribute("tabindex", this.disabled ? "-1" : "0");
       this.#internals.ariaDisabled = this.disabled ? "true" : "false";
+    }
+
+    if (changed.has("pressed")) {
+      this.#internals.ariaPressed = this.pressed?.toString() ?? null;
     }
   }
 
