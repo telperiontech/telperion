@@ -1,18 +1,9 @@
-import { ReactiveStorage } from '@telperion/reactive-storage';
-import { observableSignalToSignal } from "@telperion/ng-pack/utils";
+import { ReactiveStorage, type ReactiveStorageLookup } from '@telperion/reactive-storage';
 import { computed, Signal, WritableSignal } from "@angular/core";
-import { map } from "rxjs";
+import { toSignal } from "@angular/core/rxjs-interop";
 
-/** A value of the storage with the key it was read for; `undefined` before anything was read */
-interface KeyedValue<T> {
-  key: string | undefined;
-  value: T | null | undefined;
-}
-
-/** The delivered value when it was read for `key`; `undefined` while the value of `key` has not arrived yet */
-function valueForKey<T>({ key: deliveredKey, value }: KeyedValue<T>, key: string): T | null | undefined {
-  return deliveredKey === key ? value : undefined;
-}
+/** What a storage signal reads before the storage has answered: nothing, whatever the key */
+const NOTHING_STORED: ReactiveStorageLookup = () => undefined!;
 
 /**
  * A specialized writable signal interface for browser storage that extends Angular's WritableSignal
@@ -101,15 +92,17 @@ export type StorageKeyType = string | Signal<string | undefined> | undefined;
  *   `@telperion/ng-pack/storage-signals/chrome` for `chrome.storage`
  *
  * Use it directly for any other {@link ReactiveStorage}. Call it in an injection context: the
- * signal reads the storage through an effect, so the stored value arrives only after that effect
- * has run (and, for an async storage, after the storage has answered). Until then it reads `undefined`.
+ * signal subscribes to the store when it is created. It reads `undefined` until the storage has
+ * answered its first read (a storage loads asynchronously); on a storage that has answered already,
+ * it reads the stored value right away.
  *
- * When the key is a signal and changes, the signal reads `undefined` until the value of the new key has
- * arrived, never the value of the previous key: a reader in the same task, a `computed` or an effect
- * that runs before the signal's own effect cannot pair the new key with the old key's value.
+ * A key given as a signal is read in the same computation as the stored value: when the key changes,
+ * the signal reads the new key's value at once, in every reader (the same task, a `computed`, an
+ * effect in any order). It never pairs a key with the value of another key.
  *
  * The function:
- * 1. Converts the ReactiveStorage Observable into an Angular signal using `observableToSignal`
+ * 1. Converts the store's {@link ReactiveStorage.lookup} into an Angular signal with `toSignal`, and
+ *    reads the key from it in a `computed`
  * 2. Creates a Proxy that intercepts calls to add `set`, `update`, and `delete` methods
  * 3. Ensures all storage operations propagate to both the underlying storage and the signal
  *
@@ -144,15 +137,10 @@ export function storageSignal<T>(
 ): StorageSignal<T> {
   const resolvedKey = typeof key === 'string' || key === undefined ? () => key : key;
   const currentKey = computed(() => resolvedKey() ?? '');
-  // Each value carries the key it was read for: between a key change and the effect that reads the
-  // new key, the delivered value is still the old key's, and reading it must not pair it with the new key
-  const source$ = computed(() => {
-    const deliveredKey = currentKey();
-
-    return storage.get<T>(store, deliveredKey).pipe(map((value) => ({ key: deliveredKey, value })));
-  });
-  const delivered = observableSignalToSignal<KeyedValue<T>>(source$, { key: undefined, value: undefined });
-  const source = computed(() => valueForKey(delivered(), currentKey()));
+  // The store is subscribed to once, whatever the key; the key is read from it in the same computation
+  // as the key itself, so no read can see a key together with the value of another
+  const read = toSignal(storage.lookup(store), { initialValue: NOTHING_STORED });
+  const source = computed(() => read()<T | null | undefined>(currentKey()));
 
   function setter(value: T | null | undefined) {
     storage.set(store, currentKey(), value);

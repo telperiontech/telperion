@@ -28,7 +28,7 @@
     "rxjs": "*",
     "@telperion/dom-utils": "^2.3.0",
     "@telperion/js-utils": "^4.1.0",
-    "@telperion/rx-utils": "^1.12.0",
+    "@telperion/rx-utils": "^1.15.0",
     "@telperion/ts-utils": "^1.1.5"
   },
   "type": "module",
