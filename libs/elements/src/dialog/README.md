@@ -59,6 +59,18 @@ drives `open` and also listens to `tp-dialog-close` never loops.
 `returnValue` is the `value` of the button that submitted a `form[method=dialog]`, and `""` when
 the dialog was dismissed (it is reset each time the dialog opens).
 
+## Focus
+
+Opening the dialog moves the focus into it, as the native `showModal()` does (to an `[autofocus]`
+element, else to the first focusable one). Every close, by the user or with `open = false`, gives the
+focus back to the element that had it when the dialog opened.
+
+The native dialog does that itself, with one gap: when the focus was inside an `<iframe>` (the
+dialog was opened from a frame), Chromium records no previously focused element and leaves the focus
+on `body`. `<tp-dialog>` remembers `document.activeElement` on open (the `<iframe>` element in that
+case) and, after the close, focuses it again if it is still connected and the focus was left on
+`body` or in the closed dialog. When anything else has the focus, it is left there.
+
 ## Forms in the dialog
 
 The content is slotted, so it is not a DOM descendant of the inner `<dialog>` and the browser would
