@@ -1,6 +1,18 @@
 import { ReactiveStorage } from '@telperion/reactive-storage';
 import { observableSignalToSignal } from "@telperion/ng-pack/utils";
 import { computed, Signal, WritableSignal } from "@angular/core";
+import { map } from "rxjs";
+
+/** A value of the storage with the key it was read for; `undefined` before anything was read */
+interface KeyedValue<T> {
+  key: string | undefined;
+  value: T | null | undefined;
+}
+
+/** The delivered value when it was read for `key`; `undefined` while the value of `key` has not arrived yet */
+function valueForKey<T>({ key: deliveredKey, value }: KeyedValue<T>, key: string): T | null | undefined {
+  return deliveredKey === key ? value : undefined;
+}
 
 /**
  * A specialized writable signal interface for browser storage that extends Angular's WritableSignal
@@ -92,6 +104,10 @@ export type StorageKeyType = string | Signal<string | undefined> | undefined;
  * signal reads the storage through an effect, so the stored value arrives only after that effect
  * has run (and, for an async storage, after the storage has answered). Until then it reads `undefined`.
  *
+ * When the key is a signal and changes, the signal reads `undefined` until the value of the new key has
+ * arrived, never the value of the previous key: a reader in the same task, a `computed` or an effect
+ * that runs before the signal's own effect cannot pair the new key with the old key's value.
+ *
  * The function:
  * 1. Converts the ReactiveStorage Observable into an Angular signal using `observableToSignal`
  * 2. Creates a Proxy that intercepts calls to add `set`, `update`, and `delete` methods
@@ -127,22 +143,30 @@ export function storageSignal<T>(
   key: StorageKeyType
 ): StorageSignal<T> {
   const resolvedKey = typeof key === 'string' || key === undefined ? () => key : key;
-  const source$ = computed(() => storage.get<T>(store, resolvedKey() ?? ''));
-  const source = observableSignalToSignal(source$, undefined);
+  const currentKey = computed(() => resolvedKey() ?? '');
+  // Each value carries the key it was read for: between a key change and the effect that reads the
+  // new key, the delivered value is still the old key's, and reading it must not pair it with the new key
+  const source$ = computed(() => {
+    const deliveredKey = currentKey();
+
+    return storage.get<T>(store, deliveredKey).pipe(map((value) => ({ key: deliveredKey, value })));
+  });
+  const delivered = observableSignalToSignal<KeyedValue<T>>(source$, { key: undefined, value: undefined });
+  const source = computed(() => valueForKey(delivered(), currentKey()));
 
   function setter(value: T | null | undefined) {
-    storage.set(store, resolvedKey() ?? '', value);
+    storage.set(store, currentKey(), value);
   }
 
   function updater(updaterFn: (value: T | null | undefined) => T | null | undefined) {
     const currentValue = source();
     const newValue = updaterFn(currentValue);
 
-    storage.set(store, resolvedKey() ?? '', newValue);
+    storage.set(store, currentKey(), newValue);
   }
 
   function deleter() {
-    storage.delete(store, resolvedKey() ?? '');
+    storage.delete(store, currentKey());
   }
 
   return new Proxy(source as StorageSignal<T>, {
@@ -157,6 +181,8 @@ export function storageSignal<T>(
           return updater;
         case 'delete':
           return deleter;
+        case 'asReadonly':
+          return () => source;
         default:
           return Reflect.get(target, prop, receiver);
       }
