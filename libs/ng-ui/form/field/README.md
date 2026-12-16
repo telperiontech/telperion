@@ -211,23 +211,28 @@ and the inherited text colour.
 
 | Variable | Default | Used by |
 | --- | --- | --- |
-| `--tui-field-background` | `var(--tp-color-white, white)` | the control box of `tui-field`, the segments of `tui-choice-field` |
+| `--tui-field-background` | `Canvas` | the control box of `tui-field`, the segments of `tui-choice-field` |
 
-The default follows the `--tp-color-white` token of `@telperion/elements`, so a
-palette set there carries over. For a dark theme, override the variable where
-the app switches themes:
+The default is the `Canvas` system colour: the page colour of the used
+[`color-scheme`](https://developer.mozilla.org/docs/Web/CSS/color-scheme). A
+page without a `color-scheme` is light, so its fields are white; a page (or a
+part of it) with `color-scheme: dark` gets dark fields without setting the
+variable, next to the `CanvasText` text the browser gives it.
 
 ```css
-/* App with a class-based dark theme */
-.dark {
-  --tui-field-background: var(--color-neutral-900);
+/* Follow the OS setting: fields, inputs and scrollbars all switch */
+:root {
+  color-scheme: light dark;
 }
 
-/* App that follows the OS setting */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --tui-field-background: var(--color-neutral-900);
-  }
+/* A class-based dark theme */
+.dark {
+  color-scheme: dark;
+}
+
+/* Fields of the theme's own colour, e.g. on a tinted card */
+.card-muted {
+  --tui-field-background: var(--color-neutral-50);
 }
 
 /* One field only */
@@ -235,6 +240,9 @@ tui-field.compact {
   --tui-field-background: transparent;
 }
 ```
+
+Up to 1.11 the default was `var(--tp-color-white, white)`; an app that set
+`--tp-color-white` to colour its fields sets `--tui-field-background` instead.
 
 Set the text colour for the dark theme as well (e.g. on `body`): the field
 inherits it, and Tailwind's preflight makes the projected input transparent, so

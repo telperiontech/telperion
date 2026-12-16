@@ -13,13 +13,15 @@ Define them in `@theme`. A colour with shades (`neutral-50` … `neutral-950`) n
 
 ## The field background
 
-Fields fill with `--tui-field-background`, falling back to `--tp-color-white` (the palette of `@telperion/elements`) and then `white`. Set it for a dark scheme, or for fields on a tinted card:
+Fields fill with `--tui-field-background`, falling back to `Canvas`, the page colour of the used `color-scheme`: white on a light page, dark under `color-scheme: dark` (or `light dark` on a dark OS). Set the variable for fields of your theme's own colour, or for fields on a tinted card:
 
 ```css
-@media (prefers-color-scheme: dark) {
-  :root {
-    --tui-field-background: var(--color-neutral-900);
-  }
+:root {
+  color-scheme: light dark;
+}
+
+.dark-theme {
+  --tui-field-background: var(--color-neutral-900);
 }
 
 .card-muted {
