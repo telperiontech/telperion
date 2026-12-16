@@ -122,6 +122,7 @@
     "media/",
     "media/audio/",
     "media/audio/audio-level",
+    "media/display-media-failure",
     "media/display-media-tracks",
     "media/media-devices",
     "media/user-media-track",

@@ -79,6 +79,9 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 
 - `audioLevel` *function* — Iterates the loudness of an audio track with `for await`: the RMS of its samples, from 0 (silence) to 1 (full scale), read every `interval` milliseconds with a Web Audio `AnalyserNode`.
 - `AudioLevelOptions` *interface* — Options of {@link audioLevel}
+- `displayMediaFailure` *function* — Tells why a `getDisplayMedia` request (e.g. `displayMediaTracks`) did not start, from its error: whether the user dismissed the picker themself (stay silent) or something refused or broke (say so).
+- `DisplayMediaFailure` *type* — Why a screen capture did not start, as {@link displayMediaFailure} tells it:
+- `DisplayMediaFailureOptions` *interface* — Options of {@link displayMediaFailure}
 - `displayMediaSupported` *function* — Whether this browser can capture a screen, window or tab (`getDisplayMedia`). Phone browsers cannot: hide the share button there.
 - `displayMediaTracks` *function* — Captures a screen, window or tab the user picks, for as long as the iteration runs.
 - `DisplayMediaTracks` *interface* — The tracks of a screen capture, as {@link displayMediaTracks} yields them
