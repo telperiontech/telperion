@@ -414,7 +414,7 @@ From `@telperion/ng-pack/storage-signals/chrome`. A signal of `key` in the item 
 
 The factory behind every signal above, for any other `ReactiveStorage` of `@telperion/reactive-storage`. Call it in an injection context; the value arrives after its effect has run (and, for an async storage, after the storage has answered).
 
-`StorageKeyType` is `string | Signal<string | undefined> | undefined`: a key given as a signal is followed as it changes.
+`StorageKeyType` is `string | Signal<string | undefined> | undefined`: a key given as a signal is followed as it changes. After a change the signal reads `undefined` until the new key's value has arrived, never the previous key's value.
 
 ---
 
