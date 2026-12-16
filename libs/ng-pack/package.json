@@ -68,7 +68,10 @@
     "structured-data",
     "schema-org",
     "chrome-storage",
-    "chrome-extension"
+    "chrome-extension",
+    "router",
+    "memory-router",
+    "platform-location"
   ],
   "scripts": {
     "ng": "ng"
