@@ -53,6 +53,7 @@
       "executor": "@telperion/nx-utils:fill-package-json-v2",
       "options": {
         "outputPath": "dist/libs/paintlet",
+        "sideEffects": ["**/index.js", "**/index.cjs", "**/*.paintlet.js", "**/*.paintlet.cjs", "fesm/*.mjs"],
         "populateExports": {}
       }
     },
