@@ -235,6 +235,7 @@ Framework-agnostic popover element built on the native [Popover API](https://dev
   - Single axis or single keyword (e.g. `top to bottom`, `start`, `bottom`)
 - Inline keywords: `start | center | end`; block keywords: `top | middle | bottom`
 - Optional `trigger="click" | "hover"` (hover also opens on focus)
+- `focus-on-open` focuses the first `[autofocus]` (or focusable) element on open, also in cross-origin subframes where the native `autofocus` is blocked
 - Use plain CSS `margin` on the popover for a gap from its anchor
 - Automatic edge-flipping via the default `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` (override with `position-try-fallbacks: none`)
 - Light-DOM rendering; no JS positioning loop
@@ -321,6 +322,7 @@ Framework-agnostic, form-associated button built with Lit. Behaves like the nati
 - `Space` / `Enter` activation matching native button semantics
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">` (and submits nothing while it is disabled), as browsers do for native buttons
 - Announces `role="button"` to assistive technology through element internals
+- Toggle buttons with `pressed` (`true` / `false` / `null`), announced as `aria-pressed` through element internals, so the host needs no ARIA attribute (attribute-based checkers such as axe cannot see element-internals roles; see the README)
 - Palette-driven color via the shared `ShadeMixerLitElement` mixin: pick a `color` token (`primary`, `secondary`, `success`, &hellip;) and tune intensity with `shade` (`0`&ndash;`1000`, `500` is the base color); `mixer` (`none` / `black` / `white`) is auto-derived from `shade`
 - **Themable design system**: every palette token (`--tp-color-primary`, `--tp-color-success`, &hellip;) is overridable at `:root` or any ancestor; add brand-specific names with a single rule (`tp-button[color="brand"] { --tp-element-color: …; }`)
 - Light-DOM rendering so consumer styling (Tailwind, CSS variables, design tokens) applies directly; pure-CSS hover, focus, and active transitions
@@ -393,6 +395,7 @@ A modal dialog whose state is the `open` property, built on the native `<dialog>
 - When the user closes it (`Esc`, the backdrop with `closedby="any"`, a `form[method=dialog]` in its content) `open` turns `false` and `tp-dialog-close` fires with `{ returnValue }`; closing it from outside fires nothing
 - `closedby` (`any` / `closerequest` / `none`) forwarded to the native dialog
 - Slotted `form[method=dialog]` closes it with the submitter's `value`, as with a native dialog
+- Every close gives the focus back to the element that had it on open, also when that was an `<iframe>` (where the native dialog leaves the focus on `body`)
 - Confirm dialogs are plain content plus buttons; themed through `--tp-dialog-*` variables and `::part(dialog)`
 
 #### JS/TS
