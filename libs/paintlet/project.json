@@ -55,7 +55,7 @@
     "publish/prepare/copy": {
       "executor": "@telperion/nx-utils:copy",
       "options": {
-        "input": ["libs/paintlet/README.md", "libs/paintlet/LICENSE"],
+        "input": ["libs/paintlet/README.md", "libs/paintlet/LICENSE", "libs/paintlet/bin"],
         "output": "dist/libs/paintlet"
       }
     },

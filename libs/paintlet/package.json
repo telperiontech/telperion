@@ -29,6 +29,9 @@
   "module": "./index.js",
   "main": "./index.cjs",
   "typings": "./index.d.ts",
+  "bin": {
+    "tp-paintlet": "./bin/tp-paintlet.mjs"
+  },
   "dependencies": {
     "tslib": "*"
   },
