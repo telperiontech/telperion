@@ -230,13 +230,13 @@ const storage = new ReactiveIndexedDb<'player' | 'peers'>(db, 'settings');
 
 All methods are available on storage instances:
 
-#### `get<T>(storeName: string, key?: string): Observable<T>`
+#### `get<T>(storeName: string, key?: string | Promise<string> | Observable<string>): Observable<T>`
 
 Get an Observable that emits the current value and all future updates.
 
 **Parameters:**
 - `storeName`: Name of the storage store
-- `key` (optional): Property path using dot notation (e.g., `'user.settings.theme'`). Empty string or omit for entire store.
+- `key` (optional): Property path using dot notation (e.g., `'user.settings.theme'`). Empty string or omit for entire store. Given as an Observable, the value follows the latest key: once a new key has arrived, no value of an earlier key is emitted.
 
 **Returns:** `Observable<T>` that emits on value changes
 
@@ -252,6 +252,20 @@ storage.get('user', 'profile.email').subscribe(email => console.log(email));
 storage.get<string>('user', 'profile.name').subscribe(name => {
   // name is typed as string
 });
+
+// A key that changes: the device id of whoever is signed in
+storage.get<string>('device', userId$.pipe(map(id => `${id}.id`))).subscribe(deviceId => console.log(deviceId));
+```
+
+#### `lookup(storeName: string): Observable<ReactiveStorageLookup>`
+
+Get an Observable of the store as a function that reads it by key path (`read<T>(key?: string): T`). It emits the store as it is now and again whenever that store changes (changes of other stores do not emit). Reading a key from the latest function gives what `get` gives for that key at that moment.
+
+Use it when the key comes from another reactive system and each key must be read at once: subscribe once, keep the latest function, call it with the current key. Angular's storage signals in `@telperion/ng-pack/storage-signals` are built this way:
+
+```typescript
+const read = toSignal(storage.lookup('device'), { initialValue: () => undefined });
+const deviceId = computed(() => read()<string>(`${userId()}.id`)); // always the signed-in user's id
 ```
 
 #### `set(storeName: string, key: string, value: any): Promise<void>`

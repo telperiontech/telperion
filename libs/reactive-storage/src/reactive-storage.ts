@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Observable, Subject, distinctUntilChanged, filter, firstValueFrom, from, map, merge, startWith, switchMap } from "rxjs";
+import { Observable, Subject, combineLatest, distinctUntilChanged, filter, firstValueFrom, from, map, merge, startWith, switchMap } from "rxjs";
 import { compact } from "@telperion/js-utils/array/compact";
 import { compact as compactObject } from "@telperion/js-utils/object/compact";
 import { deepFreeze } from "@telperion/js-utils/object/deep-freeze";
 import { jsonEqual } from "@telperion/js-utils/object/json-equal";
+import { fromMaybeAsync, type MaybeAsync } from "@telperion/rx-utils/from-maybe-async";
 import { shareLast } from "@telperion/rx-utils/operators/share-last";
 import { FifoPromise } from "@telperion/ts-utils/fifo-promise";
 
@@ -26,6 +27,12 @@ export interface ReactiveStorageChangeEvent<S = string> {
   value: any;
 }
 
+/**
+ * A store as it is at one moment, read by key path: what {@link ReactiveStorage.lookup} emits.
+ * The empty key (default) reads the whole store; a path that does not exist reads `undefined`.
+ */
+export type ReactiveStorageLookup = <T = any>(key?: string) => T;
+
 /** The part of the Web Locks API the storages use: one task at a time per lock name, across tabs and frames */
 interface StorageLocks {
   request<T>(name: string, task: () => Promise<T>): Promise<T>;
@@ -40,6 +47,9 @@ interface StorageLocks {
  *
  * - `get()` returns an Observable that emits the current value right away and again whenever it changes.
  *   Repeats of the same value (`===`) are skipped, so a primitive at a path emits only when it changes.
+ *   The key can be an Observable: every value then belongs to the latest key, never to an earlier one.
+ * - `lookup()` emits the store itself as a function that reads it by key, for code that brings the key
+ *   from another reactive system (an Angular signal, say) and must pair each key with its value at once.
  * - Emitted values are deep-frozen: copy them before changing them.
  * - Writes return a Promise that resolves once subscribers have been notified. Writes from every
  *   storage instance run one at a time, first in first out; one that takes longer than a second
@@ -151,23 +161,55 @@ export abstract class ReactiveStorage<S extends string = string> {
    * Observable of a store, or of one value inside it, that emits the current value and then every change.
    *
    * The value is `undefined` while the store or path does not exist. Emitted values are deep-frozen.
+   * The key can change over time: given as an Observable, the value follows its latest key, and no
+   * value of an earlier key is emitted after a new key has arrived.
    *
    * Example usage:
    * ```ts
    * storage.get('user').subscribe((user) => console.log(user));           // whole store
    * storage.get<string>('user', 'profile.name').subscribe(console.log); // one value
+   * storage.get<string>('device', userId$).subscribe(console.log);      // the value of each user id
    * ```
    *
    * @template T - Type of the value at `key`
    * @param storeName - Store to read
-   * @param key - Dot-separated path inside the store; empty (default) for the whole store
+   * @param key - Dot-separated path inside the store, or a Promise or Observable of it; empty (default) for the whole store
    * @returns Observable of the value, which never completes
    */
-  get<T = Record<string, any>>(storeName: S, key = ''): Observable<T> {
-    return this.#stream$.pipe(
-      // The store by name first: store names may contain dots, key paths are split on them
-      map(allData => ReactiveStorage.extractData(allData[storeName], key)),
+  get<T = Record<string, any>>(storeName: S, key: MaybeAsync<string> = ''): Observable<T> {
+    return combineLatest([this.lookup(storeName), fromMaybeAsync(key)]).pipe(
+      map(([read, path]) => read<T>(path)),
       distinctUntilChanged()
+    );
+  }
+
+  /**
+   * Observable of a store as a function that reads it by key path: it emits the store as it is now,
+   * and again whenever the store changes (changes of other stores do not emit).
+   *
+   * Reading a key from the latest function gives what {@link get} gives for that key at that moment.
+   * Use it where the key comes from somewhere else and each key must be read at once, synchronously:
+   * subscribe once, keep the latest function, and call it with the current key. The key never has to
+   * wait for a new subscription.
+   *
+   * Example usage:
+   * ```ts
+   * storage.lookup('device').subscribe((read) => console.log(read<string>('alice.id')));
+   *
+   * // Angular: the key is a signal, the value follows it in the same computation
+   * const read = toSignal(storage.lookup('device'), { initialValue: () => undefined });
+   * const id = computed(() => read()<string>(`${userId()}.id`));
+   * ```
+   *
+   * @param storeName - Store to read
+   * @returns Observable of the store's lookup function, which never completes
+   */
+  lookup(storeName: S): Observable<ReactiveStorageLookup> {
+    return this.#stream$.pipe(
+      map((allData) => allData[storeName]),
+      distinctUntilChanged(),
+      // The store by name first: store names may contain dots, key paths are split on them
+      map((store): ReactiveStorageLookup => (key = '') => ReactiveStorage.extractData(store, key))
     );
   }
 
