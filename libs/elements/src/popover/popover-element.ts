@@ -75,6 +75,11 @@ declare global {
      *   `manual` opts out.
      * @attr trigger - How the resolved target opens the popover.
      *   `click` (default), `manual`, or `hover` (also opens on focus).
+     * @attr focus-on-open - Boolean. When the popover opens, move the focus
+     *   to its first `[autofocus]` element, or to its first focusable one
+     *   when none is marked. Use it for a popover that acts as a small dialog
+     *   (`role="dialog"`): the native `autofocus` is blocked in cross-origin
+     *   subframes. The native focus return on hide is unchanged.
      */
     "tp-popover": PopoverElement;
   }
@@ -170,6 +175,14 @@ export class PopoverElement extends LitElement {
   @property({ reflect: true })
   trigger: "manual" | "click" | "hover" = "click";
 
+  /**
+   * When the popover opens, focus its first `[autofocus]` element, or its first focusable one.
+   * The native popover focuses an `[autofocus]` element itself, but browsers block that in
+   * cross-origin subframes; this does it on the `toggle` event, where nothing blocks it.
+   */
+  @property({ type: Boolean, reflect: true, attribute: "focus-on-open" })
+  focusOnOpen = false;
+
   /** Per-instance anchor id (without the leading `--`). */
   readonly #anchorId = uniqueId("tp-popover");
 
@@ -201,6 +214,7 @@ export class PopoverElement extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener("toggle", this.#onToggle);
     this.#syncMode();
     this.#syncAnchor();
     this.#syncPosition();
@@ -209,6 +223,7 @@ export class PopoverElement extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener("toggle", this.#onToggle);
     this.#clearTrigger();
     this.#releaseAnchor();
   }
@@ -234,6 +249,37 @@ export class PopoverElement extends LitElement {
     if (this.getAttribute("popover") !== value) {
       this.setAttribute("popover", value);
     }
+  }
+
+  // -- Focus on open -------------------------------------------------------
+
+  /**
+   * Elements that can take the focus, in the order {@link PopoverElement.focusTarget} tries them:
+   * a marked one first, then any focusable one. Disabled, hidden or `tabindex="-1"` matches are
+   * skipped there.
+   */
+  private static readonly focusable = [
+    "[autofocus]",
+    'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]',
+  ];
+
+  /** The popover opened: with `focus-on-open`, move the focus in, unless it is there already. */
+  #onToggle = (event: Event): void => {
+    if (!this.focusOnOpen || (event as ToggleEvent).newState !== "open" || this.contains(document.activeElement)) return;
+
+    PopoverElement.focusTarget(this)?.focus();
+  };
+
+  /** The first element in `root` that matches a {@link PopoverElement.focusable} selector and can take the focus. */
+  private static focusTarget(root: HTMLElement): HTMLElement | undefined {
+    return PopoverElement.focusable
+      .flatMap(selector => [...root.querySelectorAll<HTMLElement>(selector)])
+      .find(PopoverElement.canFocus);
+  }
+
+  /** Whether `el` takes the focus: enabled, rendered, and not taken out with `tabindex="-1"` (unless it is marked `autofocus`). */
+  private static canFocus(el: HTMLElement): boolean {
+    return !el.matches(":disabled, [inert], [inert] *") && (el.tabIndex >= 0 || el.hasAttribute("autofocus")) && el.checkVisibility();
   }
 
   // -- Anchor resolution ----------------------------------------------------

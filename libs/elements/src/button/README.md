@@ -10,6 +10,7 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
 - Announces `role="button"` and toggles `aria-disabled` automatically
+- Toggle buttons through `pressed`: `aria-pressed` is announced through `ElementInternals`, with no ARIA attribute on the host
 - Palette-driven color via `color` (`primary`, `secondary`, `success`, &hellip;) and `shade` (`0`&ndash;`1000`); `mixer` is auto-derived from `shade`
 - Light-DOM rendering &mdash; consumer CSS / Tailwind / design tokens apply directly
 - Icon + text out of the box: content is an inline flex row, centred vertically with a `0.5em` gap, so `<tp-button><tp-icon>add</tp-icon> Add</tp-button>` needs no extra classes
@@ -33,6 +34,7 @@ A button with only text looks the same as an inline block: same size, no extra s
 | `variant`  | `solid` \| `outline` \| `ghost` \| `text`                                                     | `solid`     | Visual treatment. `ghost` is `outline` without the border.                                   |
 | `type`     | `button` \| `submit` \| `reset`                                                               | `button`    | Native button semantics. `submit` / `reset` act on the associated `<form>`.                  |
 | `disabled` | boolean                                                                                       | `false`     | Removes the button from the tab order and blocks click/keyboard activation.                  |
+| `pressed`  | `"true"` \| `"false"` (property `boolean \| null`)                                            | _(none)_    | Makes it a toggle button (`aria-pressed`). `pressed` / `pressed="true"` is pressed, `pressed="false"` not pressed, no attribute is not a toggle button. Reflected. |
 | `color`    | `contrast` \| `primary` \| `secondary` \| `tertiary` \| `quaternary` \| `success` \| `danger` \| `warning` \| `neutral` | `contrast`  | Palette token (inherited from `ShadeMixerLitElement`).                                       |
 | `shade`    | `0`&ndash;`1000`                                                                              | `500`       | Lighten/darken the chosen color. `500` is the base; lower mixes white, higher mixes black.   |
 | `mixer`    | `none` \| `black` \| `white`                                                                  | `none`      | Read-only output, derived from `shade`. Reflects which side of the palette is being mixed.   |
@@ -211,9 +213,39 @@ The behaviour comes from `ImplicitSubmissionController` (exported from `@telperi
 - The element exposes `role="button"` through `ElementInternals`.
 - Disabled buttons set `aria-disabled="true"` and receive `tabindex="-1"`, so screen readers and keyboard users skip them.
 - Activation via `Space` and `Enter` matches native button behaviour and dispatches a regular `click` event.
+- `pressed` makes it a toggle button: `aria-pressed` comes through `ElementInternals` (`true` / `false`, none while `pressed` is `null`). The button does not flip it; set it from your state, e.g. on `click` (see [Toggle buttons](#toggle-buttons)).
 - `Enter` in a text field submits the form through its first submit button, as with native buttons (see [Implicit submission](#implicit-submission-enter-in-a-field)).
 
-## Examples
+### Toggle buttons
+
+```html
+<tp-button variant="outline" pressed="false">Bold</tp-button>
+
+<script type="module">
+  const bold = document.querySelector("tp-button");
+  bold.addEventListener("click", () => (bold.pressed = !bold.pressed));
+</script>
+```
+
+Style the pressed state with the reflected attribute: `tp-button[pressed="true"] { … }`.
+
+Do not put `aria-pressed` on the host: use `pressed`. The host has no `role` attribute (see below), so
+tools that read attributes report `aria-pressed` there as not allowed (axe: `aria-allowed-attr`).
+
+### Testing tools and `ElementInternals`
+
+The role and the states (`role="button"`, `aria-disabled`, `aria-pressed`) live in
+`ElementInternals`, not in attributes. Browsers expose them to assistive technology, but checkers
+that read attributes, such as axe-core, do not see them: to axe a `<tp-button>` is an element
+without a role. With `pressed` there is no ARIA attribute on the host that axe could flag, and the
+button is still a button in the accessibility tree.
+
+`<tp-button>` does **not** reflect `role` as an attribute, on purpose: a host `role` attribute would
+be a sprouted attribute (the element changing its consumer's markup, which shows up in framework
+hydration and DOM diffs), and an author `role` attribute overrides the `ElementInternals` default,
+so the element could no longer tell your own `role` from its own. Add `role="button"` yourself only
+when a tool must see it; it does no harm, as the role is the same.
+
 
 ### JS / TS
 
