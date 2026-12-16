@@ -48,8 +48,8 @@ export function provideChromeSyncStorage(): Provider {
  *
  * **Changes from elsewhere:** the signal follows writes made in the service worker, other extension pages and the extension on the user's other devices, through the area's `onChanged` event.
  *
- * **Timing:** `chrome.storage` answers asynchronously. The signal reads `undefined` until its effect
- * has run and the area has answered; a template simply renders again then. Code that must wait for
+ * **Timing:** `chrome.storage` answers asynchronously. The signal reads `undefined` until the area
+ * has answered; a template simply renders again then. Code that must wait for
  * the stored value (a guard, a resolver) cannot rely on `await defer()` as with web storage: read
  * the area once instead, e.g. `firstValueFrom(new ReactiveChromeSyncStorage().get(store, key))`.
  *
