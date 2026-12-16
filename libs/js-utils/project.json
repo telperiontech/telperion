@@ -51,7 +51,8 @@
           "nx run js-utils:build",
           "nx run js-utils:publish/prepare/copy",
           "nx run js-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run js-utils:publish/verify-exports"
+          "nx run js-utils:publish/verify-exports",
+          "nx run js-utils:publish/verify-file-names"
         ],
         "parallel": false
       }
@@ -73,6 +74,12 @@
     },
     "publish/verify-exports": {
       "executor": "@telperion/nx-utils:verify-exports",
+      "options": {
+        "outputPath": "dist/libs/js-utils"
+      }
+    },
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
       "options": {
         "outputPath": "dist/libs/js-utils"
       }

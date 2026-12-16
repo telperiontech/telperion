@@ -8,6 +8,7 @@ Framework-agnostic popover element built on the native [Popover API](https://dev
 - Resolves anchor from a `target` querySelector string, falling back to `parentElement`.
 - Declarative `position` syntax with shorthands (`center / top`, `start`, `top to bottom`, …).
 - Optional `trigger` support (`click` / `hover`).
+- `focus-on-open` moves the focus into the popover when it opens, also in cross-origin subframes, where the native `autofocus` is blocked.
 - Use plain CSS `margin` on the popover to add a gap from its anchor.
 - Automatic edge-flipping via the default `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`.
 
@@ -19,6 +20,7 @@ Framework-agnostic popover element built on the native [Popover API](https://dev
 | `target`        | querySelector string                              | _(parent element)_                 | Anchor element. Falls back to `parentElement` if missing/unresolved.       |
 | `position`      | `<p-inl> to <t-inl> / <p-blk> to <t-blk>`         | `center to center / bottom to top` | Placement spec. See grammar below.                                         |
 | `trigger`       | `manual` \| `click` \| `hover`                    | `click`                            | How the resolved target opens the popover. `hover` also opens on focus.    |
+| `focus-on-open` | boolean                                           | `false`                            | On open, focus the first `[autofocus]` element inside, else the first focusable one. See [Focus on open](#focus-on-open). |
 
 ### Position grammar
 
@@ -77,6 +79,35 @@ tp-popover.menu {
   min-inline-size: var(--tp-popover-anchor-width);
 }
 ```
+
+### Focus on open
+
+A popover used as a small dialog (a form, `role="dialog"`) should take the focus when it opens.
+The native popover focuses an `[autofocus]` element inside it, but browsers block `autofocus` in a
+cross-origin subframe (Chromium logs "Blocked autofocusing on a … element in a cross-origin
+subframe"), so in a sandboxed or embedded frame the field never gets the focus.
+
+With `focus-on-open` the element does it on the `toggle` event to open, where nothing blocks it:
+
+1. the first `[autofocus]` element inside, else
+2. the first focusable element (links with `href`, buttons, fields, `[tabindex]`, …), skipping
+   disabled, hidden, inert and `tabindex="-1"` ones.
+
+When the focus is already inside (the native `autofocus` worked) or nothing can take it, it is left
+where it is. Hiding the popover returns the focus to where it was before, as natively.
+
+```html
+<button id="rename">Rename</button>
+<tp-popover target="#rename" role="dialog" aria-label="Rename" focus-on-open>
+  <form>
+    <input name="name" autofocus />
+    <button>Save</button>
+  </form>
+</tp-popover>
+```
+
+With `trigger="hover"` the popover also opens on focus of its anchor, so `focus-on-open` moves the
+focus away from the anchor as soon as it is reached; use it with `click` or `manual`.
 
 ## Examples
 

@@ -294,6 +294,22 @@ func latestPublished(p catalog.Package, ps *store.PackageState) string {
 	return semver.Latest(versions)
 }
 
+// highestKnown is the version a release of a package starts from: the
+// highest release (no prerelease) among its latest tag and every version
+// Beacon has seen of it, at any stage. A version published by hand, without a
+// tag, counts, so a bump never goes below what consumers have already; a
+// registry's prerelease placeholder (0.0.0-stage) does not. "" when Beacon
+// knows no release of the package (its first release).
+func highestKnown(ps *store.PackageState, latestTag string) string {
+	versions := []string{latestTag}
+	if ps != nil {
+		for v := range ps.Versions {
+			versions = append(versions, v)
+		}
+	}
+	return semver.Latest(versions)
+}
+
 func fingerprint(p *Preview) string {
 	type key struct {
 		Key                                         string

@@ -2,11 +2,11 @@
 
 # @telperion/reactive-storage
 
-RxJS-based reactive storage library for browser environments. Provides Observable-based wrappers for localStorage, sessionStorage, cookies and chrome.storage with immutability, type safety, and cross-instance synchronization support. Built with TypeScript and RxJS for reactive data management.
+RxJS-based reactive storage library for browser environments. Provides Observable-based wrappers for localStorage, sessionStorage, cookies, chrome.storage and IndexedDB with immutability, type safety, and cross-instance synchronization support. Built with TypeScript and RxJS for reactive data management.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/reactive-storage
 
-Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observable, browser-storage, typescript, immutable, web-storage, reactive-programming, state-management, async-storage, cookie-storage, storage-sync, chrome-storage, chrome-extension
+Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observable, browser-storage, typescript, immutable, web-storage, reactive-programming, state-management, async-storage, cookie-storage, storage-sync, chrome-storage, chrome-extension, indexeddb
 
 ## `@telperion/reactive-storage/json-parse`
 
@@ -42,10 +42,15 @@ Keywords: rxjs, reactive, storage, localstorage, sessionstorage, cookies, observ
 - `ReactiveCookieStorage` *class* — Reactive storage on `document.cookie`: for small values the server should see too, or that must expire.
 - `ReactiveCookieStorageOptions` *interface* — Attributes written with every cookie of a {@link ReactiveCookieStorage}. Unset attributes are left out of the cookie, so the browser applies its own defaults.
 
+## `@telperion/reactive-storage/reactive-indexed-db`
+
+- `ReactiveIndexedDb` *class* — Reactive storage on an IndexedDB object store: each store is one record, keyed by the store name, holding the store's value. Built on {@link IndexedDb} from `@telperion/dom-utils/indexed-db`.
+
 ## `@telperion/reactive-storage/reactive-storage`
 
 - `ReactiveStorage` *class* — Abstract base class of every reactive storage: the shared `get`/`set`/`patch`/`delete`/`push`/`drop` API.
 - `ReactiveStorageChangeEvent` *interface* — A change to one store, as a storage implementation reports it to {@link ReactiveStorage}. `value` is the store's new content, or `undefined` when the store was removed.
+- `ReactiveStorageLookup` *type* — A store as it is at one moment, read by key path: what {@link ReactiveStorage.lookup} emits. The empty key (default) reads the whole store; a path that does not exist reads `undefined`.
 
 ## `@telperion/reactive-storage/reactive-web-local-storage`
 

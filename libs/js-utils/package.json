@@ -145,6 +145,7 @@
     "async-iterator/",
     "async-iterator/abortable-generator",
     "async-iterator/abortable-queue",
+    "async-iterator/async-iterable-to-readable-stream",
     "array/",
     "bytes/",
     "bytes/base64-to-bytes",

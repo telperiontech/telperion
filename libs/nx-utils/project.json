@@ -60,7 +60,8 @@
       "options": {
         "commands": [
           "nx run nx-utils:build",
-          "nx run nx-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION"
+          "nx run nx-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run nx-utils:publish/verify-file-names"
         ],
         "parallel": false
       }
@@ -70,6 +71,12 @@
       "options": {
         "outputPath": "dist/libs/nx-utils",
         "populateExports": false
+      }
+    },
+    "publish/verify-file-names": {
+      "executor": "@telperion/nx-utils:verify-file-names",
+      "options": {
+        "outputPath": "dist/libs/nx-utils"
       }
     },
     "publish/to-npm": {

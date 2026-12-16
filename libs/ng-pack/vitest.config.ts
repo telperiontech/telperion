@@ -14,7 +14,7 @@ export default defineConfig(() => ({
   test: {
     globals: true,
     environment: 'node',
-    include: ['*/src/**/*.spec.ts'],
+    include: ['*/src/**/*.spec.ts', '*/*/src/**/*.spec.ts'],
     // TestBed specs run through vitest.testbed.config.ts
     exclude: ['**/node_modules/**', '**/dist/**', '.tmp/**', 'src/**', '**/*.testbed.spec.ts'],
     setupFiles: ['test-setup.ts'],
@@ -24,7 +24,7 @@ export default defineConfig(() => ({
       reportsDirectory: path.join(__dirname, '../../coverage/libs/ng-pack'),
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
-      include: ['*/src/**/*.ts'],
+      include: ['*/src/**/*.ts', '*/*/src/**/*.ts'],
       exclude: ['**/index.ts', '**/*.spec.ts', '**/*.stories.ts', '.tmp/**', 'src/**'],
     },
   },

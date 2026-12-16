@@ -1,7 +1,7 @@
 {
   "name": "@telperion/ng-pack",
   "version": "0.0.0",
-  "description": "Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.",
+  "description": "Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage/chrome.storage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.",
   "keywords": [
     "angular",
     "angular-signals",
@@ -63,7 +63,15 @@
     "twitter-card",
     "canonical-url",
     "prerender",
-    "ssr"
+    "ssr",
+    "json-ld",
+    "structured-data",
+    "schema-org",
+    "chrome-storage",
+    "chrome-extension",
+    "router",
+    "memory-router",
+    "platform-location"
   ],
   "scripts": {
     "ng": "ng"
@@ -86,12 +94,13 @@
     "@telperion/extra-ts-types": "^1.5.0",
     "@telperion/js-utils": "^4.18.0",
     "@telperion/messenger": "^8.6.0",
-    "@telperion/reactive-storage": "^1.4.0",
+    "@telperion/reactive-storage": "^2.2.0",
     "@telperion/rx-utils": "^1.15.0",
     "@telperion/sse": "^1.0.0 || ^2.0.0"
   },
   "devDependencies": {
-    "@angular/cli": "*"
+    "@angular/cli": "*",
+    "@types/chrome": "*"
   },
   "sideEffects": false
 }

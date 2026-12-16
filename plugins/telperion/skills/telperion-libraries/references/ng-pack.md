@@ -2,11 +2,11 @@
 
 # @telperion/ng-pack
 
-Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.
+Collection of Angular utilities and libraries organized as secondary entry points. Includes signal-based storage (localStorage/sessionStorage/cookieStorage/chrome.storage), SSE client with HttpClient-inspired interceptors, event modifier plugins, and more. Built with TypeScript, RxJS, and Angular Signals for modern Angular applications.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location
 
 ## `@telperion/ng-pack`
 
@@ -113,7 +113,10 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/router`
 
+- `MemoryLocationOptions` *interface* — Options of {@link provideMemoryLocation}.
+- `MemoryPlatformLocation` *class* — A `PlatformLocation` that keeps the router's history in memory: navigation never reads or changes the address bar, and `back()` / `forward()` move through the app's own history.
 - `ParamSignalOptions` *interface* — Options of {@link routeParam } and {@link queryParam }
+- `provideMemoryLocation` *function* — Keeps the router's history in memory instead of the address bar: a {@link MemoryPlatformLocation} as the app's `PlatformLocation`. Navigation, `routerLink`, guards and `Location.back()` work as usual; the URL the user sees never changes, and a reload starts again at `url`.
 - `queryParam` *function* — A query parameter of the current URL (`tab` of `?tab=members`) as a signal, `''` while the URL has none. A parameter given more than once reads as its first value.
 - `routeParam` *function* — A path parameter of the current route (`:id` of `meetings/:id`) as a signal, `''` while the route has none.
 
@@ -129,11 +132,13 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 
 ## `@telperion/ng-pack/seo`
 
-- `ActivePageSeo` *interface* — A page's metadata as resolved for the active route: the route's (and its parents') {@link PageSeo} over the defaults, and the page's path
-- `PageSeo` *interface* — The metadata of a page, set per route with `Seo.data()` and app-wide with the `defaults` of `provideSeo()`. A route inherits what its parent routes set; the deepest route that sets a value wins.
+- `ActivePageSeo` *interface* — A page's metadata as resolved for the active route: the route's (and its parents') {@link PageSeo} over the defaults, the page's path and its canonical URL. `jsonLd` is not part of it: it adds up over the route chain instead of being overridden, and its function form receives this object.
+- `PageSeo` *interface* — The metadata of a page, set per route with `Seo.data()` and app-wide with the `defaults` of `provideSeo()`. A route inherits what its parent routes set; the deepest route that sets a value wins (`jsonLd` adds up instead).
 - `provideSeo` *function* — Keeps the document head in step with the active route (see {@link Seo}), from the app's start:
-- `Seo` *class* — Keeps the document head in step with the active route: title, `description`, `robots`, Open Graph and Twitter card tags, and one `<link rel="canonical">`. Activated by `provideSeo()`; routes set their metadata with {@link Seo.data}.
+- `Seo` *class* — Keeps the document head in step with the active route: title, `description`, `robots`, Open Graph and Twitter card tags, one `<link rel="canonical">` and one `<script type="application/ld+json">` of schema.org structured data. Activated by `provideSeo()`; routes set their metadata with {@link Seo.data}.
 - `SeoImage` *interface* — The image shared with a page (`og:image`, `twitter:image`)
+- `SeoJsonLd` *type* — The structured data of a page ({@link PageSeo.jsonLd}): a node, a list of nodes, or a function of the active page that returns either
+- `SeoJsonLdNode` *interface* — One schema.org node, e.g. `{ '@type': 'Organization', name: 'Acme', url: 'https://example.com' }`. Nodes are joined into one `@graph` with the `https://schema.org` context, so a node needs no `@context`.
 - `SeoOptions` *interface* — Options of `provideSeo()`
 - `SeoTitleTemplate` *type* — Turns a page title into the document title: a string with a `%s` placeholder (`'%s · Acme'`) or a function (`title => title.toUpperCase()`)
 - `SeoTwitterCard` *type* — The `twitter:card` type
@@ -173,7 +178,18 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `provideLocalStorage` *function* — Provides a ReactiveWebLocalStorage instance for dependency injection.
 - `provideSessionStorage` *function* — Provides a ReactiveWebSessionStorage instance for dependency injection.
 - `sessionStorageSignal` *function* — Creates a reactive signal connected to browser's sessionStorage.
+- `StorageKeyType` *type* — The key of a storage signal: a fixed key, or a signal of the key to follow it as it changes (`undefined` reads the empty key).
+- `storageSignal` *function* — Creates a StorageSignal from a ReactiveStorage instance.
 - `StorageSignal` *interface* — A specialized writable signal interface for browser storage that extends Angular's WritableSignal with storage-specific operations.
+
+## `@telperion/ng-pack/storage-signals/chrome`
+
+- `chromeLocalStorageSignal` *function* — Creates a signal of a value in `chrome.storage.local`: kept on this device, 10 MB by default (unlimited with the `unlimitedStorage` permission).
+- `chromeSessionStorageSignal` *function* — Creates a signal of a value in `chrome.storage.session`: kept in memory until the browser closes (10 MB); by default only extension pages and the service worker can read it, not content scripts.
+- `chromeSyncStorageSignal` *function* — Creates a signal of a value in `chrome.storage.sync`: synced to every browser the user is signed in to, with small quotas (100 KB in all, 8 KB per item, 120 writes a minute).
+- `provideChromeLocalStorage` *function* — Provides the storage behind chromeLocalStorageSignal, on `chrome.storage.local`: kept on this device, 10 MB by default (unlimited with the `unlimitedStorage` permission).
+- `provideChromeSessionStorage` *function* — Provides the storage behind chromeSessionStorageSignal, on `chrome.storage.session`: kept in memory until the browser closes (10 MB); by default only extension pages and the service worker can read it, not content scripts.
+- `provideChromeSyncStorage` *function* — Provides the storage behind chromeSyncStorageSignal, on `chrome.storage.sync`: synced to every browser the user is signed in to, with small quotas (100 KB in all, 8 KB per item, 120 writes a minute).
 
 ## `@telperion/ng-pack/tsf`
 

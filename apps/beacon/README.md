@@ -330,7 +330,7 @@ stateDiagram-v2
 
 | Step | Does | Done when |
 | --- | --- | --- |
-| `release: <package>` with `bump` or `version` | Fires the package's trigger at the branch head as read when it fires (so it includes what the steps it needs committed) | `until:` (`tagged`, `built`, `published`, `deployed`), or the end of its chain |
+| `release: <package>` with `bump` or `version` | Fires the package's trigger at the branch head as read when it fires (so it includes what the steps it needs committed). A `bump` starts from the highest release Beacon knows of the package, at any stage (a version published without a tag counts; prereleases such as `0.0.0-stage` do not), and a major change is one whose major number grows from it. A `version` must be newer than that one, unless its tag exists (then the step follows it) | `until:` (`tagged`, `built`, `published`, `deployed`), or the end of its chain |
 | `update-deps: { package, deps, via }` | Sets `^<version>` for each dependency in the package's `<path>/package.json`: the version its release step in the plan reached, or its latest published one. Only plain ranges are rewritten; the rest of the file stays as it is. `via: commit` (default) commits to the branch; `via: pr` opens a pull request and **pauses** the step | The commit is made; with `via: pr`, the pull request is merged (closed without a merge: failed) |
 | `deploy: <package>` with `target` | Deploys `version`, or the plan's release of the package, or its latest published version | The target reports the version |
 

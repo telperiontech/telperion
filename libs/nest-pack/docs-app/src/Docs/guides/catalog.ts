@@ -13,6 +13,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'service-bootstrap', title: 'Service bootstrap', summary: 'One call in main.ts: helmet, signed cookies, CORS, validation, /health, the API document and the port.' },
 	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, assets cached for good.' },
 	{ id: 'service-cli', title: 'Service CLI', summary: 'Commands that run against the service\'s module without HTTP, e.g. inside its container.' },
+	{ id: 'license-gate', title: 'License gate', summary: 'A service that starts only under a valid offline license, and closes when the license runs out.' },
 	{ id: 'dtos', title: 'Validation and pagination', summary: 'Trimmed strings before validation, and the query and response of a paged list endpoint.' },
 ] as const;
 

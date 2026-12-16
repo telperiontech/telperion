@@ -55,6 +55,10 @@ declare global {
  * - Slotted `form[method=dialog]` (and submitters with `formmethod="dialog"`) close it with the
  *   submitter's `value` as `returnValue`, like they close a native `<dialog>` they are inside of.
  *   A submission whose `submit` event is cancelled leaves it open.
+ * - Every close (by the user or from outside) gives the focus back to the element that had it when
+ *   the dialog opened. The native dialog does that itself, except when the focus was inside an
+ *   `<iframe>`: then it leaves the focus on `body`, so `<tp-dialog>` focuses the iframe again (if it
+ *   is still connected and nothing else took the focus).
  *
  * @element tp-dialog
  *
@@ -106,6 +110,13 @@ export class DialogElement extends LitElement {
   @query("dialog", true)
   private readonly dialog!: HTMLDialogElement;
 
+  /**
+   * The element that had the focus in this document when the dialog opened. When the focus was
+   * inside an iframe it is that `<iframe>`: the native dialog keeps no previously focused element
+   * then, so {@link DialogElement.#restoreFocus} gives the focus back to it.
+   */
+  #opener: Element | null = null;
+
   /** The native dialog's `returnValue` from the last time it closed. */
   get returnValue(): string {
     return this.dialog?.returnValue ?? "";
@@ -129,6 +140,7 @@ export class DialogElement extends LitElement {
 
     if (!this.open) return this.dialog.close();
 
+    this.#opener = this.ownerDocument.activeElement;
     this.dialog.returnValue = "";
     this.dialog.showModal();
   }
@@ -138,6 +150,8 @@ export class DialogElement extends LitElement {
    * and the close is reported; when `open` was set to `false` from outside it is already `false`.
    */
   #onClose(): void {
+    this.#restoreFocus();
+
     if (!this.open) return;
 
     this.open = false;
@@ -148,6 +162,30 @@ export class DialogElement extends LitElement {
         detail: { returnValue: this.dialog.returnValue },
       }),
     );
+  }
+
+  /**
+   * Gives the focus back to the element that had it when the dialog opened, when the native dialog
+   * left it nowhere (see {@link DialogElement.#lostFocus}). That happens when the focus was inside an iframe: Chromium records
+   * no previously focused element for the dialog then. Where the native dialog restored the focus
+   * (any other opener), the focus is not on `body` and it is left as it is.
+   */
+  #restoreFocus(): void {
+    const opener = this.#opener;
+    const active = this.ownerDocument.activeElement;
+    this.#opener = null;
+
+    if (!(opener instanceof HTMLElement) || !opener.isConnected || !this.#lostFocus(active)) return;
+
+    opener.focus();
+  }
+
+  /**
+   * Whether the close left the focus nowhere: on `body`, or still on an element in the closed
+   * dialog, which Chromium moves to `body` only at its next focus fixup.
+   */
+  #lostFocus(active: Element | null): boolean {
+    return active === null || active === this.ownerDocument.body || this.contains(active);
   }
 
   /**

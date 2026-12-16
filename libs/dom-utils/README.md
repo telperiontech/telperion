@@ -26,11 +26,13 @@ pnpm add @telperion/dom-utils
 - 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
 - 💾 **`downloadBlob`** — Save a `Blob` the page received (e.g. fetched with a bearer token) as a file download
+- 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
+- 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
-- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
+- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators and `IndexedDb`); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
 
 ## Entry points
 
@@ -41,7 +43,9 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
+| `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
 
@@ -177,6 +181,130 @@ downloadBlob(blob: Blob, fileName: string): void;
 - Clicks an `<a download>` that points to an object URL of the blob; the anchor is never added to the document.
 - Revokes the object URL on the next task, once the browser has started the download.
 - The blob's `type` becomes the download's media type; browsers may replace characters of `fileName` that a file system does not allow.
+
+### `IndexedDb`
+
+IndexedDB with promises and `for await`: object stores and indexes, batched iterations, transactions over several stores, migrations as an append-only list, and the changes of every tab. It touches neither `window` nor `document`, so it runs in windows, workers and service workers.
+
+```typescript
+import { IndexedDb, KeyRange } from '@telperion/dom-utils/indexed-db';
+
+interface Chunk {
+  contentId: string;
+  index: number;
+  lastAccess: number;
+  data: Blob;
+}
+
+interface AppDb {
+  chunks: { key: [contentId: string, index: number]; value: Chunk; indexes: { byLastAccess: number } };
+  settings: { key: string; value: unknown };
+}
+
+const db = new IndexedDb<AppDb>('my-app', {
+  migrations: [
+    m => m.createStore('chunks', { keyPath: ['contentId', 'index'] }),
+    m => m.store('chunks').createIndex('byLastAccess', 'lastAccess'),
+    m => m.createStore('settings'),
+  ],
+});
+
+const chunks = db.store('chunks', { durability: 'relaxed' }); // a cache: faster writes
+
+await chunks.putAll(received);                                 // one transaction
+const have = await chunks.count(KeyRange.prefix(['video-1']));
+await chunks.update(chunk => (chunk.lastAccess < weekAgo ? undefined : chunk)); // evict
+
+for await (const chunk of chunks.values({ query: KeyRange.prefix(['video-1']), batchSize: 1, signal })) {
+  await send(await chunk.data.arrayBuffer()); // may wait for anything
+}
+
+for await (const change of db.changes({ signal })) {
+  // { store: 'chunks', type: 'put', keys: [['video-1', 3]] }, from another tab
+}
+```
+
+- **Opening:** on first use. It fails with `IndexedDbUnavailableError` where there is no IndexedDB or the browser blocks it (private browsing, storage turned off, a sandboxed frame): carry on without the database.
+- **Stores and indexes:** `db.store(name)` and `store.index(name)` have `get`, `getKey`, `getAll`, `getAllKeys` and `count`. A store also has `add`, `put`, `putAll`, `delete` (a key or a range), `clear` and `update`. Outside a transaction every call runs in a transaction of its own and resolves once that committed.
+- **Iterations:** `values()`, `keys()` and `entries()` read `batchSize` records at a time (100 by default), each batch in a short transaction of its own. The loop may therefore wait for anything between records, but a long walk is not one snapshot. `keys()` never reads the values. Each takes `{ query, direction, batchSize, signal }`.
+- **Transactions:** `db.transaction(stores, mode, tx => …)` runs its body in one transaction: one snapshot, all writes or none. The body may only wait for its own requests: the transaction commits as soon as nothing is pending.
+- **Changes:** `db.changes()` reports what other instances of the database committed (in this tab, other tabs, frames and workers), over a `BroadcastChannel`; add `own: true` for this instance's own changes. Changes name keys or ranges, never values. Writes made without this class, and those of migrations, are not reported.
+- **Files:** values are stored as structured clones. Store files as `Blob`s: the browser keeps them on disk and reads them only when asked, where an `ArrayBuffer` is read into memory with its record (lower `batchSize` for those). A full quota rejects with `IndexedDbQuotaExceededError`: free space and retry.
+- **Keys:** `KeyRange.prefix([...])` covers every compound key that starts with the given items. `KeyRange.bounds()` and `KeyRange.fromBounds()` convert between `IDBKeyRange` and plain data.
+
+#### Migrations
+
+The database's version is the number of migration steps. A new database runs every step; an older one runs only the steps it has not run yet. Only ever append to the list: never change or remove a step that was released.
+
+```typescript
+const migrations: [IndexedDbMigrationStep, ...IndexedDbMigrationStep[]] = [
+  /* 1 */ m => m.createStore('todos', { keyPath: 'id', autoIncrement: true }),
+  /* 2 */ m => m.store('todos').createIndex('byDone', 'done'),
+  /* 3 */ m => m.update('todos', todo => ({ ...todo, tags: [] })),
+  /* 4 */ m => m.renameStore('notes', 'memos'),
+];
+```
+
+- A step gets `createStore`, `deleteStore`, `renameStore` and `store(name)` (the reads and writes of every store, plus `createIndex` and `deleteIndex`). It sees records untyped, as they were stored by an older version.
+- Every step of an upgrade runs in one transaction. A step that throws rolls the whole upgrade back: the database keeps its old version, and calls reject with `IndexedDbMigrationError` (its `version` names the step, its `cause` what the step threw).
+- A step may only wait for its own requests: no `fetch` and no timers. Fetch what a migration needs after the database opened.
+- When another tab (or a newer release) opens a newer version, this instance closes the database at once so the upgrade can go on. `db.outdated` then resolves, and later calls reject with `IndexedDbOutdatedError`: tell the user to reload. Code that is older than the database gets the same error. `onBlocked` hears when an upgrade waits for tabs that still have the database open.
+
+Test each step: open the database with the steps before it, write data in the old shape, close it, then open it with the whole list and check the result. With [`fake-indexeddb`](https://www.npmjs.com/package/fake-indexeddb) in Node:
+
+```typescript
+import 'fake-indexeddb/auto';
+
+it('adds tags to the todos', async () => {
+  const name = crypto.randomUUID();
+  const before = new IndexedDb(name, { migrations: [migrations[0], migrations[1]] });
+
+  await before.store('todos').put({ title: 'a', done: 0 });
+  before.close();
+
+  const after = new IndexedDb(name, { migrations });
+
+  expect(await after.store('todos').getAll()).toEqual([{ id: 1, title: 'a', done: 0, tags: [] }]);
+  after.close();
+});
+```
+
+### Storage quota and persistence
+
+`@telperion/dom-utils/storage` wraps `navigator.storage` for large client-side caches (IndexedDB, the Cache API, OPFS): read how much of the quota the origin uses, to evict before it runs out, and ask the browser not to clear the data under storage pressure.
+
+```typescript
+import { persistStorage, storagePersisted, storageUsage, storageUsages } from '@telperion/dom-utils/storage';
+
+const usage = await storageUsage();
+// { usage: 250_000_000, quota: 1_000_000_000, free: 750_000_000, percent: 25 } or null
+
+const persistent = await persistStorage(); // true, false or null; Firefox may prompt
+const kept = await storagePersisted(); // never prompts
+
+for await (const { percent } of storageUsages({ interval: 60_000, signal })) {
+  if (percent > 80) await evictOldestChunks();
+}
+```
+
+```typescript
+storageUsage(): Promise<StorageUsage | null>;
+storageUsages(options?: { interval?: number; signal?: AbortSignal }): AsyncGenerator<StorageUsage, void, undefined>;
+persistStorage(): Promise<boolean | null>;
+storagePersisted(): Promise<boolean | null>;
+
+interface StorageUsage {
+  usage: number; // bytes in use
+  quota: number; // bytes allowed
+  free: number; // quota - usage, never below 0
+  percent: number; // 0 to 100
+}
+```
+
+- **Unavailable API → `null`, not an error.** Where `navigator.storage` or the method is missing (Node, an insecure `http:` context, an old engine), the functions resolve with `null` and `storageUsages` ends without a value. Callers tell "unsupported" from an answer without a `try`/`catch`. A rejection of the browser's own call (e.g. a `SecurityError`) still rejects.
+- They read `globalThis.navigator`, never `window` or `document`, so they run in windows, workers and Service Workers. `persist()` exists only in windows: in a worker `persistStorage` resolves with `null`; call it from a page.
+- `storageUsages` reads once right away and then `interval` milliseconds (default `30_000`) after the loop asks for the next value; browsers fire no event when usage changes. It follows the [async iterator](#async-iterators) rules: aborting `signal`, `break` and `return()` end it at once and clear the timer.
+- Browsers round `usage` and `quota` and may pad `usage`, so treat them as an estimate; a missing number counts as `0`.
 
 ### Async iterators
 

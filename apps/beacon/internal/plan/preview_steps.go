@@ -43,9 +43,10 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 	}
 	latestTag := observe.LatestTag(refs, m)
 	latest, _ := m.Version(latestTag)
+	base := highestKnown(pl.states[p.Name], latest)
 	version := ps.Version
 	if version == "" {
-		version, _ = semver.Next(latest, semver.Bump(ps.Bump))
+		version, _ = semver.Next(base, semver.Bump(ps.Bump))
 	} else if _, ok := semver.Parse(version); !ok {
 		pl.fail("%s: %q is not a semantic version", ps.Key, version)
 		return
@@ -74,7 +75,7 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 		Tag: tag, Until: until, Branch: branch, Commit: commit, Adopted: exists, NoBatch: ps.NoBatch,
 	}}
 	if ps.Version != "" {
-		sp.Bump = string(semver.Kind(latest, version))
+		sp.Bump = string(semver.Kind(base, version))
 	}
 	switch {
 	case exists:
@@ -86,14 +87,15 @@ func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.Plan
 	default:
 		req := adapter.ReleaseRequest{Package: p, Version: version, Tag: tag, Bump: sp.Bump, PreviousTag: latestTag, Branch: branch, Commit: commit}
 		sp.Action = trig.Describe(req)
-		sp.Major = semver.Kind(latest, version) == semver.Major
+		sp.Major = semver.Kind(base, version) == semver.Major
 		if pl.preview.Request.Notes {
 			req.Commit = head // a step with needs: the notes as of now
 			pl.notes(ctx, p, ps, trig, req, &sp)
 		}
 		pl.requirements(ctx, p, ps, &sp, branch, head)
-		if latest != "" && semver.CompareStrings(version, latest) <= 0 {
-			pl.warn("%s: %s is not newer than the latest release %s", ps.Key, version, latest)
+		if base != "" && semver.CompareStrings(version, base) <= 0 {
+			pl.fail("%s: %s is not newer than %s, the highest version of %s that Beacon knows (choose a higher version)",
+				ps.Key, version, base, p.Name)
 		}
 	}
 	if n, ok := pl.countUnreleased(ctx, p, ps, latestTag, branch); ok && n.Tag == latestTag {

@@ -2,6 +2,7 @@
 
 import { SmartMap } from "@telperion/js-utils/smart-map";
 import { call } from "@telperion/js-utils/function/call";
+import { noop } from "@telperion/js-utils/function/noop";
 import { timeout as jsTimeout } from "@telperion/js-utils/promise/timeout";
 
 const LAST_JOB_MAP = new SmartMap<any, { lastJob: Promise<any> }>();
@@ -74,33 +75,24 @@ export function FifoPromise({ delay = 0, group = {}, timeout }: FifoPromiseProps
     if (!lastJobObj) LAST_JOB_MAP.set(group, lastJobObj = { lastJob: Promise.resolve() });
 
     descriptor.value = async function (...args: any[]) {
-      return lastJobObj.lastJob = new Promise((resolve, reject) => {
-        lastJobObj.lastJob.finally(() => {
-          let timeoutKey: symbol;
+      // The queue goes on after a failed call; only that call's caller sees its rejection
+      return lastJobObj.lastJob = lastJobObj.lastJob
+        .catch(noop)
+        .then(() => jsTimeout(delay))
+        .then(() => {
+          const timeoutKey = Symbol();
+          const tasks = [() => originalMethod.call(this, ...args)];
 
-          jsTimeout(delay)
-            .then(() => {
-              const tasks = [() => originalMethod.call(this, ...args)];
+          if (timeout != null) {
+            tasks.push(() => jsTimeout(timeout, undefined, timeoutKey).then(() => {
+              throw new TimeoutError('Fifo Promise timeout');
+            }));
+          }
 
-              if (timeout != null) {
-                timeoutKey = Symbol();
-                tasks.push(() => jsTimeout(timeout, undefined, timeoutKey).then(() => {
-                  throw new TimeoutError('Fifo Promise timeout');
-                }));
-              }
-
-              return Promise.race(tasks.map(call));
-            })
-            .then(value => {
-              if (timeoutKey) {
-                jsTimeout.cancel(timeoutKey);
-              }
-
-              resolve(value);
-            })
-            .catch(reject);
+          // Without a timer (no timeout, or it fired already) cancel rejects: nothing to clear
+          return Promise.race(tasks.map(call))
+            .finally(() => jsTimeout.cancel(timeoutKey).catch(noop));
         });
-      });
     };
   };
 }

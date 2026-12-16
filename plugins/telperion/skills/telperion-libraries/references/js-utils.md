@@ -39,6 +39,8 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `abortableGenerator` *function* — Wraps an async iterable that ends on a signal into an async generator that releases it reliably.
 - `AbortableQueue` *class* — A push-to-pull bridge: callbacks `push` values, a `for await` loop pulls them. Values pushed while the loop body runs wait in order (or, with `latestOnly`, only the last one is kept). The iteration ends as soon as the signal aborts, even while a `next()` is waiting; values pushed after that are dropped.
 - `AbortableQueueOptions` *interface* — Options of {@link AbortableQueue}
+- `asyncIterableToReadableStream` *function* — Converts an async iterable (an async generator, an `AbortableQueue`, a cursor over a database) into a web `ReadableStream`, e.g. a `Response` body a Service Worker answers a `fetch` with.
+- `AsyncIterableToReadableStreamOptions` *interface* — Options of {@link asyncIterableToReadableStream}
 
 ## `@telperion/js-utils/bytes`
 

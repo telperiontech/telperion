@@ -102,6 +102,21 @@ describe('bootstrapService', () => {
     expect((await from('https://evil.example.org')).headers.get('access-control-allow-origin')).toBeNull();
   });
 
+  it('takes the cors given in place of the default, also as a delegate per request', async () => {
+    const base = await start({
+      cors: (request: Request, callback: (error: Error | null, options: object) => void) =>
+        callback(null, request.path.startsWith('/items/cookie') ? { origin: true, credentials: false } : { origin: ['https://app.example.com'], credentials: true }),
+    });
+    const preflight = (path: string, origin: string) =>
+      fetch(`${base}${path}`, { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });    const open = await preflight('/items/cookie', 'https://shop.example.org');
+    expect(open.headers.get('access-control-allow-origin')).toBe('https://shop.example.org');
+    expect(open.headers.get('access-control-allow-credentials')).toBeNull();
+    expect((await preflight('/items', 'https://shop.example.org')).headers.get('access-control-allow-origin')).toBeNull();
+    // The delegate replaces the default: CORS_ORIGINS no longer apply.
+    expect((await preflight('/items', 'https://admin.example.com')).headers.get('access-control-allow-origin')).toBeNull();
+    expect((await preflight('/items', 'https://app.example.com')).headers.get('access-control-allow-credentials')).toBe('true');
+  });
+
   it('exposes no answer headers by default, and the exposedHeaders when given', async () => {
     const exposed = async (options: Partial<Parameters<typeof bootstrapService>[1]>) =>
       (await fetch(`${await start(options)}/items`, { headers: { Origin: 'https://app.example.com' } })).headers.get('access-control-expose-headers');

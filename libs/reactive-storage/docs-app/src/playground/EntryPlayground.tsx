@@ -19,7 +19,7 @@ const DEMOS: Record<string, EntryDemo> = {
 	},
 	'reactive-web-local-storage': {
 		kind: 'local',
-		description: 'Write a value, then watch which subscribers receive it. The data is still there after a reload.',
+		description: 'Write a value, then watch which subscribers receive it. Open this page in a second tab: both stay in step. The data is still there after a reload.',
 	},
 	'reactive-web-session-storage': {
 		kind: 'session',
@@ -27,7 +27,7 @@ const DEMOS: Record<string, EntryDemo> = {
 	},
 	'reactive-cookie-storage': {
 		kind: 'cookie',
-		description: 'Two instances share a linker: writes made through one reach the other’s subscribers. The demo cookie expires after an hour.',
+		description: 'Write a value, then watch which subscribers receive it; change the cookie in another tab or in devtools and it arrives here too. The demo cookie expires after an hour.',
 	},
 };
 

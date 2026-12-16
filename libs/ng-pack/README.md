@@ -73,6 +73,7 @@ Angular signals-based wrapper for browser's localStorage, sessionStorage, and co
 - 🔑 Namespaced storage organization
 - 🍪 Full cookie configuration (secure, sameSite, maxAge, etc.)
 - 🔗 Cross-instance synchronization for cookie storage
+- 🧩 `chrome.storage` (sync, local, session) as signals in extension pages, from `@telperion/ng-pack/storage-signals/chrome`
 
 #### Quick Start
 
@@ -376,7 +377,7 @@ provideRuntimeConfigSource(AppConfig, () => ({ apiBaseUrl: 'https://api.example.
 
 **Import:** `@telperion/ng-pack/seo`
 
-Keeps the document head in step with the active route: title (with a template), description, Open Graph and Twitter card tags, `robots` and one canonical URL. Per-route metadata in route `data`, inherited from parent routes; works with SSR and prerendering.
+Keeps the document head in step with the active route: title (with a template), description, Open Graph and Twitter card tags, `robots`, one canonical URL and schema.org JSON-LD. Per-route metadata in route `data`, inherited from parent routes; works with SSR and prerendering. The origin may be a signal (e.g. from a runtime config), and the options may come from a function that `inject()`s services.
 
 #### Quick Start
 
@@ -394,13 +395,15 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 **Import:** `@telperion/ng-pack/router`
 
-Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL.
+Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages.
 
 #### Quick Start
 
 ```typescript
 readonly id = routeParam('id');      // :id of meetings/:id
 readonly tab = queryParam('tab');    // ?tab=members
+
+provideMemoryLocation()              // next to provideRouter(routes)
 ```
 
 [Full documentation →](./router/README.md)

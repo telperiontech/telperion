@@ -10,7 +10,7 @@
  */
 
 import { DOCUMENT } from '@angular/common';
-import { Inject, Injectable, Provider } from '@angular/core';
+import { inject, Injectable, Provider } from '@angular/core';
 import { EVENT_MANAGER_PLUGINS, EventManagerPlugin } from '@angular/platform-browser';
 
 /**
@@ -27,8 +27,12 @@ export class EventModifiersPlugin extends EventManagerPlugin {
     'sp': (e: Event) => e.stopPropagation(),
   };
 
-  constructor(@Inject(DOCUMENT) doc: Document) {
-    super(doc);
+  /**
+   * Takes the document from `inject()`, not from a typed constructor parameter: a `Document` parameter type would land in the
+   * published class metadata, which JIT evaluates and which throws where there is no DOM (Node, server-side tests).
+   */
+  constructor() {
+    super(inject(DOCUMENT));
   }
 
   supports(eventName: string): boolean {

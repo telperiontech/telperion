@@ -36,6 +36,7 @@ The guard class has:
 - `require(...requirements)`: route or controller decorator that applies the guard (`UseGuards`) and sets the requirements (`SetMetadata`). A method's requirements replace its controller's; with no requirements any resolved access passes
 - `access()`: parameter decorator giving the resolved access. It throws (500) on routes without the guard
 - `accessOf(request)`: the resolved access of a request, e.g. in an interceptor; `undefined` when the guard did not let it through
+- `requirementsOf(handler, controller)`: the requirements of a route, to list routes with their requirements (see below)
 
 Types are inferred: `require` accepts only the `allows` requirement type, and the `inject` providers arrive typed in `resolve` (string and symbol tokens arrive as `unknown`; annotate those parameters).
 
@@ -91,6 +92,24 @@ export const GroupAccessGuard = createAccessGuard({
   // ...
 });
 ```
+
+## Listing routes with their requirements
+
+`requirementsOf(handler, controller)` gives the requirements the guard checks on a route: the method's when it has `require(...)`, else the controller's, else `[]`. It reads the metadata `require` sets, so code that lists routes (a spec that proves a route table, docs, an OpenAPI extension) does not record the requirements a second time. Each guard reads only its own `require`: two guards on one route keep their requirements apart.
+
+```typescript
+import { MetadataScanner } from '@nestjs/core';
+
+const routes = new MetadataScanner()
+  .getAllMethodNames(ItemsController.prototype)
+  .map(name => ({
+    name,
+    requirements: ProjectAccessGuard.requirementsOf(Reflect.get(ItemsController.prototype, name), ItemsController),
+  }));
+// [{ name: 'create', requirements: ['items.edit'] }]; a method without its own require(...) lists ['project.view']
+```
+
+The result is typed by the guard's requirement type (`readonly ProjectPermission[]` here). Inside a guard or interceptor, pass `context.getHandler()` and `context.getClass()`.
 
 ## Example: two guards, a few lines each
 

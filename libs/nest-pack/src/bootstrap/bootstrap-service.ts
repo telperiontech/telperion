@@ -16,7 +16,7 @@ import type { ServiceBootstrapEnv, ServiceBootstrapOptions } from './service-boo
  *
  * - `trust proxy` from `TRUST_PROXY` (default: the first hop), for services behind a reverse proxy
  * - `helmet` (without a `Content-Security-Policy`, see `helmet`), signed cookies with `COOKIE_SECRET`, and CORS with
- *   credentials for the comma-separated `CORS_ORIGINS`, exposing the `exposedHeaders`
+ *   credentials for the comma-separated `CORS_ORIGINS`, exposing the `exposedHeaders` (or the `cors` given)
  * - a global `ValidationPipe` (`whitelist`, `transform`)
  * - the `handlers` before the routes, e.g. the assets of a single-page app
  * - URI versioning with `apiVersion`, shutdown hooks
@@ -53,7 +53,7 @@ export async function bootstrapService(module: Type<unknown>, options: ServiceBo
   app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY) ?? 1);
   app.use(helmet({ contentSecurityPolicy: false, ...options.helmet }));
   app.use(cookieParser(env.COOKIE_SECRET || undefined));
-  app.enableCors({ origin: bootstrapService.corsOrigins(env.CORS_ORIGINS), credentials: true, exposedHeaders: [...(options.exposedHeaders ?? [])] });
+  app.enableCors(options.cors ?? { origin: bootstrapService.corsOrigins(env.CORS_ORIGINS), credentials: true, exposedHeaders: [...(options.exposedHeaders ?? [])] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, ...options.validation }));
   (options.handlers ?? []).forEach(handler => app.use(handler));
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: options.apiVersion ?? VERSION_NEUTRAL });

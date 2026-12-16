@@ -1,4 +1,4 @@
-import { Subject } from 'rxjs';
+import { NEVER, Observable, Subject, defer, distinctUntilChanged, fromEvent, interval, map, merge, mergeMap, pairwise, startWith } from 'rxjs';
 import { makeAsyncIterator } from '@telperion/rx-utils/to-async-iteratable';
 
 import { ReactiveStorage, ReactiveStorageChangeEvent } from './reactive-storage';
@@ -32,8 +32,12 @@ export interface ReactiveCookieStorageOptions {
  * `user settings` becomes `user%20settings`). Every cookie is written with the attributes given in `options`.
  *
  * - A cookie is limited to 4000 bytes; a larger write is rejected with an error.
- * - Browsers have no change event for cookies, so only writes made through this instance are observed.
- *   Pass the same `linker` to several instances to have each one notified of the others' writes.
+ * - Every change of the app's cookies is observed, whoever made it: another instance, another tab
+ *   or frame, plain `document.cookie`, or the server with a `Set-Cookie` header. Where the browser
+ *   has the Cookie Store API (`cookieStore`, secure contexts only) its `change` event reports them;
+ *   elsewhere `document.cookie` is read again every second.
+ * - A cookie that expires is not reported by the Cookie Store API: it is noticed with the next change.
+ * - Call `destroy()` when the instance is no longer used: it stops the listener or the timer.
  * - `httpOnly` cookies set by the server cannot be read or written from JavaScript.
  * - Where there is no `document` (server-side rendering, Node), cookies live in a {@link MemoryCookieJar}
  *   for the life of the instance.
@@ -47,82 +51,91 @@ export interface ReactiveCookieStorageOptions {
  * await storage.set('consent', 'analytics', true); // cookie my-app_consent, valid for a day
  * ```
  *
- * Linked instances:
- * ```ts
- * const linker = Symbol('cookies');
- * const header = new ReactiveCookieStorage('my-app', { path: '/' }, linker);
- * const settings = new ReactiveCookieStorage('my-app', { path: '/' }, linker);
- *
- * header.get('prefs', 'theme').subscribe(console.log);
- * await settings.set('prefs', 'theme', 'dark'); // header logs "dark"
- * ```
- *
  * @template S - Store name type: a union of string literals restricts the store names you can use
  */
 export class ReactiveCookieStorage<S extends string = string> extends ReactiveStorage<S> {
   static readonly #MAX_COOKIE_SIZE = 4000; // Conservative 4KB limit
-  static readonly #LINKERS = new Map<any, Set<ReactiveCookieStorage<any>>>();
+  /** How often `document.cookie` is read again where the browser reports no cookie changes, in milliseconds */
+  static readonly #POLL_INTERVAL = 1000;
+  /** Per jar, a signal for each write made through the instances of this context: they hear of it at once */
+  static readonly #written = new WeakMap<CookieJar, Subject<void>>();
 
-  /**
-   * Safely parse JSON with error handling.
-   * Returns undefined if parsing fails.
-   */
-  static #parse(value: string): any {
-    return jsonParse(value);
+  /** Signals each write made to `jar` through the instances of this context */
+  static #writtenTo(jar: CookieJar): Subject<void> {
+    const written = ReactiveCookieStorage.#written.get(jar) ?? new Subject<void>();
+
+    ReactiveCookieStorage.#written.set(jar, written);
+
+    return written;
   }
 
-  readonly #changes$ = new Subject<ReactiveStorageChangeEvent<S>>();
-  readonly #linker?: any;
+  /**
+   * Signals that the browser's cookies may have been changed by someone else (another tab, the
+   * server, other code): the Cookie Store API's `change` event where the browser has it, a timer
+   * where there is only `document.cookie`, and nothing for an in-memory jar, which nobody else writes to.
+   */
+  static #changedElsewhere(): Observable<unknown> {
+    const { cookieStore, document } = globalThis as { cookieStore?: EventTarget; document?: object };
+    // In order of preference; a source the context lacks is `undefined`
+    const sources: (Observable<unknown> | undefined)[] = [
+      cookieStore && fromEvent(cookieStore, 'change'),
+      document && interval(ReactiveCookieStorage.#POLL_INTERVAL),
+    ];
+
+    return sources.find((source) => source !== undefined) ?? NEVER;
+  }
+
+  /** A cookie's JSON text as its value; `undefined` for a missing cookie or text that is not JSON */
+  static #parse(value: string | undefined): any {
+    return jsonParse(value ?? '');
+  }
+
   /** `document`, or an in-memory jar where there is none (server-side rendering, Node) */
   readonly #jar: CookieJar = (globalThis as { document?: CookieJar }).document ?? new MemoryCookieJar();
 
   /**
+   * Every change of one of the app's cookies, whoever made it: each signal that cookies may have
+   * changed leads to reading them again, and the cookies that differ from the last reading are reported.
+   */
+  readonly #changes$ = defer(() => merge(
+    ReactiveCookieStorage.#writtenTo(this.#jar),
+    ReactiveCookieStorage.#changedElsewhere(),
+  ).pipe(
+    map(() => this.#jar.cookie),
+    startWith(this.#jar.cookie),
+    distinctUntilChanged(),
+    map((cookie) => this.#getAppCookies(cookie)),
+    pairwise(),
+    mergeMap(([before, after]) => Object.keys({ ...before, ...after })
+      .filter((storeName) => before[storeName] !== after[storeName])
+      .map((storeName): ReactiveStorageChangeEvent<S> => ({ storeName: storeName as S, value: ReactiveCookieStorage.#parse(after[storeName]) }))),
+  ));
+
+  /**
    * @param appName - Prefix of this app's cookie names: each store is saved as `<appName>_<storeName>`. Defaults to `'app'`
    * @param options - Attributes written with every cookie
-   * @param linker - Any truthy value, e.g. a symbol: instances created with the same linker are notified of each other's writes
    */
   constructor(
     public readonly appName: string = 'app',
     private readonly options: ReactiveCookieStorageOptions = {},
-    linker?: any
   ) {
     super();
-
-    // Register to linker group if provided
-    if (linker) {
-      this.#linker = linker;
-      if (!ReactiveCookieStorage.#LINKERS.has(linker)) {
-        ReactiveCookieStorage.#LINKERS.set(linker, new Set());
-      }
-      ReactiveCookieStorage.#LINKERS.get(linker)!.add(this);
-    }
-  }
-
-  /**
-   * Releases the instance: unlinks it from its linker group and stops its change stream.
-   * Call it when the storage is no longer used, so linked instances do not keep it alive.
-   */
-  destroy(): void {
-    // Unregister from linker group
-    if (this.#linker) {
-      const linkedInstances = ReactiveCookieStorage.#LINKERS.get(this.#linker);
-      if (linkedInstances) {
-        linkedInstances.delete(this);
-        if (linkedInstances.size === 0) {
-          ReactiveCookieStorage.#LINKERS.delete(this.#linker);
-        }
-      }
-    }
-
-    this.#changes$.complete();
   }
 
   protected async [ReactiveStorage.Props.GET_ALL](): Promise<any> {
-    const cookies = this.#getAppCookies();
+    const cookies = this.#getAppCookies(this.#jar.cookie);
 
     return Object.fromEntries(
       Object.entries(cookies).map(([storeName, value]) => [storeName, ReactiveCookieStorage.#parse(value)])
     );
+  }
+
+  protected async [ReactiveStorage.Props.GET](storeName: S): Promise<unknown> {
+    return ReactiveCookieStorage.#parse(this.#getAppCookies(this.#jar.cookie)[storeName]);
+  }
+
+  protected get [ReactiveStorage.Props.LOCK]() {
+    return `cookie/${this.appName}`;
   }
 
   // Prefer an Observable's own async iterator (rxjs 8, or `@telperion/rx-utils/static/async-iterator`)
@@ -138,10 +151,6 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
     this.#validateSize(cookieString);
 
     this.#setCookie(cookieName, serialized); // Uses instance options
-
-    const event = { storeName, value };
-    this.#changes$.next(event);
-    this.#notifyLinkedInstances(event);
   }
 
   protected async [ReactiveStorage.Props.REMOVE](storeName: S): Promise<void> {
@@ -149,10 +158,6 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
 
     // Delete cookie by setting max-age to 0
     this.#setCookie(cookieName, '', { maxAge: 0 });
-
-    const event = { storeName, value: undefined };
-    this.#changes$.next(event);
-    this.#notifyLinkedInstances(event);
   }
 
   /**
@@ -173,16 +178,12 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
   }
 
   /**
-   * Parse document.cookie string into key-value object.
+   * Parse a document.cookie string into key-value object.
    * Handles decoding of cookie values.
    */
-  #parseCookies(): Record<string, string> {
-    if (!this.#jar.cookie) {
-      return {};
-    }
-
+  static #parseCookies(cookie: string): Record<string, string> {
     return Object.fromEntries(
-      this.#jar.cookie
+      cookie
         .split('; ')
         .filter(Boolean)
         .map((cookie) => {
@@ -202,11 +203,11 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
   }
 
   /**
-   * Get all cookies that belong to this app (matching appName prefix).
-   * Returns object with storeName -> encoded value.
+   * The cookies of a document.cookie string that belong to this app (matching appName prefix).
+   * Returns object with storeName -> JSON text.
    */
-  #getAppCookies(): Record<string, string> {
-    const allCookies = this.#parseCookies();
+  #getAppCookies(cookie: string): Record<string, string> {
+    const allCookies = ReactiveCookieStorage.#parseCookies(cookie);
     const prefix = this.#cookiePrefix;
     const appCookies: Record<string, string> = {};
 
@@ -244,6 +245,7 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
     if (opts.sameSite) cookie += `; samesite=${opts.sameSite}`;
 
     this.#jar.cookie = cookie;
+    ReactiveCookieStorage.#writtenTo(this.#jar).next();
   }
 
   /**
@@ -256,23 +258,6 @@ export class ReactiveCookieStorage<S extends string = string> extends ReactiveSt
         `Cookie size (${cookieString.length} bytes) exceeds ${ReactiveCookieStorage.#MAX_COOKIE_SIZE} byte limit. ` +
           `Consider using localStorage for larger data or splitting across multiple stores.`
       );
-    }
-  }
-
-  /**
-   * Notify all other linked storage instances about a change.
-   * This instance will not be notified (to prevent infinite loops).
-   */
-  #notifyLinkedInstances(event: ReactiveStorageChangeEvent<S>): void {
-    if (!this.#linker) return;
-
-    const linkedInstances = ReactiveCookieStorage.#LINKERS.get(this.#linker);
-    if (!linkedInstances) return;
-
-    for (const instance of linkedInstances) {
-      if (instance !== this) {
-        instance.#changes$.next(event);
-      }
     }
   }
 }

@@ -6,7 +6,9 @@ import { AbstractReactiveWebStorage } from "./reactive-web-storage";
  * Each store is one localStorage key, `<appName>/<storeName>`, holding the store as JSON.
  * Existing keys of the same app are read when the first value is requested.
  *
- * Changes made in other tabs, or by other instances, are not observed.
+ * Every instance of the same app stays in step: in the same page, and in other tabs, windows and
+ * same-origin frames, through the browser's `storage` event. Writes made without this library
+ * (`localStorage.setItem`, devtools) are observed too.
  *
  * Where there is no `localStorage` (server-side rendering, Node) or it is blocked, the stores live in
  * memory for the life of the instance.
