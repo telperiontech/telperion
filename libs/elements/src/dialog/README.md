@@ -173,5 +173,36 @@ tp-dialog::part(dialog)::backdrop {
 | `--tp-dialog-color`      | `CanvasText`                                    |
 | `--tp-dialog-shadow`     | `0 1rem 3rem rgb(0 0 0 / 25%)`                  |
 | `--tp-dialog-backdrop`   | `rgb(0 0 0 / 40%)`                              |
+| `--tp-dialog-duration`   | `150ms` (length of the open/close animation)    |
+| `--tp-dialog-easing`     | `ease-out`                                      |
+| `--tp-dialog-start-scale`| `0.95` (`1` with `prefers-reduced-motion`)      |
+| `--tp-dialog-clip-path`  | `none`                                          |
 
 The host is `display: contents`, so it takes no room in the layout.
+
+## Animation
+
+The dialog fades in and grows from `--tp-dialog-start-scale` when it opens, and fades out and shrinks
+back when it closes; its backdrop fades with it. It is plain CSS: transitions on `opacity` and `scale`,
+`@starting-style` for the values an opening dialog starts from, and `display` / `overlay` transitioned
+with `transition-behavior: allow-discrete`, so a closing dialog stays on screen (in the top layer)
+until it has faded out. `open`, the `close` event and the focus return do not wait for it.
+
+With `prefers-reduced-motion: reduce` the dialog does not grow, it only fades. `--tp-dialog-duration:
+0s` turns the animation off. Browsers without `@starting-style` (Safari before 17.5, Firefox before
+129) show and hide the dialog at once.
+
+```css
+/* Slower, from half the size, in a custom shape */
+tp-dialog.blob {
+  --tp-dialog-duration: 250ms;
+  --tp-dialog-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tp-dialog-start-scale: 0.5;
+  --tp-dialog-clip-path: circle(70%);
+}
+
+/* A keyframe animation of the shape while it is open still goes on the part */
+tp-dialog.blob::part(dialog) {
+  animation: morph 8s linear infinite;
+}
+```

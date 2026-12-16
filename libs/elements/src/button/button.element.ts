@@ -67,8 +67,11 @@ declare global {
  *
  * @cssprop --tp-button-color - Resolved background/text color (defaults to the calculated palette color).
  * @cssprop --tp-button-contrast-color - Resolved contrast color used for `solid` text.
- * @cssprop --tp-button-active-mixer-color - Color blended into `--tp-button-color` to compute the hover/active color. Defaults to `transparent` for `outline` / `ghost` (subtle tint) and `var(--tp-color-black)` for `solid` / `text` (slight darken).
+ * @cssprop --tp-button-active-mixer-color - Color blended into `--tp-button-color` to compute the hover/active color. Defaults to `transparent` for `outline` / `ghost` (subtle tint) and, for `solid` / `text`, `light-dark(var(--tp-color-black), var(--tp-color-white))`: darker in a light color scheme, lighter in a dark one (`var(--tp-color-black)` where `light-dark()` is missing).
  * @cssprop --tp-button-active-mixer-percentage - Amount of `--tp-button-color` retained when blending against the mixer color. Defaults to `10%` for `outline` / `ghost` and `80%` for `solid` / `text`. Lower values produce a stronger hover effect.
+ * @cssprop --tp-button-disabled-mixer-color - Color a disabled button fades into. Defaults to `Canvas`, the page color of the used `color-scheme`.
+ * @cssprop --tp-button-disabled-mixer-percentage - Amount of the color a disabled button keeps. Defaults to `65%` (`outline` / `ghost` / `text`) and `50%` (`solid`).
+ * @cssprop --tp-button-disabled-color - Final disabled color (it replaces `--tp-button-color` while `disabled`), computed as `color-mix(in oklab, var(--tp-calc-element-color) var(--tp-button-disabled-mixer-percentage), var(--tp-button-disabled-mixer-color))`. Override directly for an exact color.
  * @cssprop --tp-button-active-color - Final hover/active color, computed as `color-mix(in oklab, var(--tp-button-color) var(--tp-button-active-mixer-percentage), var(--tp-button-active-mixer-color) calc(100% - var(--tp-button-active-mixer-percentage)))`. Override directly to fully customize the hover color.
  *
  * @example
@@ -97,6 +100,11 @@ export class ButtonElement extends ShadeMixerLitElement {
           --tp-button-active-mixer-color: transparent;
           --tp-button-active-mixer-percentage: 10%;
           --tp-button-active-color: color-mix(in oklab, var(--tp-button-color) var(--tp-button-active-mixer-percentage), var(--tp-button-active-mixer-color) calc(100% - var(--tp-button-active-mixer-percentage)));
+          /* A disabled button fades into the page (Canvas follows color-scheme), not to white: what is
+             left of its color keeps the same side of the contrast with the page in either scheme. */
+          --tp-button-disabled-mixer-color: Canvas;
+          --tp-button-disabled-mixer-percentage: 65%;
+          --tp-button-disabled-color: color-mix(in oklab, var(--tp-calc-element-color) var(--tp-button-disabled-mixer-percentage), var(--tp-button-disabled-mixer-color));
           /* Content (e.g. a <tp-icon> next to text) is centred on one line with a small gap.
              In the base layer, so utility classes such as flex, w-full or gap-2 still win. */
           display: inline-flex;
@@ -128,7 +136,7 @@ export class ButtonElement extends ShadeMixerLitElement {
           }
 
           &[disabled] {
-            --tp-button-color: color-mix(in oklab, var(--tp-calc-element-color) 50%, var(--tp-color-white) 50%);
+            --tp-button-color: var(--tp-button-disabled-color);
             --tp-button-contrast-color: color-mix(in oklab, var(--tp-calc-contrast-color) 50%, transparent);
             pointer-events: none;
             cursor: not-allowed;
@@ -163,9 +171,17 @@ export class ButtonElement extends ShadeMixerLitElement {
           &[variant="text"] {
             --tp-button-active-mixer-color: var(--tp-color-black);
             --tp-button-active-mixer-percentage: 80%;
+
+            /* Away from the page: darker in a light scheme, lighter in a dark one, so the text on a
+               solid button and a text button on the page keep their contrast while hovered. */
+            @supports (color: light-dark(black, white)) {
+              --tp-button-active-mixer-color: light-dark(var(--tp-color-black), var(--tp-color-white));
+            }
           }
 
           &[variant="solid"] {
+            /* The fill fades further, its text is faded too (--tp-button-contrast-color). */
+            --tp-button-disabled-mixer-percentage: 50%;
             background-color: var(--tp-button-color);
             color: var(--tp-button-contrast-color);
           }

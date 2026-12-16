@@ -47,9 +47,12 @@ A button with only text looks the same as an inline block: same size, no extra s
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `--tp-button-color`                   | `var(--tp-calc-element-color)`                                                                            | Background color for `solid`, foreground for the others.                                                                               |
 | `--tp-button-contrast-color`          | `var(--tp-calc-contrast-color)`                                                                           | Text color used by `solid`.                                                                                                            |
-| `--tp-button-active-mixer-color`      | `transparent` (`outline` / `ghost`)<br>`var(--tp-color-black)` (`solid` / `text`)                         | Color blended into `--tp-button-color` to compute the hover/active color.                                                              |
+| `--tp-button-active-mixer-color`      | `transparent` (`outline` / `ghost`)<br>`light-dark(var(--tp-color-black), var(--tp-color-white))` (`solid` / `text`) | Color blended into `--tp-button-color` to compute the hover/active color.                                                   |
 | `--tp-button-active-mixer-percentage` | `10%` (`outline` / `ghost`)<br>`80%` (`solid` / `text`)                                                   | Amount of `--tp-button-color` retained in the mix. Lower values produce a stronger hover effect.                                       |
 | `--tp-button-active-color`            | `color-mix(in oklab, var(--tp-button-color) var(--tp-button-active-mixer-percentage), var(--tp-button-active-mixer-color) calc(100% - var(--tp-button-active-mixer-percentage)))` | Final hover/active color. Override directly to bypass the mixer math entirely. |
+| `--tp-button-disabled-mixer-color`      | `Canvas`                                                                                                | Color a disabled button fades into: the page color of the used `color-scheme`.                                                         |
+| `--tp-button-disabled-mixer-percentage` | `65%` (`outline` / `ghost` / `text`)<br>`50%` (`solid`)                                                 | Amount of the button's color a disabled button keeps.                                                                                  |
+| `--tp-button-disabled-color`            | `color-mix(in oklab, var(--tp-calc-element-color) var(--tp-button-disabled-mixer-percentage), var(--tp-button-disabled-mixer-color))` | Replaces `--tp-button-color` while `disabled`. Override directly for an exact disabled color. |
 
 The element also inherits the full set of palette tokens from `ShadeMixerLitElement` (`--tp-color-primary`, `--tp-color-success`, &hellip;), which can be overridden globally to re-theme every shade-mixer element at once.
 
@@ -148,7 +151,9 @@ Hover (on devices that can hover) and the pressed `:active` state (everywhere, i
 | Variant            | `--tp-button-active-mixer-color` | `--tp-button-active-mixer-percentage` | Effect                        |
 | ------------------ | -------------------------------- | ------------------------------------- | ----------------------------- |
 | `outline` / `ghost`| `transparent`                    | `10%`                                 | Subtle tint of the base color |
-| `solid` / `text`   | `var(--tp-color-black)`          | `80%`                                 | Slight darken of the base     |
+| `solid` / `text`   | `light-dark(var(--tp-color-black), var(--tp-color-white))` | `80%`       | Slightly darker on a light page, slightly lighter on a dark one |
+
+The `solid` / `text` mixer follows the used [`color-scheme`](https://developer.mozilla.org/docs/Web/CSS/color-scheme): set `color-scheme: light dark` (or `dark`) on the page and a hovered button moves away from the page's color, so the text on a solid button keeps its contrast in both schemes. Without a `color-scheme` the page is light and the mixer is black, as before. Browsers without `light-dark()` (Safari before 17.5) always mix with black.
 
 Override either variable to tune the hover effect without touching the rest of the cascade:
 
@@ -158,7 +163,7 @@ tp-button[variant="outline"] {
   --tp-button-active-mixer-percentage: 25%;
 }
 
-/* Mix toward white on dark themes */
+/* Always lighten, e.g. on a dark panel of a light page */
 .dark-panel tp-button[variant="solid"] {
   --tp-button-active-mixer-color: var(--tp-color-white);
   --tp-button-active-mixer-percentage: 85%;
@@ -170,6 +175,25 @@ If the mixer math doesn't fit your design, override the final `--tp-button-activ
 ```css
 tp-button[color="brand"] {
   --tp-button-active-color: hsl(265 75% 35%); /* exact hover color */
+}
+```
+
+### Disabled color
+
+A disabled button fades into the page: its color is mixed with `--tp-button-disabled-mixer-color` (`Canvas`, the page color of the used `color-scheme`), keeping `--tp-button-disabled-mixer-percentage` of it. `outline`, `ghost` and `text` buttons keep `65%`, so the text of a button in the default `contrast` color stays well above WCAG AA (about 11:1 on a white page); a `solid` button keeps `50%` of its fill and fades its text by half.
+
+WCAG does not require contrast for disabled controls, but tools such as axe cannot tell a `<tp-button disabled>` is disabled and check it anyway. A palette color that only just reaches AA at full strength (such as the default `primary` or `danger`, about 4.6:1 and 4.9:1 on white) falls below it at any fade; keep more of it where that matters:
+
+```css
+/* Fade less on a tinted page */
+.panel tp-button[disabled] {
+  --tp-button-disabled-mixer-color: var(--panel-background);
+  --tp-button-disabled-mixer-percentage: 80%;
+}
+
+/* An exact disabled color */
+tp-button[color="danger"][disabled] {
+  --tp-button-disabled-color: hsl(0 30% 45%);
 }
 ```
 

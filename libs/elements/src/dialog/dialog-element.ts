@@ -80,6 +80,10 @@ declare global {
  * @cssprop --tp-dialog-color - Defaults to `CanvasText`.
  * @cssprop --tp-dialog-shadow - Defaults to a soft drop shadow.
  * @cssprop --tp-dialog-backdrop - Backdrop background. Defaults to `rgb(0 0 0 / 40%)`.
+ * @cssprop --tp-dialog-duration - Length of the open/close animation. Defaults to `150ms`; `0s` turns it off.
+ * @cssprop --tp-dialog-easing - Timing function of the animation. Defaults to `ease-out`.
+ * @cssprop --tp-dialog-start-scale - Scale the dialog grows from when it opens (and shrinks to when it closes). Defaults to `0.95`; `1` with `prefers-reduced-motion: reduce`.
+ * @cssprop --tp-dialog-clip-path - `clip-path` of the dialog, for a shape other than a rounded box. Defaults to `none`.
  *
  * @example
  * ```html

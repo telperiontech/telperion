@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location
+Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location
 
 ## `@telperion/ng-pack`
 
@@ -119,6 +119,8 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `provideMemoryLocation` *function* — Keeps the router's history in memory instead of the address bar: a {@link MemoryPlatformLocation} as the app's `PlatformLocation`. Navigation, `routerLink`, guards and `Location.back()` work as usual; the URL the user sees never changes, and a reload starts again at `url`.
 - `queryParam` *function* — A query parameter of the current URL (`tab` of `?tab=members`) as a signal, `''` while the URL has none. A parameter given more than once reads as its first value.
 - `routeParam` *function* — A path parameter of the current route (`:id` of `meetings/:id`) as a signal, `''` while the route has none.
+- `routeTransitionTypes` *function* — Options for the router's `withViewTransitions` that give each navigation view transition types by the routes it goes between, for `:active-view-transition-type(…)` in the styles.
+- `RouteTransitionTypes` *type* — The view transition types of a navigation, from the router's {@link ViewTransitionInfo} (the transition, and the root snapshots it goes `from` and `to`). It runs in an injection context, so it can `inject()` what it needs, e.g. the list that tells which way the next page lies.
 
 ## `@telperion/ng-pack/runtime-config`
 
@@ -220,3 +222,9 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `signalize` *function* — Ensures that a value is wrapped in an Angular Signal. If the input is already a Signal, it is returned as-is; otherwise, it is wrapped in a new Signal.
 - `toObservable` *function* — Converts a value that can be a plain value, a Signal, a Promise, or an Observable into an Observable.
 - `toSignal` *function* — Converts a value, Promise, or Observable into an Angular Signal. Accepts any of the three source types and normalises them through `@angular/core/rxjs-interop`'s `toSignal` under the hood.
+
+## `@telperion/ng-pack/view-transition`
+
+- `viewTransitionSignal` *function* — A writable signal whose every write is a view transition: the browser takes a picture of the page, the value is written to `source`, Angular renders the new state, and then the browser animates from the old picture to the new page (`::view-transition-old(…)` / `::view-transition-new(…)`).
+- `ViewTransitionSignal` *interface* — The signal {@link viewTransitionSignal} returns: reads like its source, and writes to it inside a view transition.
+- `ViewTransitionSignalOptions` *interface* — Options of {@link viewTransitionSignal}

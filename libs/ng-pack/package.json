@@ -42,6 +42,8 @@
     "error-message",
     "error-code",
     "pagination",
+    "view-transition",
+    "view-transitions",
     "paging",
     "pager",
     "nestjs",

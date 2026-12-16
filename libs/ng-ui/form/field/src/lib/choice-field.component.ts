@@ -35,7 +35,7 @@ import { FieldInfoComponent } from "./info.component";
         </legend>
       }
       <div field-options class="
-        inline-flex w-fit overflow-hidden rounded-md border border-neutral bg-(--tui-field-background,var(--tp-color-white,white)) transition
+        inline-flex w-fit overflow-hidden rounded-md border border-neutral bg-(--tui-field-background,Canvas) transition
         group-[.invalid]:border-danger
         [:where(&>label)]:relative [:where(&>label)]:flex [:where(&>label)]:items-center [:where(&>label)]:gap-1.5
         [:where(&>label)]:cursor-pointer [:where(&>label)]:select-none [:where(&>label)]:px-3 [:where(&>label)]:py-1.5

@@ -1,6 +1,6 @@
 # @telperion/ng-pack/router
 
-Parameters of the current route as Angular signals, and a router history kept in memory instead of the address bar.
+Parameters of the current route as Angular signals, view transition types by route, and a router history kept in memory instead of the address bar.
 
 ## Motivation
 
@@ -39,6 +39,43 @@ export class SettingsPage {
 ```
 
 `queryParam(name: string, options?: { injector?: Injector }): Signal<string>`
+
+## `routeTransitionTypes`
+
+Options for the router's `withViewTransitions` that give each navigation [view transition types](https://developer.mozilla.org/docs/Web/API/ViewTransition/types) by the routes it goes between, so the styles can animate each way differently with `:active-view-transition-type(…)`.
+
+```typescript
+import { inject } from '@angular/core';
+import { provideRouter, withViewTransitions } from '@angular/router';
+import { routeTransitionTypes } from '@telperion/ng-pack/router';
+
+provideRouter(
+  routes,
+  withViewTransitions(
+    routeTransitionTypes(
+      {
+        '>settings': () => ['open'],
+        'settings>': () => ['close'],
+        // Runs in an injection context: which way the next page lies comes from a service
+        '>': ({ from, to }) => [inject(Pages).direction(from, to)],
+      },
+      { skipInitialTransition: true },
+    ),
+  ),
+);
+```
+
+```css
+:active-view-transition-type(open)::view-transition-new(root) {
+  animation: slide-up 250ms ease both;
+}
+```
+
+`byRoute` is keyed by `from>to`, the route patterns before and after the navigation: the `path`s of the activated routes from the root down the primary outlet, joined with `/`. The empty path is `''`, so `'>settings'` goes from the home route to `settings`, and a child route reads `'meetings/:id'`. The value is a function of the router's `ViewTransitionInfo` (`transition`, `from`, `to`) that returns the types; a navigation whose key is missing gets none (and with no default animation in the styles, no animation). A navigation that stays on one route (`'>'`, only the query changed) has a key of its own.
+
+`routeTransitionTypes(byRoute: Record<string, (info: ViewTransitionInfo) => readonly string[]>, options?: Omit<ViewTransitionsFeatureOptions, 'onViewTransitionCreated'>): ViewTransitionsFeatureOptions`
+
+The second argument is passed on (`skipInitialTransition`). Browsers without types (Chrome before 125) run the transition untyped. For view transitions around a signal write instead of a navigation, see [`viewTransitionSignal`](../view-transition/README.md).
 
 ## `provideMemoryLocation`
 

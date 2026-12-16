@@ -395,7 +395,7 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 **Import:** `@telperion/ng-pack/router`
 
-Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages.
+Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages.
 
 #### Quick Start
 
@@ -404,9 +404,28 @@ readonly id = routeParam('id');      // :id of meetings/:id
 readonly tab = queryParam('tab');    // ?tab=members
 
 provideMemoryLocation()              // next to provideRouter(routes)
+
+withViewTransitions(routeTransitionTypes({ '>settings': () => ['open'], 'settings>': () => ['close'] }));
 ```
 
 [Full documentation →](./router/README.md)
+
+---
+
+### View transition
+
+**Import:** `@telperion/ng-pack/view-transition`
+
+A writable signal whose every write runs as a view transition that waits for Angular to render the new value, with types per change; a plain write where the browser has no view transitions.
+
+#### Quick Start
+
+```typescript
+readonly editing = viewTransitionSignal(signal(false), { types: (_, editing) => [editing ? 'edit' : 'view'] });
+// <button (click)="editing.set(!editing())">Edit</button>
+```
+
+[Full documentation →](./view-transition/README.md)
 
 ---
 
