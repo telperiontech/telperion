@@ -40,6 +40,7 @@ Keywords: css, paint, api, paintlet, worklet, houdini, css-paint, custom-paint, 
 - `PaintletArgDefinition` *interface* — A typed argument of the generated `--<name>()` CSS function.
 - `PaintletClass` *interface* — A paint worklet class.
 - `PaintletInstance` *interface* — Instance shape expected by `registerPaint()` inside the paint worklet.
+- `paintletModuleSource` *function* — Returns the paint worklet module of a paintlet: a self-contained ES module without imports that calls `registerPaint(name, worklet)`.
 - `registerPaintlet` *function* — Registers a paintlet: its custom properties, its CSS helper functions and animations, and the paint worklet itself.
 - `RegisterPaintletOptions` *interface*
 - `whenPaintletRegistered` *function* — Returns the registration promise of a paintlet, or `undefined` if no paintlet with that name has been registered.

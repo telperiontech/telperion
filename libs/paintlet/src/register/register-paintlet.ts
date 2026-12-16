@@ -23,7 +23,7 @@ import { loadPaintWorklet } from './worklet-loader';
  * to load; the failure is also logged, so callers may ignore the promise.
  */
 export function registerPaintlet(options: RegisterPaintletOptions): Promise<boolean> {
-  const { name, worklet, properties = worklet.PROPERTIES ?? [], args = [], animations = {} } = options;
+  const { name, worklet, moduleUrl, properties = worklet.PROPERTIES ?? [], args = [], animations = {} } = options;
 
   assertIdent(name, 'paintlet name');
 
@@ -47,7 +47,7 @@ export function registerPaintlet(options: RegisterPaintletOptions): Promise<bool
     createPaintFunctionRule(name, args, { forwardArgs: args.length === 0 || supportsPaintArguments() }),
   ]);
 
-  const ready = loadPaintWorklet(paintWorklet, name, worklet).then(() => true);
+  const ready = loadPaintWorklet(paintWorklet, name, worklet, moduleUrl).then(() => true);
 
   paintlets.set(name, ready);
   ready.catch(error => console.error(`[@telperion/paintlet] Failed to load paintlet "${name}".`, error));

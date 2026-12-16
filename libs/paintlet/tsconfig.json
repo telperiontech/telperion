@@ -2,13 +2,17 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "module": "esnext",
+    // Paintlet classes run in the paint worklet as their own `toString()`. Below
+    // ESNext, TypeScript rewrites references to a class with `#private` members
+    // into a module-level alias (`_a`), which the worklet scope does not have.
+    "target": "ESNext",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "useDefineForClassFields": false
+    "useDefineForClassFields": true
   },
   "files": [],
   "include": [],
