@@ -15,6 +15,7 @@ body:
       label: Affected package
       description: Which package is affected?
       options:
+        - analytics
         - auto-proxy
         - docker-frp
         - dom-utils
