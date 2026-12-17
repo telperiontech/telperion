@@ -391,17 +391,39 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 ---
 
+### Analytics
+
+**Import:** `@telperion/ng-pack/analytics`
+
+Consent-gated, privacy-first analytics over `@telperion/analytics`. Nothing loads before the purposes a provider needs are granted, page views carry the route pattern instead of the URL, and the provider's cookies go when consent is taken back. Consent itself stays in the app.
+
+#### Quick Start
+
+```typescript
+provideAnalytics(() => ({
+  purposes: computed(() => ({ analytics: answer() === 'granted' })),
+  providers: inject(AppConfig).value$.pipe(map(config => [config.gaMeasurementId && ga4({ id: config.gaMeasurementId })])),
+}));
+
+inject(AnalyticsService).track('plan_chosen', { plan: 'pro' });
+```
+
+[Full documentation →](./analytics/README.md)
+
+---
+
 ### Router
 
 **Import:** `@telperion/ng-pack/router`
 
-Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages.
+Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. The active route's pattern (`/meetings/:id`), for reporting a page without its ids. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages.
 
 #### Quick Start
 
 ```typescript
 readonly id = routeParam('id');      // :id of meetings/:id
 readonly tab = queryParam('tab');    // ?tab=members
+readonly page = routePattern();      // '/meetings/:id'
 
 provideMemoryLocation()              // next to provideRouter(routes)
 

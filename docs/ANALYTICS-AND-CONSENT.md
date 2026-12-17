@@ -1,6 +1,6 @@
 # Analytics and consent
 
-Design for the Telperion additions that every app with analytics needs: Angular apps first, then React apps, Chrome extensions and public websites. It generalizes what one app built by hand (Google Analytics 4 behind a consent banner). Status: agreed outline, not implemented yet.
+Design for the Telperion additions that every app with analytics needs: Angular apps first, then React apps, Chrome extensions and public websites. It generalizes what one app built by hand (Google Analytics 4 behind a consent banner). Status: agreed; order of work steps 1–3 are implemented (see each package's README for the full API).
 
 ## Principles
 
@@ -17,47 +17,45 @@ It runs in browsers, extension pages and tests. Its dependency is `rxjs`.
 
 | Subpath | Holds |
 | --- | --- |
-| `@telperion/analytics` | `analytics(options)`: the core flow. Types: `AnalyticsPurposes`, `PageView`, `AnalyticsProvider`, `AnalyticsEvents` (augmentable) |
-| `@telperion/analytics/privacy` | Scrubbing: `referrerOrigin(url)` and `pageView(origin, path)`. Path, location and title are all the route pattern. |
-| `@telperion/analytics/providers/ga4` | `ga4({ id })`: gtag.js with Consent Mode v2 |
-| `@telperion/analytics/providers/ga4-mp` | (later) GA4 Measurement Protocol over `fetch`, for MV3 extensions that cannot load remote scripts |
-| `@telperion/analytics/providers/plausible`, `…/umami`, `…/cloudflare` | (later) |
+| `@telperion/analytics` (`/core`) | `Analytics`: the core flow. `browserPage()`. Types: `AnalyticsPurposes`, `AnalyticsProvider`, `AnalyticsSession`, `AnalyticsPage`, `AnalyticsEvents` (augmentable) |
+| `@telperion/analytics/privacy` | Scrubbing: `referrerOrigin(url)` and `pageView(origin, path)` → `PageView`. Path, location and title are all the route pattern. |
+| `@telperion/analytics/ga4` | `ga4({ id })`: gtag.js with Consent Mode v2 |
+| `@telperion/analytics/ga4-mp` | (later) GA4 Measurement Protocol over `fetch`, for MV3 extensions that cannot load remote scripts |
+| `@telperion/analytics/plausible`, `/umami`, `/cloudflare` | (later) |
 | `@telperion/analytics/csp` | `analyticsCsp(providers)` → `{ scriptSrc, connectSrc, imgSrc }`: data only, readable from Node |
-| `@telperion/analytics/testing` | `recordingProvider()`, which records every call, and an in-memory page (cookies via `MemoryCookieJar`) |
+| `@telperion/analytics/testing` | `recordingProvider()`, which records every call, and `memoryPage()`, which records scripts and expired cookie patterns |
 
-Core API sketch:
+Core API:
 
 ```ts
 /** Which purposes the person granted; a missing purpose is denied */
-interface AnalyticsPurposes { analytics?: boolean; ads?: boolean; functional?: boolean }
+type AnalyticsPurposes = { analytics?: boolean; ads?: boolean; functional?: boolean };
 
-interface AnalyticsOptions {
-  purposes: Observable<AnalyticsPurposes>;  // from the app's own consent state
-  pages: Observable<string>;                // route patterns, e.g. '/drops/:id'
-  providers: AnalyticsProvider[];
-  page?: AnalyticsPage;                     // the browser's by default; tests pass their own
+class Analytics {
+  constructor(options: {
+    purposes: Observable<AnalyticsPurposes>;      // from the app's own consent state
+    pages: Observable<string>;                    // route patterns, e.g. '/drops/:id'
+    providers: MaybeAsync<(AnalyticsProvider | Falsy)[]>; // falsy entries are off; the first list counts
+    page?: AnalyticsPage;                         // browserPage() by default; tests pass memoryPage()
+  });
+  readonly providers: Observable<AnalyticsProvider[]>;
+  readonly enabled: Observable<boolean>;          // any provider on
+  track<K extends keyof AnalyticsEvents>(name: K, params: AnalyticsEvents[K]): void;
+  run(): Observable<never>;                       // the whole behaviour; subscribe while the app runs
 }
 
 interface AnalyticsProvider {
-  /** Purposes it needs before it may load or send anything */
-  readonly requires: readonly (keyof AnalyticsPurposes)[];
-  /** Origins for the Content-Security-Policy */
+  readonly requires: readonly AnalyticsPurpose[]; // all must be granted before it loads or sends
   readonly csp: { scriptSrc?: string[]; connectSrc?: string[]; imgSrc?: string[] };
-  /** Loads the provider: called once, on the first grant */
-  install(page: AnalyticsPage): ProviderSession;
+  install(page: AnalyticsPage): AnalyticsSession; // once, on the first grant
+  forget(page: AnalyticsPage): void;              // whenever its purposes are not granted
 }
 
-interface ProviderSession {
-  purposes(granted: AnalyticsPurposes): void;   // e.g. gtag('consent', 'update', …)
+interface AnalyticsSession {
+  purposes(granted: AnalyticsPurposes): void;     // before the pages and events it allows
   pageView(view: PageView): void;
-  event<K extends keyof AnalyticsEvents>(name: K, params: AnalyticsEvents[K]): void;
-  forget(): void;                                // remove its cookies
+  event(event: AnalyticsEventData): void;
 }
-
-/** The whole behaviour as one Observable: subscribe while the app runs */
-function analytics(options: AnalyticsOptions): Observable<unknown>;
-/** Typed custom events, also for the app to call */
-function track<K extends keyof AnalyticsEvents>(name: K, params: AnalyticsEvents[K]): void;
 ```
 
 GA4 defaults, as the app this is drawn from built them:
@@ -77,32 +75,34 @@ Cookieless providers (Plausible, Umami, Cloudflare) still require `analytics` by
 
 | Subpath | API |
 | --- | --- |
-| `@telperion/dom-utils/script` | `loadScript(src, options?)`: appends an async `<script>` once per `src`, and resolves on `load` / rejects on `error` |
-| `@telperion/dom-utils/cookie` | `expireCookies(match, options?)`: expires the cookies whose names match, for the host-only scope and every parent domain of `location.hostname` (the browser ignores scopes it would not allow) |
+| `@telperion/dom-utils/script` | `loadScript(src, options?)`: appends an async `<script>` once per `src` and document, and resolves on `load` / rejects with `ScriptLoadError` |
+| `@telperion/dom-utils/cookie` | `expireCookies(match, options?)`: expires the cookies whose names match (a name or a `RegExp`), for the host-only scope and every parent domain of `location.hostname`, on the given paths (the browser ignores scopes it would not allow) |
 
 ### `@telperion/ng-pack` additions
 
 | Subpath | API |
 | --- | --- |
-| `@telperion/ng-pack/router` | `routePattern()`: the active route's pattern as a signal (`/drops/:id`), never the URL itself |
-| `@telperion/ng-pack/analytics` | `provideAnalytics({ purposes, providers })`, where `purposes` runs in an injection context and returns a signal or an Observable. Page views come from `routePattern()` on each `NavigationEnd`. Also `injectTrack()` for typed events and `provideAnalyticsTesting()`. |
+| `@telperion/ng-pack/router` | `routePattern()`: the active route's pattern as a signal (`/drops/:id`), never the URL itself; `routePatternOf(snapshot.root)` for one navigation |
+| `@telperion/ng-pack/analytics` | `provideAnalytics(options \| () => options)` with `purposes` (a signal or an Observable) and `providers` (a list, Promise or Observable). Page views come from `routePatternOf()` on each `NavigationEnd`. `AnalyticsService` has `enabled` and `track()`. `provideAnalyticsTesting(page?)` runs it against an in-memory page; during SSR nothing loads or is sent. |
 
 Example (consent kept by the app):
 
 ```ts
-const answer = localStorageSignal<{ analytics: boolean }>('consent', 'cookies');
+provideAnalytics(() => {
+  const answer = localStorageSignal<'granted' | 'denied'>('consent', 'analytics');
 
-provideAnalytics({
-  purposes: () => computed(() => ({ analytics: answer()?.analytics === true })),
-  providers: [ga4({ id: inject(AppConfig).value()?.gaMeasurementId })],
+  return {
+    purposes: computed(() => ({ analytics: answer() === 'granted' })),
+    providers: inject(AppConfig).value$.pipe(map(config => [config.gaMeasurementId && ga4({ id: config.gaMeasurementId })])),
+  };
 });
 ```
 
-A provider with no id (empty config) is left out: the app has analytics off, so it shows no banner and makes no requests.
+A provider with no id (empty config) is a falsy entry, so it is left out. The app then has analytics off (`enabled()` is `false`): it shows no banner and makes no requests.
 
 ### `@telperion/react-utils` addition (later)
 
-`@telperion/react-utils/analytics`: `<AnalyticsProvider purposes={…} pages={…} providers={…}>` and `useTrack()`, built on `useSubscribe`.
+`@telperion/react-utils/analytics`: `<AnalyticsProvider purposes={…} pages={…} providers={…}>` and `useTrack()`, built on `useSubscribe` over the core `Analytics`.
 
 ### Content-Security-Policy
 
@@ -128,7 +128,7 @@ Possible later, once two or three apps show the same need: versioned and expirin
 
 ## Testing
 
-- The core takes an `AnalyticsPage` (origin, referrer, script loading, cookies), so tests run without a DOM. `@telperion/analytics/testing` supplies a recording provider and an in-memory page.
+- The core takes an `AnalyticsPage` (origin, referrer origin, globals, script loading, cookies), so tests run without a DOM. `@telperion/analytics/testing` supplies a recording provider and an in-memory page.
 - Covered:
   - nothing loads or is sent before a grant, after a denial, or with no id;
   - install happens once;
@@ -140,7 +140,7 @@ Possible later, once two or three apps show the same need: versioned and expirin
 ## Order of work
 
 1. Small independent pieces: `dom-utils/script`, `dom-utils/cookie`, `ng-pack/router` `routePattern()`.
-2. `@telperion/analytics` core: the flow, `privacy`, `providers/ga4`, `csp`, `testing`.
+2. `@telperion/analytics` core: the flow, `privacy`, `ga4`, `csp`, `testing`.
 3. `@telperion/ng-pack/analytics`.
 4. Move the app this was drawn from onto the library (its consent banner stays its own).
-5. Later: `react-utils/analytics`, `providers/ga4-mp` for extensions, Plausible / Umami / Cloudflare, `nest-pack/spa` CSP option, versioned storage values, server-side consent records.
+5. Later: `react-utils/analytics`, `ga4-mp` for extensions, Plausible / Umami / Cloudflare, `nest-pack/spa` CSP option, versioned storage values, server-side consent records.

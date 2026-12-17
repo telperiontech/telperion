@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location
+Keywords: angular, angular-signals, analytics, consent, google-analytics, route-pattern, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location
 
 ## `@telperion/ng-pack`
 
@@ -34,6 +34,15 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `onRun` *function* — Updates the state of `foldActions` as each run of the action(s) starts, before its request is sent: an optimistic update, which `onFailure` can roll back. A run the action's `strategy` ignores (`exhaust`) never starts; a queued one (`concat`) starts when its turn comes.
 - `onSettled` *function* — Updates the state of `foldActions` with each run of the action(s), whatever its outcome. Tell a success from a failure with `isActionSuccess`.
 - `onSuccess` *function* — Updates the state of `foldActions` with each successful run of the action(s). The input comes along, so a `void` action (a `DELETE`) still says which record it removed. A failed run leaves the state as it is.
+
+## `@telperion/ng-pack/analytics`
+
+- `ANALYTICS_OPTIONS` *const* — The options given to `provideAnalytics()`, read by {@link AnalyticsService }
+- `ANALYTICS_PAGE` *const* — The page analytics runs in: the browser document's, or an in-memory one during server-side rendering (where nothing may load or be sent). `provideAnalyticsTesting()` replaces it in tests.
+- `AnalyticsOptions` *interface* — Options of `provideAnalytics()`
+- `AnalyticsService` *class* — Consent-gated analytics of an Angular app, started by `provideAnalytics()`: the `Analytics` flow of `@telperion/analytics` over the purposes the app grants and the router's pages. Every completed navigation is a page, sent as its route pattern (`/drops/:id`), so no id, query or fragment of the URL leaves the app.
+- `provideAnalytics` *function* — Starts consent-gated analytics (see {@link AnalyticsService}) with the app, before the first navigation:
+- `provideAnalyticsTesting` *function* — Runs analytics in tests against an in-memory page: nothing touches the document, and the page records the scripts and cookies a provider would have used. Combine with `recordingProvider()` of `@telperion/analytics/testing` to see what the app sends.
 
 ## `@telperion/ng-pack/common`
 
@@ -119,6 +128,10 @@ Keywords: angular, angular-signals, rxjs, sse, server-sent-events, eventsource, 
 - `provideMemoryLocation` *function* — Keeps the router's history in memory instead of the address bar: a {@link MemoryPlatformLocation} as the app's `PlatformLocation`. Navigation, `routerLink`, guards and `Location.back()` work as usual; the URL the user sees never changes, and a reload starts again at `url`.
 - `queryParam` *function* — A query parameter of the current URL (`tab` of `?tab=members`) as a signal, `''` while the URL has none. A parameter given more than once reads as its first value.
 - `routeParam` *function* — A path parameter of the current route (`:id` of `meetings/:id`) as a signal, `''` while the route has none.
+- `routePattern` *function* — The pattern of the active route (`/meetings/:id`) as a signal: the `path`s of the primary routes from the root down to the leaf, joined; `'/'` before the first navigation and for the empty route.
+- `RoutePatternNode` *interface* — A route of the router's state, as far as {@link routePatternOf} reads it
+- `routePatternOf` *function* — The pattern of a router state (`/meetings/:id`): the `path`s of its primary routes from `root` down to the leaf, joined, with empty paths left out
+- `RoutePatternOptions` *interface* — Options of {@link routePattern}
 - `routeTransitionTypes` *function* — Options for the router's `withViewTransitions` that give each navigation view transition types by the routes it goes between, for `:active-view-transition-type(…)` in the styles.
 - `RouteTransitionTypes` *type* — The view transition types of a navigation, from the router's {@link ViewTransitionInfo} (the transition, and the root snapshots it goes `from` and `to`). It runs in an injection context, so it can `inject()` what it needs, e.g. the list that tells which way the next page lies.
 

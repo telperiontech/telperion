@@ -5,6 +5,7 @@
     "entryFile": "src/index.ts"
   },
   "allowedNonPeerDependencies": [
+    "@telperion/analytics",
     "@telperion/reactive-storage",
     "@telperion/js-utils",
     "@telperion/extra-ts-types",
