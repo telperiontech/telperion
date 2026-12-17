@@ -262,11 +262,17 @@ Each dot makes a whole number of round trips per cycle, so the loop is seamless.
 
 By default a paintlet's worklet is serialized into a `blob:` URL and loaded with `CSS.paintWorklet.addModule()`. A page whose policy allows scripts only from its own origin (`script-src 'self'`, no `blob:`) blocks that, and the paintlet draws nothing. Serve the worklet files from the page's origin instead:
 
-1. **Ship the worklet files.** The package contains one self-contained ES module per built-in paintlet (no imports), named after its paint name: `worklets/tp-check.js`, `worklets/tp-low-poly-mesh.js`, `worklets/tp-pal-gradient.js`, `worklets/tp-plexus.js`, `worklets/tp-rain.js`, `worklets/tp-ripple.js`. Copy them into your build output, for example with an Angular `assets` entry in `angular.json`:
+1. **Ship the worklet files.** The package contains one self-contained ES module per built-in paintlet (no imports), named after its paint name: `worklets/tp-check.js`, `worklets/tp-low-poly-mesh.js`, `worklets/tp-pal-gradient.js`, `worklets/tp-plexus.js`, `worklets/tp-rain.js`, `worklets/tp-ripple.js`. Copy them into a folder your app serves with the package's `tp-paintlet` command, for example in a script that runs before the build:
 
    ```json
-   { "glob": "*.js", "input": "node_modules/@telperion/paintlet/worklets", "output": "paintlets" }
+   {
+     "scripts": {
+       "prebuild": "tp-paintlet copy public/paintlets"
+     }
+   }
    ```
+
+   `tp-paintlet copy <dir>` creates `<dir>` if missing and overwrites files of the same name, so the copies always match the installed version. It reads the `worklets` folder of the package it belongs to, whatever the working directory. Other files in `<dir>` are left alone (it may hold your own paintlets too), so a worklet that a later version no longer ships stays until you delete it. Give the copies a folder of their own and keep it out of version control.
 
 2. **Declare the folder** in the page's `<head>`. The folder ends with `/` and is resolved against the document's base URL:
 
@@ -279,6 +285,8 @@ By default a paintlet's worklet is serialized into a `blob:` URL and loaded with
    ```ts
    import '@telperion/paintlet/low-poly-mesh';
    ```
+
+**Caching.** The worklet file names carry no content hash: `tp-low-poly-mesh.js` keeps its name from one version to the next. Do not serve the folder as `immutable` or with a long `max-age`; serve it with `Cache-Control: no-cache` (or another policy that revalidates), so an upgrade of the package reaches browsers that loaded the old file.
 
 With the meta element, every paintlet on the page loads from that folder, your own too. For your own paintlets, write the module with `paintletModuleSource()` at build time, or pass its URL to `registerPaintlet` as `moduleUrl`, which takes precedence over the meta element:
 
@@ -299,6 +307,39 @@ registerPaintlet({ name: 'my-paintlet', worklet: MyPaintlet, moduleUrl: '/paintl
 ```
 
 A paint worklet is fetched as a script, so `script-src 'self'` covers it; no `blob:`, `'unsafe-eval'` or `'unsafe-inline'` is needed. Keep the worklet files and the package's JavaScript from the same version, e.g. by copying them from `node_modules` on every build.
+
+### Angular
+
+Angular rejects `assets` inputs outside the project root, so in a workspace whose `node_modules` sits higher up (a monorepo with hoisted dependencies) it cannot read the package's `worklets` folder directly. Copy the files into the project first and list that folder as an asset:
+
+```json
+// package.json of the app
+{
+  "scripts": {
+    "prebuild": "tp-paintlet copy src/paintlets"
+  }
+}
+```
+
+```json
+// angular.json, projects.<app>.architect.build.options
+"assets": [
+  { "glob": "*.js", "input": "src/paintlets", "output": "paintlets" }
+]
+```
+
+```gitignore
+# .gitignore
+src/paintlets/
+```
+
+Run the same copy before `ng serve` and `ng test` if they need the worklets. The meta element stays the same, since the files are served from `/paintlets/`:
+
+```html
+<meta name="tp-paintlet-worklets" content="/paintlets/">
+```
+
+Where `node_modules` is inside the project, an asset entry can also read the package directly: `{ "glob": "*.js", "input": "node_modules/@telperion/paintlet/worklets", "output": "paintlets" }`. Either way, serve `/paintlets/` without `immutable` caching (see above).
 
 ## Browser Support
 
