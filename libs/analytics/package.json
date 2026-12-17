@@ -1,0 +1,61 @@
+{
+  "name": "@telperion/analytics",
+  "version": "0.0.0",
+  "description": "Consent-gated, privacy-first analytics for any framework: one RxJS flow that loads a provider only after the purposes it needs are granted, sends page views by route pattern without ids, query or referrer paths, typed custom events, forgets the provider's cookies when consent is taken back, Google Analytics 4 with Consent Mode v2, Content-Security-Policy sources per provider, and an in-memory page and recording provider for tests",
+  "keywords": [
+    "analytics",
+    "consent",
+    "consent mode",
+    "consent mode v2",
+    "gdpr",
+    "kvkk",
+    "privacy",
+    "cookies",
+    "google analytics",
+    "ga4",
+    "gtag",
+    "page view",
+    "content security policy",
+    "csp",
+    "rxjs",
+    "observable"
+  ],
+  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/analytics#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/analytics"
+  },
+  "type": "module",
+  "module": "./index.js",
+  "main": "./index.cjs",
+  "typings": "./index.d.ts",
+  "dependencies": {
+    "@telperion/dom-utils": "^2.5.0",
+    "@telperion/js-utils": "^4.21.0",
+    "@telperion/rx-utils": "^1.17.0",
+    "rxjs": "*",
+    "tslib": "*"
+  },
+  "_exports": [
+    "core/",
+    "core/analytics",
+    "core/browser-page",
+    "core/events",
+    "core/page",
+    "core/provider",
+    "core/purposes",
+    "csp/",
+    "csp/analytics-csp",
+    "ga4/",
+    "ga4/consent-mode",
+    "ga4/ga4",
+    "ga4/ga4-session",
+    "privacy/",
+    "privacy/page-view",
+    "privacy/referrer-origin",
+    "testing/",
+    "testing/memory-page",
+    "testing/recording-provider"
+  ]
+}

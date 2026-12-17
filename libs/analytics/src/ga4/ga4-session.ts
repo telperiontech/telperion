@@ -1,0 +1,32 @@
+import type { AnalyticsEventData } from '@telperion/analytics/core/events';
+import type { AnalyticsSession } from '@telperion/analytics/core/provider';
+import type { AnalyticsPurposes } from '@telperion/analytics/core/purposes';
+import type { PageView } from '@telperion/analytics/privacy/page-view';
+
+import { ga4ConsentMode } from './consent-mode';
+
+/** gtag.js's command function */
+export type Gtag = (...args: unknown[]) => void;
+
+/**
+ * A loaded GA4 tag: consent updates, page views and events as gtag commands
+ */
+export class Ga4Session implements AnalyticsSession {
+  readonly #gtag: Gtag;
+
+  constructor(gtag: Gtag) {
+    this.#gtag = gtag;
+  }
+
+  purposes(granted: AnalyticsPurposes): void {
+    this.#gtag('consent', 'update', ga4ConsentMode(granted));
+  }
+
+  pageView(view: PageView): void {
+    this.#gtag('event', 'page_view', { page_path: view.path, page_location: view.location, page_title: view.title });
+  }
+
+  event(event: AnalyticsEventData): void {
+    this.#gtag('event', event.name, event.params);
+  }
+}

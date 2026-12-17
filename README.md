@@ -166,6 +166,22 @@ Cross-context messaging library for seamless communication across iframes, Chrom
 
 **Highlights**: Iframe messaging, Chrome extension support, Web Workers, Broadcast API, WebRTC DataChannel, RxJS-based, Decorator API
 
+#### [@telperion/analytics](libs/analytics)
+[![npm](https://img.shields.io/npm/v/@telperion/analytics.svg)](https://www.npmjs.com/package/@telperion/analytics)
+[![npm](https://img.shields.io/npm/dm/@telperion/analytics.svg)](https://www.npmjs.com/package/@telperion/analytics)
+[![codecov](https://codecov.io/gh/telperiontech/telperion/graph/badge.svg?token=dz46LY3onk&flag=analytics)](https://app.codecov.io/gh/telperiontech/telperion/tree/main?flags%5B0%5D=analytics)
+
+Consent-gated, privacy-first analytics for any framework, the base of `ng-pack/analytics`. A provider loads only after the purposes it needs are granted, page views carry the route pattern instead of the URL, custom events are typed, and the provider's cookies go when consent is taken back. Consent itself stays in the app.
+
+**Sub-modules:**
+- **core**: `Analytics`, one RxJS flow over the granted purposes, the pages and the providers
+- **ga4**: Google Analytics 4 with Consent Mode v2, no inline snippet
+- **privacy**: page views by route pattern, referrer origin only
+- **csp**: the Content-Security-Policy sources of the providers that are on
+- **testing**: an in-memory page and a recording provider
+
+**Highlights**: Consent Mode v2, GDPR / KVKK, Google Analytics 4, No inline script, CSP, Typed events, RxJS
+
 #### [@telperion/sse](libs/sse)
 [![npm](https://img.shields.io/npm/v/@telperion/sse.svg)](https://www.npmjs.com/package/@telperion/sse)
 [![npm](https://img.shields.io/npm/dm/@telperion/sse.svg)](https://www.npmjs.com/package/@telperion/sse)
@@ -327,6 +343,7 @@ telperion/
 │   ├── js-utils/              # JavaScript utilities
 │   ├── ts-utils/              # TypeScript utilities
 │   ├── extra-ts-types/        # TypeScript types
+│   ├── analytics/             # Consent-gated analytics
 │   ├── dom-utils/             # DOM utilities
 │   ├── elements/              # Web components
 │   ├── paintlet/              # CSS Paint API worklets

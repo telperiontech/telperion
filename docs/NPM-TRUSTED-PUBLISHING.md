@@ -30,6 +30,7 @@ Not yet confirmed:
 
 | Package | Workflow | Trigger | setup-node | `repository` in source package.json |
 | --- | --- | --- | --- | --- |
+| @telperion/analytics | analytics.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/dom-utils | dom-utils.publish.yml | tag | v4 | telperiontech/telperion |
 | @telperion/elements | elements.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/extra-ts-types | extra-ts-types.publish.yml | tag | v4 | telperiontech/telperion |

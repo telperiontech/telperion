@@ -2,11 +2,16 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download
+DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, saving a Blob as a download, loading a script once on demand, and expiring cookies across parent domains
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url, indexeddb, idb, migrations, offline storage, broadcastchannel, storage, navigator.storage, storage manager, storage quota, storage estimate, persistent storage, persist, eviction, worker, service worker
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url, indexeddb, idb, migrations, offline storage, broadcastchannel, storage, navigator.storage, storage manager, storage quota, storage estimate, persistent storage, persist, eviction, worker, service worker, script loader, load script, third-party script, cookies, expire cookie, delete cookie
+
+## `@telperion/dom-utils/cookie`
+
+- `expireCookies` *function* — Expires the cookies whose names match, wherever they may have been set: host-only, and for the host and every parent domain (`app.example.com`, `example.com`, `com`), for each of the given paths.
+- `ExpireCookiesOptions` *interface* — Options of {@link expireCookies}
 
 ## `@telperion/dom-utils/element`
 
@@ -91,6 +96,12 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `userMediaTrack` *function* — Opens a camera or microphone track for as long as the iteration runs.
 - `UserMediaTrackConstraints` *type* — Constraints of exactly one kind of track, so `getUserMedia` returns one track
 - `UserMediaTrackOptions` *interface* — Options of {@link userMediaTrack}
+
+## `@telperion/dom-utils/script`
+
+- `loadScript` *function* — Loads a classic script by adding an async `<script src>` to the document's `<head>`, once per address and document: later calls for the same `src` return the first call's promise, so it loads and runs only once.
+- `LoadScriptOptions` *interface* — Options of {@link loadScript}
+- `ScriptLoadError` *class* — A script that did not load: the network failed, the server answered with an error, or a Content-Security-Policy or a content blocker refused it.
 
 ## `@telperion/dom-utils/storage`
 

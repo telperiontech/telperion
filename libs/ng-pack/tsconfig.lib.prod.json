@@ -9,6 +9,12 @@
       "@telperion/rx-utils/*": [
         "libs/rx-utils/src/*"
       ],
+      "@telperion/analytics": [
+        "dist/libs/analytics/index.d.ts"
+      ],
+      "@telperion/analytics/*": [
+        "dist/libs/analytics/*"
+      ],
       "@telperion/dom-utils/*": [
         "dist/libs/dom-utils/*"
       ],
