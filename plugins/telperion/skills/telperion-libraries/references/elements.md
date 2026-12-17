@@ -19,6 +19,7 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 ## `@telperion/elements/button`
 
 - `ButtonElement` *class* — `<tp-button>` &mdash; framework-agnostic, form-associated button.
+- `ButtonMode` *type* — What a `<tp-button>` is, derived from `href`: a `button` without it, a `link` with it.
 - `ButtonType` *type* — Mirrors the native HTML `<button>` `type` attribute.
 - `ButtonVariant` *type* — Visual treatment applied by `<tp-button>`.
 - `ImplicitSubmissionController` *class* — Gives a custom submit button the HTML spec's [implicit submission](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission): pressing `Enter` in a text field of the form activates the form's default button.

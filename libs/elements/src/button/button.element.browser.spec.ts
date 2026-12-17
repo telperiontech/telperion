@@ -14,9 +14,12 @@ describe("<tp-button>", () => {
     expect(customElements.get("tp-button")).toBe(ButtonElement);
   });
 
-  it("uses light DOM as render root", async () => {
-    const el = await setup();
-    expect(el.renderRoot).toBe(el);
+  it("keeps its content in the light DOM, slotted into the anchor of its shadow root", async () => {
+    const el = await setup(`<tp-button><span>Save</span></tp-button>`);
+    const slot = el.shadowRoot!.querySelector("a > slot") as HTMLSlotElement;
+
+    expect(el.querySelector("span")!.parentElement).toBe(el);
+    expect(slot.assignedElements()).toEqual([el.querySelector("span")]);
   });
 
   it("applies default property values", async () => {

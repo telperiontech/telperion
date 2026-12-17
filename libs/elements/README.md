@@ -322,10 +322,11 @@ Framework-agnostic, form-associated button built with Lit. Behaves like the nati
 - `Space` / `Enter` activation matching native button semantics
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">` (and submits nothing while it is disabled), as browsers do for native buttons
 - Announces `role="button"` to assistive technology through element internals
+- Link mode with `href` (plus `target`, `rel`, `download`): a real `<a href>` wraps the content and covers the button, so it is a link to the browser and assistive technology (middle-click, open in new tab, works under `form-action 'self'` for URLs that redirect elsewhere) while it looks like any `<tp-button>`; `type` does not apply
 - Toggle buttons with `pressed` (`true` / `false` / `null`), announced as `aria-pressed` through element internals, so the host needs no ARIA attribute (attribute-based checkers such as axe cannot see element-internals roles; see the README)
 - Palette-driven color via the shared `ShadeMixerLitElement` mixin: pick a `color` token (`primary`, `secondary`, `success`, &hellip;) and tune intensity with `shade` (`0`&ndash;`1000`, `500` is the base color); `mixer` (`none` / `black` / `white`) is auto-derived from `shade`
 - **Themable design system**: every palette token (`--tp-color-primary`, `--tp-color-success`, &hellip;) is overridable at `:root` or any ancestor; add brand-specific names with a single rule (`tp-button[color="brand"] { --tp-element-color: …; }`)
-- Light-DOM rendering so consumer styling (Tailwind, CSS variables, design tokens) applies directly; pure-CSS hover, focus, and active transitions
+- Styled in the document and the content stays in the light DOM (slotted into the anchor), so consumer styling (Tailwind, CSS variables, design tokens) applies directly; pure-CSS hover, focus, and active transitions
 
 #### JS/TS
 ```ts
@@ -344,6 +345,8 @@ import "@telperion/elements/button";
   <tp-button type="submit" color="primary">Subscribe</tp-button>
   <tp-button type="reset" variant="outline">Reset</tp-button>
 </form>
+
+<tp-button href="/docs" variant="outline">Read the docs</tp-button>
 ```
 
 [Button Documentation →](./src/button/README.md)
