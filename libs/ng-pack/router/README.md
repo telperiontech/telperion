@@ -1,6 +1,6 @@
 # @telperion/ng-pack/router
 
-Parameters of the current route as Angular signals, view transition types by route, and a router history kept in memory instead of the address bar.
+Parameters and the pattern of the current route as Angular signals, view transition types by route, and a router history kept in memory instead of the address bar.
 
 ## Motivation
 
@@ -39,6 +39,22 @@ export class SettingsPage {
 ```
 
 `queryParam(name: string, options?: { injector?: Injector }): Signal<string>`
+
+## `routePattern`
+
+The pattern of the active route (`/meetings/:id`) as a `Signal<string>`: the `path`s of the primary routes from the root down to the leaf, joined; `'/'` before the first navigation and for the empty route. It names the page without what the URL carries (parameter values, query, fragment), so use it where the page is reported somewhere: an analytics page view, a log entry, an error report.
+
+```typescript
+import { routePattern } from '@telperion/ng-pack/router';
+
+export class App {
+  readonly page = routePattern(); // '/meetings/:id' on /meetings/42?tab=notes
+}
+```
+
+`routePattern(options?: { injector?: Injector }): Signal<string>`
+
+It changes once per completed navigation, so two navigations to one pattern (`/meetings/1` → `/meetings/2`) read as one value. To count navigations, map the router's `NavigationEnd` events with `routePatternOf(router.routerState.snapshot.root)`.
 
 ## `routeTransitionTypes`
 
