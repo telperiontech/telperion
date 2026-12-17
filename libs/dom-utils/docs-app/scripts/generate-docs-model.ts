@@ -18,11 +18,13 @@ generateApiModel({
 	out: 'libs/dom-utils/docs-app/src/generated/docs-model.json',
 	categories: {
 		element: { title: 'Element', description: 'Ancestors, live clones, sizes and anchored positions of elements.' },
+		cookie: { title: 'Cookie', description: 'Expiring cookies on the host and every parent domain.' },
 		event: { title: 'Event', description: 'Events of a target as an async iterator.' },
 		file: { title: 'File', description: 'Saving a Blob the page received as a file download.' },
 		'indexed-db': { title: 'IndexedDB', description: 'IndexedDB with promises, batched iterations, migrations and the changes of every tab.' },
 		storage: { title: 'Storage', description: 'Storage quota, usage and persistence of the origin, over navigator.storage.' },
 		media: { title: 'Media', description: 'Media devices, camera and microphone tracks, and the audio level of a track.' },
+		script: { title: 'Script', description: 'Loading a script on demand, once per address.' },
 		style: { title: 'Style', description: 'Constructed stylesheets adopted into the document.' },
 		iframe: { title: 'Iframe', description: 'Sizing an iframe to the content of the framed page.' },
 	},

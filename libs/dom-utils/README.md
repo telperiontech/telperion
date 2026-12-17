@@ -26,6 +26,8 @@ pnpm add @telperion/dom-utils
 - 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
 - 💾 **`downloadBlob`** — Save a `Blob` the page received (e.g. fetched with a bearer token) as a file download
+- 📜 **`loadScript`** — Load a third-party script on demand, once per address, without an inline snippet
+- 🍪 **`expireCookies`** — Expire cookies by name on the host and every parent domain, e.g. an analytics tag's after consent is taken back
 - 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
@@ -41,10 +43,12 @@ Every folder is an entry point that exports its files, and every file is one too
 | Entry point | Exports | Files |
 | --- | --- | --- |
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
+| `@telperion/dom-utils/cookie` | `expireCookies` | `cookie/expire-cookies` |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/script` | `loadScript`, `ScriptLoadError` | `script/load-script` |
 | `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
@@ -181,6 +185,40 @@ downloadBlob(blob: Blob, fileName: string): void;
 - Clicks an `<a download>` that points to an object URL of the blob; the anchor is never added to the document.
 - Revokes the object URL on the next task, once the browser has started the download.
 - The blob's `type` becomes the download's media type; browsers may replace characters of `fileName` that a file system does not allow.
+
+### `loadScript`
+
+Loads a classic script on demand by adding an async `<script src>` to `<head>`, once per address and document. Use it for third-party scripts that may only load later, e.g. an analytics tag after consent, instead of a tag in `index.html` or an inline snippet (which would need `'unsafe-inline'` in the Content-Security-Policy).
+
+```typescript
+import { loadScript } from '@telperion/dom-utils/script/load-script';
+
+await loadScript('https://cdn.example.com/widget.js', { attributes: { crossorigin: 'anonymous' } });
+```
+
+```typescript
+loadScript(src: string, options?: { document?: Document; attributes?: Record<string, string> }): Promise<HTMLScriptElement>;
+```
+
+- Later calls for the same `src` return the first call's promise: the script loads and runs once.
+- Rejects with a `ScriptLoadError` (with its `src`) when the network, the server, a Content-Security-Policy or a content blocker stops it. A failed address stays failed.
+
+### `expireCookies`
+
+Expires the cookies whose names match, wherever they may have been set: host-only and for the host and every parent domain (`app.example.com`, `example.com`, `com`), for each path given. `document.cookie` does not tell a cookie's domain or path, so every scope is tried; the browser ignores the ones it would not have allowed.
+
+```typescript
+import { expireCookies } from '@telperion/dom-utils/cookie/expire-cookies';
+
+expireCookies(/^_ga(_|$)/); // Google Analytics' `_ga` and `_ga_<id>` cookies
+```
+
+```typescript
+expireCookies(match: string | RegExp, options?: { document?: Document; paths?: string[] }): string[];
+```
+
+- A string matches one name exactly; a `RegExp` matches by pattern. Returns the names that were expired.
+- `paths` defaults to `['/']`. `HttpOnly` cookies cannot be seen or removed by scripts.
 
 ### `IndexedDb`
 

@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, and saving a Blob as a download",
+  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, saving a Blob as a download, loading a script once on demand, and expiring cookies across parent domains",
   "keywords": [
     "dom",
     "utilities",
@@ -62,7 +62,13 @@
     "persist",
     "eviction",
     "worker",
-    "service worker"
+    "service worker",
+    "script loader",
+    "load script",
+    "third-party script",
+    "cookies",
+    "expire cookie",
+    "delete cookie"
   ],
   "homepage": "https://open-source.telperion.tr/dom-utils",
   "repository": {
@@ -98,6 +104,8 @@
     "element/dom-clone",
     "element/element-size",
     "element/get-parents",
+    "cookie/",
+    "cookie/expire-cookies",
     "event/",
     "event/events",
     "file/",
@@ -126,6 +134,8 @@
     "media/display-media-tracks",
     "media/media-devices",
     "media/user-media-track",
+    "script/",
+    "script/load-script",
     "storage/",
     "storage/storage-persistence",
     "storage/storage-usage",
