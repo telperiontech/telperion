@@ -3,6 +3,8 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 /** What {@link ImplicitSubmissionController} needs from the button it is attached to. */
 export interface ImplicitSubmissionHost extends ReactiveControllerHost, HTMLElement {
   readonly type: string;
+  /** A button with an `href` is a link: it is never a submit button, whatever its `type`. */
+  readonly href?: string | null;
   readonly disabled: boolean;
   readonly form: HTMLFormElement | null;
 }
@@ -18,7 +20,7 @@ export interface ImplicitSubmissionHost extends ReactiveControllerHost, HTMLElem
  * or ignores `Enter` (two or more text fields).
  *
  * The controller listens for `keydown` on the host's form owner while the host is connected and
- * its `type` is `submit`, and moves the listener when the form owner or the type changes.
+ * its `type` is `submit` (and it has no `href`, which makes it a link), and moves the listener when the form owner or the type changes.
  * On `Enter` in one of the form's text fields it acts only when the host is the form's default
  * button (the first submit button in tree order, native or custom):
  *
@@ -55,13 +57,18 @@ export class ImplicitSubmissionController implements ReactiveController {
       && ImplicitSubmissionController.#TEXT_FIELD_TYPES.has(field.type);
   }
 
+  /** Whether a custom button submits its form: `type="submit"` and not a link. */
+  static #submits(host: ImplicitSubmissionHost): boolean {
+    return host.type === "submit" && (host.href ?? null) === null;
+  }
+
   /** Whether a listed element of a form is a submit button that can be its default button. */
   static #isSubmitButton(element: Element, customButton: CustomElementConstructor): boolean {
     if (element instanceof HTMLButtonElement) return element.type === "submit";
 
     if (element instanceof HTMLInputElement) return element.type === "submit" || element.type === "image";
 
-    return element instanceof customButton && (element as unknown as ImplicitSubmissionHost).type === "submit";
+    return element instanceof customButton && ImplicitSubmissionController.#submits(element as unknown as ImplicitSubmissionHost);
   }
 
   readonly #host: ImplicitSubmissionHost;
@@ -76,7 +83,7 @@ export class ImplicitSubmissionController implements ReactiveController {
 
   /** The form this button should listen to right now: its form owner while it is a connected submit button. */
   get #wantedForm(): HTMLFormElement | null {
-    return this.#host.isConnected && this.#host.type === "submit" ? this.#host.form : null;
+    return this.#host.isConnected && ImplicitSubmissionController.#submits(this.#host) ? this.#host.form : null;
   }
 
   hostConnected(): void {

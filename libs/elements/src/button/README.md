@@ -10,9 +10,10 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
 - Announces `role="button"` and toggles `aria-disabled` automatically
+- Link mode through `href`: a real `<a href>` wraps the content, so it navigates like any link (middle-click, open in new tab, status bar URL, `target` / `rel` / `download`) and looks like any `<tp-button>` (see [Links](#links))
 - Toggle buttons through `pressed`: `aria-pressed` is announced through `ElementInternals`, with no ARIA attribute on the host
 - Palette-driven color via `color` (`primary`, `secondary`, `success`, &hellip;) and `shade` (`0`&ndash;`1000`); `mixer` is auto-derived from `shade`
-- Light-DOM rendering &mdash; consumer CSS / Tailwind / design tokens apply directly
+- Styled in the document &mdash; consumer CSS / Tailwind / design tokens apply to the host and its content directly. The content stays in the light DOM; the only thing in the shadow root is the anchor around the content's slot
 - Icon + text out of the box: content is an inline flex row, centred vertically with a `0.5em` gap, so `<tp-button><tp-icon>add</tp-icon> Add</tp-button>` needs no extra classes
 - Smooth focus, hover, and active transitions handled in pure CSS
 - Touch-friendly: hover styles apply only where the pointer can hover (`@media (hover: hover)`), so nothing sticks after a tap; pressing shows the active color everywhere; the focus ring shows for keyboard focus only (`:focus-visible`); no tap highlight, double-tap zoom delay, or text selection on long press
@@ -35,6 +36,10 @@ A button with only text looks the same as an inline block: same size, no extra s
 | `type`     | `button` \| `submit` \| `reset`                                                               | `button`    | Native button semantics. `submit` / `reset` act on the associated `<form>`.                  |
 | `disabled` | boolean                                                                                       | `false`     | Removes the button from the tab order and blocks click/keyboard activation.                  |
 | `pressed`  | `"true"` \| `"false"` (property `boolean \| null`)                                            | _(none)_    | Makes it a toggle button (`aria-pressed`). `pressed` / `pressed="true"` is pressed, `pressed="false"` not pressed, no attribute is not a toggle button. Reflected. |
+| `href`     | URL                                                                                           | _(none)_    | Makes it a link to this URL (see [Links](#links)). Without it, it is a button.               |
+| `target`   | `_blank` \| `_self` \| frame name \| &hellip;                                                 | _(none)_    | Link only: where to open `href`, as on `<a>`.                                                |
+| `rel`      | link types                                                                                    | _(none)_    | Link only: e.g. `noopener`, `external`, as on `<a>`.                                         |
+| `download` | file name (or empty)                                                                          | _(none)_    | Link only: downloads `href` instead of navigating, as on `<a>`.                              |
 | `color`    | `contrast` \| `primary` \| `secondary` \| `tertiary` \| `quaternary` \| `success` \| `danger` \| `warning` \| `neutral` | `contrast`  | Palette token (inherited from `ShadeMixerLitElement`).                                       |
 | `shade`    | `0`&ndash;`1000`                                                                              | `500`       | Lighten/darken the chosen color. `500` is the base; lower mixes white, higher mixes black.   |
 | `mixer`    | `none` \| `black` \| `white`                                                                  | `none`      | Read-only output, derived from `shade`. Reflects which side of the palette is being mixed.   |
@@ -232,9 +237,28 @@ The button listens for `keydown` on its form owner only while it is connected an
 
 The behaviour comes from `ImplicitSubmissionController` (exported from `@telperion/elements/button`), a Lit reactive controller that other form-associated custom buttons can reuse.
 
+## Links
+
+With `href`, `<tp-button>` is a link that looks like a button. Use it for navigation that must be a real link, e.g. a sign-in button whose same-origin URL redirects to another site:
+
+```html
+<tp-button href="/sign-in/example/start" variant="outline" color="secondary">
+  <tp-icon>login</tp-icon> Continue with Example
+</tp-button>
+```
+
+- The content is wrapped in an `<a href>` in the element's shadow root. That anchor is what takes the focus and what assistive technology sees (role `link`, named by the content); the host has no role and no `tabindex`.
+- The anchor covers the whole button, padding and border included, so a click anywhere on it is a click on the link. Clicks, `Enter`, middle-click, modifier-clicks, the context menu's "open in new tab", the status bar URL, `target`, `rel` and `download` are the browser's own link behaviour.
+- No script navigates and no form is submitted, so it works under a strict CSP (`script-src 'self'; form-action 'self'`), also for a URL that redirects to another origin (`form-action` would block that redirect after a form submission).
+- `variant`, `color`, `shade`, the hover, active and focus styles and `disabled` look the same as on a button. Style it with the same selectors (`tp-button[variant="outline"]`, utility classes on the host); `tp-button[href]` selects links only, and `::part(link)` reaches the anchor.
+- `disabled`: the anchor loses its `href`, so it is not focusable and does not navigate, and it is announced as a disabled link (`role="link"`, `aria-disabled="true"`).
+- `type` does not apply: a link neither submits nor resets its form and is never the form's default button for implicit submission, whatever its `type`. The element stays form-associated (it is listed in `form.elements`, as the tag cannot change that), but it does nothing to the form. `pressed` does not apply either (links have no pressed state).
+- Set and remove `href` at any time: the element switches between button and link.
+- As on any link, WebKit (Safari) skips links when tabbing unless "Press Tab to highlight each item" is on.
+
 ## Accessibility
 
-- The element exposes `role="button"` through `ElementInternals`.
+- The element exposes `role="button"` through `ElementInternals`; with `href` it is a link instead, through a real `<a href>` (see [Links](#links)).
 - Disabled buttons set `aria-disabled="true"` and receive `tabindex="-1"`, so screen readers and keyboard users skip them.
 - Activation via `Space` and `Enter` matches native button behaviour and dispatches a regular `click` event.
 - `pressed` makes it a toggle button: `aria-pressed` comes through `ElementInternals` (`true` / `false`, none while `pressed` is `null`). The button does not flip it; set it from your state, e.g. on `click` (see [Toggle buttons](#toggle-buttons)).
@@ -306,6 +330,9 @@ import "@telperion/elements/button";
   <input name="q" />
   <tp-button type="submit">Search</tp-button>
 </form>
+
+<!-- Link that looks like a button -->
+<tp-button href="/docs" variant="outline">Read the docs</tp-button>
 ```
 
 ## Browser support

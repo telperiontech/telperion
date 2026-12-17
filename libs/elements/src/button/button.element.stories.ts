@@ -309,3 +309,29 @@ export const KeyboardNavigation: Story = {
     </div>
   `,
 };
+
+/**
+ * With `href`, `<tp-button>` is a link that looks like a button: a real `<a href>` in its shadow
+ * root wraps the content, takes the focus and covers the whole button, so clicks, `Enter`,
+ * middle-click, "open in new tab" and the status bar URL are the browser's own. `type` is ignored
+ * and no form is submitted. A disabled link is not focusable and does not navigate.
+ */
+export const Link: Story = {
+  render: (args) => html`
+    ${demoStyles}
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 1rem; font-family: system-ui, sans-serif;">
+      <tp-button href="#continue" variant=${args.variant} color=${args.color} shade=${args.shade} ?disabled=${args.disabled}>
+        Continue
+      </tp-button>
+      <tp-button href="https://example.com/" target="_blank" rel="noopener" variant="outline" color=${args.color} shade=${args.shade}>
+        Open example.com in a new tab
+      </tp-button>
+      <tp-button href="data:text/plain,hello" download="hello.txt" variant="ghost" color=${args.color} shade=${args.shade}>
+        Download hello.txt
+      </tp-button>
+      <tp-button href="#continue" variant="text" color=${args.color} shade=${args.shade} disabled>
+        Disabled link
+      </tp-button>
+    </div>
+  `,
+};
