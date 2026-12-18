@@ -18,3 +18,10 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nx-
 - `verify-exports` — Fail when a built package imports a subpath of a workspace package that the target package does not export, or an ESM subpath import of another package that Node may not resolve
 - `verify-file-names` — Fail when two files or folders of a built package differ only in case, which a case-insensitive filesystem cannot hold
 - `watch` — Watch files and execute commands on changes with path placeholder support
+
+## `@telperion/nx-utils`
+
+- `createNodesV2` *const* — Infers the publish chain (`publish`, `publish/prepare`, `publish/prepare/copy`, `publish/prepare/fill-package-json`, `publish/verify-exports`, `publish/verify-file-names`, `publish/to-npm`) of every project tagged as an npm package that has a package.json. Register it in nx.json; project.json targets are merged over the inferred ones.
+- `PublishedPackage` *interface* — What a published library's publish targets are derived from
+- `PublishPluginOptions` *interface* — Options of the publish plugin, as given in nx.json
+- `publishTargets` *function* — The standard publish chain of a library:
