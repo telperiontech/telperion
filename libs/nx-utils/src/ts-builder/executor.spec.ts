@@ -8,7 +8,7 @@ import type { BuildManifest } from '../utils/build-manifest';
 import executor from './executor';
 import type { TsBuilderExecutorSchema } from './schema';
 
-jest.setTimeout(120_000);
+vi.setConfig({ testTimeout: 120_000 });
 
 type Result = { success: boolean };
 
@@ -43,7 +43,7 @@ const BASE_OPTIONS: TsBuilderExecutorSchema = {
   outputPath: 'dist/libs/lib',
   replace: { __LIB_VERSION__: JSON.stringify('9.9.9') },
   concurrency: 2,
-  // `@rollup/plugin-terser` starts workers by file URL, which Jest's module runtime cannot load.
+  // Readable output for the assertions; one test turns minification on
   minify: false,
   formats: {
     esm: { perFile: true, flat: true },
@@ -91,13 +91,13 @@ describe('ts-builder executor', () => {
       projectName: 'lib',
       projectsConfigurations: { version: 2, projects: { lib: { root: 'libs/lib' } } },
     } as unknown as ExecutorContext;
-    jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     await rm(root, { recursive: true, force: true });
   });
 
@@ -186,6 +186,20 @@ describe('ts-builder executor', () => {
 
     expect(result.success).toBe(true);
     expect(await read('sub/thing.js')).not.toMatch(/from 'ext-dep'/);
+  });
+
+  it('minifies with terser when minify is on', async () => {
+    const result = await runOnce(
+      { ...BASE_OPTIONS, minify: true, formats: { esm: { perFile: true, flat: false }, cjs: false, iife: { name: 'Lib' }, types: false } },
+      context,
+    );
+
+    expect(result.success).toBe(true);
+    // terser renames the parameter and drops the formatting; the export keeps its name
+    expect(await read('greet.js')).toMatch(/export\s*\{?\s*\w*\s*(as\s+)?greet|function greet/);
+    expect(await read('greet.js')).not.toContain('name');
+    expect(await read('iife/lib.js')).toMatch(/\bLib\b/);
+    expect(await read('iife/lib.js')).not.toContain('\n  ');
   });
 
   it('skips the manifest when outputManifest is false', async () => {

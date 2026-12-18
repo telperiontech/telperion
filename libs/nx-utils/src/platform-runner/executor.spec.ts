@@ -6,7 +6,7 @@ import { join } from 'path';
 import executor from './executor';
 import { platformScriptReplacer } from './platform-script-replacer';
 
-jest.setTimeout(20_000);
+vi.setConfig({ testTimeout: 20_000 });
 
 const context = { root: '', cwd: process.cwd(), isVerbose: false } as ExecutorContext;
 

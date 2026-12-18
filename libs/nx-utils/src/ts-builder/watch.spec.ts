@@ -11,17 +11,19 @@ const opts = {
 };
 
 describe('buildTriggers', () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('triggers exactly once without watch mode', async () => {
-    const changes = jest.fn();
+    const changes = vi.fn();
 
     expect(await lastValueFrom(buildTriggers({ ...opts, watch: false }, changes).pipe(toArray()))).toHaveLength(1);
     expect(changes).not.toHaveBeenCalled();
   });
 
   it('triggers once at start, then once per burst of changes', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     const changes = new Subject<string>();
     const triggers: unknown[] = [];
@@ -31,21 +33,21 @@ describe('buildTriggers', () => {
 
     changes.next('a.ts');
     changes.next('b.ts');
-    jest.advanceTimersByTime(WATCH_DEBOUNCE_MS - 1);
+    vi.advanceTimersByTime(WATCH_DEBOUNCE_MS - 1);
     expect(triggers).toHaveLength(1);
 
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(triggers).toHaveLength(2);
 
     changes.next('c.ts');
-    jest.advanceTimersByTime(WATCH_DEBOUNCE_MS);
+    vi.advanceTimersByTime(WATCH_DEBOUNCE_MS);
     expect(triggers).toHaveLength(3);
 
     sub.unsubscribe();
   });
 
   it('watches the project with the given options', async () => {
-    const changes = jest.fn(() => new Subject<string>());
+    const changes = vi.fn(() => new Subject<string>());
 
     await lastValueFrom(buildTriggers({ ...opts, watch: true }, changes).pipe(take(1)));
 

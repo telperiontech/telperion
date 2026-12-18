@@ -7,7 +7,7 @@ import executor from './executor';
 import { globCommandParser } from './glob-command-parser';
 import { WatchExecutorSchema } from './schema';
 
-jest.setTimeout(30_000);
+vi.setConfig({ testTimeout: 30_000 });
 
 const context = { root: '', cwd: process.cwd(), isVerbose: false } as ExecutorContext;
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));

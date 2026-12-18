@@ -8,7 +8,7 @@ import executor from './executor';
 import { parallelCommands } from './parallel-command';
 import { RunParallelExecutorSchema } from './schema';
 
-jest.setTimeout(30_000);
+vi.setConfig({ testTimeout: 30_000 });
 
 /** A shell command that runs `script` with node; the script must not contain double quotes */
 const node = (script: string, ...args: string[]) => [`node -e "${script}"`, ...args].join(' ');
@@ -82,8 +82,8 @@ describe('RunParallel Executor', () => {
   });
 
   it('logs stderr once', async () => {
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
     await run({ commands: [node(`console.error('only-once')`)] });
 
