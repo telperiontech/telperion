@@ -115,7 +115,10 @@
     "contrast ratio",
     "relative luminance",
     "wcag",
-    "accessibility"
+    "accessibility",
+    "concurrency",
+    "concurrency limit",
+    "p-limit"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -255,6 +258,7 @@
     "promise/static/timeout",
     "promise/static/try-one-by-one",
     "promise/chain",
+    "promise/concurrency-limit",
     "promise/never",
     "promise/promisify",
     "promise/retry",
