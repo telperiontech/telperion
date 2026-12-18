@@ -6,7 +6,16 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token, webhooks, standard webhooks, webhook signature, hmac, outbox, transactional outbox, outbox relay, watermark, skip locked, webhook receiver, license cli, sign license
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, id token, webhooks, standard webhooks, webhook signature, hmac, outbox, transactional outbox, outbox relay, watermark, skip locked, webhook receiver, license cli, sign license, child process, spawn, exec, process output, terminal, unicode, ascii, symbols
+
+## `@telperion/node-utils/child-process`
+
+- `ProcessExitError` *class* — The error of {@link spawnLines } and {@link runProcess } when the process ends with an exit code other than `0`, or is ended by a signal (`exitCode` is then `null`).
+- `ProcessLine` *interface* — One line a child process wrote, from {@link spawnLines}
+- `ProcessOutput` *interface* — Lines of stdout and stderr, joined with `\n`, from {@link runProcess}
+- `runProcess` *function* — Runs a command to its end: resolves with its stdout and stderr once it exits with code `0`, rejects as {@link spawnLines} errors (a {@link ProcessExitError } for another exit code or a signal). The promise counterpart of `spawnLines`, and a promisified `exec` without a shell or an output size limit.
+- `spawnLines` *function* — Runs a command and emits every line it writes to stdout and stderr, as an Observable (`rxjs` 7). It completes when the process exits with code `0` and errors with a {@link ProcessExitError} for any other exit code or a signal, with Node's error when the command cannot start (e.g. `ENOENT`), and with an `AbortError` when `signal` aborts.
+- `SpawnLinesOptions` *interface* — Options of {@link spawnLines} and {@link runProcess }: Node's `spawn` options, without `stdio`
 
 ## `@telperion/node-utils/crypto`
 
@@ -166,6 +175,15 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `writeSitemap` *function* — Writes `sitemap.xml` and `robots.txt` for a prerendered Angular app (`outputMode: "static"` or prerendered routes of `"server"`), from the build's `prerendered-routes.json`. Run it after `ng build`; also available as `nu sitemap <distDir> --origin <url>`.
 - `WriteSitemapOptions` *interface* — Options of {@link writeSitemap}
 - `WrittenSitemap` *interface* — What {@link writeSitemap} wrote
+
+## `@telperion/node-utils/terminal`
+
+- `ASCII_SYMBOLS` *const* — The ASCII markers, for terminals that cannot render Unicode
+- `supportsUnicode` *function* — Whether the terminal can render Unicode glyphs such as `✓`. Everywhere but Windows it can; on Windows only a UTF-8 output code page (PowerShell 7 reports it in `OutputEncoding`) or Windows Terminal (`WT_SESSION`) renders them, while the classic console shows mojibake such as `Γ£ô`.
+- `TerminalEnvironment` *interface* — Where {@link supportsUnicode} reads the terminal from; both default to the current process
+- `terminalSymbols` *function* — Status markers for console output: {@link UNICODE_SYMBOLS} (`✓ ✗ ⚠ ℹ`) when the terminal renders Unicode, {@link ASCII_SYMBOLS} (`[OK] [FAIL] [WARN] [INFO]`) otherwise, as {@link supportsUnicode} decides. Avoids the `Γ£ô`/`Γ£ù` mojibake of the classic Windows console in build logs.
+- `TerminalSymbols` *interface* — Status markers for console output, from {@link terminalSymbols}
+- `UNICODE_SYMBOLS` *const* — The Unicode markers
 
 ## `@telperion/node-utils/webhooks`
 

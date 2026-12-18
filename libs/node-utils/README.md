@@ -27,6 +27,8 @@ Utility functions for Node.js development
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
 | `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseVendor`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseWatchOptions`, `LicenseIssue` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
+| `@telperion/node-utils/child-process` | `spawnLines`, `runProcess`, `ProcessExitError`, types `ProcessLine`, `ProcessOutput`, `SpawnLinesOptions` | `rxjs` 7 (optional peer dependency) |
+| `@telperion/node-utils/terminal` | `terminalSymbols`, `supportsUnicode`, `UNICODE_SYMBOLS`, `ASCII_SYMBOLS`, types `TerminalSymbols`, `TerminalEnvironment` | |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
 | `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, `PgPredicates`, `PgSql`, `PgOutboxWatermark`, `PgRelay`, `pgRows`, `pgIdentifier`, types `PgStatement`, `PgErrorFields`, `PgQueryable`, `PgName` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/redis` | `RedisPubSub`, `RedisLeaseHash`, `RedisScript`, types `LeaseEntry`, `RedisLeaseHashOptions`, `RedisScriptClient` | `ioredis` 5, and `rxjs` 7 for `RedisPubSub` (optional peer dependencies) |
@@ -35,7 +37,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
-The root entry point does not include `license`, `event-loop`, `net`, `oidc`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
+The root entry point does not include `child-process`, `terminal`, `license`, `event-loop`, `net`, `oidc`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
 
 ## File System
 
@@ -498,6 +500,68 @@ const key = await LicenseVendor.issue({ privateKeyFile: 'vendor.pem', validUntil
 ```
 
 To gate a NestJS service with these keys, see `LicenseGate` of [`@telperion/nest-pack/license`](https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#licensing).
+
+## Processes and Terminal
+
+### Spawn Lines
+Runs a command and emits every line of its stdout and stderr as `{ stream, text }`, as an Observable (`rxjs` 7). Completes when the process exits with code `0`; errors with a `ProcessExitError` (`exitCode`, `signal`, `command`, `args`) for another code or a signal, with Node's error when the command cannot start (`ENOENT`), and with an `AbortError` when `signal` aborts. The process starts on subscription, one per subscriber; unsubscribing kills it with `killSignal` (default `SIGTERM`).
+
+Line prefixes, readiness and sequential or parallel runs are RxJS composition:
+
+```typescript
+import { spawnLines } from '@telperion/node-utils/child-process';
+import { concat, filter, firstValueFrom, from, map, merge, mergeMap, share } from 'rxjs';
+
+// Prefix the lines of each app, all at once
+merge(...apps.map(app => spawnLines('pnpm', ['nx', 'build', app]).pipe(map(line => `[${app}] ${line.text}`))))
+  .subscribe(text => console.log(text));
+
+// At most two at a time, or one after another
+from(apps).pipe(mergeMap(app => spawnLines('pnpm', ['nx', 'build', app]), 2));
+concat(spawnLines('pnpm', ['lint']), spawnLines('pnpm', ['test']));
+
+// Wait until a server is ready while it keeps running and logging
+const server = spawnLines('node', ['server.js'], { cwd, env, signal }).pipe(share());
+server.subscribe(line => console.log(line.text));
+await firstValueFrom(server.pipe(filter(line => /listening on/.test(line.text))));
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `stdin` | `'ignore'` | `'inherit'` hands the child this terminal's input |
+| `signal` | | Kills the process and errors with an `AbortError` when aborted |
+| `killSignal` | `'SIGTERM'` | Signal for unsubscribe, abort and `timeout` |
+| `cwd`, `env`, `shell`, `timeout`, … | | Node's `spawn` options (all but `stdio`) |
+
+With `shell: true` the kill reaches the shell, which on Windows does not end its children: run the program itself where you can.
+
+### Run Process
+The promise counterpart: resolves with `{ stdout, stderr }` (lines joined with `\n`) once the process exits with code `0`, rejects as `spawnLines` errors. A promisified `exec` without a shell or an output size limit.
+
+```typescript
+import { ProcessExitError, runProcess } from '@telperion/node-utils/child-process';
+
+const { stdout } = await runProcess('git', ['rev-parse', 'HEAD']);
+
+const changed = await runProcess('git', ['diff', '--quiet']).then(
+  () => false,
+  (error: unknown) => (error instanceof ProcessExitError && error.exitCode === 1 ? true : Promise.reject(error)),
+);
+```
+
+### Terminal Symbols
+Status markers for console output: `✓ ✗ ⚠ ℹ` where the terminal renders Unicode, `[OK] [FAIL] [WARN] [INFO]` otherwise, so the classic Windows console shows no `Γ£ô` mojibake. `supportsUnicode()` decides: always outside Windows; on Windows with a UTF-8 code page (`OutputEncoding`) or in Windows Terminal (`WT_SESSION`). `FORCE_ASCII=1` or `NO_UNICODE=1` turn Unicode off and `FORCE_UNICODE=1` on, before any other check.
+
+```typescript
+import { supportsUnicode, terminalSymbols } from '@telperion/node-utils/terminal';
+
+const { ok, fail, warn, info } = terminalSymbols();
+
+console.log(`${ok} built 12 files`);
+
+terminalSymbols({ platform: 'win32', env: {} }); // ASCII_SYMBOLS: environment and platform default to this process
+supportsUnicode(); // boolean
+```
 
 ## Sitemap
 
