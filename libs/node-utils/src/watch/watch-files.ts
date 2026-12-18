@@ -1,7 +1,14 @@
 import { resolve } from 'node:path';
 
-import watch from 'glob-watcher';
+import * as globWatcher from 'glob-watcher';
 import { concatMap, debounceTime, defer, finalize, fromEvent, groupBy, merge, mergeMap, type Observable, type ObservableInput } from 'rxjs';
+
+/**
+ * glob-watcher's function. An ES import (Node's ESM loader, bundlers, `esModuleInterop`) sees the CommonJS
+ * `module.exports` as `default`; a plain `require` without interop (how Nx runs workspace executors from their
+ * TypeScript sources) sees the function itself
+ */
+const watch: globWatcher.GlobWatch = (globWatcher as { default?: globWatcher.GlobWatch }).default ?? (globWatcher as unknown as globWatcher.GlobWatch);
 
 /** Options of {@link watchFiles} */
 export interface WatchFilesOptions {
