@@ -97,7 +97,7 @@
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json-v2",
+      "executor": "@telperion/nx-utils:fill-package-json",
       "options": {
         "outputPath": "libs/ng-pack/.tmp",
         "populateExports": false

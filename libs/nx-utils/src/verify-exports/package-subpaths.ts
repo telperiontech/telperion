@@ -1,14 +1,14 @@
 import type { ProjectConfiguration } from '@nx/devkit';
 import { resolve } from 'node:path';
 
-import { exportSubpath } from '../fill-package-json-v2/export-coverage';
-import { buildExportsFromManifest } from '../fill-package-json-v2/manifest-exports';
-import { normalizeEntry } from '../ts-builder-v2/entries';
-import type { TsBuilderV2ExecutorSchema } from '../ts-builder-v2/schema';
+import { exportSubpath } from '../fill-package-json/export-coverage';
+import { buildExportsFromManifest } from '../fill-package-json/manifest-exports';
+import { normalizeEntry } from '../ts-builder/entries';
+import type { TsBuilderExecutorSchema } from '../ts-builder/schema';
 import type { BuildManifest } from '../utils/build-manifest';
 import { readJson } from '../utils/read-json';
 
-const TS_BUILDER_V2 = '@telperion/nx-utils:ts-builder-v2';
+const TS_BUILDER = '@telperion/nx-utils:ts-builder';
 
 /** Export subpaths a build manifest with these entry names produces (incl. `foo/index` → `foo` aliases). */
 function subpathsOfEntryNames(names: string[]): string[] {
@@ -18,7 +18,7 @@ function subpathsOfEntryNames(names: string[]): string[] {
 }
 
 /**
- * Subpaths a project's `ts-builder-v2` build will export, resolved from its
+ * Subpaths a project's `ts-builder` build will export, resolved from its
  * `entry` option the same way the builder does, so a package that has not been
  * built yet still resolves.
  */
@@ -26,10 +26,10 @@ export async function subpathsOfBuilderEntries(
   project: ProjectConfiguration,
   workspaceRoot: string,
 ): Promise<string[]> {
-  const builds = Object.values(project.targets ?? {}).filter((target) => target.executor === TS_BUILDER_V2);
+  const builds = Object.values(project.targets ?? {}).filter((target) => target.executor === TS_BUILDER);
   const entryMaps = await Promise.all(
     builds.map((target) => {
-      const { entry, sourceRoot = 'src' } = (target.options ?? {}) as Partial<TsBuilderV2ExecutorSchema>;
+      const { entry, sourceRoot = 'src' } = (target.options ?? {}) as Partial<TsBuilderExecutorSchema>;
 
       return normalizeEntry(entry, project.root, workspaceRoot, sourceRoot);
     }),
@@ -77,8 +77,8 @@ export function outputDirsOf(project: ProjectConfiguration, workspaceRoot: strin
 
 /**
  * Every subpath a workspace package exports or promises to export: the source
- * package.json (`exports` + `_exports`, which `fill-package-json-v2` enforces),
- * the entries its `ts-builder-v2` build emits, and whatever a built
+ * package.json (`exports` + `_exports`, which `fill-package-json` enforces),
+ * the entries its `ts-builder` build emits, and whatever a built
  * package.json already declares (e.g. ng-packagr output), when it has been built.
  */
 export async function subpathsOfProject(

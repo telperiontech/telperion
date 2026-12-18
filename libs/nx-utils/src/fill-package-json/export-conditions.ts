@@ -25,6 +25,7 @@ export type OrderedExportCondition = (typeof EXPORT_CONDITION_ORDER)[number];
 /** Return `conditions` de-duplicated and sorted into {@link EXPORT_CONDITION_ORDER}. */
 export function orderConditions<T extends string>(conditions: readonly T[]): T[] {
   const known = EXPORT_CONDITION_ORDER as readonly string[];
+
   return known.filter((c) => conditions.includes(c as T)) as T[];
 }
 
@@ -41,16 +42,21 @@ function checkConditions(path: string, conditions: ConditionsObject, isEntry: bo
   if (keys.includes('types') && keys[0] !== 'types') {
     errors.push(`${path}: "types" must be the first condition (got ${JSON.stringify(keys)})`);
   }
+
   if (isEntry && !keys.includes('types') && (keys.includes('import') || keys.includes('require'))) {
     errors.push(`${path}: JS entry has no "types" condition (got ${JSON.stringify(keys)})`);
   }
+
   if (keys.includes('default') && keys[keys.length - 1] !== 'default') {
     errors.push(`${path}: "default" must be the last condition (got ${JSON.stringify(keys)})`);
   }
+
   const nodeIndex = keys.indexOf('node');
+
   if (nodeIndex !== -1) {
     for (const cond of ['import', 'require']) {
       const i = keys.indexOf(cond);
+
       if (i > nodeIndex) {
         errors.push(`${path}: "${cond}" must come before "node" (got ${JSON.stringify(keys)})`);
       }
@@ -59,6 +65,7 @@ function checkConditions(path: string, conditions: ConditionsObject, isEntry: bo
 
   for (const key of keys) {
     const value = conditions[key];
+
     if (isObject(value)) errors.push(...checkConditions(`${path}.${key}`, value, false));
   }
 
@@ -74,12 +81,16 @@ export function findExportsOrderViolations(exports: unknown): string[] {
 
   const keys = Object.keys(exports);
   const isSubpathMap = keys.length > 0 && keys.every((k) => k.startsWith('.'));
+
   if (!isSubpathMap) return checkConditions('exports', exports, true);
 
   const errors: string[] = [];
+
   for (const subpath of keys) {
     const entry = exports[subpath];
+
     if (isObject(entry)) errors.push(...checkConditions(`exports["${subpath}"]`, entry, true));
   }
+
   return errors;
 }

@@ -6,7 +6,7 @@
   "tags": [],
   "targets": {
     "build": {
-      "executor": "@telperion/nx-utils:ts-builder-v2",
+      "executor": "@telperion/nx-utils:ts-builder",
       "outputs": ["{options.outputPath}"],
       "options": {
         "tsConfigPath": "libs/reactive-storage/tsconfig.lib.json",
@@ -57,7 +57,7 @@
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json-v2",
+      "executor": "@telperion/nx-utils:fill-package-json",
       "options": {
         "outputPath": "dist/libs/reactive-storage",
         "populateExports": {}

@@ -28,14 +28,19 @@ export function loadTsConfig(tsConfigPath: string): ts.ParsedCommandLine {
   return cmd;
 }
 
+/** Forget parsed tsconfig files, so a watch rebuild sees added sources and edited options. */
+export function clearTsConfigCache(): void {
+  cache.clear();
+}
+
 function formatDiagnostic(d: ts.Diagnostic): string {
   return ts.flattenDiagnosticMessageText(d.messageText, '\n');
 }
 
 /**
  * Run the TypeScript type-checker once across the project's source files and
- * return any error diagnostics. Used by `ts-builder-v2` to surface real type
- * errors that the per-format transpile-only plugin would otherwise hide.
+ * return any error diagnostics. Used by `ts-builder` to surface real type
+ * errors that the per-format builds (which only transpile) would otherwise hide.
  */
 export interface DiagnosticsResult {
   diagnostics: readonly ts.Diagnostic[];
