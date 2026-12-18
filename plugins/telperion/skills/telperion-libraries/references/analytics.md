@@ -32,7 +32,7 @@ Keywords: analytics, consent, consent mode, consent mode v2, gdpr, kvkk, privacy
 ## `@telperion/analytics/ga4`
 
 - `ga4` *function* — Google Analytics 4 as an analytics provider (see {@link Ga4})
-- `Ga4` *class* — Google Analytics 4 through gtag.js, with no inline snippet: on install it sets up `dataLayer` and `gtag`, sets Consent Mode v2 defaults with everything denied, configures the tag and only then loads gtag.js. It requires the `analytics` purpose; `ads` and `functional` only change the Consent Mode signals it sends. Its cookies (`_ga`, `_ga_<id>`) are removed whenever `analytics` is not granted.
+- `Ga4` *class* — Google Analytics 4 through gtag.js, with no inline snippet: on install it sets up `dataLayer` and `gtag`, sets Consent Mode v2 defaults with everything denied, gives the tag settings to the whole page (`set`) and to `config`, and only then loads gtag.js. Each page view `set`s its address and title first, so every hit carries the app's page, not the document's. It requires the `analytics` purpose; `ads` and `functional` only change the Consent Mode signals it sends. Its cookies (`_ga`, `_ga_<id>`) are removed whenever `analytics` is not granted.
 - `ga4ConsentMode` *function* — The Consent Mode v2 state of granted purposes: `analytics` → `analytics_storage`; `ads` → `ad_storage`, `ad_user_data`, `ad_personalization`; `functional` → `functionality_storage`, `personalization_storage`; `security_storage` is always granted. Missing purposes are denied.
 - `Ga4Options` *interface* — Options of {@link ga4}
 - `Ga4Session` *class* — A loaded GA4 tag: consent updates, page views and events as gtag commands
