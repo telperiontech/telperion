@@ -18,6 +18,7 @@ describe('Map Function', () => {
 
     map(obj, (_value, _key, receivedObj) => {
       expect(receivedObj).toBe(obj);
+
       return null;
     });
   });

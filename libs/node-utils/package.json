@@ -133,7 +133,17 @@
     "terminal",
     "unicode",
     "ascii",
-    "symbols"
+    "symbols",
+    "process tree",
+    "taskkill",
+    "kill",
+    "signals",
+    "sigint",
+    "sigterm",
+    "graceful shutdown",
+    "watch",
+    "file watcher",
+    "glob"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -158,7 +168,8 @@
     "undici": "^6.0.0 || ^7.0.0",
     "jose": "^6.0.0",
     "@node-rs/argon2": "^2.0.0",
-    "bcryptjs": "^3.0.0"
+    "bcryptjs": "^3.0.0",
+    "glob-watcher": "^6.0.0"
   },
   "peerDependenciesMeta": {
     "@telperion/sse": {
@@ -187,6 +198,9 @@
     },
     "bcryptjs": {
       "optional": true
+    },
+    "glob-watcher": {
+      "optional": true
     }
   },
   "type": "module",
@@ -197,6 +211,7 @@
     "ensure-directory",
     "child-process/",
     "child-process/process-exit-error",
+    "child-process/process-tree",
     "child-process/run-process",
     "child-process/spawn-lines",
     "crypto/",
@@ -273,6 +288,8 @@
     "terminal/",
     "terminal/supports-unicode",
     "terminal/terminal-symbols",
+    "signals/",
+    "signals/interrupted",
     "sitemap/",
     "sitemap/prerendered-routes",
     "sitemap/robots-txt",
@@ -286,6 +303,8 @@
     "webhooks/webhook-secret",
     "webhooks/webhook-signature",
     "webhooks/webhook-verification-error",
+    "watch/",
+    "watch/watch-files",
     "testing/http/",
     "testing/http/event-stream",
     "testing/http/http-session",

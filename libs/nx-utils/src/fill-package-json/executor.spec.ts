@@ -45,12 +45,12 @@ describe('FillPackageJson Executor', () => {
       projectName: 'lib',
       projectsConfigurations: { version: 2, projects: { lib: { root: 'libs/lib' } } },
     } as unknown as ExecutorContext;
-    jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     await rm(root, { recursive: true, force: true });
   });
 

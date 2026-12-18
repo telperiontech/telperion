@@ -4,6 +4,7 @@ import { uniqueId } from './unique-id';
 describe('Unique Id Function', () => {
   it('should return a unique number on every call', () => {
     const idSet = [];
+
     for (let i = 0; i < 100; i++) {
       const id = uniqueId();
       expect(idSet).not.toContain(id);

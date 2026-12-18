@@ -1,9 +1,9 @@
 import { ExecutorContext, logger } from '@nx/devkit';
 import { tryCatch } from '@telperion/js-utils/promise/try-catch';
+import { interrupted } from '@telperion/node-utils/signals';
+import { watchFiles } from '@telperion/node-utils/watch';
 import { catchError, EMPTY, filter, from, lastValueFrom, mergeMap, takeUntil } from 'rxjs';
 
-import { interrupted$ } from '../utils/interrupted';
-import { watchFiles } from '../utils/watch-files';
 import { readCopyEnv } from './copy-env';
 import { CopyJob, CopyJobRunner } from './copy-job';
 import { copyJobs } from './copy-jobs';
@@ -50,7 +50,7 @@ function watchAndCopy(jobs: CopyJob[]): Promise<void> {
             return EMPTY;
           }),
         ),
-    ).pipe(filter(() => false), takeUntil(interrupted$)),
+    ).pipe(filter(() => false), takeUntil(interrupted())),
     { defaultValue: undefined },
   );
 }

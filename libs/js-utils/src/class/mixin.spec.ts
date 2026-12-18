@@ -3,7 +3,9 @@ import { mixin } from './mixin';
 describe('Mixin', () => {
   it('should initialize properly', () => {
     class Foo {}
+
     class Bar {}
+
     class Baz extends mixin(Foo, Bar) {}
 
     expect(Baz).toBeTruthy();
@@ -13,7 +15,9 @@ describe('Mixin', () => {
     const sym = Symbol();
 
     class Foo {}
+
     class Bar {}
+
     class Baz extends mixin(Foo, Bar) {
       prop = 1;
       [sym] = 2;
@@ -31,7 +35,9 @@ describe('Mixin', () => {
     const sym = Symbol();
 
     class Foo {}
+
     class Bar {}
+
     class Baz extends mixin(Foo, Bar) {
       method() {
         return 1;
@@ -49,12 +55,15 @@ describe('Mixin', () => {
 
   it('should contain props which defined in first parent', () => {
     const sym = Symbol();
+
     class Foo {
       prop = 1;
       [sym] = 2;
       propMethod = () => 3;
     }
+
     class Bar {}
+
     class Baz extends mixin(Foo, Bar) {}
 
     const baz = new Baz([], []);
@@ -66,6 +75,7 @@ describe('Mixin', () => {
 
   it('should contain methods which defined in first parent', () => {
     const sym = Symbol();
+
     class Foo {
       method() {
         return 1;
@@ -75,7 +85,9 @@ describe('Mixin', () => {
         return 2;
       }
     }
+
     class Bar {}
+
     class Baz extends mixin(Foo, Bar) {}
 
     const baz = new Baz([], []);
@@ -86,12 +98,15 @@ describe('Mixin', () => {
 
   it('should contain props which defined in second parent', () => {
     const sym = Symbol();
+
     class Foo {}
+
     class Bar {
       prop = 1;
       [sym] = 2;
       propMethod = () => 3;
     }
+
     class Baz extends mixin(Foo, Bar) {}
 
     const baz = new Baz([], []);
@@ -103,7 +118,9 @@ describe('Mixin', () => {
 
   it('should contain methods which defined in second parent', () => {
     const sym = Symbol();
+
     class Foo {}
+
     class Bar {
       method() {
         return 1;
@@ -113,6 +130,7 @@ describe('Mixin', () => {
         return 2;
       }
     }
+
     class Baz extends mixin(Foo, Bar) {}
 
     const baz = new Baz([], []);
@@ -124,16 +142,19 @@ describe('Mixin', () => {
   it('should contain props which defined in both parent', () => {
     const sym = Symbol();
     const sym2 = Symbol();
+
     class Foo {
       prop = 1;
       [sym] = 2;
       propMethod = () => 3;
     }
+
     class Bar {
       prop2 = 1;
       [sym2] = 2;
       propMethod2 = () => 3;
     }
+
     class Baz extends mixin(Foo, Bar) {}
 
     const baz = new Baz([], []);

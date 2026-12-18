@@ -1,4 +1,5 @@
-import { createLimit } from '../utils/p-limit';
+import { concurrencyLimit } from '@telperion/js-utils/promise/concurrency-limit';
+
 import { HEAVY_TASK_KINDS, type FormatTask } from './plan';
 
 /** Tasks that run together, at most `concurrency` at a time. */
@@ -29,7 +30,7 @@ export async function runScheduled<R>(
   const results = await scheduleBuckets(tasks, concurrency).reduce<Promise<Map<FormatTask, R>>>(
     async (done, bucket) => {
       const previous = await done;
-      const limit = createLimit(bucket.concurrency);
+      const limit = concurrencyLimit(bucket.concurrency);
       const settled = await Promise.all(bucket.tasks.map((task) => limit(async () => [task, await run(task)] as const)));
 
       return new Map([...previous, ...settled]);

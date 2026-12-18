@@ -80,6 +80,7 @@ export function verifyWebhook({ headers, body, secrets, tolerance = 5 * 60 * 100
   const [id, timestamp, signatures] = ['webhook-id', 'webhook-timestamp', 'webhook-signature'].map(name => read.get(name));
 
   if (!id || !timestamp || !signatures) throw new WebhookVerificationError('missing-header');
+
   if (!/^\d+$/.test(timestamp)) throw new WebhookVerificationError('invalid-timestamp');
 
   const sent = new Date(Number(timestamp) * 1000);

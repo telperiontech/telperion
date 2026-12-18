@@ -2,7 +2,7 @@ import { Stats } from 'fs';
 import { copyFile, cp, readFile, stat, writeFile } from 'fs/promises';
 import { basename, join, parse } from 'path';
 import { logger } from '@nx/devkit';
-import * as sharp from 'sharp';
+import sharp = require('sharp');
 import { ensureDirectory } from '@telperion/node-utils';
 
 import { ResizeTarget } from './resize-targets';

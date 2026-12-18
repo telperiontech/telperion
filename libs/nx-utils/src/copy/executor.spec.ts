@@ -3,13 +3,13 @@ import { existsSync } from 'fs';
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
-import * as sharp from 'sharp';
+import sharp = require('sharp');
 
 import executor from './executor';
 import { resizeTargets } from './resize-targets';
 import { CopyExecutorSchema } from './schema';
 
-jest.setTimeout(20_000);
+vi.setConfig({ testTimeout: 20_000 });
 
 describe('Copy Executor', () => {
   let root: string;

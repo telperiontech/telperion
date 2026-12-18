@@ -25,12 +25,17 @@ export async function loadWorkspaceAliases(
   const tsconfig = await readJson<TsConfigPathsShape>(resolve(workspaceRoot, tsconfigFile));
   const paths = tsconfig?.compilerOptions?.paths;
   const baseUrl = tsconfig?.compilerOptions?.baseUrl ?? '.';
+
   if (!paths) return [];
+
   const baseDir = resolve(workspaceRoot, baseUrl);
   const aliases: AliasEntry[] = [];
+
   for (const [pattern, targets] of Object.entries(paths)) {
     if (!targets || targets.length === 0) continue;
+
     const target = targets[0];
+
     if (pattern.endsWith('/*') && target.endsWith('/*')) {
       const findPrefix = pattern.slice(0, -2);
       const replacementPrefix = resolve(baseDir, target.slice(0, -2));
@@ -45,9 +50,11 @@ export async function loadWorkspaceAliases(
       });
     }
   }
+
   return aliases.sort((a, b) => {
     const sa = typeof a.find === 'string' ? a.find.length : a.find.source.length;
     const sb = typeof b.find === 'string' ? b.find.length : b.find.source.length;
+
     return sb - sa;
   });
 }

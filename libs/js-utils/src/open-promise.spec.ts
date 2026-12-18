@@ -26,7 +26,7 @@ describe('Open Promise Class', () => {
     const op = new OpenPromise<number>();
 
     op
-      .then(value => {
+      .then(() => {
         throw new CustomError('bar');
       })
       .catch((err: CustomError) => {

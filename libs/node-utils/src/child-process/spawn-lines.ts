@@ -6,6 +6,7 @@ import type { Readable } from 'node:stream';
 import { defer, EMPTY, finalize, from, fromEvent, merge, mergeMap, type Observable, takeUntil, throwError } from 'rxjs';
 
 import { ProcessExitError } from './process-exit-error';
+import { ProcessTree } from './process-tree';
 
 /** One line a child process wrote, from {@link spawnLines} */
 export interface ProcessLine {
@@ -36,14 +37,15 @@ export interface SpawnLinesOptions extends Omit<SpawnOptions, 'stdio' | 'signal'
  * signal, with Node's error when the command cannot start (e.g. `ENOENT`), and with an `AbortError` when
  * `signal` aborts.
  *
- * The process starts on subscription, one per subscriber; unsubscribing kills it with `killSignal`
- * (default `SIGTERM`). With `shell: true` that is the shell, which on Windows does not end its children:
- * prefer running the program itself.
+ * The process starts on subscription, one per subscriber; unsubscribing or aborting ends it with {@link ProcessTree.kill},
+ * together with the processes it started. On Windows that is the whole tree (`taskkill /T /F`); elsewhere `killSignal`
+ * (default `SIGTERM`) goes to the child, or to its whole process group when it was spawned with `detached: true`:
+ * spread {@link ProcessTree.spawnOptions} into the options to end what a `shell: true` command started on every platform.
  *
  * Everything else is composition:
  *
  * ```typescript
- * import { spawnLines } from '@telperion/node-utils/child-process';
+ * import { ProcessTree, spawnLines } from '@telperion/node-utils/child-process';
  * import { concat, filter, firstValueFrom, from, map, merge, mergeMap, share } from 'rxjs';
  *
  * // Prefix the lines of each run, all running at once
@@ -56,6 +58,9 @@ export interface SpawnLinesOptions extends Omit<SpawnOptions, 'stdio' | 'signal'
  *
  * // One after another: the second starts once the first completed
  * concat(spawnLines('pnpm', ['lint']), spawnLines('pnpm', ['test']));
+ *
+ * // A shell command line, ended with everything it started on unsubscribe
+ * spawnLines('pnpm nx build api && pnpm nx serve api', [], { shell: true, ...ProcessTree.spawnOptions });
  *
  * // Wait until a server is ready, while it keeps running and logging
  * const server = spawnLines('node', ['server.js']).pipe(share());
@@ -88,6 +93,6 @@ export function spawnLines(
       mergeMap(([exitCode, exitSignal]) => (exitCode === 0 ? EMPTY : throwError(() => new ProcessExitError(command, args, exitCode, exitSignal)))),
     );
 
-    return merge(lines(child.stdout!, 'stdout'), lines(child.stderr!, 'stderr'), exit).pipe(finalize(() => child.kill(killSignal)));
+    return merge(lines(child.stdout!, 'stdout'), lines(child.stderr!, 'stderr'), exit).pipe(finalize(() => ProcessTree.kill(child, killSignal)));
   });
 }

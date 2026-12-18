@@ -4,7 +4,7 @@ import { tryCatch } from '@telperion/js-utils/promise/try-catch';
 import { globSync } from 'glob';
 import { from, lastValueFrom, mergeMap } from 'rxjs';
 
-import { promisifiedSpawn } from '../utils/promisified-spawn';
+import { runShell } from '../utils/shell-command';
 import { globCommandParser } from '../watch/glob-command-parser';
 import { watchCommands } from '../watch/watch-commands';
 import { RunForEachExecutorSchema } from './schema';
@@ -22,7 +22,7 @@ const runExecutor: PromiseExecutor<RunForEachExecutorSchema> = async ({ command,
         logger.info(`Running scripts: ${scripts.map(script => `\n${script}`).join('')}`);
 
         return lastValueFrom(
-          from(watchCommands({ command: scripts, platformVariables })).pipe(mergeMap(script => promisifiedSpawn(script), parallel ? Infinity : 1)),
+          from(watchCommands({ command: scripts, platformVariables })).pipe(mergeMap(script => runShell(script), parallel ? Infinity : 1)),
           { defaultValue: undefined },
         );
       }),

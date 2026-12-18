@@ -2,7 +2,7 @@ import { PromiseExecutor, logger } from '@nx/devkit';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 import { tryCatch } from '@telperion/js-utils/promise/try-catch';
 
-import { promisifiedSpawn } from '../utils/promisified-spawn';
+import { runShell } from '../utils/shell-command';
 import { platformScriptReplacer } from './platform-script-replacer';
 import { PlatformRunnerExecutorSchema } from './schema';
 
@@ -15,7 +15,7 @@ const runExecutor: PromiseExecutor<PlatformRunnerExecutorSchema> = async options
 
   logger.info(`Running script: ${script}`);
 
-  const [error] = await tryCatch(promisifiedSpawn(script));
+  const [error] = await tryCatch(runShell(script));
 
   if (error !== null) {
     logger.error(describeError(error));

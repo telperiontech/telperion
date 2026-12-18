@@ -1,6 +1,7 @@
 import { filter, firstValueFrom, lastValueFrom, share, tap, toArray } from 'rxjs';
 
 import { ProcessExitError } from './process-exit-error';
+import { ProcessTree } from './process-tree';
 import { runProcess } from './run-process';
 import { spawnLines } from './spawn-lines';
 
@@ -66,6 +67,19 @@ describe('spawnLines', () => {
     expect(isAlive(pid)).toBe(true);
     subscription.unsubscribe();
     await waitFor(() => !isAlive(pid));
+  });
+
+  it('should end the processes the child started on unsubscribe, with ProcessTree.spawnOptions', async () => {
+    // Stands in for a shell: a parent that runs the real program as its own child
+    const parent = `const c = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); console.log(String(c.pid)); setInterval(() => {}, 1000)`;
+    const [command, args] = node(parent);
+    const lines$ = spawnLines(command, args, ProcessTree.spawnOptions).pipe(share());
+    const subscription = lines$.subscribe();
+    const grandchild = Number((await firstValueFrom(lines$)).text);
+
+    expect(isAlive(grandchild)).toBe(true);
+    subscription.unsubscribe();
+    await waitFor(() => !isAlive(grandchild));
   });
 
   it('should end the process and error with an AbortError when the signal aborts', async () => {
