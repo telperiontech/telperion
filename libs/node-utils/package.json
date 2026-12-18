@@ -125,7 +125,15 @@
     "skip locked",
     "webhook receiver",
     "license cli",
-    "sign license"
+    "sign license",
+    "child process",
+    "spawn",
+    "exec",
+    "process output",
+    "terminal",
+    "unicode",
+    "ascii",
+    "symbols"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -187,6 +195,10 @@
   "typings": "./index.d.ts",
   "_exports": [
     "ensure-directory",
+    "child-process/",
+    "child-process/process-exit-error",
+    "child-process/run-process",
+    "child-process/spawn-lines",
     "crypto/",
     "crypto/aes-gcm-cipher",
     "crypto/argon2-kdf",
@@ -258,6 +270,9 @@
     "redis/redis-lease-hash",
     "redis/redis-pub-sub",
     "redis/redis-script",
+    "terminal/",
+    "terminal/supports-unicode",
+    "terminal/terminal-symbols",
     "sitemap/",
     "sitemap/prerendered-routes",
     "sitemap/robots-txt",

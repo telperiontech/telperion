@@ -10,6 +10,7 @@ import network from './content/network.md';
 import oidc from './content/oidc.md';
 import passwords from './content/passwords.md';
 import postgres from './content/postgres.md';
+import processes from './content/processes.md';
 import redis from './content/redis.md';
 import sitemaps from './content/sitemaps.md';
 import testing from './content/testing.md';
@@ -28,6 +29,7 @@ const CONTENT: Record<GuideId, { source: string; demos?: Record<string, ReactNod
 	oidc: { source: oidc },
 	sitemaps: { source: sitemaps, demos: { sitemap: <LiveDemo demo="sitemap" /> } },
 	metrics: { source: metrics, demos: { metrics: <LiveDemo demo="metrics" /> } },
+	processes: { source: processes },
 	testing: { source: testing },
 };
 

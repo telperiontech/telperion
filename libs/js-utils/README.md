@@ -818,6 +818,20 @@ const total = await chain([(n) => n + 1, async (n) => n * 2], 1); // 4
 const lastResult = await chain([() => saveDraft(), () => publish()]);
 ```
 
+#### [Concurrency Limit](https://open-source.telperion.tr/js-utils/promise/concurrency-limit)
+Runs at most `n` tasks at a time; the rest wait in a queue and start in order as earlier ones settle. A dependency-free `p-limit`. A task that throws synchronously rejects its promise; values below `1` count as `1`, `Infinity` runs everything at once.
+
+```typescript
+import { concurrencyLimit } from "@telperion/js-utils/promise";
+
+const limit = concurrencyLimit(4);
+
+const files = await Promise.all(urls.map(url => limit(() => fetch(url).then(response => response.blob()))));
+
+limit.active; // tasks running now
+limit.pending; // tasks waiting for a slot
+```
+
 #### [Never](https://open-source.telperion.tr/js-utils/modules/_promise_never_.html)
 A promise which never resolves
 
