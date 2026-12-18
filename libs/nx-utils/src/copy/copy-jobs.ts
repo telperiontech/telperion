@@ -1,8 +1,7 @@
 import { resolve } from 'path';
 import { arrayize } from '@telperion/js-utils/array/arrayize';
 import { glob } from 'glob';
-//@ts-expect-error regex-parser has no types
-import * as regexParser from 'regex-parser';
+import regexParser = require('regex-parser');
 
 import { CopyJob } from './copy-job';
 import { ReferenceEnv, substituteEnvReferences } from './env-references';
@@ -37,7 +36,7 @@ async function jobsOf({ path, output, replace = {}, resize }: Input, baseOutput:
   const sources = await glob(projectPath(path, location), { cwd: location.workspaceRoot, absolute: true });
   const job = {
     output: resolve(location.workspaceRoot, projectPath(output ?? baseOutput ?? missingOutput(path), location)),
-    replacements: Object.entries(replace).map(([find, value]) => [regexParser(find) as RegExp, substituteEnvReferences(value, location.env)] as const),
+    replacements: Object.entries(replace).map(([find, value]) => [regexParser(find), substituteEnvReferences(value, location.env)] as const),
     resize: resizeTargets(resize),
   };
 

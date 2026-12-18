@@ -23,17 +23,21 @@ interface RollupLikeError {
 
 function normalizeError(err: unknown): NormalizedErrorParts {
   if (err == null) return { message: String(err) };
+
   const e = err as RollupLikeError;
   const fileRaw = e.loc?.file ?? e.id;
   const line = e.loc?.line;
   const col = e.loc?.column;
   let loc: string | undefined;
+
   if (fileRaw && line != null) {
     loc = col != null ? `${fileRaw}:${line}:${col}` : `${fileRaw}:${line}`;
   } else if (fileRaw) {
     loc = fileRaw;
   }
+
   const message = typeof e.message === 'string' ? e.message : String(err);
+
   return { loc, message, plugin: e.plugin, frame: e.frame };
 }
 
@@ -46,5 +50,6 @@ export function formatBuildError(prefix: string, err: unknown): string {
   const { loc, message, plugin, frame } = normalizeError(err);
   const head = loc ? `${prefix} ${loc} ${message}` : `${prefix} ${message}`;
   const tail = plugin ? ` [${plugin}]` : '';
+
   return frame ? `${head}${tail}\n${frame}` : `${head}${tail}`;
 }

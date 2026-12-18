@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 export async function readJson<T = unknown>(path: string): Promise<T | null> {
   try {
     const content = await readFile(path, 'utf-8');
+
     return JSON.parse(content) as T;
   } catch {
     return null;

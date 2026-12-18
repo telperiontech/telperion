@@ -37,6 +37,7 @@ const emitCache = new Map<string, Map<string, EmittedFile>>();
 function emitProject(tsConfigPath: string, sourceMap: boolean): Map<string, EmittedFile> {
   const key = `${resolve(tsConfigPath)}::${sourceMap ? 'map' : 'nomap'}`;
   const cached = emitCache.get(key);
+
   if (cached) return cached;
 
   const parsed = loadTsConfig(tsConfigPath);
@@ -54,7 +55,6 @@ function emitProject(tsConfigPath: string, sourceMap: boolean): Map<string, Emit
     noEmitOnError: false,
     outDir: undefined,
   };
-
   const host = ts.createCompilerHost(compilerOptions);
   const outputs = new Map<string, EmittedFile>();
   // ts emits writeFile callbacks with `.js`/`.js.map` paths derived from the
@@ -62,28 +62,34 @@ function emitProject(tsConfigPath: string, sourceMap: boolean): Map<string, Emit
   // `load` hook can look it up directly.
   const writeFile: ts.WriteFileCallback = (fileName, text) => {
     const norm = normalize(fileName);
+
     if (norm.endsWith('.map')) {
       const sourcePath = norm.slice(0, -'.map'.length);
       const ext = sourcePath.endsWith('.js') ? '.js' : '.cjs';
       const tsPath = sourcePath.slice(0, -ext.length) + '.ts';
       const tsxPath = sourcePath.slice(0, -ext.length) + '.tsx';
       const existing = outputs.get(tsPath) ?? outputs.get(tsxPath);
+
       if (existing) existing.map = text;
+
       return;
     }
+
     const ext = norm.endsWith('.js') ? '.js' : norm.endsWith('.cjs') ? '.cjs' : null;
+
     if (!ext) return;
+
     const tsPath = norm.slice(0, -ext.length) + '.ts';
     const tsxPath = norm.slice(0, -ext.length) + '.tsx';
     const target = outputs.get(tsPath) ? tsPath : outputs.has(tsxPath) ? tsxPath : tsPath;
     outputs.set(target, { code: text, map: outputs.get(target)?.map ?? null });
   };
-
   const program = ts.createProgram({
     rootNames: parsed.fileNames,
     options: compilerOptions,
     host,
   });
+
   // Pre-seed the map keyed by source path so `writeFile` can find it.
   for (const f of parsed.fileNames) {
     outputs.set(normalize(f), { code: '', map: null });
@@ -91,6 +97,7 @@ function emitProject(tsConfigPath: string, sourceMap: boolean): Map<string, Emit
   program.emit(undefined, writeFile, undefined, false);
 
   emitCache.set(key, outputs);
+
   return outputs;
 }
 
@@ -109,8 +116,11 @@ export function programEmitTs(options: ProgramEmitterOptions): Plugin {
     name: 'program-emit-ts',
     load(id) {
       if (!TS_EXTS.has(extname(id))) return null;
+
       const found = outputs.get(normalize(id));
+
       if (!found || !found.code) return null;
+
       return { code: found.code, map: found.map };
     },
   };

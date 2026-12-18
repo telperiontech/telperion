@@ -21,11 +21,15 @@ export const NODE_BUILTINS: ReadonlySet<string> = new Set([
 export async function deriveAutoExternals(projectRoot: string, workspaceRoot: string): Promise<string[]> {
   const pkg = await readJson<PackageJsonShape>(resolve(workspaceRoot, projectRoot, 'package.json'));
   const deps = new Set<string>();
+
   if (pkg?.dependencies) Object.keys(pkg.dependencies).forEach((d) => deps.add(d));
+
   if (pkg?.peerDependencies) Object.keys(pkg.peerDependencies).forEach((d) => deps.add(d));
   // tslib is implicitly required by TypeScript with `importHelpers: true`.
   deps.add('tslib');
+
   for (const b of NODE_BUILTINS) deps.add(b);
+
   return [...deps];
 }
 
@@ -36,11 +40,14 @@ export async function deriveAutoExternals(projectRoot: string, workspaceRoot: st
  */
 export function buildExternalFn(externals: string[]): (id: string) => boolean {
   const set = new Set(externals);
+
   return (id: string) => {
     if (set.has(id)) return true;
+
     for (const ext of set) {
       if (id === ext || id.startsWith(`${ext}/`)) return true;
     }
+
     return false;
   };
 }
