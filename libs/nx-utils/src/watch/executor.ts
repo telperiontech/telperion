@@ -1,12 +1,11 @@
 import { logger, PromiseExecutor } from '@nx/devkit';
 import { arrayize } from '@telperion/js-utils/array/arrayize';
 import { describeError } from '@telperion/js-utils/error/describe-error';
+import { interrupted } from '@telperion/node-utils/signals';
+import { watchFiles } from '@telperion/node-utils/watch';
 import { catchError, concat, defer, EMPTY, ignoreElements, lastValueFrom, takeUntil, tap } from 'rxjs';
 
-import { interrupted$ } from '../utils/interrupted';
-import { logOutput } from '../utils/promisified-spawn';
-import { spawnCommand } from '../utils/spawn-command';
-import { watchFiles } from '../utils/watch-files';
+import { logLine, shellLines } from '../utils/shell-command';
 import { globCommandParser } from './glob-command-parser';
 import { WatchExecutorSchema } from './schema';
 import { watchCommands } from './watch-commands';
@@ -23,7 +22,7 @@ const runExecutor: PromiseExecutor<WatchExecutorSchema> = async options => {
   logger.info(`Watching ${arrayize(options.glob).join(', ')} for changes`);
 
   await lastValueFrom(
-    watchFiles(arrayize(options.glob), path => runFor(commands, path)).pipe(takeUntil(interrupted$)),
+    watchFiles(arrayize(options.glob), path => runFor(commands, path)).pipe(takeUntil(interrupted())),
     { defaultValue: undefined },
   );
 
@@ -36,11 +35,11 @@ function runFor(commands: readonly string[], path: string) {
       defer(() => {
         logger.info(`Running command: ${command}`);
 
-        return spawnCommand(command);
+        return shellLines(command);
       }),
     ),
   ).pipe(
-    tap(logOutput),
+    tap(logLine),
     ignoreElements(),
     catchError(error => {
       logger.error(describeError(error));

@@ -1,11 +1,11 @@
 import { PromiseExecutor, logger } from '@nx/devkit';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 import { tryCatch } from '@telperion/js-utils/promise/try-catch';
+import type { ProcessLine } from '@telperion/node-utils/child-process';
+import { interrupted } from '@telperion/node-utils/signals';
 import { lastValueFrom, takeUntil, takeWhile } from 'rxjs';
 
 import { randomChalkColor } from '../utils/chalk-hex-colors';
-import { interrupted$ } from '../utils/interrupted';
-import { CommandOutput } from '../utils/spawn-command';
 import { parallelCommands } from './parallel-command';
 import { runCommands } from './run-commands';
 import { RunParallelExecutorSchema } from './schema';
@@ -21,7 +21,7 @@ const runExecutor: PromiseExecutor<RunParallelExecutorSchema> = async (options, 
   const waitForExit = entries.at(-1)?.readyWhen.length === 0;
   const log = await prefixedLog(`[${projectName}:${targetName}]`);
   const [error] = await tryCatch(
-    lastValueFrom(runCommands(entries, log).pipe(takeWhile(() => waitForExit), takeUntil(interrupted$)), { defaultValue: null }),
+    lastValueFrom(runCommands(entries, log).pipe(takeWhile(() => waitForExit), takeUntil(interrupted())), { defaultValue: null }),
   );
 
   if (error !== null) {
@@ -30,19 +30,19 @@ const runExecutor: PromiseExecutor<RunParallelExecutorSchema> = async (options, 
 
   return { success: error === null };
 };
-const WRITERS: Readonly<Record<CommandOutput['stream'], (line: string) => void>> = {
+const WRITERS: Readonly<Record<ProcessLine['stream'], (line: string) => void>> = {
   stdout: line => console.log(line),
   stderr: line => console.error(line),
 };
 
 /** Logs each chunk once, on its own stream, behind the target's prefix in a random color */
-async function prefixedLog(prefix: string): Promise<(output: CommandOutput) => void> {
+async function prefixedLog(prefix: string): Promise<(output: ProcessLine) => void> {
   // chalk may be an ES module, which only import() can load
   const chalkModule = await import('chalk');
   const chalk = (chalkModule as { default?: typeof chalkModule }).default ?? chalkModule;
   const coloredPrefix = chalk.reset.hex(randomChalkColor())(prefix);
 
-  return ({ stream, text }) => WRITERS[stream](`${coloredPrefix} ${text.replace(/\r?\n$/, '')}`);
+  return ({ stream, text }) => WRITERS[stream](`${coloredPrefix} ${text}`);
 }
 
 export default runExecutor;

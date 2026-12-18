@@ -1,6 +1,7 @@
+import type { ProcessLine } from '@telperion/node-utils/child-process';
 import { connect, endWith, first, ignoreElements, map, merge, mergeMap, Observable, of, scan, startWith, takeWhile, tap } from 'rxjs';
 
-import { CommandOutput, spawnCommand } from '../utils/spawn-command';
+import { shellLines } from '../utils/shell-command';
 import { ParallelCommand } from './parallel-command';
 
 /** What a running command line is doing */
@@ -17,11 +18,11 @@ export const ALL_READY = 'all-ready';
  * Errors when a command exits with a code other than 0, or exits before it was ready; every
  * command still running is stopped then, as on unsubscribe.
  */
-export function runCommands(entries: readonly ParallelCommand[], log: (output: CommandOutput) => void): Observable<typeof ALL_READY> {
+export function runCommands(entries: readonly ParallelCommand[], log: (output: ProcessLine) => void): Observable<typeof ALL_READY> {
   return entries.reduceRight<Observable<typeof ALL_READY>>((next$, entry) => runEntry(entry, next$, log), of(ALL_READY));
 }
 
-function runEntry(entry: ParallelCommand, next$: Observable<typeof ALL_READY>, log: (output: CommandOutput) => void): Observable<typeof ALL_READY> {
+function runEntry(entry: ParallelCommand, next$: Observable<typeof ALL_READY>, log: (output: ProcessLine) => void): Observable<typeof ALL_READY> {
   const states$ = merge(...entry.commands.map((command, index) => commandStates(command, entry, log).pipe(map(state => ({ command, index, state })))));
 
   return states$.pipe(
@@ -44,8 +45,8 @@ function runEntry(entry: ParallelCommand, next$: Observable<typeof ALL_READY>, l
   );
 }
 
-function commandStates(command: string, { cwd, readyWhen, stopWhenReady }: ParallelCommand, log: (output: CommandOutput) => void): Observable<CommandState> {
-  return spawnCommand(command, { cwd }).pipe(
+function commandStates(command: string, { cwd, readyWhen, stopWhenReady }: ParallelCommand, log: (output: ProcessLine) => void): Observable<CommandState> {
+  return shellLines(command, { cwd }).pipe(
     tap(log),
     map(({ text }) => readyWhen.some(signal => text.includes(signal))),
     // A command without readyWhen is ready as soon as it starts
