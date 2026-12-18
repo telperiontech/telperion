@@ -1,15 +1,11 @@
-import { PlatformRunnerExecutorSchema } from "./schema";
+import { replaceAliases } from '../utils/replace-aliases';
+import { PlatformRunnerExecutorSchema } from './schema';
 
-export function platformScriptReplacer(options: PlatformRunnerExecutorSchema): string {
-  const { script, default: defaultOptions, ...platformOptions } = options;
-  const platform = process.platform;
-  const aliases = {
-    ...defaultOptions,
-    ...(platformOptions[platform] || {}),
-  };
-
-  return Object.entries(aliases).reduce(
-    (acc, [key, value]) => acc.replace(`<<${key}>>`, value.toString()),
-    script
-  );
+/**
+ * Replaces every `<<name>>` in the script with the alias of the platform, or the default alias
+ *
+ * @param platform The platform whose aliases override the defaults; the current one by default
+ */
+export function platformScriptReplacer({ script, default: defaults, ...platforms }: PlatformRunnerExecutorSchema, platform: NodeJS.Platform = process.platform): string {
+  return replaceAliases(script, { ...defaults, ...platforms[platform as keyof typeof platforms] });
 }
