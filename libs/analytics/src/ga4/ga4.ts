@@ -20,9 +20,10 @@ export interface Ga4Options {
 
 /**
  * Google Analytics 4 through gtag.js, with no inline snippet: on install it sets up `dataLayer` and `gtag`, sets
- * Consent Mode v2 defaults with everything denied, configures the tag and only then loads gtag.js. It requires the
- * `analytics` purpose; `ads` and `functional` only change the Consent Mode signals it sends. Its cookies (`_ga`,
- * `_ga_<id>`) are removed whenever `analytics` is not granted.
+ * Consent Mode v2 defaults with everything denied, gives the tag settings to the whole page (`set`) and to `config`,
+ * and only then loads gtag.js. Each page view `set`s its address and title first, so every hit carries the app's page,
+ * not the document's. It requires the `analytics` purpose; `ads` and `functional` only change the Consent Mode
+ * signals it sends. Its cookies (`_ga`, `_ga_<id>`) are removed whenever `analytics` is not granted.
  */
 export class Ga4 implements AnalyticsProvider {
   /** gtag.js and the hosts GA4 sends to (Google's published Content-Security-Policy sources for GA4) */
@@ -50,9 +51,14 @@ export class Ga4 implements AnalyticsProvider {
     };
 
     page.globals['gtag'] = gtag;
+
+    const settings = { ...Ga4.#settings(page), ...config };
     gtag('consent', 'default', ga4ConsentMode({}));
+    // A measurement id's own container can set up its destination by itself and then ignore `config` as a duplicate,
+    // so the settings go to `set` as well: they apply to every hit of the page, whoever configured the destination
+    gtag('set', settings);
     gtag('js', new Date());
-    gtag('config', id, { ...Ga4.#settings(page), ...config });
+    gtag('config', id, settings);
     // A blocked gtag.js (a content blocker, the network) only means nothing is sent: the commands stay queued
     page.loadScript(`${Ga4.#SCRIPT}?id=${encodeURIComponent(id)}`).catch(() => undefined);
 

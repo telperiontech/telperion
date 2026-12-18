@@ -22,8 +22,14 @@ export class Ga4Session implements AnalyticsSession {
     this.#gtag('consent', 'update', ga4ConsentMode(granted));
   }
 
+  /**
+   * Sets the page's address and title for every later hit (`set`), then sends the `page_view`: event parameters alone
+   * reach only that event, while gtag.js sends its other hits, and batches, with the page's own address and title
+   */
   pageView(view: PageView): void {
-    this.#gtag('event', 'page_view', { page_path: view.path, page_location: view.location, page_title: view.title });
+    const page = { page_location: view.location, page_title: view.title };
+    this.#gtag('set', page);
+    this.#gtag('event', 'page_view', { page_path: view.path, ...page });
   }
 
   event(event: AnalyticsEventData): void {

@@ -96,10 +96,13 @@ ga4({ id: 'G-XXXXXXXXXX', config?: { /* extra gtag config settings */ } })
 - Requires `analytics`. `ads` and `functional` only change the Consent Mode signals it sends.
 - On install it does these steps in order:
   1. Sets up `dataLayer` and `gtag`.
-  2. Sends `consent default` with everything denied, then `js`.
-  3. Sends `config` with `send_page_view: false`, `allow_google_signals: false`, `allow_ad_personalization_signals: false`, a `page_location` without a path and the referrer's origin.
-  4. Loads `gtag.js`.
-- `config` settings go over those defaults. Loosen them only on purpose.
+  2. Sends `consent default` with everything denied.
+  3. Sends `set` with `send_page_view: false`, `allow_google_signals: false`, `allow_ad_personalization_signals: false`, a `page_location` without a path and the referrer's origin.
+  4. Sends `js`, then `config` with the same settings.
+  5. Loads `gtag.js`.
+- The settings go to `set` as well as `config` because a measurement id's own container can set up its destination by itself and ignore `config` as a duplicate. `set` applies to every hit of the page either way.
+- Each page view first `set`s `page_location` and `page_title`, then sends `page_view`. Event parameters alone reach only that event: the other hits, and batches, would carry the document's own address (query included) and title.
+- `config` settings go over those defaults, in `set` and `config` alike. Loosen them only on purpose.
 - A blocked `gtag.js` (a content blocker, the network) is not an error: nothing is sent.
 - Forgetting removes `_ga` and `_ga_<id>` on the host and every parent domain.
 
