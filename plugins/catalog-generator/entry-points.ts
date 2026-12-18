@@ -6,7 +6,7 @@ const SOURCE = /\.tsx?$/;
 const IGNORED = /(\.spec|\.test|\.stories|\.d)\.tsx?$|^index\.tsx?$/;
 
 /**
- * Entries behind a `@telperion/x/*` → `libs/x/src/*` mapping: ts-builder-v2 publishes every source
+ * Entries behind a `@telperion/x/*` → `libs/x/src/*` mapping: ts-builder publishes every source
  * file, so each folder with an `index.ts` and each root-level module is an import path.
  */
 function expandWildcard(workspaceRoot: string, base: string, dir: string): EntryPoint[] {

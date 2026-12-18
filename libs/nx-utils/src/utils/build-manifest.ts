@@ -4,14 +4,14 @@ import { resolve } from 'node:path';
 import { readJson } from './read-json';
 
 /**
- * On-disk manifest emitted by `ts-builder-v2` and consumed by
- * `fill-package-json-v2` (and any future tooling that needs to know exactly
+ * On-disk manifest emitted by `ts-builder` and consumed by
+ * `fill-package-json` (and any future tooling that needs to know exactly
  * which files were produced). Stored as a single JSON file at the root of the
  * library's dist directory so it travels with the build artifacts.
  */
 export const DEFAULT_MANIFEST_NAME = '.build-manifest.json';
 
-/** Stable keys for every output format produced by `ts-builder-v2`. */
+/** Stable keys for every output format produced by `ts-builder`. */
 export type ManifestFormatKey =
   | 'esm'
   | 'esmFlat'

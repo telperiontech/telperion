@@ -3,23 +3,239 @@
   "version": 2,
   "title": "TsBuilderExecutorSchema",
   "type": "object",
+  "description": "Rollup-based TypeScript library builder. Produces ESM, CJS, IIFE/UMD bundles and type declarations with tree-shaking. Equivalent to ng-packagr for plain TypeScript / web libraries.",
   "properties": {
-    "files": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "List of files to compile\n\nPaths are relative to the project root"
+    "tsConfigPath": {
+      "type": "string",
+      "description": "Path to the tsconfig file. Relative to project root if it starts with './' or '../', otherwise resolved against the workspace root.",
+      "default": "tsconfig.lib.json"
     },
     "outputPath": {
       "type": "string",
-      "description": "Destination path relative to the workspace root",
+      "description": "Destination directory relative to the workspace root.",
       "default": "dist"
     },
-    "tsConfigPath": {
+    "entry": {
+      "description": "Library entry point(s). 'auto' compiles every .ts file under the source root (excluding *.spec.ts and *.d.ts). Single string, array of file paths, or a name->path map for multi-entry libs. Paths are relative to the project root.",
+      "default": "auto",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "object", "additionalProperties": { "type": "string" } }
+      ]
+    },
+    "sourceRoot": {
       "type": "string",
-      "description": "Path to the tsconfig file\n\nStart with './' or '../' to indicate a relative path, otherwise it will be considered an absolute path relative to the root of the workspace",
-      "default": "tsconfig.json"
+      "description": "Source root used when entry is 'auto'. Relative to the project root. Defaults to 'src'.",
+      "default": "src"
+    },
+    "name": {
+      "type": "string",
+      "description": "Logical name used for flat bundle filenames (FESM, IIFE, UMD). Defaults to the project name."
+    },
+    "formats": {
+      "type": "object",
+      "description": "Which output formats to produce. Set a value to false to disable.",
+      "additionalProperties": false,
+      "properties": {
+        "esm": {
+          "description": "ESM output. Boolean enables defaults; object configures per-file vs flat bundle.",
+          "default": { "perFile": true, "flat": true },
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "perFile": { "type": "boolean", "default": true },
+                "flat": { "type": "boolean", "default": true }
+              }
+            }
+          ]
+        },
+        "cjs": {
+          "description": "CommonJS output for legacy Node consumers.",
+          "default": { "perFile": true, "flat": false },
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "perFile": { "type": "boolean", "default": true },
+                "flat": { "type": "boolean", "default": false }
+              }
+            }
+          ]
+        },
+        "iife": {
+          "description": "Self-contained IIFE bundle(s) for use via CDN <script> tags. Top-level options describe the root bundle (built from the primary entry); the optional `entries` map adds one self-contained IIFE per listed entry, each at `iife/<entry>.js` with a global derived from the root name (e.g. `TelperionElements.Icon`).",
+          "default": false,
+          "oneOf": [
+            { "type": "boolean", "enum": [false] },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "description": "Global variable name for the root bundle. Required when emitting the root bundle; per-entry bundles fall back to a nested name when omitted." },
+                "fileName": { "type": "string", "description": "Output filename for the root bundle (without extension). Defaults to the library name." },
+                "minify": { "type": "boolean", "default": true },
+                "globals": {
+                  "type": "object",
+                  "description": "Map of external module name to global variable name. Used only for entries that remain external.",
+                  "additionalProperties": { "type": "string" }
+                },
+                "entries": {
+                  "type": "object",
+                  "description": "Per-entry IIFE bundle overrides keyed by entry name (matches keys in `entry`). An empty object enables the entry with derived defaults.",
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": { "type": "string", "description": "Override the derived nested global name for this entry." },
+                      "fileName": { "type": "string", "description": "Override the output filename (without extension). Defaults to the entry name." },
+                      "minify": { "type": "boolean" },
+                      "globals": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "umd": {
+          "description": "UMD bundle(s) for legacy script-tag consumers and AMD loaders. Same multi-entry semantics as `iife`.",
+          "default": false,
+          "oneOf": [
+            { "type": "boolean", "enum": [false] },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "fileName": { "type": "string" },
+                "minify": { "type": "boolean", "default": false },
+                "globals": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                },
+                "entries": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": { "type": "string" },
+                      "fileName": { "type": "string" },
+                      "minify": { "type": "boolean" },
+                      "globals": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "types": {
+          "description": "Type declaration outputs.",
+          "default": { "dts": true, "dcts": true },
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dts": { "type": "boolean", "default": true, "description": "Emit .d.ts (for ESM/import resolution)." },
+                "dcts": { "type": "boolean", "default": true, "description": "Emit .d.cts (for CJS/require resolution)." }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "external": {
+      "description": "Modules to treat as external (not bundled). 'auto' derives the list from the project's package.json (dependencies + peerDependencies + Node builtins).",
+      "default": "auto",
+      "oneOf": [
+        { "type": "string", "enum": ["auto"] },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
+    "bundleDependencies": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Dependencies that should be force-bundled even when 'external' would otherwise mark them external. Useful for IIFE/CDN builds.",
+      "default": []
+    },
+    "sourcemap": {
+      "description": "Source map mode.",
+      "default": true,
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string", "enum": ["inline", "hidden"] }
+      ]
+    },
+    "treeshake": {
+      "type": "boolean",
+      "description": "Enable Rollup tree-shaking.",
+      "default": true
+    },
+    "minify": {
+      "description": "Minification settings. Boolean toggles all output, object enables per format.",
+      "default": { "iife": true, "umd": false, "esm": false, "cjs": false },
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "esm": { "type": "boolean", "default": false },
+            "cjs": { "type": "boolean", "default": false },
+            "iife": { "type": "boolean", "default": true },
+            "umd": { "type": "boolean", "default": false }
+          }
+        }
+      ]
+    },
+    "clean": {
+      "type": "boolean",
+      "description": "Remove the output directory before building.",
+      "default": true
+    },
+    "watch": {
+      "type": "boolean",
+      "description": "Build once, then rebuild after every change under the project root (debounced). Each rebuild runs the same typecheck, formats and manifest as a normal build; a failed rebuild keeps watching. The output folder is not cleaned in watch mode.",
+      "default": false
+    },
+    "replace": {
+      "type": "object",
+      "description": "Compile-time string replacements (passed to @rollup/plugin-replace).",
+      "additionalProperties": { "type": "string" },
+      "default": {}
+    },
+    "tsconfigPaths": {
+      "type": "boolean",
+      "description": "Resolve path aliases declared in the workspace tsconfig.base.json so workspace imports get inlined into the build.",
+      "default": true
+    },
+    "outputManifest": {
+      "description": "Emit a `.build-manifest.json` file at the dist root that lists every entry and its produced output files. Consumed by `fill-package-json` to derive the exports map without re-walking the dist tree. `true` writes the default name; a string is used as the file name (relative to `outputPath`).",
+      "default": true,
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string" }
+      ]
+    },
+    "concurrency": {
+      "type": "integer",
+      "description": "Maximum number of format builds to run in parallel. Defaults to half the available CPU cores (clamped to 1..6) which keeps memory usage bounded for libraries with many entries.",
+      "minimum": 1
     }
   },
   "additionalProperties": false,
