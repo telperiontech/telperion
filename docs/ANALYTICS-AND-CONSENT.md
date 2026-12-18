@@ -65,7 +65,8 @@ GA4 defaults, as the app this is drawn from built them:
   - `ads` → `ad_storage`, `ad_user_data`, `ad_personalization`
   - `functional` → `functionality_storage`, `personalization_storage`
   - `security_storage` is always granted.
-- Tag settings: `send_page_view: false`, `allow_google_signals: false`, `allow_ad_personalization_signals: false`.
+- Tag settings: `send_page_view: false`, `allow_google_signals: false`, `allow_ad_personalization_signals: false`. They go to `gtag('set', …)` as well as `config`: a measurement id's own container can set up its destination by itself and then ignores `config` as a duplicate, which sent an automatic `page_view` and the document's full URL.
+- Each page view `set`s `page_location` and `page_title` before its `page_view` event. Event parameters reach only that event; the other hits (engagement, batches) carry whatever was `set`, and the document's own URL and title without it.
 - No inline snippet: `dataLayer`/`gtag` are set up by code, then gtag.js is loaded.
 - `_ga`/`_ga_<id>` cookies are expired on revoke, across the host and its parent domains.
 
