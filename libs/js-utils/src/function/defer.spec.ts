@@ -1,6 +1,4 @@
 
-import { fail } from 'assert';
-
 import { defer } from './defer';
 
 class CustomError {
@@ -56,7 +54,7 @@ describe('Defer Function', () => {
     defer(() => {
       throw new CustomError('foo');
     })
-      .then(value => {
+      .then(() => {
         throw new CustomError("couldn't catch error");
       })
       .catch((err: CustomError) => {

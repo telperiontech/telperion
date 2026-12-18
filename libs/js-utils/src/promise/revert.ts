@@ -36,5 +36,5 @@
  * @return the reverted promise
  */
 export function revert<T = any>(promise: Promise<any>): Promise<T> {
-  return promise.then(res => {throw res; }, err => err);
+  return promise.then(res => { throw res; }, err => err);
 }

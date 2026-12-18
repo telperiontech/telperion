@@ -54,7 +54,7 @@ describe('Defer Static Function', () => {
     Function.defer(() => {
       throw new CustomError('foo');
     })
-      .then(value => {
+      .then(() => {
         throw new CustomError("couldn't catch error");
       })
       .catch((err: CustomError) => {

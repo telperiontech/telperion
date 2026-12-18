@@ -138,7 +138,6 @@ export type TInstanceCloner = <T>(objectToClone: T, options: TNonOptionalCloneOp
  * A placeholder to symbolize the cloning progress of `objectToClone` hasn't finished yet
  */
 const CLONING_IN_PROGRESS = Symbol('Cloning In Progress');
-
 /**
  * Function Map to clone specific objects types
  */
@@ -193,7 +192,6 @@ function setCloner(objectToClone: Set<any>) {
  */
 function objectCloner(objectToClone: Record<any, any>, options: TNonOptionalCloneOptions, internalData: IClonerInternalData) {
   const { propsToRefer } = options;
-
   /**
    * New Object Clone
    */
@@ -271,7 +269,6 @@ export function clone<T>(
    */
   const mergedCloners = merge(customCloners, DEFAULT_INSTANCE_CLONERS);
   const allOptions: TNonOptionalCloneOptions = { instancesToRefer, propsToRefer, valueFiltererToRefer, customCloners: mergedCloners };
-
   const finalizers: (() => void)[] = [];
   const cloned = cloner(objectToClone, allOptions, { clonedObjects: new Map(), finalizers });
 
@@ -312,6 +309,7 @@ function cloner<T>(
 
       return null!;
     }
+
     return clonedObjects.get(objectToClone) as T;
   }
 
@@ -322,5 +320,6 @@ function cloner<T>(
   const customCloner = Array.from(customCloners!.keys()).find(val => objectToClone instanceof val);
   const result = customCloners!.get(customCloner!)!(objectToClone, allOptions, { ...internalData });
   clonedObjects.set(objectToClone, result);
+
   return result;
 }

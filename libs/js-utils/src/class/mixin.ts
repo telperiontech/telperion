@@ -53,7 +53,7 @@ export function mixin<T extends Constructor<any>, U extends Constructor<any>>(
   MergeInstances<InstanceType<T>, InstanceType<U>>,
   [ConstructorParams<T>, ConstructorParams<U>]
 > {
-  // @ts-ignore - TypeScript doesn't fully understand the mixin pattern
+  // @ts-expect-error - TypeScript doesn't fully understand the mixin pattern
   class Mixed extends Base implements InstanceType<U> {
     constructor(baseArgs: ConstructorParams<T>, mixinArgs: ConstructorParams<U>) {
       super(...baseArgs);

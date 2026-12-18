@@ -15,7 +15,8 @@ module.exports = [
   {
     files: ['**/package.json'],
     rules: {
-      '@nx/dependency-checks': 'error',
+      // Workspace packages are 0.0.0 in the repository, so their version ranges can never contain the installed version
+      '@nx/dependency-checks': ['error', { checkVersionMismatches: false }],
     },
   },
 ];

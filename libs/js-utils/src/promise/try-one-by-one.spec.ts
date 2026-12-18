@@ -12,7 +12,7 @@ describe('TryOneByOne Function', () => {
         expect(res).toBe('foo');
         done();
       })
-      .catch(err => {
+      .catch(() => {
         throw new CustomError("didn't resolve");
       });
   });
@@ -26,7 +26,7 @@ describe('TryOneByOne Function', () => {
         expect(res).toBe('bar');
         done();
       })
-      .catch(err => {
+      .catch(() => {
         throw new CustomError("didn't resolve");
       });
   });

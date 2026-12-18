@@ -127,8 +127,7 @@
     "directory": "libs/js-utils"
   },
   "dependencies": {
-    "@telperion/extra-ts-types": "^1.7.0",
-    "tslib": "*"
+    "@telperion/extra-ts-types": "^1.7.0"
   },
   "type": "module",
   "module": "./index.js",
