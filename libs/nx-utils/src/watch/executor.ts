@@ -1,54 +1,53 @@
 import { logger, PromiseExecutor } from '@nx/devkit';
-import { WatchExecutorSchema } from './schema';
-import * as watch from 'glob-watcher';
-import { never } from '@telperion/js-utils/promise/never';
-import { exec, ExecException } from 'child_process';
 import { arrayize } from '@telperion/js-utils/array/arrayize';
-import { platformScriptReplacer } from '../platform-runner/platform-script-replacer';
+import { describeError } from '@telperion/js-utils/error/describe-error';
+import { catchError, concat, defer, EMPTY, ignoreElements, lastValueFrom, takeUntil, tap } from 'rxjs';
+
+import { interrupted$ } from '../utils/interrupted';
+import { logOutput } from '../utils/promisified-spawn';
+import { spawnCommand } from '../utils/spawn-command';
+import { watchFiles } from '../utils/watch-files';
 import { globCommandParser } from './glob-command-parser';
+import { WatchExecutorSchema } from './schema';
+import { watchCommands } from './watch-commands';
 
-function handleCommandEvents(error: ExecException, stdout: string, stderr: string) {
-  if (error) {
-    logger.error(error);
-  }
+/**
+ * Runs the commands for every file the globs add or change, until the process is interrupted.
+ *
+ * The commands of one change run one after another, and the next change of the same file waits
+ * for them. A failing command is logged and stops the remaining commands of that change only.
+ */
+const runExecutor: PromiseExecutor<WatchExecutorSchema> = async options => {
+  const commands = watchCommands(options);
 
-  if (stdout) {
-    logger.log(stdout);
-  }
+  logger.info(`Watching ${arrayize(options.glob).join(', ')} for changes`);
 
-  if (stderr) {
-    logger.error(stderr);
-  }
-}
+  await lastValueFrom(
+    watchFiles(arrayize(options.glob), path => runFor(commands, path)).pipe(takeUntil(interrupted$)),
+    { defaultValue: undefined },
+  );
 
-const runExecutor: PromiseExecutor<WatchExecutorSchema> = async ({ glob, command, platformVariables = null }) => {
-  const commands = arrayize(command);
-  const watcher = watch(glob);
-  const platformBasedCommands = !platformVariables ? commands : commands.map(command => platformScriptReplacer({ ...platformVariables, script: command }));
-
-  function handleChange(path: string) {
-    for (const cmd of platformBasedCommands) {
-      const parsedCommand = globCommandParser(cmd, path);
-
-      logger.info(`Running command: ${parsedCommand}`);
-
-      exec(
-        parsedCommand,
-        handleCommandEvents
-      );
-    }
-  }
-
-  watcher.on('change', handleChange);
-  watcher.on('add', handleChange);
-
-  logger.info(`Watching ${glob.toString()} for changes`);
-
-  await never();
-
-  return {
-    success: true
-  };
+  return { success: true };
 };
+
+function runFor(commands: readonly string[], path: string) {
+  return concat(
+    ...commands.map(command => globCommandParser(command, path)).map(command =>
+      defer(() => {
+        logger.info(`Running command: ${command}`);
+
+        return spawnCommand(command);
+      }),
+    ),
+  ).pipe(
+    tap(logOutput),
+    ignoreElements(),
+    catchError(error => {
+      logger.error(describeError(error));
+
+      return EMPTY;
+    }),
+  );
+}
 
 export default runExecutor;

@@ -54,10 +54,18 @@ Copy files with advanced features like content replacement, image resizing, and 
   - Object with options:
     - `path`: File glob pattern
     - `output`: Custom output path for this input
-    - `replace`: Replace strings in file content (supports environment variables with `#{ENV_VAR}`)
-    - `resize`: Resize images (number, `[width, height]`, or object for multiple sizes)
-- `output`: Base output directory
-- `watch`: Watch for file changes (default: `false`)
+    - `replace`: Replace text in the file. Keys are regular expressions (`"/v\\d+/g"`, or a plain pattern that replaces the first match); values may reference environment variables with `#{ENV_VAR}`
+    - `resize`: Resize images: a number (square), `[width, height]`, or an object of `"<width>x<height>"` sizes and output names, where `{name}` and `{ext}` stand for the source's name and extension (`logo.min.png` → `{name}` = `logo.min`, `{ext}` = `png`)
+- `output`: Base output directory, used by inputs without their own `output`
+- `watch`: Keep copying when a source changes (default: `false`)
+
+**Behavior:**
+
+- Paths that start with `.` or `/` are read from the project root, other paths from the workspace root. A glob that matches a directory copies it recursively.
+- `#{ENV_VAR}` reads `process.env`, overridden by the workspace's `.env`, overridden by the project's `.env`. `process.env` itself is not changed. A referenced variable that is not set fails the executor instead of writing `undefined`.
+- A source is copied as a directory, with `replace` (text), with `resize` (images), or as it is, in that order of precedence.
+- The executor fails (`success: false`) when a file can't be read, written or resized.
+- In watch mode the sources are watched with chokidar, so saves that rename a temporary file over the original are seen. A failed copy is logged and watching goes on. Ctrl+C ends the executor.
 
 **Example with advanced features:**
 
@@ -177,10 +185,19 @@ Execute multiple commands in parallel with sequential readiness control.
   - Object:
     - `command`: Command or array of commands to run
     - `cwd`: Working directory for the command
-    - `readyWhen`: String(s) to look for in output to determine readiness
-    - `stopWhenReady`: Stop the process when ready signal is detected
-- `cwd`: Default working directory for all commands
-- `aliases`: Key-value pairs to replace in commands (use `<<key>>` syntax)
+    - `readyWhen`: String(s) to look for in the command's stdout or stderr to determine readiness
+    - `stopWhenReady`: Stop the process (and the processes it started) when it is ready
+- `cwd`: Default working directory for commands without their own `cwd`
+- `aliases`: Key-value pairs to replace in commands (every `<<key>>` is replaced)
+
+**Behavior:**
+
+- The entries of `commands` start one after another. The command lines of one entry start at the same time, and the next entry starts once **all** of them are ready. A command without `readyWhen` is ready as soon as it starts.
+- Each command line goes to the shell as it is, so quoted arguments work.
+- Output is logged once, behind a colored `[project:target]` prefix: stdout on `console.log`, stderr on `console.error`.
+- When the last entry has `readyWhen`, the executor succeeds once it is ready and stops the commands still running. Otherwise it waits until every command has exited.
+- The executor fails when a command exits with a non-zero code, or exits before it is ready; the other commands are stopped then.
+- Ctrl+C stops every command, including the processes they started.
 
 **Example with aliases:**
 
@@ -286,9 +303,15 @@ Watch files and execute commands on changes with path placeholder support.
 - `command` (required): Command(s) to run on file changes
   - Placeholders:
     - `<path>`: Full file path
-    - `<fileName>`: File name without extension
-    - `<fileExt>`: File extension
+    - `<fileName>`: File name without extension (`a.min.css` → `a.min`)
+    - `<fileExt>`: File extension without the dot (`a.min.css` → `css`)
 - `platformVariables`: Platform-specific variable replacements (see Platform Runner)
+
+**Behavior:**
+
+- The commands run for every file that is added or changed, one after another; a failing command is logged and skips the remaining commands of that change.
+- Changes of one file are handled one at a time: a change that comes while the previous run of the same file is going waits for it, and quick bursts of changes are folded into one run. Different files run independently.
+- Ctrl+C stops watching.
 
 ---
 
@@ -325,8 +348,8 @@ Execute scripts with platform-specific variable substitution.
 
 **Options:**
 
-- `script` (required): Script to execute (use `<<variableName>>` for placeholders)
-- `default` (required): Default variable values
+- `script` (required): Script to execute (every `<<variableName>>` is replaced)
+- `default` (required): Default variable values; the current platform's values override them
 - `win32`: Windows-specific variables
 - `darwin`: macOS-specific variables
 - `linux`: Linux-specific variables
@@ -335,6 +358,10 @@ Execute scripts with platform-specific variable substitution.
 - `openbsd`: OpenBSD-specific variables
 - `sunos`: SunOS-specific variables
 - `android`: Android-specific variables
+
+**Behavior:**
+
+- The script's exit code decides the result. Its output is logged as it comes, stderr included; output on stderr alone does not fail the executor.
 
 ---
 
@@ -381,8 +408,13 @@ Execute a command for each item in a list or glob pattern.
     - `<path>`: Full file path
     - `<fileName>`: File name without extension
     - `<fileExt>`: File extension
-- `parallel`: Run commands in parallel (default: `true`)
+- `parallel`: Run commands in parallel (default: `true`); `false` runs them one after another
 - `platformVariables`: Platform-specific variable replacements (see Platform Runner)
+
+**Behavior:**
+
+- Give exactly one of `items` or `glob`.
+- The first command that exits with a non-zero code stops the others; the executor then returns `success: false` instead of throwing.
 
 ---
 
