@@ -80,7 +80,6 @@ describe('Timeout Promise Function', () => {
       .catch(err => {
         expect(err).toEqual(timeout.IDENTIFIER_NOT_FOUND);
       });
-
     const byPromise = timeout.cancel(Promise.resolve())
       .then(() => {
         throw new CustomError('foo');
@@ -111,7 +110,6 @@ describe('Timeout Promise Function', () => {
         .catch(err => {
           expect(err).toEqual(timeout.FINISHED_ALREADY);
         });
-
       const _rejected = timeout.cancel(rejected)
         .then(() => {
           throw new CustomError('foo');

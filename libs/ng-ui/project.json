@@ -4,7 +4,7 @@
   "sourceRoot": "libs/ng-ui/src",
   "prefix": "tui",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "targets": {
     "build": {
       "executor": "@nx/angular:package",
@@ -22,18 +22,7 @@
       },
       "defaultConfiguration": "production"
     },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run ng-ui:publish/prepare",
-          "nx run ng-ui:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
     "publish/prepare": {
-      "executor": "nx:run-commands",
       "options": {
         "commands": [
           "nx run ng-ui:publish/prepare/copy",
@@ -41,8 +30,7 @@
           "nx run ng-ui:publish/prepare/install-deps",
           "nx run ng-ui:publish/prepare/build",
           "nx run ng-ui:publish/verify-file-names"
-        ],
-        "parallel": false
+        ]
       }
     },
     "publish/prepare/build": {
@@ -60,7 +48,6 @@
       }
     },
     "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": [
           "libs/ng-ui/*",
@@ -84,22 +71,23 @@
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json-v2",
       "options": {
         "outputPath": "libs/ng-ui/.tmp",
         "populateExports": false
       }
     },
+    "publish/verify-exports": {
+      "options": {
+        "outputPath": "libs/ng-ui/.tmp/dist"
+      }
+    },
     "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
       "options": {
         "outputPath": "libs/ng-ui/.tmp/dist"
       }
     },
     "publish/to-npm": {
-      "executor": "nx:run-commands",
       "options": {
-        "command": "npm publish --access public",
         "cwd": "libs/ng-ui/.tmp/dist"
       }
     },

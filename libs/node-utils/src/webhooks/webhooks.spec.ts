@@ -8,13 +8,13 @@ const SPEC = {
   body: '{"test": 2432232314}',
   signature: 'v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=',
 };
-
 const refusal = (run: () => unknown): string | undefined => {
   try {
     run();
   } catch (error) {
     return error instanceof WebhookVerificationError ? error.reason : 'other';
   }
+
   return undefined;
 };
 

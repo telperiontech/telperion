@@ -172,10 +172,11 @@ export const libraries: Library[] = [
 		name: '@telperion/nx-utils',
 		packageName: 'nx-utils',
 		tagline: 'Nx executors and tools',
-		description: 'Custom executors and build tooling for Nx monorepo workflows.',
+		description: 'A Rollup library builder, a package.json writer with a spec-correct exports map, release checks and command runners.',
 		ecosystem: 'node',
 		icon: 'build',
 		type: 'npm',
+		docsPath: '/nx-utils',
 	},
 	{
 		name: '@telperion/auto-proxy',

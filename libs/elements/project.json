@@ -3,10 +3,10 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/elements/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "targets": {
     "build": {
-      "executor": "@telperion/nx-utils:ts-builder-v2",
+      "executor": "@telperion/nx-utils:ts-builder",
       "outputs": ["{options.outputPath}"],
       "options": {
         "tsConfigPath": "libs/elements/tsconfig.lib.json",
@@ -97,18 +97,7 @@
       "cache": true,
       "outputs": []
     },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run elements:publish/prepare",
-          "nx run elements:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
     "publish/prepare": {
-      "executor": "nx:run-commands",
       "options": {
         "commands": [
           "nx run elements:build",
@@ -117,12 +106,10 @@
           "nx run elements:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
           "nx run elements:publish/verify-exports",
           "nx run elements:publish/verify-file-names"
-        ],
-        "parallel": false
+        ]
       }
     },
     "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": [
           "libs/elements/README.md",
@@ -132,38 +119,16 @@
             "path": "libs/elements/src/icon/material-symbols.css",
             "output": "dist/libs/elements/icon"
           }
-        ],
-        "output": "dist/libs/elements"
+        ]
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json-v2",
       "options": {
-        "outputPath": "dist/libs/elements",
         "cdn": "iife/elements.js",
         "sideEffects": ["*/index.js", "*/index.cjs", "**/*-element.js", "**/*-element.cjs", "**/*.element.js", "**/*.element.cjs", "**/*-sprite.js", "**/*-sprite.cjs", "**/code/cdn.js", "**/code/cdn.cjs", "**/mermaid/cdn.js", "**/mermaid/cdn.cjs", "**/*.css"],
         "populateExports": {
           "exports": ["types", "import", "require", "node", "script", "default"]
         }
-      }
-    },
-    "publish/verify-exports": {
-      "executor": "@telperion/nx-utils:verify-exports",
-      "options": {
-        "outputPath": "dist/libs/elements"
-      }
-    },
-    "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
-      "options": {
-        "outputPath": "dist/libs/elements"
-      }
-    },
-    "publish/to-npm": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm publish --access public",
-        "cwd": "dist/libs/elements"
       }
     },
     "storybook": {

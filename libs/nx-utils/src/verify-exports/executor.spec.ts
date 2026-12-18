@@ -30,13 +30,13 @@ describe('VerifyExports Executor', () => {
       },
     } as unknown as ExecutorContext;
     await write('libs/consumer/package.json', { name: '@telperion/consumer' });
-    jest.spyOn(logger, 'info').mockImplementation(() => undefined);
-    jest.spyOn(logger, 'error').mockImplementation(() => undefined);
-    jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(logger, 'info').mockImplementation(() => undefined);
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     await rm(root, { recursive: true, force: true });
   });
 
@@ -57,9 +57,9 @@ describe('VerifyExports Executor', () => {
     expect((await run()).success).toBe(true);
   });
 
-  it('passes for an unbuilt target whose ts-builder-v2 build auto-discovers the entry', async () => {
+  it('passes for an unbuilt target whose ts-builder build auto-discovers the entry', async () => {
     (context.projectsConfigurations.projects['lib'] as { targets: unknown }).targets = {
-      build: { executor: '@telperion/nx-utils:ts-builder-v2', options: { outputPath: 'dist/libs/lib' } },
+      build: { executor: '@telperion/nx-utils:ts-builder', options: { outputPath: 'dist/libs/lib' } },
     };
     await write('libs/lib/package.json', { name: '@telperion/lib' });
     await write('libs/lib/src/index.ts', 'export {};');

@@ -4,14 +4,14 @@ import { resolve } from 'node:path';
 import { readJson } from './read-json';
 
 /**
- * On-disk manifest emitted by `ts-builder-v2` and consumed by
- * `fill-package-json-v2` (and any future tooling that needs to know exactly
+ * On-disk manifest emitted by `ts-builder` and consumed by
+ * `fill-package-json` (and any future tooling that needs to know exactly
  * which files were produced). Stored as a single JSON file at the root of the
  * library's dist directory so it travels with the build artifacts.
  */
 export const DEFAULT_MANIFEST_NAME = '.build-manifest.json';
 
-/** Stable keys for every output format produced by `ts-builder-v2`. */
+/** Stable keys for every output format produced by `ts-builder`. */
 export type ManifestFormatKey =
   | 'esm'
   | 'esmFlat'
@@ -63,9 +63,11 @@ export async function writeManifest(
   target: boolean | string = true,
 ): Promise<string | null> {
   if (target === false) return null;
+
   const fileName = typeof target === 'string' ? target : DEFAULT_MANIFEST_NAME;
   const absPath = resolve(distPath, fileName);
   await writeFile(absPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+
   return absPath;
 }
 
@@ -79,8 +81,11 @@ export async function readManifest(
 ): Promise<BuildManifest | null> {
   const absPath = resolve(distPath, fileName);
   const data = await readJson<BuildManifest>(absPath);
+
   if (!data || typeof data !== 'object') return null;
+
   if (data.schemaVersion !== 1) return null;
+
   return data;
 }
 
@@ -106,16 +111,18 @@ export function buildManifestObject(args: {
   const { name, version, distPath, projectRoot, workspaceRoot, entryMap, results } = args;
   const distAbs = resolve(distPath);
   const projectAbs = resolve(workspaceRoot, projectRoot);
-
   // Index outputs by entryName.
   const outputsByEntry = new Map<string, Partial<Record<ManifestFormatKey, string>>>();
+
   for (const r of results) {
     for (const [entryName, abs] of Object.entries(r.entries)) {
       let bucket = outputsByEntry.get(entryName);
+
       if (!bucket) {
         bucket = {};
         outputsByEntry.set(entryName, bucket);
       }
+
       const rel = toPosix(abs.startsWith(distAbs) ? abs.slice(distAbs.length + 1) : abs);
       bucket[r.formatKey] = rel;
     }
@@ -126,6 +133,7 @@ export function buildManifestObject(args: {
     const sourceRel = srcAbs.startsWith(projectAbs)
       ? toPosix(srcAbs.slice(projectAbs.length + 1))
       : toPosix(src);
+
     return {
       name: entryName,
       sourcePath: sourceRel,
@@ -142,6 +150,7 @@ export function buildManifestObject(args: {
   }
 
   const formatsPresent = new Set<ManifestFormatKey>();
+
   for (const e of entries) {
     for (const k of Object.keys(e.outputs) as ManifestFormatKey[]) {
       formatsPresent.add(k);

@@ -1,4 +1,5 @@
 export * from '@telperion/js-utils/promise/chain';
+export * from '@telperion/js-utils/promise/concurrency-limit';
 export * from '@telperion/js-utils/promise/never';
 export * from '@telperion/js-utils/promise/promisify';
 export * from '@telperion/js-utils/promise/retry';

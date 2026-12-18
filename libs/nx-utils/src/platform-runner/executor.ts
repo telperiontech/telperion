@@ -1,30 +1,27 @@
 import { PromiseExecutor, logger } from '@nx/devkit';
-import { PlatformRunnerExecutorSchema } from './schema';
-import { platformScriptReplacer } from './platform-script-replacer';
-import { promisifiedExec } from '../utils/promisified-exec';
+import { describeError } from '@telperion/js-utils/error/describe-error';
+import { tryCatch } from '@telperion/js-utils/promise/try-catch';
 
-const runExecutor: PromiseExecutor<PlatformRunnerExecutorSchema> = async (
-  options
-) => {
+import { runShell } from '../utils/shell-command';
+import { platformScriptReplacer } from './platform-script-replacer';
+import { PlatformRunnerExecutorSchema } from './schema';
+
+/**
+ * Runs the script with the current platform's aliases. The exit code decides the result; what the
+ * script writes to stderr is logged, not counted as a failure.
+ */
+const runExecutor: PromiseExecutor<PlatformRunnerExecutorSchema> = async options => {
   const script = platformScriptReplacer(options);
 
   logger.info(`Running script: ${script}`);
 
-  const { stderr, stdout } = await promisifiedExec(script);
+  const [error] = await tryCatch(runShell(script));
 
-  if (stderr) {
-    logger.error(stderr);
-
-    return {
-      success: false,
-    };
+  if (error !== null) {
+    logger.error(describeError(error));
   }
 
-  logger.info(stdout);
-
-  return {
-    success: true,
-  };
+  return { success: error === null };
 };
 
 export default runExecutor;

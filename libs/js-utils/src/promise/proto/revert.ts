@@ -1,6 +1,8 @@
 import { revert } from '@telperion/js-utils/promise/revert';
 
 declare global {
+  // The type parameter must be named as in the lib declaration it merges with
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   export interface Promise<T> {
     /**
      * #### Revert Promise

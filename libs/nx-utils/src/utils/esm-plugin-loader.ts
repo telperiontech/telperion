@@ -16,9 +16,12 @@ export async function loadEsmOnly<T>(
   pickExport: (mod: Record<string, unknown>) => T,
 ): Promise<T> {
   const cached = cache.get(specifier);
+
   if (cached !== undefined) return cached as T;
+
   const mod = (await import(specifier)) as Record<string, unknown>;
   const picked = pickExport(mod);
   cache.set(specifier, picked);
+
   return picked;
 }

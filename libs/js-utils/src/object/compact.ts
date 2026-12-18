@@ -38,7 +38,7 @@ export function compact<T extends Record<string|number|symbol, any>>(
   object: T,
   additionalValuesToRemove: any[] = []
 ): Partial<T> {
-  const newObject = {...object};
+  const newObject = { ...object };
   const valuesToRemove = [undefined, null, ...additionalValuesToRemove];
 
   for (const [key, value] of Object.entries(newObject)) {

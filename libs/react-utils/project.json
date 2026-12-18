@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/react-utils/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "targets": {
     "test": {
       "executor": "@nx/jest:jest",
@@ -13,7 +13,7 @@
       }
     },
     "build": {
-      "executor": "@telperion/nx-utils:ts-builder-v2",
+      "executor": "@telperion/nx-utils:ts-builder",
       "outputs": ["{options.outputPath}"],
       "options": {
         "tsConfigPath": "libs/react-utils/tsconfig.lib.json",
@@ -24,62 +24,6 @@
           "cjs": { "perFile": true, "flat": false },
           "types": { "dts": true, "dcts": true }
         }
-      }
-    },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run react-utils:publish/prepare",
-          "nx run react-utils:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run react-utils:build",
-          "nx run react-utils:publish/prepare/copy",
-          "nx run react-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run react-utils:publish/verify-exports",
-          "nx run react-utils:publish/verify-file-names"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
-      "options": {
-        "input": ["libs/react-utils/README.md", "libs/react-utils/LICENSE"],
-        "output": "dist/libs/react-utils"
-      }
-    },
-    "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json-v2",
-      "options": {
-        "outputPath": "dist/libs/react-utils",
-        "populateExports": {}
-      }
-    },
-    "publish/verify-exports": {
-      "executor": "@telperion/nx-utils:verify-exports",
-      "options": {
-        "outputPath": "dist/libs/react-utils"
-      }
-    },
-    "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
-      "options": {
-        "outputPath": "dist/libs/react-utils"
-      }
-    },
-    "publish/to-npm": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm publish --access public",
-        "cwd": "dist/libs/react-utils"
       }
     }
   }

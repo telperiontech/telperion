@@ -1,95 +1,48 @@
-import { spawn } from 'child_process';
 import { PromiseExecutor, logger } from '@nx/devkit';
-import { chain } from '@telperion/js-utils/promise/chain';
+import { describeError } from '@telperion/js-utils/error/describe-error';
 import { tryCatch } from '@telperion/js-utils/promise/try-catch';
-import { arrayize } from '@telperion/js-utils/array/arrayize';
-import { never } from '@telperion/js-utils/promise/never';
-import { RunParallelExecutorSchema } from './schema';
+import type { ProcessLine } from '@telperion/node-utils/child-process';
+import { interrupted } from '@telperion/node-utils/signals';
+import { lastValueFrom, takeUntil, takeWhile } from 'rxjs';
+
 import { randomChalkColor } from '../utils/chalk-hex-colors';
+import { parallelCommands } from './parallel-command';
+import { runCommands } from './run-commands';
+import { RunParallelExecutorSchema } from './schema';
 
-function replaceCommandString(command: string, aliases: Record<string, string>) {
-  return Object.entries(aliases).reduce((command, [alias, value]) => command.replace(new RegExp(`<<${alias}>>`, 'g'), value), command);
-}
+/**
+ * Runs the commands entry by entry (see {@link runCommands}).
+ *
+ * When the last entry has `readyWhen`, the executor succeeds once it is ready and stops the commands
+ * still running. Otherwise it waits for every command to exit. Ctrl+C stops every command.
+ */
+const runExecutor: PromiseExecutor<RunParallelExecutorSchema> = async (options, { projectName, targetName }) => {
+  const entries = parallelCommands(options);
+  const waitForExit = entries.at(-1)?.readyWhen.length === 0;
+  const log = await prefixedLog(`[${projectName}:${targetName}]`);
+  const [error] = await tryCatch(
+    lastValueFrom(runCommands(entries, log).pipe(takeWhile(() => waitForExit), takeUntil(interrupted())), { defaultValue: null }),
+  );
 
-const runExecutor: PromiseExecutor<RunParallelExecutorSchema> = async (
-  { commands, cwd: defaultCwd, aliases = {} },
-  { projectName, targetName, projectsConfigurations: { projects: { [projectName]: projectConfig } } }
-) => {
-  /**
-   * Get the log color
-   */
-  const logColor = randomChalkColor();
-  // Load chalk dynamically to support environments where chalk is an ES module
-  // (require() of an ES module will fail). Dynamic import() works in
-  // CommonJS at runtime and also works with ESM chalk packages.
-  const _chalkModule = await import('chalk');
-  const chalk = (_chalkModule as any).default ?? _chalkModule;
-  /**
-   * Normalize the commands to have the same structure
-   */
-  const normalizedCommands = commands.map(cmd => typeof cmd === 'string' ? { command: cmd } : cmd);
-  /**
-   * Create the command functions
-   */
-  const cmds = normalizedCommands.map(({ command, cwd, readyWhen, stopWhenReady }) => () => new Promise<void>((resolve, reject) => {
-    for (const cmd of arrayize(command)) {
-      const [cmdName, ...cmdArgs] = replaceCommandString(cmd, aliases).split(' ');
-      const child = spawn(cmdName, cmdArgs, { ...(!cwd || !defaultCwd ? null : { cwd: cwd ?? defaultCwd }), shell: true });
-
-      child.on('error', (error) => {
-        reject(error);
-      });
-
-      if (!readyWhen) resolve();
-
-      const handleMessage = (data: Buffer | string) => {
-        const str = data.toString();
-        console.log(`${chalk.reset.hex(logColor)(`[${projectName}:${targetName}]`)} ${str}`);
-
-        if (readyWhen && arrayize(readyWhen).some(defining => str.includes(defining))) {
-          if (stopWhenReady) {
-            child.kill();
-          }
-          resolve();
-        }
-      };
-
-      child.on('message', handleMessage);
-      child.stdout.on('data', handleMessage);
-      child.stdout.on('error', handleMessage);
-      child.stdio[2].on('data', handleMessage);
-      child.stdio[2].on('error', handleMessage);
-      child.stderr.on('data', message => {
-        logger.error(message.toString());
-      });
-    }
-  }));
-  /**
-   * Run the commands
-   */
-  const [error] = await tryCatch(chain(cmds));
-
-  /**
-   * Handle the error
-   */
   if (error !== null) {
-    logger.error(error);
-
-    return {
-      success: false,
-    };
+    logger.error(describeError(error));
   }
 
-  /**
-   * If the last command is not readyWhen, wait forever
-   */
-  if (!normalizedCommands.at(-1).readyWhen) {
-    await never();
-  }
-
-  return {
-    success: true,
-  };
+  return { success: error === null };
 };
+const WRITERS: Readonly<Record<ProcessLine['stream'], (line: string) => void>> = {
+  stdout: line => console.log(line),
+  stderr: line => console.error(line),
+};
+
+/** Logs each chunk once, on its own stream, behind the target's prefix in a random color */
+async function prefixedLog(prefix: string): Promise<(output: ProcessLine) => void> {
+  // chalk may be an ES module, which only import() can load
+  const chalkModule = await import('chalk');
+  const chalk = (chalkModule as { default?: typeof chalkModule }).default ?? chalkModule;
+  const coloredPrefix = chalk.reset.hex(randomChalkColor())(prefix);
+
+  return ({ stream, text }) => WRITERS[stream](`${coloredPrefix} ${text}`);
+}
 
 export default runExecutor;

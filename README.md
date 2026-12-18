@@ -199,12 +199,20 @@ Framework-agnostic Server-Sent Events over `fetch`, the base of `ng-pack/sse-cli
 
 ### Build & Development Tools
 
-#### [@telperion/nx-utils](https://www.npmjs.com/package/@telperion/nx-utils)
+#### [@telperion/nx-utils](libs/nx-utils)
 [![npm](https://img.shields.io/npm/v/@telperion/nx-utils.svg)](https://www.npmjs.com/package/@telperion/nx-utils)
+[![npm](https://img.shields.io/npm/dm/@telperion/nx-utils.svg)](https://www.npmjs.com/package/@telperion/nx-utils)
 
-Powerful Nx executors for monorepo projects. Includes executors for file copying with content replacement and image resizing, package.json generation with auto-exports, parallel command execution, TypeScript building, file watching, platform-specific scripts, and batch operations. Formerly published as `@thalesrc/nx-utils`.
+Nx executors for building and releasing libraries, the ones every `@telperion` package is built and published with. Formerly published as `@thalesrc/nx-utils`; 2.0 keeps only the Rollup builder and the new package.json writer, under the plain names ([migration guide](https://open-source.telperion.tr/nx-utils/guides/migrating-to-2)).
 
-**Highlights**: Copy with transforms, Package.json filling, Parallel execution, TypeScript builder, File watcher, Platform runner
+**Executors:**
+- **ts-builder**: a Rollup library builder: per-file and flat ESM, CommonJS, IIFE and UMD bundles, `.d.ts` and `.d.cts` types, tree-shaken, with a build manifest
+- **fill-package-json**: the published `package.json`: an exports map in spec order from the build manifest, `sideEffects`, top-level and CDN fields
+- **verify-exports**, **verify-file-names**: release checks for subpath imports that consumers cannot resolve and file names that differ only in case
+- **gzip-budget**: fails when the gzipped initial bundle of a web app is over budget
+- **copy**, **run-parallel**, **watch**, **run-for-each**, **platform-runner**: copying with replacements and image resizing, and runners for ordered parallel, watched, per-item and per-platform commands
+
+**Highlights**: Rollup, ESM + CJS, Exports map, Release checks, Gzip budgets, Parallel commands
 
 #### [@telperion/node-utils](libs/node-utils)
 [![npm](https://img.shields.io/npm/v/@telperion/node-utils.svg)](https://www.npmjs.com/package/@telperion/node-utils)

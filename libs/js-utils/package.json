@@ -115,7 +115,10 @@
     "contrast ratio",
     "relative luminance",
     "wcag",
-    "accessibility"
+    "accessibility",
+    "concurrency",
+    "concurrency limit",
+    "p-limit"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -124,8 +127,7 @@
     "directory": "libs/js-utils"
   },
   "dependencies": {
-    "@telperion/extra-ts-types": "^1.7.0",
-    "tslib": "*"
+    "@telperion/extra-ts-types": "^1.7.0"
   },
   "type": "module",
   "module": "./index.js",
@@ -255,6 +257,7 @@
     "promise/static/timeout",
     "promise/static/try-one-by-one",
     "promise/chain",
+    "promise/concurrency-limit",
     "promise/never",
     "promise/promisify",
     "promise/retry",

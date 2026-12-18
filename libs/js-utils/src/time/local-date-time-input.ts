@@ -79,7 +79,6 @@ export function fromLocalDateTimeInput(
 
 /** A `datetime-local` value: date, hours and minutes, optional seconds and milliseconds */
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/;
-
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The wall-clock time of an instant in a time zone, as `'YYYY-MM-DDTHH:mm:ss'` */

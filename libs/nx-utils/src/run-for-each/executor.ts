@@ -1,38 +1,51 @@
 import { PromiseExecutor, logger } from '@nx/devkit';
+import { describeError } from '@telperion/js-utils/error/describe-error';
+import { tryCatch } from '@telperion/js-utils/promise/try-catch';
 import { globSync } from 'glob';
-import { RunForEachExecutorSchema } from './schema';
+import { from, lastValueFrom, mergeMap } from 'rxjs';
+
+import { runShell } from '../utils/shell-command';
 import { globCommandParser } from '../watch/glob-command-parser';
-import { chain } from '@telperion/js-utils';
-import { platformScriptReplacer } from '../platform-runner/platform-script-replacer';
-import { promisifiedSpawn } from '../utils/promisified-spawn';
+import { watchCommands } from '../watch/watch-commands';
+import { RunForEachExecutorSchema } from './schema';
 
-const runExecutor: PromiseExecutor<RunForEachExecutorSchema> = async (
-  { command, items, glob: globPattern, parallel = true, platformVariables = null },
-) => {
-  if (!items && !globPattern) {
-    throw new Error('Either items or glob must be provided');
-  }
+/**
+ * Runs the command once for every item, or for every file the glob matches. With `parallel` (the
+ * default) all of them run at once, otherwise one after another. The first command that fails stops
+ * the others and fails the executor.
+ */
+const runExecutor: PromiseExecutor<RunForEachExecutorSchema> = async ({ command, items, glob, parallel = true, platformVariables }) => {
+  const [error] = await tryCatch(
+    Promise.resolve()
+      .then(() => scriptsOf({ command, items, glob }))
+      .then(scripts => {
+        logger.info(`Running scripts: ${scripts.map(script => `\n${script}`).join('')}`);
 
-  if (items && globPattern) {
-    throw new Error('Only one of items or glob must be provided');
-  }
+        return lastValueFrom(
+          from(watchCommands({ command: scripts, platformVariables })).pipe(mergeMap(script => runShell(script), parallel ? Infinity : 1)),
+          { defaultValue: undefined },
+        );
+      }),
+  );
 
-  const scripts = items ? items.map((item) => command.replace(/<item>/ig, item)) : globSync(globPattern).map((file) => globCommandParser(command, file));
-  const platformBasedScripts = !platformVariables ? scripts : scripts.map((script) => platformScriptReplacer({ ...platformVariables, script }));
+  if (error !== null) {
+    logger.error(describeError(error));
 
-  logger.info(`Running scripts: ${platformBasedScripts.map((script) => `\n${script}`).join('')}`);
-
-  if (parallel) {
-    await Promise.all(platformBasedScripts.map((script) => promisifiedSpawn(script)));
-  } else {
-    await chain(platformBasedScripts.map((script) => () => promisifiedSpawn(script)));
+    return { success: false };
   }
 
   logger.info('All scripts have been executed');
 
-  return {
-    success: true,
-  };
+  return { success: true };
 };
+
+/** One script per item (`<item>`) or per matched file (`<path>`, `<fileName>`, `<fileExt>`) */
+function scriptsOf({ command, items, glob }: Pick<RunForEachExecutorSchema, 'command' | 'items' | 'glob'>): string[] {
+  if ([items, glob].filter(source => source !== undefined).length !== 1) {
+    throw new Error('Exactly one of "items" or "glob" must be provided');
+  }
+
+  return [...(items ?? []).map(item => command.replace(/<item>/gi, item)), ...globSync(glob ?? []).map(file => globCommandParser(command, file))];
+}
 
 export default runExecutor;
