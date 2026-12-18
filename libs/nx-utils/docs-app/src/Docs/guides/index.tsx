@@ -7,6 +7,7 @@ import fillPackageJson from './content/fill-package-json.md';
 import gzipBudget from './content/gzip-budget.md';
 import migratingTo2 from './content/migrating-to-2.md';
 import platformRunner from './content/platform-runner.md';
+import publishPlugin from './content/publish-plugin.md';
 import runForEach from './content/run-for-each.md';
 import runParallel from './content/run-parallel.md';
 import tsBuilder from './content/ts-builder.md';
@@ -23,6 +24,7 @@ const CONTENT: Record<GuideId, string> = {
 	copy,
 	'verify-exports': verifyExports,
 	'verify-file-names': verifyFileNames,
+	'publish-plugin': publishPlugin,
 	'gzip-budget': gzipBudget,
 	'run-parallel': runParallel,
 	watch,

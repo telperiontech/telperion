@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/js-utils/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "targets": {
     "build": {
       "executor": "@telperion/nx-utils:ts-builder",
@@ -34,61 +34,12 @@
         "codeCoverage": true
       }
     },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run js-utils:publish/prepare",
-          "nx run js-utils:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run js-utils:build",
-          "nx run js-utils:publish/prepare/copy",
-          "nx run js-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run js-utils:publish/verify-exports",
-          "nx run js-utils:publish/verify-file-names"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
-      "options": {
-        "input": ["libs/js-utils/README.md", "libs/js-utils/LICENSE"],
-        "output": "dist/libs/js-utils"
-      }
-    },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json",
       "options": {
-        "outputPath": "dist/libs/js-utils",
-        "populateExports": {},
-        "sideEffects": ["./**/proto/*", "./**/static/*"]
-      }
-    },
-    "publish/verify-exports": {
-      "executor": "@telperion/nx-utils:verify-exports",
-      "options": {
-        "outputPath": "dist/libs/js-utils"
-      }
-    },
-    "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
-      "options": {
-        "outputPath": "dist/libs/js-utils"
-      }
-    },
-    "publish/to-npm": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm publish --access public",
-        "cwd": "dist/libs/js-utils"
+        "sideEffects": [
+          "./**/proto/*",
+          "./**/static/*"
+        ]
       }
     }
   }

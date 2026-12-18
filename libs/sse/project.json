@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/sse/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "// targets": "to see all targets run: nx show project sse --web",
   "targets": {
     "build": {
@@ -40,62 +40,6 @@
     "lint": {
       "executor": "@nx/eslint:lint",
       "outputs": ["{options.outputFile}"]
-    },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run sse:publish/prepare",
-          "nx run sse:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run sse:build",
-          "nx run sse:publish/prepare/copy",
-          "nx run sse:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run sse:publish/verify-exports",
-          "nx run sse:publish/verify-file-names"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
-      "options": {
-        "input": ["libs/sse/README.md", "libs/sse/LICENSE"],
-        "output": "dist/libs/sse"
-      }
-    },
-    "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json",
-      "options": {
-        "outputPath": "dist/libs/sse",
-        "populateExports": {}
-      }
-    },
-    "publish/verify-exports": {
-      "executor": "@telperion/nx-utils:verify-exports",
-      "options": {
-        "outputPath": "dist/libs/sse"
-      }
-    },
-    "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
-      "options": {
-        "outputPath": "dist/libs/sse"
-      }
-    },
-    "publish/to-npm": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm publish --access public",
-        "cwd": "dist/libs/sse"
-      }
     }
   }
 }

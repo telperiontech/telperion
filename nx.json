@@ -36,6 +36,7 @@
   },
   "plugins": [
     "./apps/osw/kit/build/src/nx-plugin/index.ts",
+    "@telperion/nx-utils",
     {
       "plugin": "@nx/eslint/plugin",
       "options": {

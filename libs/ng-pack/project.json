@@ -4,7 +4,7 @@
   "sourceRoot": "libs/ng-pack/src",
   "prefix": "tng",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "implicitDependencies": ["messenger"],
   "targets": {
     "build": {
@@ -23,18 +23,7 @@
       },
       "defaultConfiguration": "production"
     },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run ng-pack:publish/prepare",
-          "nx run ng-pack:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
     "publish/prepare": {
-      "executor": "nx:run-commands",
       "options": {
         "commands": [
           "nx run ng-pack:publish/prepare/copy",
@@ -42,8 +31,7 @@
           "nx run ng-pack:publish/prepare/install-deps",
           "nx run ng-pack:publish/prepare/build",
           "nx run ng-pack:publish/verify-file-names"
-        ],
-        "parallel": false
+        ]
       }
     },
     "publish/prepare/build": {
@@ -61,7 +49,6 @@
       }
     },
     "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
       "options": {
         "input": [
           "libs/ng-pack/*",
@@ -97,22 +84,23 @@
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json",
       "options": {
         "outputPath": "libs/ng-pack/.tmp",
         "populateExports": false
       }
     },
+    "publish/verify-exports": {
+      "options": {
+        "outputPath": "libs/ng-pack/.tmp/dist"
+      }
+    },
     "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
       "options": {
         "outputPath": "libs/ng-pack/.tmp/dist"
       }
     },
     "publish/to-npm": {
-      "executor": "nx:run-commands",
       "options": {
-        "command": "npm publish --access public",
         "cwd": "libs/ng-pack/.tmp/dist"
       }
     },
