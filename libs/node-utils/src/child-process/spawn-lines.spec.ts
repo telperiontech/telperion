@@ -5,7 +5,8 @@ import { runProcess } from './run-process';
 import { spawnLines } from './spawn-lines';
 
 /** Runs a script in this Node binary, so the tests need no shell */
-const node = (script: string): [string, string[]] => [process.execPath, ['-e', script]];
+// `--no-warnings`: the test runner may pass NODE_OPTIONS that make the child print warnings to stderr.
+const node = (script: string): [string, string[]] => [process.execPath, ['--no-warnings', '-e', script]];
 const isAlive = (pid: number): boolean => {
   try {
     process.kill(pid, 0);
