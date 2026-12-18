@@ -1,0 +1,28 @@
+{
+  "name": "osw/nx-utils",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/nx-utils/docs-app/src",
+  "projectType": "application",
+  "tags": ["scope:osw", "type:docs-app", "framework:react"],
+  "implicitDependencies": ["nx-utils", "osw/kit/tokens", "osw/kit/api"],
+  "metadata": {
+    "description": "Docs remote for the nx-utils executors: one guide per executor, its options generated from executors.json and the schema.json files. serve, build and generate-model targets are inferred for type:docs-app projects by apps/osw/kit/build/src/nx-plugin"
+  },
+  "targets": {
+    "serve/app": {
+      "options": { "port": 10539 }
+    },
+    "generate-model": {
+      "inputs": [
+        "{projectRoot}/../executors.json",
+        "{projectRoot}/../src/**/schema.json",
+        "{projectRoot}/scripts/**/*.ts",
+        "{projectRoot}/src/model/**/*.ts",
+        "{projectRoot}/src/Docs/guides/catalog.ts",
+        "{workspaceRoot}/apps/osw/kit/build/src/model-cli.ts",
+        "{workspaceRoot}/apps/osw/kit/build/src/resolve-version.ts",
+        { "env": "PACKAGE_VERSION" }
+      ]
+    }
+  }
+}

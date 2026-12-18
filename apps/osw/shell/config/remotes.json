@@ -16,5 +16,6 @@
   { "name": "ng-pack" },
   { "name": "ng-ui" },
   { "name": "nest-pack" },
-  { "name": "node-utils" }
+  { "name": "node-utils" },
+  { "name": "nx-utils" }
 ]
