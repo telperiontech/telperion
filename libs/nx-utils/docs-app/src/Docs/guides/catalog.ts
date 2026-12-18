@@ -9,6 +9,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'copy', title: 'copy', summary: 'Copies files by glob, replaces strings in them (also from environment variables) and resizes images.', executors: ['copy'] },
 	{ id: 'verify-exports', title: 'verify-exports', summary: 'Fails a release that imports a subpath of a workspace package that package does not export, or an ESM subpath Node may not resolve.', executors: ['verify-exports'] },
 	{ id: 'verify-file-names', title: 'verify-file-names', summary: 'Fails a package with two files or folders that differ only in case, which Windows and macOS cannot hold.', executors: ['verify-file-names'] },
+	{ id: 'publish-plugin', title: 'Publish plugin', summary: 'An Nx plugin that infers the publish chain of every library tagged publish:npm: build, copy, fill package.json, verify and npm publish.', executors: [] },
 	{ id: 'gzip-budget', title: 'gzip-budget', summary: 'Fails when the gzipped initial bundle of a built web app, everything index.html loads, is over budget.', executors: ['gzip-budget'] },
 	{ id: 'run-parallel', title: 'run-parallel', summary: 'Starts commands one after another, each once the previous one prints its ready text, and keeps them running together.', executors: ['run-parallel'] },
 	{ id: 'watch', title: 'watch', summary: 'Runs a command for every changed file of a glob, with the file\'s path, name and extension in it.', executors: ['watch'] },

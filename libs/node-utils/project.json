@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/node-utils/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "targets": {
     "build": {
       "executor": "@telperion/nx-utils:ts-builder",
@@ -35,60 +35,13 @@
         "codeCoverage": true
       }
     },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run node-utils:publish/prepare",
-          "nx run node-utils:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
-    "publish/prepare": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run node-utils:build",
-          "nx run node-utils:publish/prepare/copy",
-          "nx run node-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
-          "nx run node-utils:publish/verify-exports",
-          "nx run node-utils:publish/verify-file-names"
-        ],
-        "parallel": false
-      }
-    },
     "publish/prepare/copy": {
-      "executor": "@telperion/nx-utils:copy",
       "options": {
-        "input": ["libs/node-utils/README.md", "libs/node-utils/LICENSE.md", "libs/node-utils/cli.cjs"],
-        "output": "dist/libs/node-utils"
-      }
-    },
-    "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json",
-      "options": {
-        "outputPath": "dist/libs/node-utils",
-        "populateExports": {}
-      }
-    },
-    "publish/verify-exports": {
-      "executor": "@telperion/nx-utils:verify-exports",
-      "options": {
-        "outputPath": "dist/libs/node-utils"
-      }
-    },
-    "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
-      "options": {
-        "outputPath": "dist/libs/node-utils"
-      }
-    },
-    "publish/to-npm": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm publish --access public",
-        "cwd": "dist/libs/node-utils"
+        "input": [
+          "libs/node-utils/README.md",
+          "libs/node-utils/LICENSE.md",
+          "libs/node-utils/cli.cjs"
+        ]
       }
     }
   }

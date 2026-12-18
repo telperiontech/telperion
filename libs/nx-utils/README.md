@@ -524,6 +524,64 @@ with `ERR_MODULE_NOT_FOUND`. Name the legal file `LICENSE.md` in a package with 
 
 ---
 
+## Publish Plugin
+
+The package root is also an Nx plugin. It infers the publish chain of every project tagged
+`publish:npm` that has a `package.json`, so `project.json` files no longer repeat it:
+
+```json
+{
+  "plugins": ["@telperion/nx-utils"]
+}
+```
+
+```json
+{
+  "name": "my-lib",
+  "tags": ["publish:npm"],
+  "targets": {
+    "build": {
+      "executor": "@telperion/nx-utils:ts-builder",
+      "options": { "outputPath": "dist/libs/my-lib" }
+    }
+  }
+}
+```
+
+The output folder is the build target's `outputPath` (`dist/<project root>` without one); the
+copied files are the project's `README.md`, `LICENSE` and `LICENSE.md`, those that exist.
+
+| Target | What it runs |
+| --- | --- |
+| `publish` | `publish/prepare`, then `publish/to-npm` |
+| `publish/prepare` | `build`, `publish/prepare/copy`, `publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION`, `publish/verify-exports`, `publish/verify-file-names` |
+| `publish/prepare/copy` | `copy` of the README and license into the output folder |
+| `publish/prepare/fill-package-json` | `fill-package-json` with `populateExports: {}` |
+| `publish/verify-exports` | `verify-exports` on the output folder |
+| `publish/verify-file-names` | `verify-file-names` on the output folder |
+| `publish/to-npm` | `npm publish --access public` in the output folder |
+
+Targets in `project.json` are merged over the inferred ones: give only the options that differ
+(an array replaces the whole array). For example, extra files to publish:
+
+```json
+{
+  "targets": {
+    "publish/prepare/copy": {
+      "options": { "input": ["libs/my-lib/README.md", "libs/my-lib/LICENSE", "libs/my-lib/bin"] }
+    }
+  }
+}
+```
+
+**Options** (in `nx.json`, `{ "plugin": "@telperion/nx-utils", "options": { … } }`):
+
+- `tag` (default `publish:npm`): Tag that marks a project as an npm package
+- `buildTarget` (default `build`): Target whose `outputPath` is the published folder, run first by `publish/prepare`
+- `files` (default `["README.md", "LICENSE", "LICENSE.md"]`): Project-relative files copied into the output when they exist
+
+---
+
 ## Development
 
 ### Building

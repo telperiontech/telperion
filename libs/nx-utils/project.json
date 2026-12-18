@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/nx-utils/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["publish:npm"],
   "targets": {
     "build": {
       "executor": "@nx/js:tsc",
@@ -45,45 +45,18 @@
         "jestConfig": "libs/nx-utils/jest.config.ts"
       }
     },
-    "publish": {
-      "executor": "nx:run-commands",
-      "options": {
-        "commands": [
-          "nx run nx-utils:publish/prepare",
-          "nx run nx-utils:publish/to-npm"
-        ],
-        "parallel": false
-      }
-    },
     "publish/prepare": {
-      "executor": "nx:run-commands",
       "options": {
         "commands": [
           "nx run nx-utils:build",
           "nx run nx-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
           "nx run nx-utils:publish/verify-file-names"
-        ],
-        "parallel": false
+        ]
       }
     },
     "publish/prepare/fill-package-json": {
-      "executor": "@telperion/nx-utils:fill-package-json",
       "options": {
-        "outputPath": "dist/libs/nx-utils",
         "populateExports": false
-      }
-    },
-    "publish/verify-file-names": {
-      "executor": "@telperion/nx-utils:verify-file-names",
-      "options": {
-        "outputPath": "dist/libs/nx-utils"
-      }
-    },
-    "publish/to-npm": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm publish --access public",
-        "cwd": "dist/libs/nx-utils"
       }
     }
   }
