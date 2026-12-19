@@ -118,7 +118,11 @@
     "accessibility",
     "concurrency",
     "concurrency limit",
-    "p-limit"
+    "p-limit",
+    "graph",
+    "reachable",
+    "connected",
+    "breadth-first search"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -216,6 +220,9 @@
     "function/defer",
     "function/noop",
     "function/of",
+    "graph/",
+    "graph/connected",
+    "graph/reachable",
     "lattice/",
     "lattice/lattice",
     "lattice/lattice-chain",

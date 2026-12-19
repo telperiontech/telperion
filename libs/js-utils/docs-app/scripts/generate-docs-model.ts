@@ -28,6 +28,7 @@ generateApiModel({
 		bytes: { title: 'Bytes', description: 'Base64, base64url and hex encoding, constant-time comparison and ordering of byte arrays.' },
 		crypto: { title: 'Crypto', description: 'Web Crypto access, HMAC-SHA256 and Ed25519 JWT chain verification for browsers, Node.js and workers.' },
 		url: { title: 'URL', description: 'Trailing slashes and open-redirect-safe relative paths.' },
+		graph: { title: 'Graph', description: 'Reachability and connectedness of nodes given by a neighbours function, in linear time.' },
 		lattice: { title: 'Lattice', description: 'Meet and join of values ordered from wide to narrow, and chains of layers where each may only narrow the one above.' },
 		predicate: { title: 'Predicate', description: 'Declarative yes/no rules over records as JSON: test, validate, fold into words or SQL.' },
 		map: { title: 'Map', description: 'Helpers for Map instances, and an immutable sharded map for reducers.' },

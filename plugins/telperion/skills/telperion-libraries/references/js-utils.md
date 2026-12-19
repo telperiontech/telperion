@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility, concurrency, concurrency limit, p-limit
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility, concurrency, concurrency limit, p-limit, graph, reachable, connected, breadth-first search
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -98,6 +98,11 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `defer` *function* — * * * Example usage: ```typescript import { defer } from "@telperion/js-utils/function";
 - `noop` *function* — Noop function * * * Example usage: ```typescript import { noop } from "@telperion/js-utils/function";
 - `of` *function* — Creates a function which returns the value given
+
+## `@telperion/js-utils/graph`
+
+- `connected` *function* — Whether every node of `nodes` can be reached from every other by steps to `neighbours` within `nodes`: one piece, not several. Neighbours outside `nodes` are ignored, so `neighbours` may name places that hold nothing (e.g. every cell next to a grid cell). No nodes, or one, are connected.
+- `reachable` *function* — The nodes reachable from `start` by following `neighbours`, `start` included: a breadth-first walk, in the order it reaches them (`start` first, then the nodes one step away, then two, …). Each node is visited once, so the walk takes linear time in the nodes and edges it reaches, and cycles end it.
 
 ## `@telperion/js-utils/is-falsy`
 

@@ -543,6 +543,33 @@ const base = [1, 2, 5, {}, "x", "y"];
 base.map(of('hi')); // ["hi", "hi", "hi", "hi", "hi", "hi"]
 ```
 
+### Graph
+
+#### [Reachable](https://open-source.telperion.tr/js-utils/graph/reachable)
+The nodes reachable from the start nodes by following a `neighbours` function, the start included, in the order a breadth-first walk reaches them. Each node is visited once (linear time), and cycles end the walk. Nodes compare by `SameValueZero`, as in a `Set`.
+
+```typescript
+import { reachable } from "@telperion/js-utils/graph";
+
+const links = new Map([["a", ["b"]], ["b", ["c"]], ["c", ["a"]], ["d", []]]);
+
+reachable(["a"], node => links.get(node) ?? []); // Set { "a", "b", "c" }
+```
+
+#### [Connected](https://open-source.telperion.tr/js-utils/graph/connected)
+Whether the nodes form one piece: every node reachable from every other by steps to neighbours within the nodes. Neighbours outside the nodes are ignored, so `neighbours` may name empty places, such as every cell next to a grid cell. No nodes, or one, are connected.
+
+```typescript
+import { connected } from "@telperion/js-utils/graph";
+
+const beside = (key: string) => {
+  const [x, y] = key.split(",").map(Number);
+  return [`${x - 1},${y}`, `${x + 1},${y}`, `${x},${y - 1}`, `${x},${y + 1}`];
+};
+
+connected(["0,0", "1,0", "3,0"], beside); // false: "3,0" is apart
+```
+
 ### Lattice
 
 Values ordered from wide to narrow, where `meet` gives the narrower of two and `join` the wider: limits that a plan, an organization and a team each narrow, visibility levels, allow and deny lists, feature flags, or merging replicas (a CRDT merge is a `join`). Domain words (settings, policy, entitlements) stay in the app; the library only knows the structure.
