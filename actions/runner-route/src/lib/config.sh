@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Loading and validating the runner-route config:
-# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {...}}}, "profiles": {"<profile>": ["<target>", ...]}}
+# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {...}}}, "profiles": {"<profile>": ["<target>", ...]},
+#  "when_busy": "fallback" | "queue", "fallback_quota": {"included_usd": <n>, "reserve_usd": <n>}}
 
 # Every problem of a parsed config, one per line; nothing when it is valid.
 # shellcheck disable=SC2016 # a jq program, not a shell string
@@ -35,12 +36,25 @@ if type != "object" then "the config is not a JSON object" else
           | select(($targets | type) == "object" and ($targets | has($n) | not))
           | "profiles.\($p) names an unknown target: \($n)"
         end)
-  end)
+  end),
+  (if has("when_busy") and (.when_busy | IN("fallback", "queue") | not)
+   then "when_busy must be \"fallback\" or \"queue\"" else empty end),
+  (if has("fallback_quota") | not then empty
+   elif (.fallback_quota | type) != "object" then "fallback_quota must be an object"
+   else
+     (if .when_busy != "queue" then "fallback_quota needs when_busy \"queue\"" else empty end),
+     (.fallback_quota
+       | (if (.included_usd | type) == "number" and .included_usd >= 0 then empty
+          else "fallback_quota.included_usd must be a number of USD (0 or more)" end),
+         (if has("reserve_usd") and ((.reserve_usd | type) != "number" or .reserve_usd < 0)
+          then "fallback_quota.reserve_usd must be a number of USD (0 or more)" else empty end))
+   end)
 end
 '
 
-# Prints the config at $1 as compact JSON, with each status filled in with its defaults
-# (max_age 120, accept true). Fails the action when it is missing or invalid.
+# Prints the config at $1 as compact JSON with the defaults filled in (when_busy
+# "fallback"; each status: max_age 120, accept true; fallback_quota: reserve_usd 0).
+# Fails the action when it is missing or invalid.
 config_load() {
   local path="$1" config problems name accept rc
   [ -n "$path" ] || die "no config: set the config input or the RUNNER_ROUTE_CONFIG env variable"
@@ -49,8 +63,9 @@ config_load() {
   problems="$(jq -r "$CONFIG_PROBLEMS_JQ" <<<"$config")"
   [ -z "$problems" ] || die "invalid config $path: $(paste -sd ';' - <<<"$problems" | sed 's/;/; /g')"
 
-  config="$(jq -c '.targets |= map_values(if has("status")
-    then .status |= ({max_age: 120, accept: "true"} + .) else . end)' <<<"$config")"
+  config="$(jq -c '{when_busy: "fallback"} + .
+    | .targets |= map_values(if has("status") then .status |= ({max_age: 120, accept: "true"} + .) else . end)
+    | if has("fallback_quota") then .fallback_quota |= ({reserve_usd: 0} + .) else . end' <<<"$config")"
 
   # jq exits with 3 on a compile error, 5 on a runtime error (e.g. null input): only the
   # first means the accept rule is broken.

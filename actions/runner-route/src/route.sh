@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
-# runner-route: picks the runner for a later job. Walks the profile's targets in order and
-# takes the first one that has an online, idle self-hosted runner with all its labels and,
-# when the target has a status endpoint, a fresh status that passes its accept rule.
-# No target qualifies → the config's fallback. Fails only on a missing or invalid config,
-# profile or token.
+# runner-route: picks the runner for a later job.
+#   1. The first target of the profile, in order, with an online, idle self-hosted runner
+#      carrying all its labels and, when it has a status endpoint, a fresh status passing
+#      its accept rule ("idle").
+#   2. Else, with when_busy "fallback" (the default): the config's fallback.
+#   3. With when_busy "queue": the fallback while the org's hosted quota (fallback_quota)
+#      has room; else the target, of those with online runners and a passing status, with
+#      the most online runners (a tie goes to profile order), even though they are all
+#      busy: GitHub queues the job there ("queue"). No such target: the fallback.
+# Fails only on a missing or invalid config, profile or token.
 #
 # Inputs (env): INPUT_PROFILE, INPUT_CONFIG (else RUNNER_ROUTE_CONFIG), INPUT_TOKEN (else
 # RUNNER_ROUTE_TOKEN), INPUT_ORG (else GITHUB_REPOSITORY_OWNER), GITHUB_API_URL.
-# Outputs (GITHUB_OUTPUT): runner (JSON for runs-on), target (name or "fallback").
+# Outputs (GITHUB_OUTPUT): runner (JSON for runs-on), target (name or "fallback"),
+# decision ("idle", "queue" or "fallback").
 set -euo pipefail
 
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=src/lib/log.sh
 . "$src/lib/log.sh"
+# shellcheck source=src/lib/api.sh
+. "$src/lib/api.sh"
 # shellcheck source=src/lib/config.sh
 . "$src/lib/config.sh"
 # shellcheck source=src/lib/runners.sh
@@ -21,6 +29,8 @@ src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$src/lib/status.sh"
 # shellcheck source=src/lib/target.sh
 . "$src/lib/target.sh"
+# shellcheck source=src/lib/quota.sh
+. "$src/lib/quota.sh"
 
 command -v jq >/dev/null || die "jq is not installed on this runner"
 command -v curl >/dev/null || die "curl is not installed on this runner"
@@ -39,28 +49,63 @@ targets="$(config_profile_targets "$config" "$profile")"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-runners_fetch "$api" "$org" "$token" "$work/runners.json"
+header="$work/auth-header"
+api_auth_header "$token" "$header"
+runners_fetch "$api" "$org" "$header" "$work/runners.json"
+
+target_json() {
+  jq -c --arg n "$1" '.targets[$n]' <<<"$config"
+}
 
 log_info "runner-route: profile '$profile' tries: ${targets//$'\n'/, }"
 chosen="fallback"
-runner="$(jq -c .fallback <<<"$config")"
+decision="fallback"
+why="no target qualifies"
 while IFS= read -r name; do
   [ -n "$name" ] || continue
-  target="$(jq -c --arg n "$name" '.targets[$n]' <<<"$config")"
-  if reason="$(target_check "$work/runners.json" "$target" "$work" "$name")"; then
+  if reason="$(target_check "$work/runners.json" "$(target_json "$name")" "$work" "$name")"; then
     chosen="$name"
-    runner="$(jq -c .labels <<<"$target")"
+    decision="idle"
     log_info "  $name: chosen"
     break
   fi
   log_info "  $name: skipped, $reason"
 done <<<"$targets"
 
-[ "$chosen" != "fallback" ] || log_info "  no target qualifies: fallback"
-log_info "runner-route: target=$chosen runner=$runner"
+if [ "$decision" = "fallback" ] && [ "$(jq -r .when_busy <<<"$config")" = "queue" ]; then
+  best="" best_online=0
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    if online="$(target_queue_check "$work/runners.json" "$(target_json "$name")" "$work" "$name")"; then
+      if [ "$online" -gt "$best_online" ]; then
+        best="$name"
+        best_online="$online"
+      fi
+    fi
+  done <<<"$targets"
 
-printf 'runner=%s\ntarget=%s\n' "$runner" "$chosen" >>"${GITHUB_OUTPUT:-/dev/stdout}"
+  if [ -z "$best" ]; then
+    why="no target has an online runner to queue on"
+  elif jq -e 'has("fallback_quota")' <<<"$config" >/dev/null \
+    && quota_has_room "$api" "$org" "$(jq -c .fallback_quota <<<"$config")" "$header" "$work"; then
+    why="all busy, and the hosted quota has room"
+  else
+    chosen="$best"
+    decision="queue"
+    log_info "  all busy; queued on $best ($best_online online runner(s))"
+  fi
+fi
+
+if [ "$chosen" = "fallback" ]; then
+  runner="$(jq -c .fallback <<<"$config")"
+  log_info "  $why: fallback"
+else
+  runner="$(jq -c .labels <<<"$(target_json "$chosen")")"
+fi
+log_info "runner-route: target=$chosen runner=$runner decision=$decision"
+
+printf 'runner=%s\ntarget=%s\ndecision=%s\n' "$runner" "$chosen" "$decision" >>"${GITHUB_OUTPUT:-/dev/stdout}"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   # shellcheck disable=SC2016 # backticks are Markdown
-  printf 'runner-route: profile `%s` → target `%s` (runs-on `%s`)\n' "$profile" "$chosen" "$runner" >>"$GITHUB_STEP_SUMMARY"
+  printf 'runner-route: profile `%s` → target `%s` (%s, runs-on `%s`)\n' "$profile" "$chosen" "$decision" "$runner" >>"$GITHUB_STEP_SUMMARY"
 fi

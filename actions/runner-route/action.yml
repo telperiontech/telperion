@@ -2,7 +2,8 @@ name: Runner Route
 description: >-
   Picks the runner for a later job: the first self-hosted target of a profile that has an
   online, idle runner (and, optionally, a fresh status endpoint whose JSON passes a jq rule),
-  else a fallback such as ubuntu-latest.
+  else a fallback such as ubuntu-latest, or, once the hosted quota runs low, a queue on the
+  online target with the most runners.
 author: Telperion
 branding:
   icon: shuffle
@@ -37,6 +38,11 @@ outputs:
   target:
     description: Name of the chosen target, or `fallback`.
     value: ${{ steps.route.outputs.target }}
+  decision:
+    description: >-
+      Why: `idle` (the target has an idle runner), `queue` (all busy; the job waits for the
+      target, with when_busy "queue") or `fallback`.
+    value: ${{ steps.route.outputs.decision }}
 
 runs:
   using: composite

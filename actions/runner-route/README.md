@@ -14,7 +14,8 @@ A target qualifies when:
    the `accept` jq expression is `true`.
 
 The first qualifying target in the profile's order wins. If none qualifies, the fallback
-is used. An error while checking a target (timeout, HTTP error, bad JSON, stale status, an
+is used, unless the config says to queue instead (see [When every target is busy](#when-every-target-is-busy)).
+An error while checking a target (timeout, HTTP error, bad JSON, stale status, an
 `accept` rule that fails on the answer) only means that target is skipped. The action
 itself fails only on a missing or invalid config, an unknown profile, or a missing or
 rejected token. When the runner list cannot be fetched for any other reason (network,
@@ -38,7 +39,7 @@ jobs:
       runner: ${{ steps.route.outputs.runner }}
     steps:
       - id: route
-        uses: telperiontech/telperion/actions/runner-route@runner-route-v1.0.0
+        uses: telperiontech/telperion/actions/runner-route@runner-route-v1.1.0
         with:
           profile: ci
 
@@ -63,7 +64,7 @@ container's environment), so the workflows only name a profile.
 | --- | --- | --- |
 | `profile` | `default` | Key in the config's `profiles`. Its targets are tried in order. |
 | `config` | env `RUNNER_ROUTE_CONFIG` | Path of the JSON config on the runner. |
-| `token` | env `RUNNER_ROUTE_TOKEN` | Token that can list the org's self-hosted runners: a fine-grained token with the organization permission *Self-hosted runners: read*, or a classic token with `admin:org`. |
+| `token` | env `RUNNER_ROUTE_TOKEN` | Token that can list the org's self-hosted runners: a fine-grained token with the organization permission *Self-hosted runners: read*, or a classic token with `admin:org`. With `fallback_quota` it also reads the org's billing usage: add the organization permission *Administration: read*, and the token's user must be an org owner. |
 | `org` | `github.repository_owner` | Organization whose runners are listed. |
 
 The token is sent only to the GitHub API, in a header file rather than on curl's command
@@ -75,6 +76,7 @@ line. It is never logged, and in Actions it is masked.
 | --- | --- |
 | `runner` | JSON for `runs-on`: the chosen target's `labels`, or the config's `fallback`. Read it with `fromJSON(...)`. |
 | `target` | The chosen target's name, or `fallback`. |
+| `decision` | `idle` (the target has an idle runner), `queue` (every runner of the target is busy and the job waits there; only with `when_busy: "queue"`) or `fallback`. |
 
 The job log says which target was chosen and why each earlier one was skipped:
 
@@ -82,7 +84,7 @@ The job log says which target was chosen and why each earlier one was skipped:
 runner-route: profile 'ci' tries: laptop, desktop
   laptop: skipped, its status does not pass the accept rule .power == "ac"
   desktop: chosen
-runner-route: target=desktop runner=["self-hosted","desktop-box"]
+runner-route: target=desktop runner=["self-hosted","desktop-box"] decision=idle
 ```
 
 ## Config
@@ -118,9 +120,61 @@ runner-route: target=desktop runner=["self-hosted","desktop-box"]
 | `status.max_age` | Seconds; an older `time` means the machine is not taking jobs (asleep, offline). Default `120`. |
 | `status.accept` | A jq expression on the status JSON; the target qualifies only when it is exactly `true`. Default `true` (any fresh status). |
 | `profiles.<name>` | Target names in the order they are tried. An empty list always gives the fallback. |
+| `when_busy` | Optional. `"fallback"` (default) or `"queue"`: what to do when no target has an idle runner. See below. |
+| `fallback_quota` | Optional, only with `when_busy: "queue"`: `{"included_usd": <n>, "reserve_usd": <n>}`. See below. |
 
 The config is checked before anything else; all problems of its shape are reported at once.
 A profile naming an unknown target and an `accept` rule that is not valid jq are errors too.
+
+### When every target is busy
+
+By default (`"when_busy": "fallback"`) the job goes to the fallback when no target has an
+idle runner, as it does when no target is online at all. With `"when_busy": "queue"`
+it can wait for a self-hosted runner instead:
+
+1. A target with an idle runner (and a passing status) still wins first, in profile order.
+2. Else, if `fallback_quota` is set and the org's GitHub-hosted quota still has room this
+   month: the fallback.
+3. Else: the target with the most online runners, of those whose status passes; a tie goes
+   to profile order. Its runners are all busy, so GitHub queues the job there until one is
+   free. `decision` is `queue`.
+4. No target has an online runner (or a passing status): the fallback.
+
+Without `fallback_quota`, step 2 never applies: a busy self-hosted target is always
+preferred to the fallback while it is online.
+
+```json
+{
+  "fallback": "ubuntu-latest",
+  "when_busy": "queue",
+  "fallback_quota": { "included_usd": 12, "reserve_usd": 1.2 },
+  "targets": { "...": "..." },
+  "profiles": { "...": "..." }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `fallback_quota.included_usd` | The Actions compute your plan includes each month, in USD. GitHub counts it as money, not minutes: GitHub Free includes 12 USD, which is 2000 minutes of standard 2-core Linux (0.006 USD a minute). |
+| `fallback_quota.reserve_usd` | Kept free, so jobs already running and the report's delay do not tip the org over its limit. Default `0`. |
+
+The fallback is allowed while *used* < `included_usd` − `reserve_usd`. *Used* is the gross
+amount of this month's (UTC) Actions minutes in the org's billing usage report
+(`GET /organizations/{org}/settings/billing/usage`), at each SKU's own price (e.g. arm64
+Linux 0.005 USD a minute). Minutes of the org's public repositories are left out, since
+those are free; a repository the token does not see as public counts. Storage is left
+out too. Any error reading the usage or the public repositories counts as no room: a
+warning is logged and the job queues. The report needs the token permission above, and
+the org must be on GitHub's enhanced billing platform.
+
+```
+runner-route: profile 'ci' tries: laptop, desktop
+  laptop: skipped, its 2 online runner(s) are busy
+  desktop: skipped, its 4 online runner(s) are busy
+  hosted quota: 11.1 of 12 USD used this month (reserve 1.2 USD): no room
+  all busy; queued on desktop (4 online runner(s))
+runner-route: target=desktop runner=["self-hosted","desktop-box"] decision=queue
+```
 
 ### A status endpoint
 
@@ -153,13 +207,14 @@ so they run offline on Linux, macOS and Git Bash on Windows. The
 [check workflow](../../.github/workflows/runner-route.check.yml) also runs the action
 itself against the stub and uses its output as `runs-on`.
 
-Layout: `action.yml` (inputs, outputs, one bash step) → `src/route.sh` (the walk over
-the profile) → `src/lib/` (`config.sh` validation, `runners.sh` the runner list,
-`status.sh` the status endpoint, `target.sh` one target's check, `log.sh`).
+Layout: `action.yml` (inputs, outputs, one bash step) → `src/route.sh` (the decision)
+→ `src/lib/` (`config.sh` validation, `api.sh` GitHub API calls, `runners.sh` the runner
+list, `status.sh` the status endpoint, `target.sh` one target's checks, `quota.sh` the
+hosted quota, `log.sh`).
 
 ## Releases
 
-Tags `runner-route-v<semver>`. Pin a tag, e.g. `@runner-route-v1.0.0`; a release never
+Tags `runner-route-v<semver>`. Pin a tag, e.g. `@runner-route-v1.1.0`; a release never
 moves an existing tag. Breaking changes to inputs, outputs or the config raise the major
 version.
 

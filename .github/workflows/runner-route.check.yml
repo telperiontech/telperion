@@ -75,12 +75,14 @@ jobs:
         env:
           CHOSEN_RUNNER: ${{ steps.chosen.outputs.runner }}
           CHOSEN_TARGET: ${{ steps.chosen.outputs.target }}
+          CHOSEN_DECISION: ${{ steps.chosen.outputs.decision }}
           FALLBACK_RUNNER: ${{ steps.fallback.outputs.runner }}
           FALLBACK_TARGET: ${{ steps.fallback.outputs.target }}
         run: |
           set -x
           [ "$CHOSEN_TARGET" = spare ]
           [ "$CHOSEN_RUNNER" = '["self-hosted","spare-box"]' ]
+          [ "$CHOSEN_DECISION" = idle ]
           [ "$FALLBACK_TARGET" = fallback ]
           [ "$FALLBACK_RUNNER" = '"ubuntu-latest"' ]
 
