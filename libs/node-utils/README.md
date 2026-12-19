@@ -21,7 +21,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, types `LegacyPasswordFormat`, `PasswordNormalization`, `PasswordHashExport` | `@node-rs/argon2` 2 for Argon2 and `bcryptjs` 3 for bcrypt in `PhcPasswordHasher` (optional peer dependencies, loaded on first use) |
 | `@telperion/node-utils/webhooks` | `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `webhookSecretKey`, `webhookSignature`, `WebhookVerificationError`, types `WebhookHeaders`, `WebhookBody`, `WebhookSecrets`, `VerifiedWebhook`, `WebhookVerificationFailure` | |
-| `@telperion/node-utils/oidc` | `OidcRelyingParty`, types `OidcRelyingPartyOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6 (optional peer dependency) |
+| `@telperion/node-utils/oidc` | `OidcRelyingParty`, `ClientSecretJwt`, types `OidcRelyingPartyOptions`, `OidcClientSecret`, `OidcControlledAuthorizationParam`, `ClientSecretJwtOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6, `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/net` | `isPublicAddress`, `resolvePublic`, `publicOnlyConnector`, `HostAllowlist`, `NonPublicAddressError` | `undici` 6 or 7 for `publicOnlyConnector` (optional peer dependency) |
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
@@ -741,7 +741,8 @@ A minimal OpenID Connect relying party for any standard provider: sign people in
 - `revoke` (RFC 7009) and `endSessionUrl` (RP-Initiated Logout, when `providerLogout` is on)
 - The discovery document (`<issuerUrl>/.well-known/openid-configuration`) is fetched on first use and cached; its `issuer` must equal `issuerUrl`. A failed fetch is retried on the next call.
 - `endpoints` completes or replaces what the discovery document says, for a provider whose document leaves an endpoint out
-- `claims` maps the profile: which claims hold the email, the name and the photo URL (`picture` by default; only `https` URLs count), and whether a missing `email_verified` counts as verified (`trustEmail`, e.g. for a company directory; an explicit `false` never does)
+- `claims` maps the profile: which claims hold the email, the name and the photo URL (`picture` by default; only `https` URLs count), and whether a missing `email_verified` counts as verified (`trustEmail`, e.g. for a company directory; an explicit `false` never does). `email_verified` may be a boolean or the string `"true"` / `"false"`.
+- `clientSecret` may renew (a function or an Observable, e.g. `ClientSecretJwt.renewed` for providers that want a signed JWT, like Sign in with Apple), and `authorizationParams` adds parameters to the authorization URL (e.g. `response_mode=form_post`)
 
 ```typescript
 import { OidcRelyingParty } from '@telperion/node-utils/oidc';
@@ -789,7 +790,54 @@ const rp = new OidcRelyingParty({
 
 Discovery still has to answer with the `issuer`, and without a required endpoint (authorization, token, JWKS) from either source every call fails with an `OidcRelyingParty.Failure` that names what is missing. Every check stays in place: `state` is the caller's, and `nonce`, `iss`, `aud`, the signature and PKCE are verified as for any provider. The requests to the token endpoint are form POSTs.
 
-`fetch` replaces the global `fetch` for every request to the provider, the JWKS included, e.g. with a `publicOnlyConnector` dispatcher when the issuer comes from user input. Requires `jose` 6 (optional peer dependency).
+#### Renewing client secrets and extra authorization parameters
+
+`clientSecret` takes a fixed string, a function (`() => string | Promise<string>`, called for every request) or an Observable (every request takes its first value, so it should replay the current secret, e.g. with `shareReplay(1)`). Every request that authenticates the client reads it again: code exchange, refresh and revocation. A secret that fails, or doesn't come within ten seconds, fails the request with an `OidcRelyingParty.Failure` (`Client secret unavailable: ...`); `revoke` logs it.
+
+`authorizationParams` adds parameters to the authorization URL, e.g. `{ response_mode: 'form_post' }` or `{ prompt: 'select_account' }`. The parameters the relying party sets itself (`response_type`, `client_id`, `redirect_uri`, `scope`, `state`, `nonce`, `code_challenge`, `code_challenge_method`) cannot be set there: the constructor throws a `TypeError` naming them, so a misconfiguration shows at startup instead of weakening a check.
+
+`email_verified` counts as a boolean or as the string `"true"` / `"false"` (Apple sends strings at times). Any other value counts as unverified, even with `trustEmail`, which covers only a missing claim.
+
+#### Client secret JWTs (Sign in with Apple)
+
+Some providers want the client to sign its secret itself: a short-lived JWT instead of a fixed value. `ClientSecretJwt.renewed(options)` is an Observable of the current secret that plugs into `clientSecret`: the first request signs one, the next ones reuse it while it has more than `renewBefore` left, and then a new one is signed. All requests share one signing, and a key that cannot sign fails that attempt only; the next request tries again. `ClientSecretJwt.sign(options, now?)` signs one secret.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `issuer` | | The JWT's `iss` |
+| `subject` | | The JWT's `sub`: the client id the secret goes with |
+| `audience` | | The JWT's `aud`: the provider |
+| `keyId` | | The header's `kid` |
+| `privateKey` | | The PKCS #8 PEM (`-----BEGIN PRIVATE KEY-----`), with real or `\n`-escaped line breaks, or that PEM base64-encoded |
+| `algorithm` | `'ES256'` | The JWS algorithm of the key |
+| `lifetime` | one day | Milliseconds one secret is valid (`exp` - `iat`) |
+| `renewBefore` | twelve hours | Milliseconds before its expiry a secret is replaced; more than 0 and less than `lifetime`, otherwise `renewed` throws a `RangeError` |
+| `scheduler` | `asyncScheduler` | Gives the time and schedules the renewals |
+
+Sign in with Apple: the team id is the `iss`, the Services ID is both the `sub` and the `clientId`, `https://appleid.apple.com` is the `aud`, the key is the `.p8` file of a Sign in with Apple key and its key id the `kid`. Apple accepts secrets valid for at most six months. Apple posts the callback (`response_mode=form_post` when the scope asks for the email or the name), sends `email_verified` as a string at times, and takes the client in the form body:
+
+```typescript
+import { ClientSecretJwt, OidcRelyingParty } from '@telperion/node-utils/oidc';
+
+const rp = new OidcRelyingParty({
+  issuerUrl: 'https://appleid.apple.com',
+  clientId: env.APPLE_SERVICES_ID,
+  clientSecret: ClientSecretJwt.renewed({
+    issuer: env.APPLE_TEAM_ID,
+    subject: env.APPLE_SERVICES_ID,
+    audience: 'https://appleid.apple.com',
+    keyId: env.APPLE_KEY_ID,
+    privateKey: env.APPLE_PRIVATE_KEY,
+  }),
+  clientAuth: 'client_secret_post',
+  authorizationParams: { response_mode: 'form_post' },
+  scope: 'openid email name',
+  claims: { email: 'email', name: 'name', trustEmail: false },
+  redirectUri: 'https://app.example.com/auth/apple/callback',
+});
+```
+
+`fetch` replaces the global `fetch` for every request to the provider, the JWKS included, e.g. with a `publicOnlyConnector` dispatcher when the issuer comes from user input. Requires `jose` 6 and `rxjs` 7 (optional peer dependencies).
 
 ## Network
 

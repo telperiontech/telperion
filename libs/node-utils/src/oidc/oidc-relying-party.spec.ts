@@ -1,4 +1,5 @@
 import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose';
+import { BehaviorSubject, NEVER, throwError } from 'rxjs';
 
 import { pkceChallenge } from '../crypto/pkce-challenge';
 
@@ -103,6 +104,23 @@ describe('OidcRelyingParty', () => {
         code_challenge_method: 'S256',
       });
       expect(logger.log).toHaveBeenCalledWith(`Using OIDC provider ${ISSUER}`);
+    });
+
+    it('should add the extra authorization parameters', async () => {
+      const rp = relyingParty({ authorizationParams: { response_mode: 'form_post', prompt: 'select_account' } });
+      const request = rp.newRequest();
+      const url = await rp.authorizationUrl(request);
+
+      expect(url.searchParams.get('response_mode')).toBe('form_post');
+      expect(url.searchParams.get('prompt')).toBe('select_account');
+      expect(url.searchParams.get('state')).toBe(request.state);
+    });
+
+    it('should refuse extra authorization parameters the relying party sets itself', () => {
+      expect(() => relyingParty({ authorizationParams: { state: 'mine', nonce: 'mine', prompt: 'login' } })).toThrow(
+        new TypeError('authorizationParams cannot set state, nonce: the relying party sets them itself'),
+      );
+      expect(() => relyingParty({ authorizationParams: { redirect_uri: 'https://evil.example.com/' } })).toThrow(TypeError);
     });
 
     it('should make fresh random values for every attempt', () => {
@@ -365,6 +383,65 @@ describe('OidcRelyingParty', () => {
     });
   });
 
+  describe('clientSecret', () => {
+    const basic = (secret: string): string => `Basic ${Buffer.from(`${CLIENT_ID}:${encodeURIComponent(secret)}`).toString('base64')}`;
+    const tokenAuthorizations = (): (string | null)[] =>
+      provider.requests.filter(request => request.url === `${ISSUER}/token`).map(request => request.headers.get('authorization'));
+
+    it('should call a secret function for every request', async () => {
+      const secrets = ['s1', 's2'];
+      const rp = relyingParty({ clientSecret: async () => secrets.shift() ?? 'none' });
+
+      provider.token({});
+      await rp.refresh('r1', 'u1');
+      await rp.refresh('r1', 'u1');
+
+      expect(tokenAuthorizations()).toEqual([basic('s1'), basic('s2')]);
+    });
+
+    it('should take the current value of a secret stream for every request, revocation included', async () => {
+      const secret = new BehaviorSubject('s1');
+      const rp = relyingParty({ clientSecret: secret, clientAuth: 'client_secret_post' });
+
+      provider.token({});
+      provider.routes.set(`${ISSUER}/revoke`, () => new Response(''));
+      await rp.refresh('r1', 'u1');
+      secret.next('s2');
+      await rp.revoke('r1');
+
+      const bodies = await Promise.all(provider.requests.filter(request => request.method === 'POST').map(async request => new URLSearchParams(await request.text())));
+
+      expect(bodies.map(body => body.get('client_secret'))).toEqual(['s1', 's2']);
+    });
+
+    it('should fail as a Failure when the secret fails, and log it on revocation', async () => {
+      const rp = relyingParty({ clientSecret: throwError(() => new Error('key unreadable')) });
+
+      provider.token({});
+      provider.routes.set(`${ISSUER}/revoke`, () => new Response(''));
+      await expect(rp.refresh('r1', 'u1')).rejects.toThrow(new OidcRelyingParty.Failure('Client secret unavailable: key unreadable'));
+      await rp.revoke('r1');
+
+      expect(logger.warn).toHaveBeenCalledWith('Token revocation failed: Client secret unavailable: key unreadable');
+      expect(provider.requests.some(request => request.method === 'POST')).toBe(false);
+    });
+
+    it('should give up on a secret that does not come within the request timeout', async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+
+      try {
+        const rp = relyingParty({ clientSecret: NEVER });
+        const refresh = expect(rp.refresh('r1', 'u1')).rejects.toThrow('Client secret unavailable: Timeout has occurred');
+
+        provider.token({});
+        await jest.advanceTimersByTimeAsync(10_000);
+        await refresh;
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
   describe('endSessionUrl', () => {
     it('should offer the provider logout when turned on', async () => {
       const url = await relyingParty({ providerLogout: true }).endSessionUrl('https://app.example.com/');
@@ -431,6 +508,23 @@ describe('OidcRelyingParty', () => {
       expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com' }, mapping).emailVerified).toBe(true);
       expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com', email_verified: false }, mapping).emailVerified).toBe(false);
       expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com' }, { ...mapping, trustEmail: false }).emailVerified).toBe(false);
+    });
+
+    it('should read email_verified given as a string', () => {
+      const verified = (value: unknown, trustEmail: boolean): boolean =>
+        OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com', email_verified: value }, { ...mapping, trustEmail }).emailVerified;
+
+      expect([true, 'true', false, 'false'].map(value => verified(value, false))).toEqual([true, true, false, false]);
+      expect([true, 'true', false, 'false'].map(value => verified(value, true))).toEqual([true, true, false, false]);
+    });
+
+    it('should count any other email_verified as unverified, even for trusted providers', () => {
+      const values = ['TRUE', 'yes', '1', 1, {}, ''];
+
+      expect(values.map(email_verified => OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com', email_verified }, mapping).emailVerified)).toEqual(
+        values.map(() => false),
+      );
+      expect(OidcRelyingParty.profileFromClaims({ upn: 'ada@example.com', email_verified: null }, mapping).emailVerified).toBe(true);
     });
 
     it('should ignore values that are no email, and trim and cap names', () => {

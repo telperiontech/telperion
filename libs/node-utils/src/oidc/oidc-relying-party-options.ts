@@ -1,3 +1,6 @@
+import type { MaybeAsync } from '@telperion/rx-utils/from-maybe-async';
+import type { Observable } from 'rxjs';
+
 /** Which provider claims hold the profile */
 export interface ClaimMapping {
   /** Claim holding the email address, e.g. `email`, `preferred_username` or `upn` */
@@ -42,13 +45,39 @@ export interface OidcEndpoints {
  */
 export type OidcClientAuth = 'client_secret_basic' | 'client_secret_post';
 
+/**
+ * The client secret, fixed or renewing:
+ * - a string: the same secret for every request
+ * - a function: called for every request that authenticates the client, e.g. one that reads the current secret
+ * - an Observable: every such request takes its first value on subscribing, so it should replay the current secret,
+ *   e.g. {@link ClientSecretJwt.renewed} or any stream with `shareReplay(1)`
+ */
+export type OidcClientSecret = string | Observable<string> | (() => MaybeAsync<string>);
+
+/**
+ * The authorization URL's parameters the relying party sets itself: {@link OidcRelyingPartyOptions.authorizationParams}
+ * cannot set them
+ */
+export type OidcControlledAuthorizationParam =
+  | 'response_type'
+  | 'client_id'
+  | 'redirect_uri'
+  | 'scope'
+  | 'state'
+  | 'nonce'
+  | 'code_challenge'
+  | 'code_challenge_method';
+
 /** An OpenID provider and the relying party's registration there */
 export interface OidcRelyingPartyOptions {
   /** The provider's issuer identifier; its discovery document is read from `<issuerUrl>/.well-known/openid-configuration` */
   issuerUrl: string;
   clientId: string;
-  /** Sent the way {@link clientAuth} says */
-  clientSecret: string;
+  /**
+   * Sent the way {@link clientAuth} says: a string, or a function or Observable for a secret that renews (see
+   * {@link OidcClientSecret}), read again for every token, refresh and revocation request
+   */
+  clientSecret: OidcClientSecret;
   /** How the client id and secret are sent on code exchange, refresh and revocation (default `client_secret_basic`) */
   clientAuth?: OidcClientAuth;
   /**
@@ -62,6 +91,12 @@ export interface OidcRelyingPartyOptions {
   claims: ClaimMapping;
   /** The callback registered at the provider */
   redirectUri: string;
+  /**
+   * Extra parameters of the authorization URL, e.g. `{ response_mode: 'form_post' }` or `{ prompt: 'select_account' }`.
+   * The parameters the relying party sets itself ({@link OidcControlledAuthorizationParam}) cannot be set here: the
+   * constructor throws a `TypeError` naming them.
+   */
+  authorizationParams?: Record<string, string>;
   /** Whether {@link OidcRelyingParty.endSessionUrl} offers the provider's logout (default `false`) */
   providerLogout?: boolean;
   /**
