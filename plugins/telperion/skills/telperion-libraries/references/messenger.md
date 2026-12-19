@@ -16,8 +16,8 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 ## `@telperion/messenger/chrome`
 
-- `ChromeMessageClient` *class* — Sends requests from a content script or a popup to the {@link ChromeMessageHost } of the extension, over a `chrome.runtime` port named `name`. Clients with the same name share one port.
-- `ChromeMessageHost` *class* — Answers the requests of the {@link ChromeMessageClient }s that connect to a `chrome.runtime` port named `name`, usually in the extension's background script
+- `ChromeMessageClient` *class* — Sends requests from any extension context (a content script, a popup, an offscreen document) to the {@link ChromeMessageHost } of the extension, over a `chrome.runtime` port named `name`. Clients with the same name share one port.
+- `ChromeMessageHost` *class* — Answers the requests of the {@link ChromeMessageClient }s that connect to a `chrome.runtime` port named `name`, usually in the extension's background script. Any extension context can connect: content scripts, popups, options pages and offscreen documents.
 
 ## `@telperion/messenger/iframe`
 
