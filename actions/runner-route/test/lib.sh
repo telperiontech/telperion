@@ -70,6 +70,7 @@ run_action() {
     "$@" bash "$ACTION_SRC/route.sh" 2>&1)" || rc=$?
   out_runner="$(sed -n 's/^runner=//p' "$output")"
   out_target="$(sed -n 's/^target=//p' "$output")"
+  out_decision="$(sed -n 's/^decision=//p' "$output")"
 }
 
 fail() {
@@ -82,11 +83,48 @@ assert_eq() {
   [ "$2" = "$3" ] || fail "$1: expected [$3], got [$2]"
 }
 
-# assert_chosen <target> <runner JSON>
+# assert_chosen <target> <runner JSON> [<decision>]
 assert_chosen() {
   assert_eq "exit code" "$rc" 0
   assert_eq "target" "$out_target" "$1"
   assert_eq "runner" "$out_runner" "$2"
+  [ -z "${3:-}" ] || assert_eq "decision" "$out_decision" "$3"
+}
+
+# queue_config [<fallback_quota JSON>]: the fixture config with when_busy "queue" (and the
+# quota), as $STUB_DIR/config.json, for run_action INPUT_CONFIG="$STUB_DIR/config.json".
+queue_config() {
+  jq --argjson quota "${1:-null}" '.when_busy = "queue" | if $quota then .fallback_quota = $quota else . end' \
+    "$FIXTURES/config.json" >"$STUB_DIR/config.json"
+}
+
+# usage_item <repo> <sku> <minutes> <USD per minute>: one line of a billing usage report.
+usage_item() {
+  jq -nc --arg r "$1" --arg s "$2" --argjson q "$3" --argjson p "$4" \
+    '{date: "2026-01-01T00:00:00Z", product: "actions", sku: $s, quantity: $q, unitType: "Minutes",
+      pricePerUnit: $p, grossAmount: ($q * $p), discountAmount: ($q * $p), netAmount: 0,
+      organizationName: "acme", repositoryName: $r}'
+}
+
+USAGE_URL_BASE="$API/organizations/$ORG/settings/billing/usage"
+
+# serve_usage <item JSON>...: this month's billing usage report.
+serve_usage() {
+  jq -s '{usageItems: .}' <<<"$*" >"$STUB_DIR/usage.json"
+  route "$USAGE_URL_BASE?year=$(date -u +%Y)&month=$((10#$(date -u +%m)))" usage.json
+}
+
+# serve_public_repos <name>...: the org's public repositories, 100 a page.
+serve_public_repos() {
+  local all page=1 count
+  all="$(jq -nc '$ARGS.positional | map({name: ., visibility: "public"})' --args "$@")"
+  count="$(jq length <<<"$all")"
+  while :; do
+    jq --argjson p "$page" '.[(($p - 1) * 100):($p * 100)]' <<<"$all" >"$STUB_DIR/public-$page.json"
+    route "$API/orgs/$ORG/repos?type=public&per_page=100&page=$page" "public-$page.json"
+    [ $((page * 100)) -le "$count" ] || break
+    page=$((page + 1))
+  done
 }
 
 assert_failed_with() {
