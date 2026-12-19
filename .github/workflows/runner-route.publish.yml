@@ -1,0 +1,17 @@
+name: Runner Route / Publish
+
+# Runs when a tag like runner-route-v1.2.3 is pushed (Beacon creates it with a GitHub
+# release). The tag is the release: workflows use the action as
+# telperiontech/telperion/actions/runner-route@runner-route-v1.2.3. This workflow only
+# checks that the tagged action works.
+on:
+  push:
+    tags:
+      - 'runner-route-v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/runner-route.check.yml

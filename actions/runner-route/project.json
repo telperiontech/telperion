@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "runner-route",
+  "projectType": "library",
+  "tags": ["github-action", "bash"],
+  "metadata": {
+    "description": "Composite GitHub Action that picks a self-hosted runner target (or a fallback) for a later job. Released as runner-route-v<semver> tags."
+  },
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash test/run.sh",
+        "cwd": "actions/runner-route"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "shellcheck -x src/route.sh src/lib/*.sh test/run.sh test/lib.sh test/cases/*.sh test/stub/curl test/stub/jq-windows",
+        "cwd": "actions/runner-route"
+      }
+    }
+  }
+}

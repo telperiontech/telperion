@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Native jq.exe under Git Bash/MSYS writes CRLF line ends; the action runs on Linux,
+# where jq writes LF. The test run puts this on PATH as `jq` on Windows only.
+exec "$REAL_JQ" -b "$@"

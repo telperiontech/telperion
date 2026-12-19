@@ -1,0 +1,72 @@
+# shellcheck shell=bash
+# Loading and validating the runner-route config:
+# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {...}}}, "profiles": {"<profile>": ["<target>", ...]}}
+
+# Every problem of a parsed config, one per line; nothing when it is valid.
+# shellcheck disable=SC2016 # a jq program, not a shell string
+CONFIG_PROBLEMS_JQ='
+def labels_ok: type == "array" and length > 0 and all(.[]; type == "string" and length > 0);
+if type != "object" then "the config is not a JSON object" else
+  (.fallback
+    | if (type == "string" and length > 0) or labels_ok then empty
+      else "fallback must be a runner label or a non-empty array of labels" end),
+  (if (.targets | type) != "object" then "targets must be an object" else
+    (.targets | to_entries[] | .key as $k | .value
+      | if type != "object" then "targets.\($k) must be an object" else
+          (.labels | if labels_ok then empty else "targets.\($k).labels must be a non-empty array of strings" end),
+          (if has("status") | not then empty
+           elif (.status | type) != "object" then "targets.\($k).status must be an object"
+           else .status
+             | (.url | if type == "string" and test("^https?://") then empty
+                       else "targets.\($k).status.url must be an http(s) URL" end),
+               (if has("max_age") and ((.max_age | type) != "number" or .max_age <= 0)
+                then "targets.\($k).status.max_age must be a positive number of seconds" else empty end),
+               (if has("accept") and (.accept | type) != "string"
+                then "targets.\($k).status.accept must be a jq expression in a string" else empty end)
+           end)
+        end)
+  end),
+  (if (.profiles | type) != "object" then "profiles must be an object" else
+    .targets as $targets
+    | (.profiles | to_entries[] | .key as $p | .value
+      | if type != "array" or (all(.[]; type == "string") | not)
+        then "profiles.\($p) must be an array of target names"
+        else .[] | . as $n
+          | select(($targets | type) == "object" and ($targets | has($n) | not))
+          | "profiles.\($p) names an unknown target: \($n)"
+        end)
+  end)
+end
+'
+
+# Prints the config at $1 as compact JSON, with each status filled in with its defaults
+# (max_age 120, accept true). Fails the action when it is missing or invalid.
+config_load() {
+  local path="$1" config problems name accept rc
+  [ -n "$path" ] || die "no config: set the config input or the RUNNER_ROUTE_CONFIG env variable"
+  [ -f "$path" ] || die "config file not found: $path"
+  config="$(jq -c . "$path" 2>/dev/null)" || die "config is not valid JSON: $path"
+  problems="$(jq -r "$CONFIG_PROBLEMS_JQ" <<<"$config")"
+  [ -z "$problems" ] || die "invalid config $path: $(paste -sd ';' - <<<"$problems" | sed 's/;/; /g')"
+
+  config="$(jq -c '.targets |= map_values(if has("status")
+    then .status |= ({max_age: 120, accept: "true"} + .) else . end)' <<<"$config")"
+
+  # jq exits with 3 on a compile error, 5 on a runtime error (e.g. null input): only the
+  # first means the accept rule is broken.
+  while IFS=$'\t' read -r name accept; do
+    rc=0
+    jq -n "$accept" >/dev/null 2>&1 || rc=$?
+    [ "$rc" -ne 3 ] || die "invalid config $path: targets.$name.status.accept is not a jq expression: $accept"
+  done < <(jq -r '.targets | to_entries[] | select(.value.status) | [.key, .value.status.accept] | @tsv' <<<"$config")
+
+  printf '%s\n' "$config"
+}
+
+# Prints the target names of profile $2, one per line. Fails the action on an unknown profile.
+config_profile_targets() {
+  local config="$1" profile="$2"
+  jq -e --arg p "$profile" '.profiles | has($p)' <<<"$config" >/dev/null \
+    || die "unknown profile '$profile'; the config has: $(jq -r '.profiles | keys | join(", ")' <<<"$config")"
+  jq -r --arg p "$profile" '.profiles[$p][]' <<<"$config"
+}
