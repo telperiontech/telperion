@@ -1,0 +1,180 @@
+// @telperion/palette: the colour palette of a design system as CSS custom properties.
+//
+//   @use 'pkg:@telperion/palette/palette' as palette;
+//
+//   :root {
+//     @include palette.palette((primary: #1f5aa6, danger: #da1e28), $black: #111111, $white: #ffffff);
+//     @include palette.schemes((text: (black, neutral-40), background: (neutral-40, neutral-910)));
+//   }
+//
+// See README.md. The TypeScript `ThemePalette` computes the same colours from the same config.
+
+@use 'sass:color';
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use 'sass:string';
+
+/// The prefix of every custom property: `--tp-color-primary`, the names `@telperion/elements` reads
+$default-prefix: 'tp-color' !default;
+
+/// `color-mix(in oklab, $first $weight, $second)` as the browser computes it: clipped to sRGB and rounded to
+/// 8 bits a channel, so the static palette holds exactly the colours a runtime one shows
+/// @param {Color} $first
+/// @param {Color} $second
+/// @param {Number} $weight - The share of `$first`, a percentage
+@function mix-oklab($first, $second, $weight) {
+  $mixed: color.to-gamut(color.to-space(color.mix($first, $second, $weight, $method: oklab), rgb), $method: clip);
+
+  @return rgb(
+    math.round(color.channel($mixed, 'red', $space: rgb)),
+    math.round(color.channel($mixed, 'green', $space: rgb)),
+    math.round(color.channel($mixed, 'blue', $space: rgb))
+  );
+}
+
+/// The WCAG 2 relative luminance of a colour, 0 (black) to 1 (white)
+@function luminance($color) {
+  $rgb: color.to-space($color, rgb);
+  $sum: 0;
+  $weights: ('red': 0.2126, 'green': 0.7152, 'blue': 0.0722);
+
+  @each $channel, $weight in $weights {
+    $sum: $sum + -linear(math.div(color.channel($rgb, $channel, $space: rgb), 255)) * $weight;
+  }
+
+  @return $sum;
+}
+
+/// An sRGB channel (0 to 1) made linear, as the relative luminance weighs it
+@function -linear($value) {
+  @if $value <= 0.04045 {
+    @return math.div($value, 12.92);
+  }
+
+  @return math.pow(math.div($value + 0.055, 1.055), 2.4);
+}
+
+/// The WCAG 2 contrast ratio of two colours, 1 to 21
+@function contrast($first, $second) {
+  $a: luminance($first);
+  $b: luminance($second);
+
+  @return math.div(math.max($a, $b) + 0.05, math.min($a, $b) + 0.05);
+}
+
+/// The text colour on `$color`: `$black` or `$white`, whichever contrasts more with it
+@function on($color, $black, $white) {
+  @if contrast($color, $black) >= contrast($color, $white) {
+    @return $black;
+  }
+
+  @return $white;
+}
+
+/// The share of the base colour in a shade, what it is mixed with (below 500 white, above it black) and the name
+/// of that end
+@function -towards($shade, $black, $white) {
+  @if $shade <= 500 {
+    @return (math.percentage(math.div($shade, 500)), $white, white);
+  }
+
+  @return (math.percentage(1 - math.div($shade - 500, 500)), $black, black);
+}
+
+/// One shade of a colour: static, the mixed colour; runtime, a `color-mix()` of the custom properties
+@function -shade($name, $color, $shade, $black, $white, $prefix, $mode) {
+  $towards: -towards($shade, $black, $white);
+  $weight: list.nth($towards, 1);
+  $end: list.nth($towards, 3);
+
+  @if $mode == runtime {
+    @return string.unquote('color-mix(in oklab, var(--#{$prefix}-#{$name}) #{$weight}, var(--#{$prefix}-#{$end}))');
+  }
+
+  @return mix-oklab($color, list.nth($towards, 2), $weight);
+}
+
+/// The palette as custom properties, on the rule it is included in (usually `:root`)
+///
+/// - `--<prefix>-black`, `--<prefix>-white`: the ends of every scale
+/// - For each colour: `--<prefix>-<name>`, its shades `--<prefix>-<name>-<step…1000-step>` (500 is the colour;
+///   below it mixed with white, above with black, in OKLab), and `--<prefix>-on-<name>`, the readable text colour
+///   on it (`$black` or `$white`)
+/// - `--<prefix>-neutral-<step…1000-step>`, white to black, and `--<prefix>-neutral` (500)
+/// - `--<prefix>-contrast` (black) and `--<prefix>-on-contrast` and `--<prefix>-on-neutral`
+///
+/// @param {Map} $colors - The base colours by name, e.g. `(primary: #1f5aa6)`
+/// @param {Color} $black - The dark end of every scale
+/// @param {Color} $white - The light end of every scale
+/// @param {String} $prefix - The custom properties' prefix
+/// @param {Number} $step - The distance between two shades: 10 gives 10, 20, … 990; 1 gives 1 … 999
+/// @param {String} $mode - `static`: Sass mixes each shade, the CSS holds plain colours. `runtime`: each shade
+///   (and the 500, and the neutral) is a `color-mix()` or `var()` of the custom properties, so overriding
+///   `--<prefix>-<name>` at runtime moves its shades. The `on-` colours are computed from the given colours in
+///   both modes.
+@mixin palette($colors, $black: #000000, $white: #ffffff, $prefix: $default-prefix, $step: 10, $mode: static) {
+  @if $mode != static and $mode != runtime {
+    @error 'palette: $mode is static or runtime, not #{meta.inspect($mode)}';
+  }
+
+  --#{$prefix}-black: #{$black};
+  --#{$prefix}-white: #{$white};
+
+  @each $name, $color in $colors {
+    --#{$prefix}-#{$name}: #{$color};
+
+    @for $index from 1 through math.floor(math.div(999, $step)) {
+      $shade: $index * $step;
+
+      @if $shade == 500 and $mode == runtime {
+        --#{$prefix}-#{$name}-500: var(--#{$prefix}-#{$name});
+      } @else if $shade == 500 {
+        // The colour itself, not a var() back to `--<prefix>-<name>`: a semantic token pointing at a 500 would
+        // otherwise make a cycle, and the browser drops every property in one
+        --#{$prefix}-#{$name}-500: #{$color};
+      } @else {
+        --#{$prefix}-#{$name}-#{$shade}: #{-shade($name, $color, $shade, $black, $white, $prefix, $mode)};
+      }
+    }
+
+    --#{$prefix}-on-#{$name}: #{on($color, $black, $white)};
+  }
+
+  @for $index from 1 through math.floor(math.div(999, $step)) {
+    $shade: $index * $step;
+    $weight: math.percentage(math.div($shade, 1000));
+
+    @if $mode == runtime {
+      --#{$prefix}-neutral-#{$shade}: #{string.unquote('color-mix(in oklab, var(--#{$prefix}-black) #{$weight}, var(--#{$prefix}-white))')};
+    } @else {
+      --#{$prefix}-neutral-#{$shade}: #{mix-oklab($black, $white, $weight)};
+    }
+  }
+
+  $neutral: mix-oklab($black, $white, 50%);
+
+  @if $mode == runtime {
+    --#{$prefix}-neutral: #{string.unquote('color-mix(in oklab, var(--#{$prefix}-black) 50%, var(--#{$prefix}-white))')};
+  } @else {
+    --#{$prefix}-neutral: #{$neutral};
+  }
+
+  --#{$prefix}-on-neutral: #{on($neutral, $black, $white)};
+  --#{$prefix}-contrast: var(--#{$prefix}-black);
+  --#{$prefix}-on-contrast: var(--#{$prefix}-white);
+}
+
+/// Semantic colours for light and dark: `--<prefix>-<name>: light-dark(var(--<prefix>-<light>), var(--<prefix>-<dark>))`
+///
+/// Each value names two palette tokens (`black`, `neutral-40`, `primary-300`, …). `light-dark()` follows the
+/// `color-scheme` of the element, so set `color-scheme: light dark` (or one of them) where the palette is used.
+///
+/// @param {Map} $pairs - `(text: (black, neutral-40), background: (neutral-40, neutral-910))`
+/// @param {String} $prefix - The custom properties' prefix
+@mixin schemes($pairs, $prefix: $default-prefix) {
+  @each $name, $pair in $pairs {
+    --#{$prefix}-#{$name}: light-dark(var(--#{$prefix}-#{list.nth($pair, 1)}), var(--#{$prefix}-#{list.nth($pair, 2)}));
+  }
+}

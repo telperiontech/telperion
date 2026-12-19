@@ -1,0 +1,87 @@
+import { compileString } from 'sass';
+
+import { ThemePalette } from './theme-palette';
+import { TP_COLOR_NAMES } from './tp-color';
+
+/** The custom properties a stylesheet using the mixins writes, by name */
+function compile(body: string): ReadonlyMap<string, string> {
+  const { css } = compileString(`@use 'index' as palette;\n${body}`, { loadPaths: [__dirname] });
+
+  return new Map([...css.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name = '', value = '']) => [name, value.trim()]));
+}
+
+/** A colour Sass wrote (`rgb(r, g, b)` or `#rrggbb`) as `#rrggbb` */
+function hex(value: string): string {
+  const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(value);
+
+  return rgb ? `#${rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')}` : value.toLowerCase();
+}
+
+describe('the palette() mixin', () => {
+  const colors = { primary: '#1f5aa6', warning: '#f1c21b' };
+  const props = compile(`:root { @include palette.palette((primary: #1f5aa6, warning: #f1c21b), $black: #111111, $white: #ffffff); }`);
+
+  it('writes the same colours as ThemePalette, shade by shade', () => {
+    const palette = new ThemePalette({ colors, black: '#111111', white: '#ffffff' });
+    const tokens = [...props.keys()].map(name => name.replace('--tp-color-', '')).filter(token => !/^(contrast|on-contrast)$/.test(token));
+
+    expect(tokens.length).toBeGreaterThan(290);
+    expect(tokens.filter(token => hex(props.get(`--tp-color-${token}`) ?? '') !== palette.color(token))).toEqual([]);
+  });
+
+  it('writes shades 10 to 990 by default, the 500 as the colour itself', () => {
+    expect(props.has('--tp-color-primary-10')).toBe(true);
+    expect(props.has('--tp-color-primary-990')).toBe(true);
+    expect(props.has('--tp-color-primary-1000')).toBe(false);
+    expect(props.get('--tp-color-primary-500')).toBe('#1f5aa6');
+  });
+
+  it('writes the readable text colour on each colour', () => {
+    expect(props.get('--tp-color-on-primary')).toBe('#ffffff');
+    expect(props.get('--tp-color-on-warning')).toBe('#111111');
+    expect(props.get('--tp-color-on-contrast')).toBe('var(--tp-color-white)');
+  });
+
+  it('writes every --tp-color-* name @telperion/elements reads', () => {
+    const contract = compile(`:root { @include palette.palette((${TP_COLOR_NAMES.map(name => `${name}: #808080`).join(', ')})); }`);
+    const names = ['black', 'white', 'contrast', 'on-contrast', 'neutral', 'on-neutral', ...TP_COLOR_NAMES.flatMap(name => [name, `on-${name}`])];
+
+    expect(names.filter(name => !contract.has(`--tp-color-${name}`))).toEqual([]);
+  });
+
+  it('takes a prefix and a step', () => {
+    const custom = compile(`:root { @include palette.palette((brand: #336699), $prefix: 'ys', $step: 250); }`);
+
+    expect([...custom.keys()].filter(name => name.startsWith('--ys-brand'))).toEqual(['--ys-brand', '--ys-brand-250', '--ys-brand-500', '--ys-brand-750']);
+  });
+
+  it('mixes the custom properties at runtime in runtime mode', () => {
+    const runtime = compile(`:root { @include palette.palette((primary: #1f5aa6), $mode: runtime, $step: 250); }`);
+
+    expect(runtime.get('--tp-color-primary-250')).toBe('color-mix(in oklab, var(--tp-color-primary) 50%, var(--tp-color-white))');
+    expect(runtime.get('--tp-color-primary-500')).toBe('var(--tp-color-primary)');
+    expect(runtime.get('--tp-color-primary-750')).toBe('color-mix(in oklab, var(--tp-color-primary) 50%, var(--tp-color-black))');
+    expect(runtime.get('--tp-color-neutral-250')).toBe('color-mix(in oklab, var(--tp-color-black) 25%, var(--tp-color-white))');
+  });
+
+  it('refuses a mode it does not know', () => {
+    expect(() => compile(`:root { @include palette.palette((a: #000), $mode: live); }`)).toThrow(/static or runtime/);
+  });
+});
+
+describe('the schemes() mixin', () => {
+  it('writes light-dark() pairs of palette tokens', () => {
+    const props = compile(`:root { @include palette.schemes((text: (black, neutral-40), accent: (primary-500, primary-300))); }`);
+
+    expect(props.get('--tp-color-text')).toBe('light-dark(var(--tp-color-black), var(--tp-color-neutral-40))');
+    expect(props.get('--tp-color-accent')).toBe('light-dark(var(--tp-color-primary-500), var(--tp-color-primary-300))');
+  });
+});
+
+describe('the mix-oklab() function', () => {
+  it('mixes as the browser does', () => {
+    const props = compile(`:root { --mixed: #{palette.mix-oklab(#1f5aa6, #ffffff, 60%)}; }`);
+
+    expect(hex(props.get('--mixed') ?? '')).toBe('#789bcc');
+  });
+});

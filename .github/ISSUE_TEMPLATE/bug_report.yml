@@ -29,6 +29,7 @@ body:
         - node-utils
         - nx-utils
         - paintlet
+        - palette
         - react-utils
         - reactive-storage
         - rx-utils

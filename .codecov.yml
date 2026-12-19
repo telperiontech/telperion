@@ -70,6 +70,11 @@ flags:
       - libs/paintlet/src/
     carryforward: true
 
+  palette:
+    paths:
+      - libs/palette/src/
+    carryforward: true
+
   reactive-storage:
     paths:
       - libs/reactive-storage/src/
