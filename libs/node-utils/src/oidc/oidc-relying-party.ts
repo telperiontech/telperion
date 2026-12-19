@@ -2,7 +2,9 @@ import { describeError } from '@telperion/js-utils/error/describe-error';
 import { tryCatch } from '@telperion/js-utils/promise/try-catch';
 import { seconds } from '@telperion/js-utils/time/seconds';
 import { withoutTrailingSlash } from '@telperion/js-utils/url/without-trailing-slash';
+import { deferMaybeAsync } from '@telperion/rx-utils/defer-maybe-async';
 import { createRemoteJWKSet, customFetch, type JWTPayload, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { firstValueFrom, map, type Observable, timeout } from 'rxjs';
 
 import { pkceChallenge } from '../crypto/pkce-challenge';
 import { randomToken } from '../crypto/random-token';
@@ -10,6 +12,8 @@ import { randomToken } from '../crypto/random-token';
 import type {
   ClaimMapping,
   OidcClientAuth,
+  OidcClientSecret,
+  OidcControlledAuthorizationParam,
   OidcEndpoints,
   OidcLogger,
   OidcProfile,
@@ -48,9 +52,11 @@ interface Provider {
  * JWKS (`iss`, `aud`, `nonce`, RS256 / ES256 / PS256), refresh with userinfo, token revocation (RFC 7009),
  * RP-initiated logout and the issuer check of RFC 9207. The discovery document is fetched on first use and cached; a
  * failed fetch is retried on the next call. `endpoints` completes or replaces what that document says, for a provider
- * whose document leaves an endpoint out.
+ * whose document leaves an endpoint out. The client secret may renew (a function or an Observable, e.g.
+ * {@link ClientSecretJwt.renewed}), and `authorizationParams` adds parameters to the authorization URL (e.g.
+ * `response_mode=form_post`).
  *
- * Needs `jose` 6 (optional peer dependency).
+ * Needs `jose` 6 and `rxjs` 7 (optional peer dependencies).
  *
  * ```typescript
  * import { OidcRelyingParty } from '@telperion/node-utils/oidc';
@@ -84,6 +90,34 @@ export class OidcRelyingParty {
   static readonly #EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   static readonly #SILENT: OidcLogger = { log: () => undefined, warn: () => undefined };
 
+  /**
+   * Whether each `email_verified` value means verified, given whether the provider's emails are trusted: `true` or
+   * `false`, as a boolean or a string (Apple sends strings), say it themselves; a missing claim leaves it to the trust.
+   * Any other value is not in the map and counts as unverified.
+   */
+  static readonly #EMAIL_VERIFIED = new Map<unknown, (trusted: boolean) => boolean>([
+    [true, () => true],
+    ['true', () => true],
+    [false, () => false],
+    ['false', () => false],
+    [undefined, trusted => trusted],
+    [null, trusted => trusted],
+  ]);
+
+  static readonly #UNREADABLE = (): boolean => false;
+
+  /** The authorization URL's parameters the relying party sets itself */
+  static readonly #CONTROLLED_PARAMS = new Set<string>([
+    'response_type',
+    'client_id',
+    'redirect_uri',
+    'scope',
+    'state',
+    'nonce',
+    'code_challenge',
+    'code_challenge_method',
+  ] satisfies OidcControlledAuthorizationParam[]);
+
   /** The discovery document's name for each endpoint of the `endpoints` option */
   static readonly #ENDPOINTS: Record<keyof OidcEndpoints, keyof ProviderMetadata> = {
     authorization: 'authorization_endpoint',
@@ -109,14 +143,23 @@ export class OidcRelyingParty {
   readonly #options: OidcRelyingPartyOptions;
   readonly #fetch: typeof fetch;
   readonly #logger: OidcLogger;
-  readonly #credentials: ClientCredentials;
+  /** The client's credentials, with the current secret: read once for every request that authenticates the client */
+  readonly #credentials: Observable<ClientCredentials>;
   #provider: Promise<Provider> | null = null;
 
   constructor(options: OidcRelyingPartyOptions) {
     this.#options = { ...options, issuerUrl: withoutTrailingSlash(options.issuerUrl) };
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init));
     this.#logger = options.logger ?? OidcRelyingParty.#SILENT;
-    this.#credentials = OidcRelyingParty.#CLIENT_AUTH[options.clientAuth ?? 'client_secret_basic'](options.clientId, options.clientSecret);
+    this.#credentials = OidcRelyingParty.#secrets(options.clientSecret).pipe(
+      map(secret => OidcRelyingParty.#CLIENT_AUTH[options.clientAuth ?? 'client_secret_basic'](options.clientId, secret)),
+    );
+
+    const overridden = Object.keys(options.authorizationParams ?? {}).filter(name => OidcRelyingParty.#CONTROLLED_PARAMS.has(name));
+
+    if (overridden.length > 0) {
+      throw new TypeError(`authorizationParams cannot set ${overridden.join(', ')}: the relying party sets them itself`);
+    }
   }
 
   /** New random values for one sign-in attempt */
@@ -134,6 +177,7 @@ export class OidcRelyingParty {
     const url = new URL(metadata.authorization_endpoint);
 
     url.search = new URLSearchParams({
+      ...this.#options.authorizationParams,
       response_type: 'code',
       client_id: this.#options.clientId,
       redirect_uri: this.#options.redirectUri,
@@ -258,7 +302,11 @@ export class OidcRelyingParty {
         return;
       }
 
-      const response = await this.#clientRequest(metadata.revocation_endpoint, { token: refreshToken, token_type_hint: 'refresh_token' });
+      const response = await this.#clientRequest(
+        metadata.revocation_endpoint,
+        { token: refreshToken, token_type_hint: 'refresh_token' },
+        await this.#currentCredentials(),
+      );
 
       if (!response.ok) {
         this.#logger.warn(`Token revocation answered ${response.status}`);
@@ -272,7 +320,9 @@ export class OidcRelyingParty {
    * Reads the profile from provider claims according to the {@link ClaimMapping}
    *
    * A value that doesn't look like an email (e.g. a `preferred_username` that is a plain login name) is ignored.
-   * Trusting the provider's emails covers a missing `email_verified`, never an explicit `false`. A photo URL counts only
+   * `email_verified` may be a boolean or the string `"true"` / `"false"` (Apple sends strings at times); any other value
+   * counts as unverified. Trusting the provider's emails covers a missing `email_verified`, never an explicit `false`
+   * or an unreadable value. A photo URL counts only
    * when it is an absolute `https` URL of at most 2048 characters.
    *
    * @param claims The ID token's or userinfo's claims
@@ -284,7 +334,7 @@ export class OidcRelyingParty {
       typeof rawEmail === 'string' && OidcRelyingParty.#EMAIL.test(rawEmail.trim()) && rawEmail.length <= 254 ? rawEmail.trim() : null;
     const rawName = claims[mapping.name];
     const name = typeof rawName === 'string' && rawName.trim() ? rawName.trim().slice(0, 200) : null;
-    const verified = claims['email_verified'] === true || (mapping.trustEmail && claims['email_verified'] !== false);
+    const verified = (OidcRelyingParty.#EMAIL_VERIFIED.get(claims['email_verified']) ?? OidcRelyingParty.#UNREADABLE)(mapping.trustEmail);
 
     return { email, emailVerified: email !== null && verified, name, picture: OidcRelyingParty.#httpsUrl(claims[mapping.picture ?? 'picture']) };
   }
@@ -300,18 +350,34 @@ export class OidcRelyingParty {
    * POSTs a form to an endpoint that authenticates the client (token, revocation), with the client's credentials where
    * the configured `clientAuth` puts them
    */
-  #clientRequest(endpoint: string, params: Record<string, string>): Promise<Response> {
+  #clientRequest(endpoint: string, params: Record<string, string>, credentials: ClientCredentials): Promise<Response> {
     return this.#fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', ...this.#credentials.headers },
-      body: new URLSearchParams({ ...params, ...this.#credentials.params }),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', ...credentials.headers },
+      body: new URLSearchParams({ ...params, ...credentials.params }),
       signal: AbortSignal.timeout(OidcRelyingParty.#TIMEOUT),
     });
   }
 
+  /**
+   * The client's credentials with the current secret
+   *
+   * @throws OidcRelyingParty.Failure when the secret fails or doesn't come within the request timeout
+   */
+  async #currentCredentials(): Promise<ClientCredentials> {
+    const [error, credentials] = await tryCatch(firstValueFrom(this.#credentials.pipe(timeout({ first: OidcRelyingParty.#TIMEOUT }))));
+
+    if (error !== null) {
+      throw new OidcRelyingParty.Failure(`Client secret unavailable: ${describeError(error)}`);
+    }
+
+    return credentials;
+  }
+
   /** POSTs to the token endpoint as the client */
   async #tokenRequest(metadata: ProviderMetadata, params: Record<string, string>): Promise<Record<string, unknown>> {
-    const [error, response] = await tryCatch(this.#clientRequest(metadata.token_endpoint, params));
+    const credentials = await this.#currentCredentials();
+    const [error, response] = await tryCatch(this.#clientRequest(metadata.token_endpoint, params, credentials));
 
     if (error !== null) {
       throw new OidcRelyingParty.Failure(`Token endpoint unreachable: ${describeError(error)}`);
@@ -426,6 +492,14 @@ export class OidcRelyingParty {
         .map(([option, name]) => [name, endpoints[option as keyof OidcEndpoints]] as const)
         .filter(([, endpoint]) => endpoint !== undefined),
     );
+  }
+
+  /**
+   * The client secret as one stream, whatever form it was given in: a function is called again for each subscription,
+   * a string or an Observable is taken as it is
+   */
+  static #secrets(secret: OidcClientSecret): Observable<string> {
+    return deferMaybeAsync(typeof secret === 'function' ? secret : () => secret);
   }
 
   /** An optional endpoint of the discovery document: a URL, or `undefined` */
