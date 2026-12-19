@@ -31,7 +31,7 @@ generateApiModel({
 		graph: { title: 'Graph', description: 'Reachability and connectedness of nodes given by a neighbours function, in linear time.' },
 		lattice: { title: 'Lattice', description: 'Meet and join of values ordered from wide to narrow, and chains of layers where each may only narrow the one above.' },
 		predicate: { title: 'Predicate', description: 'Declarative yes/no rules over records as JSON: test, validate, fold into words or SQL.' },
-		map: { title: 'Map', description: 'Helpers for Map instances, and an immutable sharded map for reducers.' },
+		map: { title: 'Map', description: 'Helpers for Map instances, an immutable map keyed by value, and an immutable sharded map for reducers.' },
 		math: { title: 'Math', description: 'Clamping numbers and rounding them to nice axis values.' },
 		rank: { title: 'Rank', description: 'Fractional ranks for user-defined order, where a new rank always fits between two others.' },
 		string: { title: 'String', description: 'Limiting length, escaping HTML and formatting byte sizes.' },

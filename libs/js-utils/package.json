@@ -122,7 +122,9 @@
     "graph",
     "reachable",
     "connected",
-    "breadth-first search"
+    "breadth-first search",
+    "keyed map",
+    "value keys"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -227,6 +229,7 @@
     "lattice/lattice",
     "lattice/lattice-chain",
     "map/",
+    "map/keyed-map",
     "map/merge",
     "map/sharded-map",
     "math/",

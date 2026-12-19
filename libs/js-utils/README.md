@@ -639,6 +639,23 @@ second.set("b", 2);
 merge(first, second); // [{key: "a", value: 1}, {key: "b", value: 2}]
 ```
 
+#### [Keyed Map](https://open-source.telperion.tr/js-utils/map/keyed-map)
+An immutable map whose keys compare by a key of their own, `toKey(key)`, instead of by identity: points, dates, tuples or records as keys, where two equal values are the same key though they are different objects. `set` and `delete` return a new map. It implements `ReadonlyMap`; iteration yields the keys as they were set, in insertion order.
+
+```typescript
+import { KeyedMap } from "@telperion/js-utils/map";
+
+const days = KeyedMap.empty<Date, string>(date => date.toISOString().slice(0, 10));
+const planned = days.set(new Date("2026-12-24"), "Dinner");
+
+planned.get(new Date("2026-12-24T18:00Z")); // "Dinner": the same day, another Date
+days.size; // 0: earlier versions never change
+planned.set(new Date("2026-12-24"), "Dinner") === planned; // true: nothing changed
+```
+
+- `toKey` returns a primitive, compared by `SameValueZero` as in a `Map`; equal keys must give equal values
+- `set` and `delete` copy every entry; for large maps that change one entry per event, use `ShardedMap`
+
 #### [Sharded Map](https://open-source.telperion.tr/js-utils/map/sharded-map)
 An immutable map for reducers that change one entry per event. `set` and `delete` return a new map that copies only the shard holding the key and the shard index, instead of every entry as `new Map(map).set(key, value)` does; unchanged shards are shared between versions. It implements `ReadonlyMap`, so read-only code takes it like a `Map`.
 
