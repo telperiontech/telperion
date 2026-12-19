@@ -256,6 +256,12 @@ Multi-tenant gateway for frp. One frps is shared by many clients, and each clien
 
 **Highlights**: Per-client tokens, Host patterns like `*.{client}.<zone>`, Fast revocation, Caddy on-demand TLS, SQLite, amd64/arm64
 
+#### [runner-route](actions/runner-route)
+
+Composite GitHub Action that picks where a later job runs: the first self-hosted target of a profile with an online, idle runner (and, optionally, a fresh status endpoint passing a jq rule), else a fallback such as `ubuntu-latest`. Use it as `telperiontech/telperion/actions/runner-route@runner-route-v<version>`.
+
+**Highlights**: Ordered profiles, Runner availability from the GitHub API, Optional status endpoint with a jq rule, Fallback to hosted runners, Bash + curl + jq
+
 ---
 
 ## 🚀 Quick Start
@@ -372,6 +378,8 @@ telperion/
 │   ├── docker-frp/            # FRP Docker image
 │   ├── frp-gate/              # Multi-tenant frp gateway (Go)
 │   └── osw/                   # osw web apps (shell, home)
+├── actions/
+│   └── runner-route/          # GitHub Action: pick a self-hosted runner or a fallback
 ├── nx.json
 ├── package.json
 └── tsconfig.base.json
@@ -420,7 +428,7 @@ Each package carries its own `LICENSE` file, which takes precedence. Packages wi
 
 | License | Packages |
 | --- | --- |
-| [MIT](LICENSE) | All libraries in `libs/` except `go-kit`, plus `apps/auto-proxy` and `apps/osw` |
+| [MIT](LICENSE) | All libraries in `libs/` except `go-kit`, plus `apps/auto-proxy`, `apps/osw` and `actions/` |
 | [Apache-2.0](apps/frp-gate/LICENSE) | `apps/beacon`, `apps/docker-frp`, `apps/frp-gate`, `libs/go-kit` |
 
 ---

@@ -1,0 +1,51 @@
+name: Runner Route
+description: >-
+  Picks the runner for a later job: the first self-hosted target of a profile that has an
+  online, idle runner (and, optionally, a fresh status endpoint whose JSON passes a jq rule),
+  else a fallback such as ubuntu-latest.
+author: Telperion
+branding:
+  icon: shuffle
+  color: green
+
+inputs:
+  profile:
+    description: Key in the config's `profiles`; its targets are tried in order.
+    required: false
+    default: default
+  config:
+    description: Path of the JSON config on the runner. Empty reads the env variable RUNNER_ROUTE_CONFIG.
+    required: false
+    default: ''
+  token:
+    description: >-
+      Token that can list the org's self-hosted runners (GET /orgs/{org}/actions/runners).
+      Empty reads the env variable RUNNER_ROUTE_TOKEN.
+    required: false
+    default: ''
+  org:
+    description: Organization whose self-hosted runners are listed.
+    required: false
+    default: ${{ github.repository_owner }}
+
+outputs:
+  runner:
+    description: >-
+      JSON for runs-on (read it with fromJSON(needs.<job>.outputs.runner)): the chosen target's
+      label array, or the config's fallback.
+    value: ${{ steps.route.outputs.runner }}
+  target:
+    description: Name of the chosen target, or `fallback`.
+    value: ${{ steps.route.outputs.target }}
+
+runs:
+  using: composite
+  steps:
+    - id: route
+      shell: bash
+      env:
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_ORG: ${{ inputs.org }}
+      run: bash "$GITHUB_ACTION_PATH/src/route.sh"

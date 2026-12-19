@@ -1,0 +1,93 @@
+name: Runner Route / Check
+
+# Lints and tests actions/runner-route, then runs the action itself against a stubbed
+# GitHub API (test/stub/curl) and uses its output as runs-on. Also called by
+# runner-route.publish.yml for a release tag.
+on:
+  pull_request:
+    paths:
+      - 'actions/runner-route/**'
+      - '.github/workflows/runner-route.*.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'actions/runner-route/**'
+      - '.github/workflows/runner-route.*.yml'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lint (shellcheck)
+        working-directory: actions/runner-route
+        run: shellcheck -x src/route.sh src/lib/*.sh test/run.sh test/lib.sh test/cases/*.sh test/stub/curl test/stub/jq-windows
+
+      - name: Unit tests
+        run: bash actions/runner-route/test/run.sh
+
+  action:
+    runs-on: ubuntu-latest
+    outputs:
+      runner: ${{ steps.chosen.outputs.runner }}
+      fallback: ${{ steps.fallback.outputs.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # One idle runner with the labels of the fixture's "spare" target; no status
+      # endpoint is served, so "fast" is skipped.
+      - name: Stub the GitHub API
+        run: |
+          stub="$RUNNER_TEMP/runner-route-stub"
+          mkdir -p "$stub/bin"
+          install -m 755 actions/runner-route/test/stub/curl "$stub/bin/curl"
+          jq -n '{total_count: 1, runners: [{id: 1, name: "a", status: "online", busy: false,
+            labels: [{name: "self-hosted"}, {name: "spare-box"}]}]}' >"$stub/runners.json"
+          echo "$GITHUB_API_URL/orgs/$GITHUB_REPOSITORY_OWNER/actions/runners?per_page=100&page=1 runners.json" >"$stub/routes"
+          echo "$stub/bin" >>"$GITHUB_PATH"
+          echo "STUB_DIR=$stub" >>"$GITHUB_ENV"
+
+      - id: chosen
+        name: Route (default profile)
+        uses: ./actions/runner-route
+        with:
+          config: actions/runner-route/test/fixtures/config.json
+          token: not-a-real-token
+
+      - id: fallback
+        name: Route (empty profile)
+        uses: ./actions/runner-route
+        env:
+          RUNNER_ROUTE_CONFIG: actions/runner-route/test/fixtures/config.json
+          RUNNER_ROUTE_TOKEN: not-a-real-token
+        with:
+          profile: none
+
+      - name: Check the outputs
+        env:
+          CHOSEN_RUNNER: ${{ steps.chosen.outputs.runner }}
+          CHOSEN_TARGET: ${{ steps.chosen.outputs.target }}
+          FALLBACK_RUNNER: ${{ steps.fallback.outputs.runner }}
+          FALLBACK_TARGET: ${{ steps.fallback.outputs.target }}
+        run: |
+          set -x
+          [ "$CHOSEN_TARGET" = spare ]
+          [ "$CHOSEN_RUNNER" = '["self-hosted","spare-box"]' ]
+          [ "$FALLBACK_TARGET" = fallback ]
+          [ "$FALLBACK_RUNNER" = '"ubuntu-latest"' ]
+
+  # The output in the form the README shows: runs-on of a later job.
+  uses-output:
+    needs: action
+    runs-on: ${{ fromJSON(needs.action.outputs.fallback) }}
+    steps:
+      - name: Report
+        run: echo "running on ${{ runner.name }} (${{ runner.os }})"

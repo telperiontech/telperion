@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Stub of curl for the runner-route tests. Answers from "$STUB_DIR/routes", one route a line:
+#   <url> <answer> [<http code>]
+# where <answer> is a file under $STUB_DIR (sent as the body, code 200 unless given) or
+# @exit:<n> (curl fails with exit code n, e.g. 28 for a timeout). An unknown URL fails
+# with exit 6 (could not resolve host). Each call appends "<url> auth=<yes|no>" to
+# "$STUB_DIR/calls"; auth=yes when a header file with a bearer token was passed.
+set -euo pipefail
+
+out="" write="" url="" auth="no"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift 2 ;;
+    -w) write="$2"; shift 2 ;;
+    --max-time) shift 2 ;;
+    -H)
+      if [ "${2#@}" != "$2" ] && grep -q '^Authorization: Bearer ' "${2#@}"; then
+        auth="yes"
+        cp "${2#@}" "$STUB_DIR/last-auth-header"
+      fi
+      shift 2
+      ;;
+    -*) shift ;;
+    *) url="$1"; shift ;;
+  esac
+done
+
+printf '%s auth=%s\n' "$url" "$auth" >>"$STUB_DIR/calls"
+
+route="$(awk -v u="$url" '$1 == u { print; exit }' "$STUB_DIR/routes")"
+[ -n "$route" ] || { echo "curl: (6) Could not resolve host" >&2; exit 6; }
+read -r _ answer code <<<"$route"
+
+case "$answer" in
+  @exit:*) exit "${answer#@exit:}" ;;
+esac
+cp "$STUB_DIR/$answer" "${out:-/dev/stdout}"
+[ -z "$write" ] || printf '%s' "${code:-200}"

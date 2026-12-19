@@ -1,0 +1,19 @@
+{
+  "fallback": "ubuntu-latest",
+  "targets": {
+    "fast": {
+      "labels": ["self-hosted", "fast-box"],
+      "status": {
+        "url": "https://status.example.test/status.json",
+        "max_age": 120,
+        "accept": ".power == \"ac\""
+      }
+    },
+    "spare": { "labels": ["self-hosted", "spare-box"] }
+  },
+  "profiles": {
+    "default": ["fast", "spare"],
+    "reverse": ["spare", "fast"],
+    "none": []
+  }
+}
