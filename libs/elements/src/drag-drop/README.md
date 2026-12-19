@@ -187,6 +187,9 @@ tp-drag {
 | ---------------- | -------------------------------------------------------- |
 | `--tp-drag-offset-x` | Horizontal offset of the dragged element from the pointer (`0px`). Inherited. |
 | `--tp-drag-offset-y` | Vertical offset of the dragged element from the pointer (`0px`). Inherited.   |
+| `--tp-drag-z-index` | The `z-index` of the element while dragged (`100`).                         |
+
+While dragged (and during the release animation) the element's `position`, `left`, `top`, `width`, `height` and `z-index` are `!important` rules of its shadow root, so your own rules for them (a grid cell's `position: relative`, say) apply only while it rests.
 
 While dragging, the element also exposes read-only geometry you can use in your own rules: `--tp-drag-width`, `--tp-drag-height`, `--tp-drag-left`, `--tp-drag-top` (start rectangle), `--tp-drag-x`, `--tp-drag-y` (grab point), `--tp-drag-cx`, `--tp-drag-cy` (current pointer) and, once a drop is accepted, `--tp-drag-target-width|height|left|top|right|bottom`.
 
@@ -194,7 +197,6 @@ While dragging, the element also exposes read-only geometry you can use in your 
 
 - **Always pass a rectangle to `acceptDrop()`.** Without one the release animation has nothing to animate to, so it never ends: the element stays `[dragging]` with `pointer-events: none`, and neither `tp-dropzone-drop-end` nor `tp-drag-end` fires. To accept and send the element back home, pass `event.dragTarget.deref().preDragData.boundingRect`.
 - **Don't use the `transition` shorthand on `<tp-drag>`.** The release animation relies on `transition-property`; a shorthand like `transition: background .2s` replaces it, the release doesn't animate, and the drag never finishes (same symptoms as above). Set `transition-duration` / `transition-timing-function` only.
-- **Don't set `position` on `<tp-drag>`.** The element switches to `position: fixed` while dragged; your own `position` rule would override that.
 - **Move elements on `tp-dropzone-drop-end`, not `tp-dropzone-drop`.** At `tp-dropzone-drop` the element is still being dragged and is about to animate.
 - **The placeholder is a copy.** `<tp-drag-clone>` copies the element's attributes (including `id` and `class`) and children. Prefer classes over ids for styling, and don't rely on listeners inside it.
 - **Unnamed elements are not filtered.** A `<tp-drag>` without `name` fires events on every drop zone, even ones with `accept`, but those zones don't get `[acceptabledrag]`. Give draggable elements a `name` when you use `accept`.

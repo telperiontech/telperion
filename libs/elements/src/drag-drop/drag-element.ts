@@ -48,6 +48,7 @@ declare global {
      *
      * @cssprop --tp-drag-offset-x - Horizontal offset of the dragged element from the pointer. Defaults to `0px`.
      * @cssprop --tp-drag-offset-y - Vertical offset of the dragged element from the pointer. Defaults to `0px`.
+     * @cssprop --tp-drag-z-index - The `z-index` of the element while dragged. Defaults to `100`.
      */
     "tp-drag": DragElement;
   }
@@ -106,30 +107,35 @@ export class DragElement extends LitElement {
       transition-property: none;
     }
 
+    /*
+     * The geometry of a drag is !important: an important rule of the shadow root beats the page's normal
+     * rules, so a consumer's own position, left, top, width or height (e.g. a grid cell's position: relative)
+     * cannot turn the fixed positioning into an offset.
+     */
     :host([draggingstrategy="move"][dragging]),
     :host([draggingstrategy="copyMove"][dragging]) {
-      position: fixed;
-      width: var(--tp-drag-width);
-      height: var(--tp-drag-height);
-      left: calc(var(--tp-drag-left) + var(--tp-drag-diff-x) + var(--tp-drag-offset-x));
-      top: calc(var(--tp-drag-top) + var(--tp-drag-diff-y) + var(--tp-drag-offset-y));
+      position: fixed !important;
+      width: var(--tp-drag-width) !important;
+      height: var(--tp-drag-height) !important;
+      left: calc(var(--tp-drag-left) + var(--tp-drag-diff-x) + var(--tp-drag-offset-x)) !important;
+      top: calc(var(--tp-drag-top) + var(--tp-drag-diff-y) + var(--tp-drag-offset-y)) !important;
       transform-origin: calc(var(--tp-drag-x) - var(--tp-drag-left)) calc(var(--tp-drag-y) - var(--tp-drag-top));
-      z-index: 100;
+      z-index: var(--tp-drag-z-index, 100) !important;
     }
 
     :host([draggingstrategy="move"][dragend]),
     :host([draggingstrategy="copyMove"][dragend]) {
-      left: var(--tp-drag-left);
-      top: var(--tp-drag-top);
-      transition-property: all;
+      left: var(--tp-drag-left) !important;
+      top: var(--tp-drag-top) !important;
+      transition-property: all !important;
     }
 
     :host([draggingstrategy="move"][dragend][dropaccepted]),
     :host([draggingstrategy="copyMove"][dragend][dropaccepted]) {
-      left: var(--tp-drag-target-left);
-      top: var(--tp-drag-target-top);
-      width: var(--tp-drag-target-width);
-      height: var(--tp-drag-target-height);
+      left: var(--tp-drag-target-left) !important;
+      top: var(--tp-drag-target-top) !important;
+      width: var(--tp-drag-target-width) !important;
+      height: var(--tp-drag-target-height) !important;
     }
   `;
 
@@ -499,6 +505,7 @@ export class DragElement extends LitElement {
    */
   #shouldHandleEvent(event: DragEvent): boolean {
     if (this.disabled) return false;
+
     if (!this.#handles.size) return true;
 
     if (this.#handles.has(event.target as DragHandleElement)) return true;
