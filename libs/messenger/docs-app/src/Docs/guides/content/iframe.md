@@ -74,7 +74,7 @@ class AnyFrameHost extends IframeMessageHost {
 }
 ```
 
-Each frame numbers its requests on its own, so two frames can send the same `id`. The host keeps them apart by the posting window, and answers each window only with its own responses.
+Each frame numbers its requests on its own, so two frames can send the same `id`. The host keeps them apart by the posting window, and answers each window only with its own responses. It remembers a request's window only while the request runs: the route is forgotten when the request completes, and a request whose window has closed (its frame was removed) is stopped at its next response, so a long-lived host does not keep closed windows.
 
 ```mermaid
 sequenceDiagram
