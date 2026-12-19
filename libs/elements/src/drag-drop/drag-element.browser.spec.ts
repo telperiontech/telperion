@@ -124,4 +124,28 @@ describe("tp-drag", () => {
 
     expect(await ended).toBe(true);
   });
+
+  it("follows the pointer of the latest dragover when it is ahead of the last drag", async () => {
+    const element = await mount();
+    const before = element.getBoundingClientRect();
+
+    await start(element);
+    element.dispatchEvent(drag("drag", before.left + 10 + 5, before.top + 10 + 5));
+    document.body.dispatchEvent(drag("dragover", before.left + 10 + 20, before.top + 10 + 30));
+
+    expect(element.getBoundingClientRect().left).toBeCloseTo(before.left + 20, 0);
+    expect(element.getBoundingClientRect().top).toBeCloseTo(before.top + 30, 0);
+  });
+
+  it("stays where it is on a drag at (0, 0)", async () => {
+    const element = await mount();
+    const before = element.getBoundingClientRect();
+
+    await start(element);
+    element.dispatchEvent(drag("drag", before.left + 10 + 5, before.top + 10 + 5));
+    element.dispatchEvent(drag("drag", 0, 0));
+
+    expect(element.getBoundingClientRect().left).toBeCloseTo(before.left + 5, 0);
+    expect(element.getBoundingClientRect().top).toBeCloseTo(before.top + 5, 0);
+  });
 });

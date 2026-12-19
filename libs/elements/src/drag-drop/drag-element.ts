@@ -418,16 +418,27 @@ export class DragElement extends LitElement {
   }
 
   /**
-   * Handles the drag event.
-   * This updates the position of the element during dragging.
+   * Handles the drag event: the element follows the pointer.
    * @param event The drag event.
    */
   #handleDrag = (event: DragEvent) => {
-    const { x, y } = event;
-
-    this.style.setProperty('--tp-drag-cx', `${x}px`);
-    this.style.setProperty('--tp-drag-cy', `${y}px`);
+    this.#follow(event);
   };
+
+  /**
+   * Moves the element to the pointer of a `drag` or a document `dragover` event, whichever came last: the last
+   * `drag` can be one move behind the pointer, and a `dragover` is not. An event at (0, 0) is left out: Chrome
+   * sends its last `drag` at (0, 0) on some platforms, which would throw the element into the corner.
+   * @param event The drag or dragover event.
+   */
+  #follow({ x, y }: DragEvent) {
+    [{ x, y }]
+      .filter(point => point.x !== 0 || point.y !== 0)
+      .forEach(point => {
+        this.style.setProperty('--tp-drag-cx', `${point.x}px`);
+        this.style.setProperty('--tp-drag-cy', `${point.y}px`);
+      });
+  }
 
   /**
    * Handles the drop zone enter event.
@@ -496,12 +507,14 @@ export class DragElement extends LitElement {
   }
 
   /**
-   * Prevents the default dragover behavior to allow custom drag-and-drop handling.
+   * Prevents the default dragover behavior to allow custom drag-and-drop handling, and moves the element to
+   * the pointer (see {@link DragElement#follow}).
    * @param event The drag event.
    */
-  #preventDragOver(event: DragEvent) {
+  #preventDragOver = (event: DragEvent) => {
     event.preventDefault();
-  }
+    this.#follow(event);
+  };
 
   /**
    * Checks if the element should handle the drag event based on the target.

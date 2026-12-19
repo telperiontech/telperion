@@ -191,7 +191,7 @@ tp-drag {
 
 While dragged (and during the release animation) the element's `position`, `left`, `top`, `width`, `height` and `z-index` are `!important` rules of its shadow root, so your own rules for them (a grid cell's `position: relative`, say) apply only while it rests.
 
-While dragging, the element also exposes read-only geometry you can use in your own rules: `--tp-drag-width`, `--tp-drag-height`, `--tp-drag-left`, `--tp-drag-top` (start rectangle), `--tp-drag-x`, `--tp-drag-y` (grab point), `--tp-drag-cx`, `--tp-drag-cy` (current pointer) and, once a drop is accepted, `--tp-drag-target-width|height|left|top|right|bottom`.
+While dragging, the element also exposes read-only geometry you can use in your own rules: `--tp-drag-width`, `--tp-drag-height`, `--tp-drag-left`, `--tp-drag-top` (start rectangle), `--tp-drag-x`, `--tp-drag-y` (grab point), `--tp-drag-cx`, `--tp-drag-cy` (current pointer, from the latest `drag` or `dragover`; a `drag` at (0, 0), which Chrome sends last on some platforms, is left out) and, once a drop is accepted, `--tp-drag-target-width|height|left|top|right|bottom`.
 
 ## Gotchas
 
