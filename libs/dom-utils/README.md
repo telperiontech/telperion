@@ -30,7 +30,7 @@ pnpm add @telperion/dom-utils
 - 🍪 **`expireCookies`** — Expire cookies by name on the host and every parent domain, e.g. an analytics tag's after consent is taken back
 - 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
-- 🛎️ **Custom events** — `defineEvent` makes events that work like native ones, running their source only while listened; ready ones for scrolling, size changes, and pointer drags, along logical axes (`block`/`inline`, `start`/`end`)
+- 🛎️ **Custom events** — `defineEvent` makes events that work like native ones, running their source only while listened; ready ones for scrolling, size changes, pointer drags and close requests, along logical axes (`block`/`inline`, `start`/`end`)
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
@@ -45,7 +45,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | --- | --- | --- |
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/cookie` | `expireCookies` | `cookie/expire-cookies` |
-| `@telperion/dom-utils/custom-event` | `defineEvent`, `LogicalAxes` | `custom-event/define-event`, `custom-event/logical-axes`; the events, each imported for its side effect: `custom-event/scroll-events`, `custom-event/size-events`, `custom-event/pointer-drag-events` |
+| `@telperion/dom-utils/custom-event` | `defineEvent`, `LogicalAxes` | `custom-event/define-event`, `custom-event/logical-axes`; the events, each imported for its side effect: `custom-event/scroll-events`, `custom-event/size-events`, `custom-event/pointer-drag-events`, `custom-event/close-request-events` |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
@@ -400,6 +400,7 @@ same way.
 | | `tpscrolledge`: scrolling reached the start or the end of an axis (within 1px) | `{ axis, edge, position }` |
 | `custom-event/size-events` (elements) | `tpinlinegrow`, `tpinlineshrink`, `tpblockgrow`, `tpblockshrink`: the border-box size along that axis changed | `{ inline, block, previous: { inline, block } }` |
 | `custom-event/pointer-drag-events` (elements) | `tppointerdragstart` (past 4px), `tppointerdragmove` (once per frame), `tppointerdragend`, `tppointerdragcancel` | `{ phase, event, x, y, block, inline }`: the distance from where the pointer went down |
+| `custom-event/close-request-events` (documents, windows) | `tpcloserequest`: Esc or the Android back gesture, when nothing opened after listening took it | the `close` or `keydown` event |
 
 - A window or a document scrolls its `document.scrollingElement`. Scroll positions count from the start of
   each axis, so `rtl` and vertical pages read the same as `ltr` ones.
@@ -408,6 +409,10 @@ same way.
 - Pointer drags follow the primary pointer pressed with the main button, on its window, so it can leave the
   element; no pointer capture is taken. For touch, give the element `touch-action: none` (or `pan-y`, …), or
   the browser scrolls and the drag ends in `tppointerdragcancel`.
+- `tpcloserequest` uses a `CloseWatcher` of its own where the browser has one, in the platform's close
+  stack: dialogs, popovers and watchers opened after it close first. Listen early (at startup), so what opens
+  later stays above it. Without `CloseWatcher`, it is an Escape `keydown` on the target that no listener
+  before it prevented.
 
 ### Async iterators
 

@@ -115,6 +115,7 @@
     "cookie/",
     "cookie/expire-cookies",
     "custom-event/",
+    "custom-event/close-request-events",
     "custom-event/define-event",
     "custom-event/logical-axes",
     "custom-event/pointer-drag-events",
