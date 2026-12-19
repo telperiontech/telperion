@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { details } from '../../testing/custom-event';
+import { details } from '../../testing/event';
 import './close-request-events';
 
 /** A CloseWatcher the test closes: `latest` is the newest one that is not destroyed */

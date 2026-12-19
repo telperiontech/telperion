@@ -1,4 +1,4 @@
-// `iframe` is left out: it needs the optional peer `@telperion/messenger`; `custom-event` the optional peer `rxjs`
+// `iframe` is left out: it needs the optional peer `@telperion/messenger`
 export * from '@telperion/dom-utils/element';
 export * from '@telperion/dom-utils/cookie';
 export * from '@telperion/dom-utils/event';

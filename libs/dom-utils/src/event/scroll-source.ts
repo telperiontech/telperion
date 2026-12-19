@@ -1,5 +1,5 @@
-import { type Logical, LogicalAxes } from '@telperion/dom-utils/custom-event/logical-axes';
-import { perTarget } from '@telperion/dom-utils/custom-event/per-target';
+import { type Logical, LogicalAxes } from '@telperion/dom-utils/event/logical-axes';
+import { perTarget } from '@telperion/dom-utils/event/per-target';
 import { auditFrame } from '@telperion/rx-utils/operators/audit-frame';
 import { debounceTime, fromEvent, map, type Observable, share } from 'rxjs';
 

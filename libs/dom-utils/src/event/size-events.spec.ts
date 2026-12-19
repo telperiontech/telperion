@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { details } from '../../testing/custom-event';
+import { details } from '../../testing/event';
 import type { SizeChange } from './size-events';
 import './size-events';
 

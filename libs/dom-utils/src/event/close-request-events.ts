@@ -1,4 +1,4 @@
-import { defineEvent } from '@telperion/dom-utils/custom-event/define-event';
+import { defineEvent } from '@telperion/dom-utils/event/define-event';
 import { defer, filter, finalize, fromEvent, type Observable, repeat, take } from 'rxjs';
 
 /** The close request event and its `detail` (the `close` or `keydown` event behind it), on documents and windows */

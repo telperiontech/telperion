@@ -1,9 +1,9 @@
-import { defineEvent } from '@telperion/dom-utils/custom-event/define-event';
-import { type LogicalAxis, LogicalAxes, type LogicalEdge } from '@telperion/dom-utils/custom-event/logical-axes';
-import { type ScrollPosition, ScrollSource } from '@telperion/dom-utils/custom-event/scroll-source';
+import { defineEvent } from '@telperion/dom-utils/event/define-event';
+import { type LogicalAxis, LogicalAxes, type LogicalEdge } from '@telperion/dom-utils/event/logical-axes';
+import { type ScrollPosition, ScrollSource } from '@telperion/dom-utils/event/scroll-source';
 import { defer, distinctUntilChanged, filter, map, merge, type Observable, pairwise, skip, startWith } from 'rxjs';
 
-export type { ScrollPosition } from '@telperion/dom-utils/custom-event/scroll-source';
+export type { ScrollPosition } from '@telperion/dom-utils/event/scroll-source';
 
 /** The `detail` of `tpscrollturn`: scrolling along `axis` turned from one end to the other */
 export interface ScrollTurn {

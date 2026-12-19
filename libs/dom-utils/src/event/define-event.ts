@@ -1,6 +1,6 @@
-import { EventListenerHook, type EventSource } from '@telperion/dom-utils/custom-event/event-listener-hook';
+import { EventListenerHook, type EventSource } from '@telperion/dom-utils/event/event-listener-hook';
 
-export type { EventSource } from '@telperion/dom-utils/custom-event/event-listener-hook';
+export type { EventSource } from '@telperion/dom-utils/event/event-listener-hook';
 
 /**
  * Defines a custom event that works like a native one: `element.addEventListener(type, listener)` receives a
@@ -21,7 +21,7 @@ export type { EventSource } from '@telperion/dom-utils/custom-event/event-listen
  * `on<type>` properties are not defined.
  *
  * ```ts
- * import { defineEvent } from '@telperion/dom-utils/custom-event';
+ * import { defineEvent } from '@telperion/dom-utils/event';
  * import { fromEvent, map } from 'rxjs';
  *
  * defineEvent('tpwheelup', target => fromEvent<WheelEvent>(target, 'wheel').pipe(filter(({ deltaY }) => deltaY < 0)));

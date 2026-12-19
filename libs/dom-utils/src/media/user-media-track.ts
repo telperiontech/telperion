@@ -1,7 +1,7 @@
 import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable-generator';
 import { untilAborted } from '@telperion/js-utils/promise/until-aborted';
 
-import { events } from '@telperion/dom-utils/event/events';
+import { events } from '@telperion/dom-utils/event/event-iterator';
 
 /**
  * Constraints of exactly one kind of track, so `getUserMedia` returns one track

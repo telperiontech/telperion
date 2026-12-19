@@ -35,18 +35,17 @@ pnpm add @telperion/dom-utils
 - 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
-- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators and `IndexedDb`); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs`, and `@telperion/dom-utils/custom-event` needs `rxjs` and `@telperion/rx-utils` (optional peer dependencies)
+- 🪶 Runtime dependencies: `tslib`, and the tree-shakable `@telperion/js-utils` (async iterators, `IndexedDb`) and `@telperion/rx-utils` (custom events); `rxjs` is a peer dependency, and only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` (optional peer dependency)
 
 ## Entry points
 
-Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`) and `custom-event` (which needs the optional `rxjs` and `@telperion/rx-utils`).
+Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`). The `event/*-events` files define their events when imported, so they are imported one by one and left out of `event` and the root.
 
 | Entry point | Exports | Files |
 | --- | --- | --- |
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/cookie` | `expireCookies` | `cookie/expire-cookies` |
-| `@telperion/dom-utils/custom-event` | `defineEvent`, `LogicalAxes` | `custom-event/define-event`, `custom-event/logical-axes`; the events, each imported for its side effect: `custom-event/scroll-events`, `custom-event/size-events`, `custom-event/pointer-drag-events`, `custom-event/close-request-events` |
-| `@telperion/dom-utils/event` | `events` | `event/events` |
+| `@telperion/dom-utils/event` | `events`, `defineEvent`, `LogicalAxes` | `event/event-iterator`, `event/define-event`, `event/logical-axes`; the events, each imported for its side effect: `event/scroll-events`, `event/size-events`, `event/pointer-drag-events`, `event/close-request-events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
@@ -54,6 +53,11 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
 | `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
+
+### Migrating from 2.x
+
+- `rxjs` is a required peer dependency now (it was optional): install it.
+- `@telperion/dom-utils/event/events` is `@telperion/dom-utils/event/event-iterator`; `events()` itself and the `event` and root imports are unchanged.
 
 ### Migrating from 1.x
 
@@ -65,7 +69,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/dom-clone` | `@telperion/dom-utils/element/dom-clone` |
 | `@telperion/dom-utils/element-size` | `@telperion/dom-utils/element/element-size` |
 | `@telperion/dom-utils/anchor-position[/…]` | `@telperion/dom-utils/element/anchor-position[/…]` |
-| `@telperion/dom-utils/events` | `@telperion/dom-utils/event/events` |
+| `@telperion/dom-utils/events` | `@telperion/dom-utils/event/event-iterator` (3.x; `event/events` in 2.x) |
 | `@telperion/dom-utils/media-devices` | `@telperion/dom-utils/media/media-devices` |
 | `@telperion/dom-utils/user-media-track` | `@telperion/dom-utils/media/user-media-track` |
 | `@telperion/dom-utils/audio-level[/audio-level]` | `@telperion/dom-utils/media/audio[/audio-level]` |
@@ -353,7 +357,7 @@ Defines a custom event that works like a native one. `element.addEventListener(t
 it has listeners for the type:
 
 ```typescript
-import { defineEvent } from '@telperion/dom-utils/custom-event';
+import { defineEvent } from '@telperion/dom-utils/event';
 import { filter, fromEvent } from 'rxjs';
 
 defineEvent('tpwheelup', target => fromEvent<WheelEvent>(target, 'wheel').pipe(filter(({ deltaY }) => deltaY < 0)));
@@ -372,17 +376,17 @@ controller.abort(); // the last listener left: the wheel listener is removed too
   meet a future native event. `on<type>` properties are not defined.
 - The first call wraps `EventTarget.prototype.addEventListener` and `removeEventListener` of the realm (each
   window, iframe and worker has its own) once; other types pass straight through to the platform.
-- Needs `rxjs` (optional peer dependency). A source that reports a state per frame can end with
+- A source that reports a state per frame can end with
   `auditFrame()` from `@telperion/rx-utils/operators`.
 
 ### Ready custom events
 
 Import a group once (for its side effect, e.g. in the app's entry file) and listen as to any native event.
 The import also adds the events to `ElementEventMap` (and, where they apply, `DocumentEventMap` and
-`WindowEventMap`), so `event.detail` is typed. They need `rxjs` and `@telperion/rx-utils`.
+`WindowEventMap`), so `event.detail` is typed.
 
 ```typescript
-import '@telperion/dom-utils/custom-event/scroll-events';
+import '@telperion/dom-utils/event/scroll-events';
 
 list.addEventListener('tpscrollturn', ({ detail }) => toolbar.toggleAttribute('hidden', detail.to === 'end'));
 ```
@@ -394,13 +398,13 @@ same way.
 
 | Import | Events | `detail` |
 | --- | --- | --- |
-| `custom-event/scroll-events` (elements, documents, windows) | `tpscrollblockstart`, `tpscrollblockend`, `tpscrollinlinestart`, `tpscrollinlineend`: scrolling toward that end, once per frame | `ScrollPosition`: `{ block, inline, range: { block, inline } }` |
+| `event/scroll-events` (elements, documents, windows) | `tpscrollblockstart`, `tpscrollblockend`, `tpscrollinlinestart`, `tpscrollinlineend`: scrolling toward that end, once per frame | `ScrollPosition`: `{ block, inline, range: { block, inline } }` |
 | | `tpscrollturn`: scrolling along an axis turned toward its other end | `{ axis, from, to, position }` |
 | | `tpscrollbegin`, `tpscrollstop`: scrolling began, stopped (`scrollend`, or 150 ms of quiet where the browser has none) | `ScrollPosition` |
 | | `tpscrolledge`: scrolling reached the start or the end of an axis (within 1px) | `{ axis, edge, position }` |
-| `custom-event/size-events` (elements) | `tpinlinegrow`, `tpinlineshrink`, `tpblockgrow`, `tpblockshrink`: the border-box size along that axis changed | `{ inline, block, previous: { inline, block } }` |
-| `custom-event/pointer-drag-events` (elements) | `tppointerdragstart` (past 4px), `tppointerdragmove` (once per frame), `tppointerdragend`, `tppointerdragcancel` | `{ phase, event, x, y, block, inline }`: the distance from where the pointer went down |
-| `custom-event/close-request-events` (documents, windows) | `tpcloserequest`: Esc or the Android back gesture, when nothing opened after listening took it | the `close` or `keydown` event |
+| `event/size-events` (elements) | `tpinlinegrow`, `tpinlineshrink`, `tpblockgrow`, `tpblockshrink`: the border-box size along that axis changed | `{ inline, block, previous: { inline, block } }` |
+| `event/pointer-drag-events` (elements) | `tppointerdragstart` (past 4px), `tppointerdragmove` (once per frame), `tppointerdragend`, `tppointerdragcancel` | `{ phase, event, x, y, block, inline }`: the distance from where the pointer went down |
+| `event/close-request-events` (documents, windows) | `tpcloserequest`: Esc or the Android back gesture, when nothing opened after listening took it | the `close` or `keydown` event |
 
 - A window or a document scrolls its `document.scrollingElement`. Scroll positions count from the start of
   each axis, so `rtl` and vertical pages read the same as `ltr` ones.
@@ -433,7 +437,7 @@ const devices$ = fromAbortable(signal => mediaDevices({ signal }));
 Iterates the events of a target. Listening starts at the call, so nothing before the first `next()` is missed. Events are queued in order; with `latestOnly: true` only the last one is kept.
 
 ```typescript
-import { events } from '@telperion/dom-utils/event/events';
+import { events } from '@telperion/dom-utils/event/event-iterator';
 
 for await (const event of events<KeyboardEvent>(window, 'keydown', { signal })) {
   if (event.key === 'Escape') break;

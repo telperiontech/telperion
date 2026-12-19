@@ -1,6 +1,6 @@
-import { defineEvent } from '@telperion/dom-utils/custom-event/define-event';
-import { type Logical, LogicalAxes } from '@telperion/dom-utils/custom-event/logical-axes';
-import { perTarget } from '@telperion/dom-utils/custom-event/per-target';
+import { defineEvent } from '@telperion/dom-utils/event/define-event';
+import { type Logical, LogicalAxes } from '@telperion/dom-utils/event/logical-axes';
+import { perTarget } from '@telperion/dom-utils/event/per-target';
 import { filter, map, Observable, pairwise, shareReplay } from 'rxjs';
 
 /** The `detail` of the size events: the element's border-box size along its logical axes, and the one before */

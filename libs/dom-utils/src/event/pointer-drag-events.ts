@@ -1,6 +1,6 @@
-import { defineEvent } from '@telperion/dom-utils/custom-event/define-event';
-import { type Logical, LogicalAxes } from '@telperion/dom-utils/custom-event/logical-axes';
-import { perTarget } from '@telperion/dom-utils/custom-event/per-target';
+import { defineEvent } from '@telperion/dom-utils/event/define-event';
+import { type Logical, LogicalAxes } from '@telperion/dom-utils/event/logical-axes';
+import { perTarget } from '@telperion/dom-utils/event/per-target';
 import { auditFrame } from '@telperion/rx-utils/operators/audit-frame';
 import { concat, filter, fromEvent, map, merge, type Observable, of, ReplaySubject, share, switchMap, take, takeUntil } from 'rxjs';
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeBrowser, FakeScroller } from '../../testing/custom-event';
+import { fakeBrowser, FakeScroller } from '../../testing/event';
 import { LogicalAxes } from './logical-axes';
 
 describe('LogicalAxes', () => {

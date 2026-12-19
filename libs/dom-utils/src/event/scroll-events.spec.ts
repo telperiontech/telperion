@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { details, fakeBrowser, FRAME, FakeScroller } from '../../testing/custom-event';
+import { details, fakeBrowser, FRAME, FakeScroller } from '../../testing/event';
 import type { ScrollEdge, ScrollPosition, ScrollTurn } from './scroll-events';
 import './scroll-events';
 import { ScrollSource } from './scroll-source';
