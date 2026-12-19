@@ -27,6 +27,7 @@ describe("importing the entries in Node", () => {
     ["popover", () => import("./popover/index")],
     ["portal", () => import("./portal/index")],
     ["qr", () => import("./qr/index")],
+    ["range", () => import("./range/index")],
     ["router", () => import("./router/index")],
     ["select", () => import("./select/index")],
     ["root entry", () => import("./index")],

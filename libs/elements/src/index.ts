@@ -18,6 +18,9 @@ export * from './popover';
 // Select components
 export * from './select';
 
+// Range slider
+export * from './range';
+
 // Button components
 export * from './button';
 

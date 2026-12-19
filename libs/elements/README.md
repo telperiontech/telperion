@@ -447,6 +447,30 @@ import "@telperion/elements/copy";
 
 ---
 
+### Range
+
+A form-associated slider for a number between `min` and `max`, like `<input type="range">` with parts to style.
+
+**Features:**
+- `role="slider"` with value, bounds and value text through `ElementInternals`; named by its `<label>`
+- Pointer drag anywhere on the track; Arrow keys, Page Up / Page Down, Home / End
+- Native `input` and `change` events; submitted with its form, restored on reset, disabled by a `<fieldset>`
+- Decimal-safe steps (`0.1 + 0.2` is `0.3`); `track`, `progress` and `thumb` parts and `--tp-range-fill`
+
+#### JS/TS
+```ts
+import "@telperion/elements/range";
+```
+
+#### HTML
+```html
+<label>Volume <tp-range name="volume" min="0" max="100" value="40"></tp-range></label>
+```
+
+[Range Documentation →](./src/range/README.md)
+
+---
+
 ### Announcer
 
 A polite live region that says each announcement to screen readers ("Saved", "3 results").
