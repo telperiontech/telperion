@@ -18,7 +18,7 @@ npm install @telperion/ng-pack
 
 **Import:** `@telperion/ng-pack/common`
 
-Common Angular pipes and directives for key-value data structures (`Map`, `Set`, plain objects), template iteration, and element observation.
+Common Angular pipes and directives for key-value data structures (`Map`, `Set`, plain objects), template iteration, element observation and focus.
 
 #### Key Features
 
@@ -28,6 +28,7 @@ Common Angular pipes and directives for key-value data structures (`Map`, `Set`,
 - 🔁 `times` pipe — generate `[0, 1, ..., n-1]` array for repeating template blocks
 - 💶 `money` pipe — an amount in minor units as money: `1900 | money: 'EUR'` is `€19.00`, `500 | money: 'JPY'` is `¥500`
 - 📐 `tngObserveSize` directive — observe element size via `ResizeObserver` with signal-based API
+- 🎯 `tngAutofocus` directive — focus an element once rendered (the next view of a menu) without stealing the focus from elsewhere
 - � `*tngUnless` structural directive — render a template when the expression is falsy (inverse of `*ngIf`)
 - �🗺️ Supports `Map`, `Set`, and plain objects
 - 🎯 Full type inference with overloaded signatures

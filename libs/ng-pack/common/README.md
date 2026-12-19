@@ -1,6 +1,6 @@
 # @telperion/ng-pack/common
 
-Common Angular pipes and directives for template iteration, key-value data structures, and element observation
+Common Angular pipes and directives for template iteration, key-value data structures, element observation and focus
 
 ## Motivation
 
@@ -384,6 +384,7 @@ export class ExampleComponent {
 | `TimesPipe` | Pipe (`times`) | Generates `[0, 1, ..., n-1]` array from a number |
 | `MoneyPipe` | Pipe (`money`) | Formats an amount in minor units as money in its currency |
 | `ObserveSizeDirective` | Directive (`tngObserveSize`) | Observes element size via `ResizeObserver` with signal-based API |
+| `AutofocusDirective` | Directive (`tngAutofocus`) | Focuses its element once rendered, without stealing the focus from elsewhere |
 | `UnlessDirective` | Directive (`*tngUnless`) | Structural directive that renders when the expression is falsy (inverse of `*ngIf`) |
 | `KeyValue<K, V>` | Interface | Shape of entries pipe output items |
 | `UnlessContext<T>` | Interface | Shape of the template context for `*tngUnless` |

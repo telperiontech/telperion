@@ -46,6 +46,7 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 
 ## `@telperion/ng-pack/common`
 
+- `AutofocusDirective` *class* — Focuses its element once it is rendered: for content that replaces what had the focus, such as the next view of a menu or a step of a wizard, where the `autofocus` attribute does nothing (the browser honours it only when a page loads or a dialog opens).
 - `EntriesPipe` *class* — Angular pipe that lists the entries of a `Map`, a `Set` or a plain object as `{ key, value }` pairs, in insertion order (unlike Angular's `keyvalue` pipe, which sorts them).
 - `KeysPipe` *class* — Angular pipe that lists the keys of a `Map`, a `Set` or a plain object, so a template can loop over them.
 - `KeyValue` *interface* — An entry of the `entries` pipe
