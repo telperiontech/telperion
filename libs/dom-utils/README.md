@@ -30,20 +30,22 @@ pnpm add @telperion/dom-utils
 - 🍪 **`expireCookies`** — Expire cookies by name on the host and every parent domain, e.g. an analytics tag's after consent is taken back
 - 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- 🛎️ **`defineEvent`** — Custom events that work like native ones: `addEventListener('tpscrolldown', …)` runs their source only while the element has listeners
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
-- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators and `IndexedDb`); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs` (optional peer dependencies)
+- 0️⃣ No runtime dependencies other than `tslib` and the tree-shakable `@telperion/js-utils` (used by the async iterators and `IndexedDb`); only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` and `rxjs`, and `@telperion/dom-utils/custom-event` needs `rxjs` (optional peer dependencies)
 
 ## Entry points
 
-Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`).
+Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`) and `custom-event` (which needs the optional `rxjs`).
 
 | Entry point | Exports | Files |
 | --- | --- | --- |
 | `@telperion/dom-utils/element` | `getParents`, `DomClone`, `elementSize`, `anchorPosition`, `placeAnchored` | `element/get-parents`, `element/dom-clone`, `element/element-size`, `element/anchor-position` (`/anchor-position`, `/anchor-placement`) |
 | `@telperion/dom-utils/cookie` | `expireCookies` | `cookie/expire-cookies` |
+| `@telperion/dom-utils/custom-event` | `defineEvent` | `custom-event/define-event` |
 | `@telperion/dom-utils/event` | `events` | `event/events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
@@ -343,6 +345,35 @@ interface StorageUsage {
 - They read `globalThis.navigator`, never `window` or `document`, so they run in windows, workers and Service Workers. `persist()` exists only in windows: in a worker `persistStorage` resolves with `null`; call it from a page.
 - `storageUsages` reads once right away and then `interval` milliseconds (default `30_000`) after the loop asks for the next value; browsers fire no event when usage changes. It follows the [async iterator](#async-iterators) rules: aborting `signal`, `break` and `return()` end it at once and clear the timer.
 - Browsers round `usage` and `quota` and may pad `usage`, so treat them as an estimate; a missing number counts as `0`.
+
+### `defineEvent`
+
+Defines a custom event that works like a native one. `element.addEventListener(type, listener)` receives a
+`CustomEvent` whose `detail` is each value of `source(element)`, and the source runs on that element only while
+it has listeners for the type:
+
+```typescript
+import { defineEvent } from '@telperion/dom-utils/custom-event';
+import { filter, fromEvent } from 'rxjs';
+
+defineEvent('tpwheelup', target => fromEvent<WheelEvent>(target, 'wheel').pipe(filter(({ deltaY }) => deltaY < 0)));
+
+const controller = new AbortController();
+
+list.addEventListener('tpwheelup', event => console.log((event as CustomEvent<WheelEvent>).detail), { signal: controller.signal });
+controller.abort(); // the last listener left: the wheel listener is removed too
+```
+
+- The first listener for the type on a target subscribes `source(target)`, and the last one leaving unsubscribes
+  it: removed, `once` after its call, or its `signal` aborted. Other targets and types cost nothing.
+- Listeners count as the platform counts them: the same listener with the same `capture` is one.
+- The event is dispatched on the target and does not bubble.
+- Name it as native events are named, all lowercase, with a prefix of your own (`tpscrolldown`), so it does not
+  meet a future native event. `on<type>` properties are not defined.
+- The first call wraps `EventTarget.prototype.addEventListener` and `removeEventListener` of the realm (each
+  window, iframe and worker has its own) once; other types pass straight through to the platform.
+- Needs `rxjs` (optional peer dependency). A source that reports a state per frame can end with
+  `auditFrame()` from `@telperion/rx-utils/operators`.
 
 ### Async iterators
 

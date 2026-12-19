@@ -106,6 +106,8 @@
     "element/get-parents",
     "cookie/",
     "cookie/expire-cookies",
+    "custom-event/",
+    "custom-event/define-event",
     "event/",
     "event/events",
     "file/",

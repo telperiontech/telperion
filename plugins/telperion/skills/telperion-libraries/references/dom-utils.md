@@ -13,6 +13,11 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `expireCookies` *function* — Expires the cookies whose names match, wherever they may have been set: host-only, and for the host and every parent domain (`app.example.com`, `example.com`, `com`), for each of the given paths.
 - `ExpireCookiesOptions` *interface* — Options of {@link expireCookies}
 
+## `@telperion/dom-utils/custom-event`
+
+- `defineEvent` *function* — Defines a custom event that works like a native one: `element.addEventListener(type, listener)` receives a `CustomEvent` whose `detail` is each value of `source(element)`, and the source runs on that element only while it has listeners for the type.
+- `EventSource` *type* — What a defined event's values become: the `detail` of the event dispatched on the target
+
 ## `@telperion/dom-utils/element`
 
 - `AnchorAxisPlacement` *interface* — Which point of the floating element meets which point of the anchor on one axis

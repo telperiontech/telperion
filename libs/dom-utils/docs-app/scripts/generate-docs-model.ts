@@ -18,6 +18,7 @@ generateApiModel({
 	out: 'libs/dom-utils/docs-app/src/generated/docs-model.json',
 	categories: {
 		element: { title: 'Element', description: 'Ancestors, live clones, sizes and anchored positions of elements.' },
+		'custom-event': { title: 'Custom event', description: 'Custom events that work like native ones, running their source only while listened.' },
 		cookie: { title: 'Cookie', description: 'Expiring cookies on the host and every parent domain.' },
 		event: { title: 'Event', description: 'Events of a target as an async iterator.' },
 		file: { title: 'File', description: 'Saving a Blob the page received as a file download.' },
@@ -30,6 +31,7 @@ generateApiModel({
 	},
 	// Internal helpers, not exported from their entry points
 	exclude: [
+		'custom-event/event-listener-hook',
 		'media/audio/shared-audio-context',
 		'indexed-db/change-channel',
 		'indexed-db/cursor',
