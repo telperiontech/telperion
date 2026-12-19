@@ -17,6 +17,10 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 
 - `defineEvent` *function* — Defines a custom event that works like a native one: `element.addEventListener(type, listener)` receives a `CustomEvent` whose `detail` is each value of `source(element)`, and the source runs on that element only while it has listeners for the type.
 - `EventSource` *type* — What a defined event's values become: the `detail` of the event dispatched on the target
+- `Logical` *interface* — A distance along each logical axis of an element: positive from start toward end
+- `LogicalAxes` *class* — Maps physical distances (x to the right, y down) onto the logical axes of an element, by its `writing-mode` and `direction`: in `vertical-rl` the block axis runs right to left, in `rtl` the inline axis runs right to left, and so on.
+- `LogicalAxis` *type* — One of the two logical axes: `block` runs across lines (down in horizontal text), `inline` along them
+- `LogicalEdge` *type* — One end of a logical axis
 
 ## `@telperion/dom-utils/element`
 

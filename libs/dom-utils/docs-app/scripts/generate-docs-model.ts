@@ -32,6 +32,8 @@ generateApiModel({
 	// Internal helpers, not exported from their entry points
 	exclude: [
 		'custom-event/event-listener-hook',
+		'custom-event/per-target',
+		'custom-event/scroll-source',
 		'media/audio/shared-audio-context',
 		'indexed-db/change-channel',
 		'indexed-db/cursor',
