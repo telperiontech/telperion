@@ -23,6 +23,7 @@
     "static/async-iterator",
     "operators/",
     "operators/alongside",
+    "operators/audit-frame",
     "operators/collect-by-key",
     "operators/debounce-time-buffer",
     "operators/detect-final",

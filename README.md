@@ -91,6 +91,13 @@ Pre-built CSS Paint API (Houdini) worklets for modern web development. Create st
 
 **Highlights**: CSS Houdini, Paint worklets, Visual effects, Animated gradients
 
+#### [@telperion/palette](https://www.npmjs.com/package/@telperion/palette)
+[![npm](https://img.shields.io/npm/v/@telperion/palette.svg)](https://www.npmjs.com/package/@telperion/palette)
+
+The colour palette of a design system as CSS custom properties: a Sass mixin writes every base colour's shades mixed in OKLab (static, or `color-mix()` at runtime), a readable text colour on each, a neutral scale and light/dark semantic colours, with the `--tp-color-*` names `@telperion/elements` reads. `ThemePalette` computes the same colours in TypeScript, so tests can check WCAG contrast without a browser.
+
+**Highlights**: Design tokens, OKLab shades, Sass, light-dark(), WCAG contrast checks
+
 #### [@telperion/reactive-storage](https://www.npmjs.com/package/@telperion/reactive-storage)
 [![npm](https://img.shields.io/npm/v/@telperion/reactive-storage.svg)](https://www.npmjs.com/package/@telperion/reactive-storage)
 
@@ -288,6 +295,9 @@ npm install @telperion/messenger
 
 # Paint API worklets
 npm install @telperion/paintlet
+
+# Colour palette (Sass + TypeScript)
+npm install @telperion/palette
 ```
 
 ### Usage Examples
@@ -361,6 +371,7 @@ telperion/
 │   ├── dom-utils/             # DOM utilities
 │   ├── elements/              # Web components
 │   ├── paintlet/              # CSS Paint API worklets
+│   ├── palette/               # Colour palette (Sass mixin + TS)
 │   ├── ng-pack/               # Angular utilities
 │   ├── ng-ui/                 # Angular UI building blocks
 │   ├── nest-pack/             # NestJS utilities

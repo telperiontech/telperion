@@ -7,8 +7,6 @@ import { Message } from '../message.interface';
 import { GET_NEW_ID, RESPONSES$, SEND } from '../selectors';
 import { DEFAULT_CONNECTION_NAME } from './default-connection-name';
 
-const RANDOM_ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-const RANDOM_ID_CHARS_LENGTH = RANDOM_ID_CHARS.length;
 const PORT = Symbol('Port');
 
 interface Connection {
@@ -17,7 +15,7 @@ interface Connection {
 }
 
 /**
- * Sends requests from a content script or a popup to the {@link ChromeMessageHost} of the extension,
+ * Sends requests from any extension context (a content script, a popup, an offscreen document) to the {@link ChromeMessageHost} of the extension,
  * over a `chrome.runtime` port named `name`. Clients with the same name share one port.
  */
 export class ChromeMessageClient extends MessageClient {
@@ -48,13 +46,8 @@ export class ChromeMessageClient extends MessageClient {
     this[PORT].postMessage(message);
   }
 
+  /** A random UUID: unique across every context of the extension */
   protected [GET_NEW_ID](): string {
-    let result = '' + Date.now();
-
-    for (let i = 0; i < 10; i++) {
-      result += RANDOM_ID_CHARS.charAt(Math.floor(Math.random() * RANDOM_ID_CHARS_LENGTH));
-    }
-
-    return result;
+    return crypto.randomUUID();
   }
 }

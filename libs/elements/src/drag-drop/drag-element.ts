@@ -48,6 +48,7 @@ declare global {
      *
      * @cssprop --tp-drag-offset-x - Horizontal offset of the dragged element from the pointer. Defaults to `0px`.
      * @cssprop --tp-drag-offset-y - Vertical offset of the dragged element from the pointer. Defaults to `0px`.
+     * @cssprop --tp-drag-z-index - The `z-index` of the element while dragged. Defaults to `100`.
      */
     "tp-drag": DragElement;
   }
@@ -106,30 +107,35 @@ export class DragElement extends LitElement {
       transition-property: none;
     }
 
+    /*
+     * The geometry of a drag is !important: an important rule of the shadow root beats the page's normal
+     * rules, so a consumer's own position, left, top, width or height (e.g. a grid cell's position: relative)
+     * cannot turn the fixed positioning into an offset.
+     */
     :host([draggingstrategy="move"][dragging]),
     :host([draggingstrategy="copyMove"][dragging]) {
-      position: fixed;
-      width: var(--tp-drag-width);
-      height: var(--tp-drag-height);
-      left: calc(var(--tp-drag-left) + var(--tp-drag-diff-x) + var(--tp-drag-offset-x));
-      top: calc(var(--tp-drag-top) + var(--tp-drag-diff-y) + var(--tp-drag-offset-y));
+      position: fixed !important;
+      width: var(--tp-drag-width) !important;
+      height: var(--tp-drag-height) !important;
+      left: calc(var(--tp-drag-left) + var(--tp-drag-diff-x) + var(--tp-drag-offset-x)) !important;
+      top: calc(var(--tp-drag-top) + var(--tp-drag-diff-y) + var(--tp-drag-offset-y)) !important;
       transform-origin: calc(var(--tp-drag-x) - var(--tp-drag-left)) calc(var(--tp-drag-y) - var(--tp-drag-top));
-      z-index: 100;
+      z-index: var(--tp-drag-z-index, 100) !important;
     }
 
     :host([draggingstrategy="move"][dragend]),
     :host([draggingstrategy="copyMove"][dragend]) {
-      left: var(--tp-drag-left);
-      top: var(--tp-drag-top);
-      transition-property: all;
+      left: var(--tp-drag-left) !important;
+      top: var(--tp-drag-top) !important;
+      transition-property: all !important;
     }
 
     :host([draggingstrategy="move"][dragend][dropaccepted]),
     :host([draggingstrategy="copyMove"][dragend][dropaccepted]) {
-      left: var(--tp-drag-target-left);
-      top: var(--tp-drag-target-top);
-      width: var(--tp-drag-target-width);
-      height: var(--tp-drag-target-height);
+      left: var(--tp-drag-target-left) !important;
+      top: var(--tp-drag-target-top) !important;
+      width: var(--tp-drag-target-width) !important;
+      height: var(--tp-drag-target-height) !important;
     }
   `;
 
@@ -279,16 +285,13 @@ export class DragElement extends LitElement {
   }
 
   /**
-   * Accepts a drop zone and an optional rectangle for the drop area.
+   * Accepts a drop zone and the rectangle the element animates into.
    * @param dropzone The drop zone element being accepted.
-   * @param rect The bounding rectangle of the drop area.
-   * @returns
+   * @param rect The bounding rectangle of the drop area; without one, the element goes back where it started.
    */
-  [ACCEPT_DROP_PROP](dropzone: WeakRef<DropZoneElement>, rect?: DOMRect) {
+  [ACCEPT_DROP_PROP](dropzone: WeakRef<DropZoneElement>, rect: DOMRect = this.preDragData.boundingRect) {
     this.dropAccepted = true;
     this.#acceptedDropzone = dropzone;
-
-    if (!rect) return;
 
     const { width, height, left, right, top, bottom } = rect;
 
@@ -368,7 +371,6 @@ export class DragElement extends LitElement {
     document.removeEventListener('dragover', this.#preventDragOver);
     this.dragend = true;
 
-    const hasTransition = getComputedStyle(this).transitionDuration.match(/\d*\.?\d+/g)?.map(Number).some(num => num > 0);
     const clear = () => {
       if (this.replaceClone) this.clone?.remove();
 
@@ -400,21 +402,43 @@ export class DragElement extends LitElement {
       this.dispatchEvent(new DragDropEvent('tp-drag-end', { dragTarget: new WeakRef(this) }, event));
     };
 
-    if (hasTransition) this.addEventListener('transitionend', clear, { once: true });
-    else clear();
+    this.updateComplete.then(() => DragElement.released(this)).then(clear);
   };
 
   /**
-   * Handles the drag event.
-   * This updates the position of the element during dragging.
+   * Resolves when the release animation of the element itself has ended: its own CSS transitions (not those
+   * of its content), finished or cancelled. With nothing to animate (no transition, or it is released where it
+   * already is) it resolves at once. `getAnimations()` brings the style up to date first, so the transitions
+   * `[dragend]` starts are among them.
+   */
+  private static released(element: DragElement): Promise<unknown> {
+    return Promise.allSettled(element.getAnimations()
+      .filter(animation => animation instanceof CSSTransition)
+      .map(animation => animation.finished));
+  }
+
+  /**
+   * Handles the drag event: the element follows the pointer.
    * @param event The drag event.
    */
   #handleDrag = (event: DragEvent) => {
-    const { x, y } = event;
-
-    this.style.setProperty('--tp-drag-cx', `${x}px`);
-    this.style.setProperty('--tp-drag-cy', `${y}px`);
+    this.#follow(event);
   };
+
+  /**
+   * Moves the element to the pointer of a `drag` or a document `dragover` event, whichever came last: the last
+   * `drag` can be one move behind the pointer, and a `dragover` is not. An event at (0, 0) is left out: Chrome
+   * sends its last `drag` at (0, 0) on some platforms, which would throw the element into the corner.
+   * @param event The drag or dragover event.
+   */
+  #follow({ x, y }: DragEvent) {
+    [{ x, y }]
+      .filter(point => point.x !== 0 || point.y !== 0)
+      .forEach(point => {
+        this.style.setProperty('--tp-drag-cx', `${point.x}px`);
+        this.style.setProperty('--tp-drag-cy', `${point.y}px`);
+      });
+  }
 
   /**
    * Handles the drop zone enter event.
@@ -483,12 +507,14 @@ export class DragElement extends LitElement {
   }
 
   /**
-   * Prevents the default dragover behavior to allow custom drag-and-drop handling.
+   * Prevents the default dragover behavior to allow custom drag-and-drop handling, and moves the element to
+   * the pointer (see {@link DragElement#follow}).
    * @param event The drag event.
    */
-  #preventDragOver(event: DragEvent) {
+  #preventDragOver = (event: DragEvent) => {
     event.preventDefault();
-  }
+    this.#follow(event);
+  };
 
   /**
    * Checks if the element should handle the drag event based on the target.
@@ -499,6 +525,7 @@ export class DragElement extends LitElement {
    */
   #shouldHandleEvent(event: DragEvent): boolean {
     if (this.disabled) return false;
+
     if (!this.#handles.size) return true;
 
     if (this.#handles.has(event.target as DragHandleElement)) return true;

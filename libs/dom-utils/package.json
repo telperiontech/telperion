@@ -80,8 +80,13 @@
   "module": "./index.js",
   "main": "./index.cjs",
   "typings": "./index.d.ts",
+  "sideEffects": [
+    "**/event/*-events.js",
+    "**/event/*-events.cjs"
+  ],
   "dependencies": {
     "@telperion/js-utils": "^4.17.0",
+    "@telperion/rx-utils": "^1.18.0",
     "tslib": "*"
   },
   "peerDependencies": {
@@ -90,9 +95,6 @@
   },
   "peerDependenciesMeta": {
     "@telperion/messenger": {
-      "optional": true
-    },
-    "rxjs": {
       "optional": true
     }
   },
@@ -107,7 +109,13 @@
     "cookie/",
     "cookie/expire-cookies",
     "event/",
-    "event/events",
+    "event/close-request-events",
+    "event/define-event",
+    "event/event-iterator",
+    "event/logical-axes",
+    "event/pointer-drag-events",
+    "event/scroll-events",
+    "event/size-events",
     "file/",
     "file/download-blob",
     "indexed-db/",

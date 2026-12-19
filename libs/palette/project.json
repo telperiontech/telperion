@@ -1,0 +1,35 @@
+{
+  "name": "palette",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/palette/src",
+  "projectType": "library",
+  "tags": ["publish:npm"],
+  "targets": {
+    "build": {
+      "executor": "@telperion/nx-utils:ts-builder",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "tsConfigPath": "libs/palette/tsconfig.lib.json",
+        "outputPath": "dist/libs/palette",
+        "name": "palette",
+        "formats": {
+          "esm": { "perFile": true, "flat": true },
+          "cjs": { "perFile": true, "flat": false },
+          "types": { "dts": true, "dcts": true }
+        }
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "libs/palette/jest.config.ts"
+      }
+    },
+    "publish/prepare/copy": {
+      "options": {
+        "input": ["libs/palette/README.md", "libs/palette/LICENSE", "libs/palette/src/_index.scss"]
+      }
+    }
+  }
+}

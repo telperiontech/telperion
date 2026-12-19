@@ -377,7 +377,7 @@ console.log(user.getAge()); // Time since creation
 
 ### Color
 
-Hex colours and the WCAG 2 contrast between them, e.g. to check that text stays readable on a brand colour.
+Hex colours, their OKLab mixes and the WCAG 2 contrast between them, e.g. to check that text stays readable on a brand colour or one of its shades.
 
 #### [Hex To RGB](https://open-source.telperion.tr/js-utils/color/hex-to-rgb)
 The red, green and blue channels (`0`–`255`) of a `#rrggbb` or `#rgb` colour, in any case. Anything else throws a `RangeError`.
@@ -387,6 +387,25 @@ import { hexToRgb } from "@telperion/js-utils/color";
 
 hexToRgb('#0f766e'); // [15, 118, 110]
 hexToRgb('#FFF'); // [255, 255, 255]
+```
+
+#### [RGB To Hex](https://open-source.telperion.tr/js-utils/color/rgb-to-hex)
+The lowercase `#rrggbb` of red, green and blue channels, each rounded and kept within `0`–`255`: the reverse of `hexToRgb`.
+
+```typescript
+import { rgbToHex } from "@telperion/js-utils/color";
+
+rgbToHex([15, 118, 110]); // '#0f766e'
+```
+
+#### [Mix OKLab](https://open-source.telperion.tr/js-utils/color/mix-oklab)
+Two colours mixed in OKLab as CSS `color-mix(in oklab, first <weight>, second)` computes them, clipped to sRGB and rounded to 8 bits a channel. `weight` is the share of the first colour, `0`–`1`. Use it to compute in code the shades a stylesheet mixes, e.g. to check their contrast in a test.
+
+```typescript
+import { contrastRatio, mixOklab } from "@telperion/js-utils/color";
+
+const shade = mixOklab('#1f5aa6', '#ffffff', 0.6); // '#789bcc': color-mix(in oklab, #1f5aa6 60%, white)
+contrastRatio(shade, '#111111'); // ≈ 6.62
 ```
 
 #### [Relative Luminance](https://open-source.telperion.tr/js-utils/color/relative-luminance)
@@ -543,6 +562,54 @@ const base = [1, 2, 5, {}, "x", "y"];
 base.map(of('hi')); // ["hi", "hi", "hi", "hi", "hi", "hi"]
 ```
 
+### Graph
+
+#### [Reachable](https://open-source.telperion.tr/js-utils/graph/reachable)
+The nodes reachable from the start nodes by following a `neighbours` function, the start included, in the order a breadth-first walk reaches them. Each node is visited once (linear time), and cycles end the walk. Nodes compare by `SameValueZero`, as in a `Set`.
+
+```typescript
+import { reachable } from "@telperion/js-utils/graph";
+
+const links = new Map([["a", ["b"]], ["b", ["c"]], ["c", ["a"]], ["d", []]]);
+
+reachable(["a"], node => links.get(node) ?? []); // Set { "a", "b", "c" }
+```
+
+#### [Connected](https://open-source.telperion.tr/js-utils/graph/connected)
+Whether the nodes form one piece: every node reachable from every other by steps to neighbours within the nodes. Neighbours outside the nodes are ignored, so `neighbours` may name empty places, such as every cell next to a grid cell. No nodes, or one, are connected.
+
+```typescript
+import { connected } from "@telperion/js-utils/graph";
+
+const beside = (key: string) => {
+  const [x, y] = key.split(",").map(Number);
+  return [`${x - 1},${y}`, `${x + 1},${y}`, `${x},${y - 1}`, `${x},${y + 1}`];
+};
+
+connected(["0,0", "1,0", "3,0"], beside); // false: "3,0" is apart
+```
+
+### Grid
+
+#### [Grid Map](https://open-source.telperion.tr/js-utils/grid/grid-map)
+An immutable map of values on a 2D grid of whole-number cells (`x` to the right, `y` down): a collection like `Map`, with the grid's own questions. Built on `KeyedMap`, cells keyed as `"x,y"`.
+
+```typescript
+import { GridMap } from "@telperion/js-utils/grid";
+
+const pages = GridMap.fromJSON({ "0,0": "home", "1,0": "news", "1,1": "mail" });
+
+pages.get(GridMap.step({ x: 0, y: 0 }, "right")); // "news"
+pages.neighbours({ x: 1, y: 0 }); // [{ x: 1, y: 1 }, { x: 0, y: 0 }]: below, then left
+pages.bounds(); // { left: 0, top: 0, right: 1, bottom: 1 }
+pages.delete({ x: 1, y: 0 }).connected(); // false: "mail" is cut off from "home"
+JSON.stringify(pages); // '{"0,0":"home","1,0":"news","1,1":"mail"}'
+```
+
+- `neighbours(point, directions?)`, `connected(directions?)` and `GridMap.direction(from, to, directions?)` go by the four sides (`GridMap.SIDES`) by default; pass `GridMap.AROUND` to count the corners too
+- `GridMap.step(point, direction, by?)`, `GridMap.key(point)` and `GridMap.point(key)` work on cells; `sorted()` lists the cells in reading order
+- `set` and `delete` return a new grid, or the same one when nothing changed; `toJSON()` and `GridMap.fromJSON()` keep insertion order
+
 ### Lattice
 
 Values ordered from wide to narrow, where `meet` gives the narrower of two and `join` the wider: limits that a plan, an organization and a team each narrow, visibility levels, allow and deny lists, feature flags, or merging replicas (a CRDT merge is a `join`). Domain words (settings, policy, entitlements) stay in the app; the library only knows the structure.
@@ -611,6 +678,23 @@ const second = new Map();
 second.set("b", 2);
 merge(first, second); // [{key: "a", value: 1}, {key: "b", value: 2}]
 ```
+
+#### [Keyed Map](https://open-source.telperion.tr/js-utils/map/keyed-map)
+An immutable map whose keys compare by a key of their own, `toKey(key)`, instead of by identity: points, dates, tuples or records as keys, where two equal values are the same key though they are different objects. `set` and `delete` return a new map. It implements `ReadonlyMap`; iteration yields the keys as they were set, in insertion order.
+
+```typescript
+import { KeyedMap } from "@telperion/js-utils/map";
+
+const days = KeyedMap.empty<Date, string>(date => date.toISOString().slice(0, 10));
+const planned = days.set(new Date("2026-12-24"), "Dinner");
+
+planned.get(new Date("2026-12-24T18:00Z")); // "Dinner": the same day, another Date
+days.size; // 0: earlier versions never change
+planned.set(new Date("2026-12-24"), "Dinner") === planned; // true: nothing changed
+```
+
+- `toKey` returns a primitive, compared by `SameValueZero` as in a `Map`; equal keys must give equal values
+- `set` and `delete` copy every entry; for large maps that change one entry per event, use `ShardedMap`
 
 #### [Sharded Map](https://open-source.telperion.tr/js-utils/map/sharded-map)
 An immutable map for reducers that change one entry per event. `set` and `delete` return a new map that copies only the shard holding the key and the shard index, instead of every entry as `new Map(map).set(key, value)` does; unchanged shards are shared between versions. It implements `ReadonlyMap`, so read-only code takes it like a `Map`.

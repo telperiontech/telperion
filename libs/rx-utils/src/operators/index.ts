@@ -1,4 +1,5 @@
 export * from './alongside';
+export * from './audit-frame';
 export * from './collect-by-key';
 export * from './debounce-time-buffer';
 export * from './detect-final';

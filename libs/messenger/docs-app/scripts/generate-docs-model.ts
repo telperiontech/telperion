@@ -34,7 +34,6 @@ generateApiModel({
 		'iframe/channel-path-splitter',
 		'iframe/default-channel-name',
 		'iframe/iframe.type',
-		'iframe/source-id-splitter',
 		'rtc/channel-controller',
 		'rtc/default-channel-name',
 		'rtc/initializer',

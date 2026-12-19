@@ -9,6 +9,7 @@ Helpers that keep template-driven form logic in the template.
 - 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
 - 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component. `tngResetTo="model"` brings back the `[ngModel]` values instead of `null`
 - ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
+- 🎚️ **`<tp-range ngModel>`** — `<tp-range>` from `@telperion/elements/range` as a form control: a number, reported on each move of the user
 - 🔽 **`<tp-select ngModel>`** — `<tp-select>` from `@telperion/elements/select` as a form control: a string (single) or `string[]` (multi), or any value with `<tp-option [ngValue]>`, only the user's picks mark it dirty, and `<tui-field>` shows its errors
 - 🧩 **`provideParentForm()`** — a component's controls join the form around it, for reusable groups of fields (an address, a plan's fields) shared by several forms
 - 📋 **`tngModelArray`** — rows of controls as an ordered array (`[{ id, name }, …]`, not an object keyed by row ids), with rows added and removed in the template
@@ -302,6 +303,43 @@ export class ItemFilter {
 | Touched | when focus leaves the select, or its list closes |
 | Disabled | the form's `disabled` sets the element's `disabled` |
 | Invalid submit | `tngValidSubmit` focuses it like any control (focus goes to its combobox) |
+
+## `RangeValueAccessorDirective`
+
+Selectors: `tp-range[ngModel]`, `tp-range[formControl]`, `tp-range[formControlName]`.
+
+The `ControlValueAccessor` for [`<tp-range>`](../../elements/src/range/README.md) from
+`@telperion/elements/range`, so the slider works in a form like a native `<input type="range">`.
+Import the directive next to `FormsModule` and load the element once
+(`import '@telperion/elements/range';`, with `CUSTOM_ELEMENTS_SCHEMA` in the component):
+
+```typescript
+import '@telperion/elements/range';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RangeValueAccessorDirective } from '@telperion/ng-pack/forms';
+
+@Component({
+  imports: [FormsModule, RangeValueAccessorDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <form>
+      <label>Volume <tp-range name="volume" min="0" max="100" [ngModel]="volume()"></tp-range></label>
+    </form>
+  `,
+})
+export class Mixer {
+  readonly volume = signal(40);
+}
+```
+
+- The value is a number: the element's value, clamped to its bounds and snapped to its step. `null`
+  (e.g. from `resetForm()`) puts the slider in the middle, as on a native range; a string from the
+  model is read as a number.
+- Every `input` of the user (each move of a drag, each key press) reports the new value; a written
+  value never marks the control dirty.
+- The control is touched when focus leaves the slider, and `disabled` from the form sets the
+  element's `disabled` attribute.
 
 ## `ModelArrayDirective` and `ModelItemDirective`
 

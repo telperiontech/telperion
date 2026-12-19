@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility, concurrency, concurrency limit, p-limit
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility, concurrency, concurrency limit, p-limit, graph, reachable, connected, breadth-first search, keyed map, value keys, grid, grid map, 2d grid, neighbours, oklab, color mix, rgb to hex
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -62,8 +62,10 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 - `contrastRatio` *function* — The WCAG 2 contrast ratio of two colours, from `1` (the same luminance) to `21` (black and white)
 - `hexToRgb` *function* — The red, green and blue channels of a hex colour
+- `mixOklab` *function* — Two colours mixed in OKLab, as CSS `color-mix(in oklab, first <weight>, second)` computes them
 - `relativeLuminance` *function* — The relative luminance of a colour, as WCAG 2 defines it: `0` for black, `1` for white
 - `Rgb` *type* — A colour as its red, green and blue channels, each `0`–`255`
+- `rgbToHex` *function* — The `#rrggbb` hex of a colour's red, green and blue channels
 - `WCAG_CONTRAST` *const* — The least contrast ratios WCAG 2 asks for, to compare with {@link contrastRatio }
 - `WcagContrastLevel` *type* — A level of {@link WCAG_CONTRAST}
 
@@ -99,6 +101,19 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `noop` *function* — Noop function * * * Example usage: ```typescript import { noop } from "@telperion/js-utils/function";
 - `of` *function* — Creates a function which returns the value given
 
+## `@telperion/js-utils/graph`
+
+- `connected` *function* — Whether every node of `nodes` can be reached from every other by steps to `neighbours` within `nodes`: one piece, not several. Neighbours outside `nodes` are ignored, so `neighbours` may name places that hold nothing (e.g. every cell next to a grid cell). No nodes, or one, are connected.
+- `reachable` *function* — The nodes reachable from `start` by following `neighbours`, `start` included: a breadth-first walk, in the order it reaches them (`start` first, then the nodes one step away, then two, …). Each node is visited once, so the walk takes linear time in the nodes and edges it reaches, and cycles end it.
+
+## `@telperion/js-utils/grid`
+
+- `GridBounds` *interface* — The smallest rectangle around the cells of a {@link GridMap}, edges included
+- `GridDirection` *type* — Which way a step on a {@link GridMap} goes: one of the four sides, or one of the four corners
+- `GridKey` *type* — The key of a cell in a {@link GridMap}'s JSON: `"x,y"`
+- `GridMap` *class* — An immutable map of values on a 2D grid of whole-number cells, a collection like `Map` with the grid's own questions: the neighbours of a cell (by the four sides, or with the corners too), steps in a direction, the bounds of what is filled, and whether the cells form one piece. Built on {@link KeyedMap}, with cells keyed as `"x,y"`; `toJSON()` and `GridMap.fromJSON()` store it as `{ "x,y": value }`.
+- `GridPoint` *interface* — A cell of a {@link GridMap}: a column `x` (growing to the right) and a row `y` (growing down), whole numbers
+
 ## `@telperion/js-utils/is-falsy`
 
 - `Falsy` *type* — The values JavaScript treats as `false`, as far as TypeScript can tell them apart (`NaN` is a `number`)
@@ -120,6 +135,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 ## `@telperion/js-utils/map`
 
+- `KeyedMap` *class* — An immutable map whose keys compare by a key of their own, `toKey(key)`, instead of by identity: points, dates, tuples or records as keys, where two equal values are the same key though they are different objects. `set` and `delete` return a new map; the map they were called on never changes.
 - `merge` *function* — Merges two maps
 - `ShardedMap` *class* — An immutable map for reducers that change one entry per event. `set` and `delete` return a new map that copies only the shard holding the key (about `size / shards` entries) and the shard index, instead of every entry as `new Map(map).set(key, value)` does; the unchanged shards are shared between versions. Reads go to a plain `Map`.
 - `ShardedMapOptions` *interface* — Options of a {@link ShardedMap}. Every version derived with `set` and `delete` keeps them.

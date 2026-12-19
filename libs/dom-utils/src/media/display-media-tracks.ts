@@ -3,7 +3,7 @@ import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable
 import { never } from '@telperion/js-utils/promise/never';
 import { untilAborted } from '@telperion/js-utils/promise/until-aborted';
 
-import { events } from '@telperion/dom-utils/event/events';
+import { events } from '@telperion/dom-utils/event/event-iterator';
 
 /**
  * The tracks of a screen capture, as {@link displayMediaTracks} yields them

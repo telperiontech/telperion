@@ -1,0 +1,136 @@
+# @telperion/palette
+
+[![npm version](https://badge.fury.io/js/%40telperion%2Fpalette.svg)](https://badge.fury.io/js/%40telperion%2Fpalette)
+[![npm downloads](https://img.shields.io/npm/dm/@telperion/palette.svg)](https://www.npmjs.com/package/@telperion/palette)
+
+The colour palette of a design system as CSS custom properties: every base colour with its shades mixed in
+OKLab, a readable text colour on each, a neutral scale, and semantic colours for light and dark. Written by a
+Sass mixin, and computed again in TypeScript from the same config, so a test can check that every text colour
+stays readable on its background without a browser.
+
+The default names are the `--tp-color-*` properties [`@telperion/elements`](https://www.npmjs.com/package/@telperion/elements)
+reads, so one `@include` themes its buttons, selects and the rest.
+
+## Installation
+
+```bash
+npm install @telperion/palette
+npm install -D sass   # Dart Sass 1.79 or later
+```
+
+## Sass
+
+```scss
+@use 'pkg:@telperion/palette/palette' as palette;
+
+:root {
+  color-scheme: light dark;
+
+  @include palette.palette(
+    (primary: #1f5aa6, secondary: #1f9ea6, success: #198038, warning: #f1c21b, danger: #da1e28),
+    $black: #111111,
+    $white: #ffffff
+  );
+
+  @include palette.schemes((
+    text: (black, neutral-40),
+    background: (neutral-40, neutral-910),
+    accent: (primary-500, primary-300),
+  ));
+}
+```
+
+`pkg:` URLs need Sass's Node package importer (`new NodePackageImporter()` in the JS API, `--pkg-importer=node`
+on the command line). Without it, add `node_modules` to Sass's load paths and `@use '@telperion/palette'`
+(the package's `_index.scss`).
+
+### `palette($colors, $black, $white, $prefix, $step, $mode)`
+
+| Parameter | Default      | Description |
+| --------- | ------------ | ----------- |
+| `$colors` |              | The base colours by name, e.g. `(primary: #1f5aa6)`. |
+| `$black`  | `#000000`    | The dark end of every scale. |
+| `$white`  | `#ffffff`    | The light end of every scale. |
+| `$prefix` | `'tp-color'` | The custom properties' prefix. |
+| `$step`   | `10`         | The distance between two shades: `10` gives 10, 20, … 990; `1` gives 1 … 999. |
+| `$mode`   | `static`     | `static`: Sass mixes every shade, the CSS holds plain colours. `runtime`: each shade is a `color-mix()` of the custom properties, so overriding `--tp-color-primary` at runtime moves its shades. |
+
+It writes, on the rule it is included in:
+
+| Property | Value |
+| -------- | ----- |
+| `--tp-color-black`, `--tp-color-white` | `$black`, `$white` |
+| `--tp-color-<name>` and `--tp-color-<name>-500` | the colour |
+| `--tp-color-<name>-<shade>` | below 500 mixed with white, above it with black, in OKLab (`300` is 60% colour, 40% white) |
+| `--tp-color-on-<name>` | `$black` or `$white`, whichever has the higher WCAG contrast on the colour |
+| `--tp-color-neutral-<shade>`, `--tp-color-neutral` | white (0) to black (1000); `neutral` is 500 |
+| `--tp-color-on-neutral`, `--tp-color-contrast`, `--tp-color-on-contrast` | the text colour on the neutral, black, and white on it |
+
+The `-500` is the colour itself, not a `var()` back to `--tp-color-<name>`: a semantic colour that points at a
+500 would otherwise make a cycle, and the browser drops every property in one. In `runtime` mode it is the
+`var()`, so the colour can be overridden. The `on-` colours are computed when Sass compiles, in both modes.
+
+Static mixing keeps the CSS free of a `color-mix()` per shade (some tools add an `@supports` fallback for each);
+runtime mode suits Tailwind's `@theme`, which writes only the variables the app uses.
+
+### `schemes($pairs, $prefix)`
+
+Semantic colours for light and dark: `--tp-color-<name>: light-dark(var(--tp-color-<light>), var(--tp-color-<dark>))`.
+Each pair names two palette tokens. `light-dark()` follows the element's `color-scheme`, so set
+`color-scheme: light dark` (or one of them) where the palette is used.
+
+### Functions
+
+`palette.mix-oklab($first, $second, $weight)` mixes as `color-mix(in oklab, …)`, rounded to 8-bit sRGB.
+`palette.contrast($first, $second)` is the WCAG 2 contrast ratio, `palette.luminance($color)` the relative
+luminance, and `palette.on($color, $black, $white)` the readable one of the two.
+
+## TypeScript
+
+`ThemePalette` computes the same colours from the same config: keep one config for both (e.g. a JSON file the
+stylesheet's values are copied from, or the spec that checks them).
+
+```typescript
+import { ThemePalette, WCAG_CONTRAST } from "@telperion/palette";
+
+const palette = new ThemePalette({
+  colors: { primary: "#1f5aa6", danger: "#da1e28" },
+  black: "#111111",
+  white: "#ffffff",
+  schemes: { text: ["black", "neutral-40"], background: ["neutral-40", "neutral-910"], accent: ["primary-500", "primary-300"] },
+});
+
+palette.color("primary-300"); // "#789bcc"
+palette.color("on-primary"); // "#ffffff"
+palette.color("text", "dark"); // "#f4f4f4"
+
+it("keeps every text colour readable", () => {
+  expect(palette.problems([
+    { text: "text", background: "background", minimum: WCAG_CONTRAST.AAA },
+    { text: "accent", background: "background" },
+    { text: "on-primary", background: "primary" },
+  ])).toEqual([]);
+});
+```
+
+| Member | Description |
+| ------ | ----------- |
+| `color(token, scheme?)` | The `#rrggbb` of a token: `primary`, `primary-300`, `neutral-40`, `on-primary`, `black`, `white`, `contrast` or a semantic colour (its `light` token by default). Throws a `RangeError` for a token the palette has not. |
+| `on(color)` | The readable text colour on a hex colour: the palette's black or white. |
+| `contrast(text, background, scheme?)` | The WCAG 2 contrast ratio of two tokens. |
+| `problems(pairs, schemes?)` | The pairs below their `minimum` (default `WCAG_CONTRAST.AA`, 4.5) in each scheme (default both), with their ratio: empty when all are readable. |
+| `black`, `white`, `names` | The ends, and the base colour names. |
+
+`WCAG_CONTRAST` and `contrastRatio` come from [`@telperion/js-utils/color`](https://www.npmjs.com/package/@telperion/js-utils),
+as does `mixOklab`, which mixes two colours as the browser does.
+
+## The `--tp-color-*` contract
+
+`@telperion/elements` reads `--tp-color-<name>` and `--tp-color-on-<name>` for the names in `TP_COLOR_NAMES`
+(`primary`, `secondary`, `tertiary`, `quaternary`, `success`, `warning`, `danger`), plus `--tp-color-black`,
+`--tp-color-white`, `--tp-color-neutral`, `--tp-color-contrast` and their `on-` colours. Give `palette()` colours with these
+names and the default prefix, and the elements follow the palette.
+
+## License
+
+MIT

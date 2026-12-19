@@ -12,6 +12,7 @@ describe("importing the entries in Node", () => {
   });
 
   it.each([
+    ["announcer", () => import("./announcer/index")],
     ["button", () => import("./button/index")],
     ["code", () => import("./code/code-element")],
     ["code/core", () => import("./code/code-core-element")],
@@ -26,6 +27,7 @@ describe("importing the entries in Node", () => {
     ["popover", () => import("./popover/index")],
     ["portal", () => import("./portal/index")],
     ["qr", () => import("./qr/index")],
+    ["range", () => import("./range/index")],
     ["router", () => import("./router/index")],
     ["select", () => import("./select/index")],
     ["root entry", () => import("./index")],

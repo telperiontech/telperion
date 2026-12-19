@@ -1,0 +1,46 @@
+{
+  "name": "@telperion/palette",
+  "version": "0.0.0",
+  "description": "Colour palettes for design systems: shades of each base colour mixed in OKLab (a Sass mixin, static or runtime), an automatic readable text colour on each, light and dark pairs, the --tp-color-* names @telperion/elements reads, and the same palette in TypeScript for WCAG contrast checks in tests",
+  "keywords": [
+    "palette",
+    "color",
+    "colour",
+    "theme",
+    "design tokens",
+    "css custom properties",
+    "sass",
+    "scss",
+    "oklab",
+    "color-mix",
+    "shades",
+    "light-dark",
+    "dark mode",
+    "contrast",
+    "wcag",
+    "accessibility"
+  ],
+  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/palette",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/palette"
+  },
+  "dependencies": {
+    "@telperion/js-utils": "^4.23.0"
+  },
+  "type": "module",
+  "module": "./index.js",
+  "main": "./index.cjs",
+  "typings": "./index.d.ts",
+  "sass": "./_index.scss",
+  "style": "./_index.scss",
+  "exports": {
+    "./palette.scss": "./_index.scss"
+  },
+  "_exports": [
+    "palette-config",
+    "theme-palette",
+    "tp-color"
+  ]
+}

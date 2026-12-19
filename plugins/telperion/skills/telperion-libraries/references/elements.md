@@ -2,16 +2,21 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
-Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode
+Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
 
 ## `@telperion/elements`
 
+- `AnnouncerElement` *class* — `<tp-announcer>` &mdash; a polite live region (`role="status"`) that says each announcement to screen readers: "Saved", "3 results", "Moved to column 2".
 - `DetailsSetElement` *class*
 - `OptionElement` *class*
+- `RangeBounds` *interface* — The bounds and step a `<tp-range>` value is kept in
+- `RangeElement` *class* — `<tp-range>` &mdash; a form-associated slider for a number between `min` and `max`, like `<input type="range">` with parts to style.
+- `RangeKeyboard` *class* — Keyboard model of `<tp-range>`, after the WAI-ARIA APG slider pattern: the value a key press moves to.
+- `RangeValue` *class* — The number model of `<tp-range>`, after the native `<input type="range">`: a value is clamped to `min`–`max` and snapped to the steps counted from `min`, rounded to the decimals of `min` and `step`, so `0.1 + 0.2` is `0.3` and not `0.30000000000000004`.
 - `SelectChangeEvent` *class* — Dispatched by `<tp-select>` whenever its selected option set changes.
 - `SelectedContentElement` *class*
 - `SelectElement` *class*

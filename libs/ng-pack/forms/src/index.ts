@@ -5,6 +5,7 @@ export { ModelItemDirective } from './model-item.directive';
 export { provideParentForm } from './provide-parent-form';
 export { ResetOnDirective } from './reset-on.directive';
 export { SelectOptionDirective } from './select-option.directive';
+export { RangeValueAccessorDirective } from './range-value-accessor.directive';
 export { type SelectCompareWith, SelectValueAccessorDirective } from './select-value-accessor.directive';
 export { ValidSubmitDirective } from './valid-submit.directive';
 export { ValueChangeDirective } from './value-change.directive';

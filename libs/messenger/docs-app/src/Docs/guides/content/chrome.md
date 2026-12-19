@@ -1,6 +1,6 @@
 ## Content scripts and the background
 
-In an extension, content scripts are clients and the background (service worker) is the host. They talk over `chrome.runtime` ports: each client connects to a port named after the connection, and the host listens for ports of that name.
+In an extension, content scripts, popups and offscreen documents are clients and the background (service worker) is the host. They talk over `chrome.runtime` ports: each client connects to a port named after the connection, and the host listens for ports of that name.
 
 ```mermaid
 flowchart LR
@@ -11,10 +11,10 @@ flowchart LR
     page31["Content script<br/>Page client"]
   end
   background["Background (service worker)<br/>Background host"]
-  popup["Popup: no tab"]
+  popup["Popup or offscreen document<br/>(no tab)"]
   page12 -- "port 'my-extension'" --> background
   page31 -- "port 'my-extension'" --> background
-  popup -. "not supported" .-> background
+  popup -- "port 'my-extension'" --> background
 ```
 
 ```mermaid
@@ -23,11 +23,11 @@ sequenceDiagram
   participant B as Background
   C->>B: chrome.runtime.connect({ name: "my-extension" })
   C->>B: { path: "fetchData", body: query, id }
-  Note over B: keeps the port under tab id 12
+  Note over B: keeps the port under a key of its own
   B-->>C: { id, body: result, completed: false }
   B-->>C: { id, completed: true }
   Note over C,B: the tab closes, its port disconnects
-  Note over C,B: the background forgets the port and stops tab 12's open handlers
+  Note over C,B: the background forgets the port and stops its open handlers
 ```
 
 ## The content script
@@ -63,7 +63,7 @@ class Background extends ChromeMessageHost {
 new Background('my-extension');
 ```
 
-The host keeps one port per tab, identified by the sender's tab id, and when the tab disconnects, forgets the port and stops the handlers still answering that tab. Contexts without a tab, such as a popup, are not supported by the host. The connection name defaults to `MESSENGER_DEFAULT_CONNECTION`.
+The host keeps every connected port under a key of its own (`crypto.randomUUID()`), so it answers contexts without a tab (a popup, an offscreen document) and two frames of one tab separately. When a port disconnects, the host forgets it and stops the handlers still answering it. Clients create their request ids with `crypto.randomUUID()` too. The connection name defaults to `MESSENGER_DEFAULT_CONNECTION`.
 
 ## Without a demo here
 

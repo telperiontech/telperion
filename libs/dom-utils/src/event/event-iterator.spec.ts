@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
-import { events } from './events';
+import { events } from './event-iterator';
 
 const flush = () => new Promise<void>(resolve => setTimeout(resolve));
 

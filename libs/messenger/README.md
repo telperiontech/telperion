@@ -204,7 +204,7 @@ const iframeService = new IframeBidirectional('my-channel');
 
 ### Chrome Extensions
 
-Communicate between content scripts and the background of an extension. The host identifies each port by the sender's tab, so contexts without a tab, such as a popup, are not supported.
+Communicate between any extension context (content scripts, popups, options pages, offscreen documents) and the background of an extension. The host keeps every connected port under a key of its own, so contexts without a tab are answered too, and two frames of one tab each get their own answers.
 
 ```mermaid
 sequenceDiagram

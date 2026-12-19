@@ -46,6 +46,7 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 
 ## `@telperion/ng-pack/common`
 
+- `AutofocusDirective` *class* — Focuses its element once it is rendered: for content that replaces what had the focus, such as the next view of a menu or a step of a wizard, where the `autofocus` attribute does nothing (the browser honours it only when a page loads or a dialog opens).
 - `EntriesPipe` *class* — Angular pipe that lists the entries of a `Map`, a `Set` or a plain object as `{ key, value }` pairs, in insertion order (unlike Angular's `keyvalue` pipe, which sorts them).
 - `KeysPipe` *class* — Angular pipe that lists the keys of a `Map`, a `Set` or a plain object, so a template can loop over them.
 - `KeyValue` *interface* — An entry of the `entries` pipe
@@ -69,6 +70,7 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 - `ModelArrayDirective` *class* — The template-driven counterpart of `formArrayName`: collects its {@link ModelItemDirective} rows into an array, in their order on the page, so a form yields `{ options: [{ … }, { … }] }` instead of an object keyed by row ids.
 - `ModelItemDirective` *class* — A row of a {@link ModelArrayDirective}: groups its `ngModel` controls into one item of the array, like an `ngModelGroup` without a name. Its place in the array is its place on the page.
 - `provideParentForm` *function* — Lets the template-driven controls of a component join the form around the component's element, instead of needing a form of their own: put it in the component's **`viewProviders`** (not `providers`, which the view's controls don't see).
+- `RangeValueAccessorDirective` *class* — Makes `<tp-range>` (from `@telperion/elements/range`) a form control, so it works with `ngModel`, `formControl` and `formControlName` like a native `<input type="range">`.
 - `ResetOnDirective` *class* — Resets a template-driven form whenever an `Observable` emits, so "clear the form after it was sent" stays in the template instead of a component method calling `form.resetForm()`.
 - `SelectCompareWith` *type* — Compares an option's value with the form's value, as Angular's `compareWith` of a `<select>`.
 - `SelectOptionDirective` *class* — Gives a `<tp-option>` (from `@telperion/elements/select`) a value of any type, as Angular's `ngValue` does for a native `<option>`: a boolean, a number, an object…

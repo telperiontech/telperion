@@ -447,6 +447,55 @@ import "@telperion/elements/copy";
 
 ---
 
+### Range
+
+A form-associated slider for a number between `min` and `max`, like `<input type="range">` with parts to style.
+
+**Features:**
+- `role="slider"` with value, bounds and value text through `ElementInternals`; named by its `<label>`
+- Pointer drag anywhere on the track; Arrow keys, Page Up / Page Down, Home / End
+- Native `input` and `change` events; submitted with its form, restored on reset, disabled by a `<fieldset>`
+- Decimal-safe steps (`0.1 + 0.2` is `0.3`); `track`, `progress` and `thumb` parts and `--tp-range-fill`
+
+#### JS/TS
+```ts
+import "@telperion/elements/range";
+```
+
+#### HTML
+```html
+<label>Volume <tp-range name="volume" min="0" max="100" value="40"></tp-range></label>
+```
+
+[Range Documentation →](./src/range/README.md)
+
+---
+
+### Announcer
+
+A polite live region that says each announcement to screen readers ("Saved", "3 results").
+
+**Features:**
+- Every announcement is a new node, so the same text said twice is read twice
+- `message` attribute (each new value is said) or `announce(text)` (every call is said)
+- Visually hidden unless `visible`; `role="status"`, `aria-live="polite"` and `aria-atomic="true"` unless the page sets them otherwise
+
+#### JS/TS
+```ts
+import "@telperion/elements/announcer";
+
+document.querySelector("tp-announcer").announce("Saved");
+```
+
+#### HTML
+```html
+<tp-announcer message="3 results"></tp-announcer>
+```
+
+[Announcer Documentation →](./src/announcer/README.md)
+
+---
+
 ### Date
 
 A localized date/time, optionally live. Zero dependencies: formatting is built on `Intl`.

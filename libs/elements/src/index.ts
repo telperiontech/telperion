@@ -18,6 +18,9 @@ export * from './popover';
 // Select components
 export * from './select';
 
+// Range slider
+export * from './range';
+
 // Button components
 export * from './button';
 
@@ -29,6 +32,9 @@ export * from './dialog';
 
 // Copy-to-clipboard button
 export * from './copy';
+
+// Live region for screen reader announcements
+export * from './announcer';
 
 // Date components
 export * from './date';
