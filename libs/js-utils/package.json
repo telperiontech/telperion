@@ -128,7 +128,10 @@
     "grid",
     "grid map",
     "2d grid",
-    "neighbours"
+    "neighbours",
+    "oklab",
+    "color mix",
+    "rgb to hex"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -174,7 +177,9 @@
     "color/",
     "color/contrast-ratio",
     "color/hex-to-rgb",
+    "color/mix-oklab",
     "color/relative-luminance",
+    "color/rgb-to-hex",
     "color/wcag-contrast",
     "crypto/",
     "crypto/get-subtle",

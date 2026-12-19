@@ -377,7 +377,7 @@ console.log(user.getAge()); // Time since creation
 
 ### Color
 
-Hex colours and the WCAG 2 contrast between them, e.g. to check that text stays readable on a brand colour.
+Hex colours, their OKLab mixes and the WCAG 2 contrast between them, e.g. to check that text stays readable on a brand colour or one of its shades.
 
 #### [Hex To RGB](https://open-source.telperion.tr/js-utils/color/hex-to-rgb)
 The red, green and blue channels (`0`–`255`) of a `#rrggbb` or `#rgb` colour, in any case. Anything else throws a `RangeError`.
@@ -387,6 +387,25 @@ import { hexToRgb } from "@telperion/js-utils/color";
 
 hexToRgb('#0f766e'); // [15, 118, 110]
 hexToRgb('#FFF'); // [255, 255, 255]
+```
+
+#### [RGB To Hex](https://open-source.telperion.tr/js-utils/color/rgb-to-hex)
+The lowercase `#rrggbb` of red, green and blue channels, each rounded and kept within `0`–`255`: the reverse of `hexToRgb`.
+
+```typescript
+import { rgbToHex } from "@telperion/js-utils/color";
+
+rgbToHex([15, 118, 110]); // '#0f766e'
+```
+
+#### [Mix OKLab](https://open-source.telperion.tr/js-utils/color/mix-oklab)
+Two colours mixed in OKLab as CSS `color-mix(in oklab, first <weight>, second)` computes them, clipped to sRGB and rounded to 8 bits a channel. `weight` is the share of the first colour, `0`–`1`. Use it to compute in code the shades a stylesheet mixes, e.g. to check their contrast in a test.
+
+```typescript
+import { contrastRatio, mixOklab } from "@telperion/js-utils/color";
+
+const shade = mixOklab('#1f5aa6', '#ffffff', 0.6); // '#789bcc': color-mix(in oklab, #1f5aa6 60%, white)
+contrastRatio(shade, '#111111'); // ≈ 6.62
 ```
 
 #### [Relative Luminance](https://open-source.telperion.tr/js-utils/color/relative-luminance)
