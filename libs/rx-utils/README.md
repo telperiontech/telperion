@@ -31,6 +31,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **cacheByKey**: A lazily filled cache of shared Observables by key that drops failed entries, so the next caller retries
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
 - **exponentialMovingAverage**: RxJS operator that smooths a number stream with an exponential moving average
+- **auditFrame**: RxJS operator that lets through the latest value once per animation frame (pointer, scroll and resize streams that drive rendering)
 - **holdTrue**: RxJS operator that lets `true` through at once and `false` only after it held for a time (hysteresis against flicker)
 - **retryUnlessFinal** / **detectFinal**: RxJS operators that retry a stream until an error a classifier calls final, and turn that final error into its reason
 - **untilLast**: RxJS operator that emits up to and including the last value of a session, then completes
@@ -231,6 +232,28 @@ const smoothed$ = level$.pipe(exponentialMovingAverage(0.5, 0));
 
 **Returns:**
 - `MonoTypeOperatorFunction<number>`
+
+### auditFrame (Operator)
+
+Lets through at most one value per animation frame: the latest value of the frame, just before the browser paints. For streams that drive rendering or layout reads, so the work runs once a frame however often the source fires.
+
+```typescript
+import { fromEvent, map } from 'rxjs';
+import { auditFrame } from '@telperion/rx-utils/operators';
+
+fromEvent<PointerEvent>(document, 'pointermove').pipe(
+  auditFrame(),
+  map(({ clientX, clientY }) => [clientX, clientY]),
+).subscribe(([x, y]) => cursor.style.translate = `${x}px ${y}px`);
+```
+
+- The first value of a frame starts a wait for the next animation frame; the latest value by then is emitted
+- When the source completes, a waiting value is emitted at its frame, then the output completes. A `takeUntil` placed **after** `auditFrame` drops that value; put it before when the last value must pass
+- Shorthand for `auditTime(0, animationFrameScheduler)`. Keep the delay at 0: with any other delay the animation frame scheduler falls back to a plain timer and no longer waits for a frame
+- Test it with `TestScheduler.run` and its `animate()` helper, which drives the animation frames
+
+**Returns:**
+- `MonoTypeOperatorFunction<T>`
 
 ### holdTrue (Operator)
 

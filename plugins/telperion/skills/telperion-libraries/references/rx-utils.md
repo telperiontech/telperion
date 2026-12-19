@@ -32,6 +32,7 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-
 ## `@telperion/rx-utils/operators`
 
 - `alongside` *function* — Runs `streams` beside the source for as long as the source runs: their values are merged into the output, and they are unsubscribed when the source completes, so the output completes with it.
+- `auditFrame` *function* — Lets through at most one value per animation frame: the latest value of the frame, just before the browser paints. For streams that drive rendering or layout reads (pointer moves, scroll or resize positions), so the work runs once a frame however often the source fires.
 - `collectByKey` *function* — Keeps a keyed collection up to date: starts from each iterable the source emits, then adds or replaces values from `upserts` and removes keys from `removals`.
 - `CollectByKeyOptions` *interface* — Options of {@link collectByKey}
 - `debounceTimeBuffer` *function* — Buffers the source Observable values until `dueTime` has passed without another value being emitted.
