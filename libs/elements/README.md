@@ -447,6 +447,31 @@ import "@telperion/elements/copy";
 
 ---
 
+### Announcer
+
+A polite live region that says each announcement to screen readers ("Saved", "3 results").
+
+**Features:**
+- Every announcement is a new node, so the same text said twice is read twice
+- `message` attribute (each new value is said) or `announce(text)` (every call is said)
+- Visually hidden unless `visible`; `role="status"`, `aria-live="polite"` and `aria-atomic="true"` unless the page sets them otherwise
+
+#### JS/TS
+```ts
+import "@telperion/elements/announcer";
+
+document.querySelector("tp-announcer").announce("Saved");
+```
+
+#### HTML
+```html
+<tp-announcer message="3 results"></tp-announcer>
+```
+
+[Announcer Documentation →](./src/announcer/README.md)
+
+---
+
 ### Date
 
 A localized date/time, optionally live. Zero dependencies: formatting is built on `Intl`.

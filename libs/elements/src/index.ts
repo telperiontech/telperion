@@ -30,6 +30,9 @@ export * from './dialog';
 // Copy-to-clipboard button
 export * from './copy';
 
+// Live region for screen reader announcements
+export * from './announcer';
+
 // Date components
 export * from './date';
 

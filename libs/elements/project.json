@@ -25,6 +25,7 @@
           "dialog/index": "src/dialog/index.ts",
           "date/index": "src/date/index.ts",
           "copy/index": "src/copy/index.ts",
+          "announcer/index": "src/announcer/index.ts",
           "code/index": "src/code/index.ts",
           "code/cdn": "src/code/code-cdn-element.ts",
           "code/core": "src/code/code-core-element.ts",
@@ -51,6 +52,7 @@
               "dialog/index": {},
               "date/index": {},
               "copy/index": {},
+              "announcer/index": {},
               "code/cdn": { "name": "TelperionElements.Code" },
               "mermaid/cdn": { "name": "TelperionElements.Mermaid" },
               "qr/index": {}
