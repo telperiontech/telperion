@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import "./drag-element";
+import "./dropzone-element";
 import type { DragElement } from "./drag-element";
+import type { DropZoneElement } from "./dropzone-element";
+import { ACCEPT_DROP_PROP } from "./private-props";
 
 /**
  * `<tp-drag>` driven by synthetic drag events: the element's own reaction to them (positioning, the
@@ -59,5 +62,66 @@ describe("tp-drag", () => {
     await start(element);
 
     expect(getComputedStyle(element).zIndex).toBe("7");
+  });
+
+  /** Resolves with true when `tp-drag-end` fires within `ms`, with false otherwise */
+  const ends = (element: DragElement, ms = 1000) => new Promise<boolean>(resolve => {
+    element.addEventListener("tp-drag-end", () => resolve(true), { once: true });
+    setTimeout(() => resolve(false), ms);
+  });
+
+  it("ends a drag released where it started, though nothing animates", async () => {
+    const element = await mount();
+    const { left, top } = element.getBoundingClientRect();
+
+    await start(element);
+    element.dispatchEvent(drag("drag", left + 10, top + 10));
+
+    const ended = ends(element);
+
+    element.dispatchEvent(drag("dragend", left + 10, top + 10));
+
+    expect(await ended).toBe(true);
+    expect(element.dragging).toBe(false);
+    expect(element.style.pointerEvents).toBe("");
+  });
+
+  it("ends after its release transition, not after one of its content", async () => {
+    const element = await mount("transition-duration: .3s");
+    element.innerHTML = `<span style="display: inline-block; transition: opacity .05s">Card</span>`;
+
+    const { left, top } = element.getBoundingClientRect();
+
+    await start(element);
+    element.dispatchEvent(drag("drag", left + 60, top + 60));
+
+    const ended = ends(element, 2000);
+    const released = performance.now();
+
+    element.dispatchEvent(drag("dragend", left + 60, top + 60));
+    (element.firstElementChild as HTMLElement).style.opacity = "0.5";
+
+    expect(await ended).toBe(true);
+    expect(performance.now() - released).toBeGreaterThan(250);
+  });
+
+  it("goes back where it started when a drop is accepted without a rectangle", async () => {
+    const element = await mount();
+    const zone = document.createElement("tp-dropzone") as DropZoneElement;
+    const start_ = element.getBoundingClientRect();
+
+    document.body.append(zone);
+    await start(element);
+    element.dispatchEvent(drag("drag", start_.left + 60, start_.top + 60));
+    element[ACCEPT_DROP_PROP](new WeakRef(zone));
+
+    expect(element.style.getPropertyValue("--tp-drag-target-left")).toBe(`${start_.left}px`);
+    expect(element.style.getPropertyValue("--tp-drag-target-top")).toBe(`${start_.top}px`);
+
+    const ended = ends(element);
+
+    element.dispatchEvent(drag("dragend", start_.left + 60, start_.top + 60));
+
+    expect(await ended).toBe(true);
   });
 });

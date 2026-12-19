@@ -285,16 +285,13 @@ export class DragElement extends LitElement {
   }
 
   /**
-   * Accepts a drop zone and an optional rectangle for the drop area.
+   * Accepts a drop zone and the rectangle the element animates into.
    * @param dropzone The drop zone element being accepted.
-   * @param rect The bounding rectangle of the drop area.
-   * @returns
+   * @param rect The bounding rectangle of the drop area; without one, the element goes back where it started.
    */
-  [ACCEPT_DROP_PROP](dropzone: WeakRef<DropZoneElement>, rect?: DOMRect) {
+  [ACCEPT_DROP_PROP](dropzone: WeakRef<DropZoneElement>, rect: DOMRect = this.preDragData.boundingRect) {
     this.dropAccepted = true;
     this.#acceptedDropzone = dropzone;
-
-    if (!rect) return;
 
     const { width, height, left, right, top, bottom } = rect;
 
@@ -374,7 +371,6 @@ export class DragElement extends LitElement {
     document.removeEventListener('dragover', this.#preventDragOver);
     this.dragend = true;
 
-    const hasTransition = getComputedStyle(this).transitionDuration.match(/\d*\.?\d+/g)?.map(Number).some(num => num > 0);
     const clear = () => {
       if (this.replaceClone) this.clone?.remove();
 
@@ -406,9 +402,20 @@ export class DragElement extends LitElement {
       this.dispatchEvent(new DragDropEvent('tp-drag-end', { dragTarget: new WeakRef(this) }, event));
     };
 
-    if (hasTransition) this.addEventListener('transitionend', clear, { once: true });
-    else clear();
+    this.updateComplete.then(() => DragElement.released(this)).then(clear);
   };
+
+  /**
+   * Resolves when the release animation of the element itself has ended: its own CSS transitions (not those
+   * of its content), finished or cancelled. With nothing to animate (no transition, or it is released where it
+   * already is) it resolves at once. `getAnimations()` brings the style up to date first, so the transitions
+   * `[dragend]` starts are among them.
+   */
+  private static released(element: DragElement): Promise<unknown> {
+    return Promise.allSettled(element.getAnimations()
+      .filter(animation => animation instanceof CSSTransition)
+      .map(animation => animation.finished));
+  }
 
   /**
    * Handles the drag event.
