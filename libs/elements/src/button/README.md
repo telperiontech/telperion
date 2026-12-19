@@ -6,7 +6,7 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 
 - Four visual variants: `solid` &middot; `outline` &middot; `ghost` &middot; `text`
 - Form-associated via `ElementInternals` &mdash; `type="submit"` calls `form.requestSubmit()`, `type="reset"` calls `form.reset()`, and `.form` mirrors `HTMLButtonElement.form`
-- Tab-selectable out of the box (`tabindex="0"`); `disabled` removes it from the tab order and blocks click + keyboard activation
+- Tab-selectable out of the box (`tabindex="0"`, set as soon as it is connected, so `focus()` and `autofocus` work before the first render); `disabled` removes it from the tab order and blocks click + keyboard activation
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
 - Announces `role="button"` and toggles `aria-disabled` automatically
