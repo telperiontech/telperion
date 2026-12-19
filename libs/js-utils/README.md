@@ -570,6 +570,27 @@ const beside = (key: string) => {
 connected(["0,0", "1,0", "3,0"], beside); // false: "3,0" is apart
 ```
 
+### Grid
+
+#### [Grid Map](https://open-source.telperion.tr/js-utils/grid/grid-map)
+An immutable map of values on a 2D grid of whole-number cells (`x` to the right, `y` down): a collection like `Map`, with the grid's own questions. Built on `KeyedMap`, cells keyed as `"x,y"`.
+
+```typescript
+import { GridMap } from "@telperion/js-utils/grid";
+
+const pages = GridMap.fromJSON({ "0,0": "home", "1,0": "news", "1,1": "mail" });
+
+pages.get(GridMap.step({ x: 0, y: 0 }, "right")); // "news"
+pages.neighbours({ x: 1, y: 0 }); // [{ x: 1, y: 1 }, { x: 0, y: 0 }]: below, then left
+pages.bounds(); // { left: 0, top: 0, right: 1, bottom: 1 }
+pages.delete({ x: 1, y: 0 }).connected(); // false: "mail" is cut off from "home"
+JSON.stringify(pages); // '{"0,0":"home","1,0":"news","1,1":"mail"}'
+```
+
+- `neighbours(point, directions?)`, `connected(directions?)` and `GridMap.direction(from, to, directions?)` go by the four sides (`GridMap.SIDES`) by default; pass `GridMap.AROUND` to count the corners too
+- `GridMap.step(point, direction, by?)`, `GridMap.key(point)` and `GridMap.point(key)` work on cells; `sorted()` lists the cells in reading order
+- `set` and `delete` return a new grid, or the same one when nothing changed; `toJSON()` and `GridMap.fromJSON()` keep insertion order
+
 ### Lattice
 
 Values ordered from wide to narrow, where `meet` gives the narrower of two and `join` the wider: limits that a plan, an organization and a team each narrow, visibility levels, allow and deny lists, feature flags, or merging replicas (a CRDT merge is a `join`). Domain words (settings, policy, entitlements) stay in the app; the library only knows the structure.

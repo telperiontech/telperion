@@ -29,6 +29,7 @@ generateApiModel({
 		crypto: { title: 'Crypto', description: 'Web Crypto access, HMAC-SHA256 and Ed25519 JWT chain verification for browsers, Node.js and workers.' },
 		url: { title: 'URL', description: 'Trailing slashes and open-redirect-safe relative paths.' },
 		graph: { title: 'Graph', description: 'Reachability and connectedness of nodes given by a neighbours function, in linear time.' },
+		grid: { title: 'Grid', description: 'An immutable map of values on a 2D grid: neighbours, steps, bounds, connectedness and { "x,y": value } JSON.' },
 		lattice: { title: 'Lattice', description: 'Meet and join of values ordered from wide to narrow, and chains of layers where each may only narrow the one above.' },
 		predicate: { title: 'Predicate', description: 'Declarative yes/no rules over records as JSON: test, validate, fold into words or SQL.' },
 		map: { title: 'Map', description: 'Helpers for Map instances, an immutable map keyed by value, and an immutable sharded map for reducers.' },

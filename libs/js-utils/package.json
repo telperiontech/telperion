@@ -124,7 +124,11 @@
     "connected",
     "breadth-first search",
     "keyed map",
-    "value keys"
+    "value keys",
+    "grid",
+    "grid map",
+    "2d grid",
+    "neighbours"
   ],
   "homepage": "https://open-source.telperion.tr/js-utils",
   "repository": {
@@ -225,6 +229,8 @@
     "graph/",
     "graph/connected",
     "graph/reachable",
+    "grid/",
+    "grid/grid-map",
     "lattice/",
     "lattice/lattice",
     "lattice/lattice-chain",
