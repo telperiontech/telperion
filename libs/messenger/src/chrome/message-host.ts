@@ -9,12 +9,14 @@ import { LISTEN, RESPONSE, TERMINATE_MESSAGE$ } from '../selectors';
 
 /**
  * Answers the requests of the {@link ChromeMessageClient}s that connect to a `chrome.runtime` port named `name`,
- * usually in the extension's background script
+ * usually in the extension's background script. Any extension context can connect: content scripts, popups,
+ * options pages and offscreen documents.
  */
 export class ChromeMessageHost extends MessageHost {
   private static readonly PORT_IDENTIFIER = 'portIdentifier';
 
-  #ports: {[key: string]: chrome.runtime.Port} = {};
+  /** The connected ports, each under a key of its own: a tab, a popup or an offscreen document alike */
+  #ports = new Map<string, chrome.runtime.Port>();
 
   constructor(name = DEFAULT_CONNECTION_NAME) {
     super();
@@ -31,30 +33,28 @@ export class ChromeMessageHost extends MessageHost {
 
     message.id = messageId;
 
-    if (this.#ports[portId]) {
-      this.#ports[portId].postMessage(message);
-    }
+    this.#ports.get(portId)?.postMessage(message);
   }
 
   /**
-   * Requests of a port, with ids that name the tab, until the port disconnects.
+   * Requests of a port, with ids that name the port, until the port disconnects.
+   * Every port gets its own key (`crypto.randomUUID()`), so ports without a tab are answered too,
+   * and two ports of one tab (two frames) do not share one.
    * On disconnect, stops the handlers of every request the port sent.
    */
   #requestsOf(port: chrome.runtime.Port): Observable<Message> {
-    const tabId = String(port.sender!.tab!.id!);
+    const portId = crypto.randomUUID();
     const requests$ = ChromeMessageHost.#eventOf(port.onMessage).pipe(
-      map(message => ({ ...message, id: `${message.id}&${ChromeMessageHost.PORT_IDENTIFIER}=${tabId}` })),
+      map(message => ({ ...message, id: `${message.id}&${ChromeMessageHost.PORT_IDENTIFIER}=${portId}` })),
       takeUntil(ChromeMessageHost.#eventOf(port.onDisconnect)),
       share(),
     );
 
-    this.#ports[tabId] ??= port;
+    this.#ports.set(portId, port);
 
     requests$.pipe(map(({ id }) => id), toArray()).subscribe(ids => {
       // Forget the port first, so stopped handlers do not answer to it
-      if (this.#ports[tabId] === port) {
-        delete this.#ports[tabId];
-      }
+      this.#ports.delete(portId);
 
       ids.forEach(id => this[TERMINATE_MESSAGE$].next(id));
     });
