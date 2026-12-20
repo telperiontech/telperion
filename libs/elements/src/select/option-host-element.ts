@@ -19,7 +19,7 @@ import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-e
  *
  * Owns the selection (`selectedOptions`, `value`), the form side (`ElementInternals`, validity,
  * reset and restore, the `change` event), option registration, the keyboard (after the WAI-ARIA APG
- * "select-only combobox" pattern, along {@link axis}) and the accessible name. A subclass renders a
+ * "select-only combobox" pattern, along {@link optionAxis}) and the accessible name. A subclass renders a
  * `role="combobox"` trigger and a `role="listbox"` popover, binds the `handle*` listeners to them,
  * and says how many options may be selected ({@link selectionMax}, {@link selectionMin}).
  */
@@ -83,18 +83,22 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   /** The registered options, in registration order. */
   readonly #options = signal<ReadonlySet<OptionElement>>(new Set());
 
+  /** The registered options, in document order. */
+  protected get registeredOptions(): OptionElement[] {
+    return [...this.#options.get()]
+      .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  }
+
   /** The options the keyboard reaches: the enabled ones, in document order. */
   protected get navigableOptions(): OptionElement[] {
-    return [...this.#options.get()]
-      .filter(option => !option.disabled)
-      .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    return this.registeredOptions.filter(option => !option.disabled);
   }
 
   /** The `role="listbox"` popover the options sit in; `showPopover()` and friends act on it. */
   protected abstract get listbox(): HTMLElement;
 
   /** The logical axis the options run along, which the arrow keys move on. */
-  protected get axis(): LogicalAxis {
+  protected get optionAxis(): LogicalAxis {
     return "block";
   }
 
@@ -191,7 +195,7 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   open = false;
 
   readonly #internals: ElementInternals;
-  /** Initial `value` captured at construction so `formResetCallback` can restore it. */
+  /** Initial `value` captured on connect so `formResetCallback` can restore it. */
   #initialValue = "";
   /**
    * Last `value` for which a `change` event was emitted (or considered for
@@ -246,7 +250,8 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#initialValue = this.value;
+    // A written value may still wait for its options, which connect after the host.
+    this.#initialValue = this.#lastSetValue ?? this.value;
   }
 
   /**
@@ -306,21 +311,37 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   #syncForm(): void {
     const values = this.value === "" ? [] : this.value.split(",");
 
-    if (this.selectionMax === 1) {
-      this.#internals.setFormValue(values[0] ?? "");
-    } else {
-      const fd = new FormData();
-      const fieldName = this.name ?? "";
-
-      for (const v of values) fd.append(fieldName, v);
-      this.#internals.setFormValue(fd);
-    }
+    this.#internals.setFormValue(this.formValueOf(values));
 
     if (this.required && values.length === 0) {
       this.#internals.setValidity({ valueMissing: true }, "Please select an option.");
     } else {
       this.#internals.setValidity({});
     }
+  }
+
+  /**
+   * The form value of the selected `values`. Single-select reports a string
+   * (empty without a selection); multi-select a `FormData` with one entry per
+   * value. A subclass may report `null` to leave the field out of the form.
+   */
+  protected formValueOf(values: readonly string[]): string | FormData | null {
+    if (this.selectionMax === 1) return values[0] ?? "";
+
+    const fd = new FormData();
+    const fieldName = this.name ?? "";
+
+    for (const v of values) fd.append(fieldName, v);
+
+    return fd;
+  }
+
+  /**
+   * Whether an empty value only means the options have not arrived yet, so the
+   * first value after it is the initial one and fires no `change`.
+   */
+  protected get emptyValueIsUnset(): boolean {
+    return false;
   }
 
   /**
@@ -333,7 +354,7 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
 
     if (current === this.#lastEmittedValue) return;
 
-    const isInitialSync = this.#lastEmittedValue === null;
+    const isInitialSync = this.#lastEmittedValue === null || (this.#lastEmittedValue === "" && this.emptyValueIsUnset);
     this.#lastEmittedValue = current;
 
     if (isInitialSync) return;
@@ -502,7 +523,7 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   protected handleKeydown(e: KeyboardEvent): void {
     if (this.disabled) return;
 
-    const intent = SelectKeyboard.intent(e, this.open, this.#typeahead !== "", this.axis, this);
+    const intent = SelectKeyboard.intent(e, this.open, this.#typeahead !== "", this.optionAxis, this);
 
     if (!intent) return;
 

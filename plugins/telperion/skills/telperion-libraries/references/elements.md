@@ -2,16 +2,24 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
-Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
+Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, segmented-control, fan, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
 
 ## `@telperion/elements`
 
 - `AnnouncerElement` *class* — `<tp-announcer>` &mdash; a polite live region (`role="status"`) that says each announcement to screen readers: "Saved", "3 results", "Moved to column 2".
 - `DetailsSetElement` *class*
+- `FanBox` *interface* — A box in viewport coordinates, as `getBoundingClientRect()` gives it.
+- `FanClosing` *interface* — Where a closing `<tp-fan>` moves its strip: the selected option back onto the anchor.
+- `FanElement` *class*
+- `FanInsets` *interface* — Distances from each edge of the strip, as for `clip-path: inset()`.
+- `FanOpening` *interface* — Where an opening `<tp-fan>` puts its strip of options.
+- `FanPoint` *interface* — A point or a distance in CSS pixels: `x` to the right, `y` down.
+- `FanPosition` *class* — The geometry of `<tp-fan>`: its options sit in a strip, and the selected one always covers the anchor (the trigger). Opening, the strip slides as little as needed to fit in the viewport; closing, it moves the newly selected option onto the anchor and clips itself down to it.
+- `FanSize` *interface* — A size in CSS pixels.
 - `OptionElement` *class*
 - `RangeBounds` *interface* — The bounds and step a `<tp-range>` value is kept in
 - `RangeElement` *class* — `<tp-range>` &mdash; a form-associated slider for a number between `min` and `max`, like `<input type="range">` with parts to style.
