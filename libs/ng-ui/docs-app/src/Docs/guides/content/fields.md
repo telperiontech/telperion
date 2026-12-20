@@ -40,6 +40,16 @@ A control outside the form's value, such as a search box that drives a list, opt
 </tui-field>
 ```
 
+## Sliders and other controls without a box
+
+`<tp-range>` from `@telperion/elements/range` is a field control too, bound with `RangeValueAccessorDirective` from `@telperion/ng-pack/forms`. A slider is not a text box, so give the field `bare`: it draws no border, background or focus ring and no padding, and keeps the label, the hint and the error. The slider shows its own focus.
+
+```html
+<tui-field label="Columns" hint="From 1 to 12" bare>
+  <tp-range name="columns" min="1" max="12" [ngModel]="columns()"></tp-range>
+</tui-field>
+```
+
 ## Accessibility
 
 - The label names the control through `aria-labelledby`. The `*` is hidden from assistive technology, which hears `required` from the control.
