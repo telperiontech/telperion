@@ -1,6 +1,6 @@
 import { css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { consume } from "@lit/context";
+import { consume, ContextRoot } from "@lit/context";
 
 import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SCROLLS_ACTIVE_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { type OptionHost, optionHostContext } from "./option-host";
@@ -128,6 +128,21 @@ export class OptionElement extends SignalWatcherLitElement {
   })();
 
   /** The element this option sits in (`<tp-select>`, `<tp-fan>`, …). */
+  /**
+   * In parsed HTML an option may be upgraded before its host (`<tp-option>` is defined first), so its
+   * context request finds no provider yet. A root on the document keeps such requests and answers them
+   * once the host's provider connects. Not in Node, where there is no document.
+   */
+  private static readonly contextRoot = typeof document === "undefined"
+    ? null
+    : (() => {
+      const root = new ContextRoot();
+
+      root.attach(document.documentElement);
+
+      return root;
+    })();
+
   @consume({ context: optionHostContext, subscribe: true })
   @state()
   private host?: OptionHost;
@@ -222,6 +237,14 @@ export class OptionElement extends SignalWatcherLitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+
+    // The host may arrive after connecting (upgraded later) or change (the option moved): register
+    // with the one it has now.
+    if (changed.has("host") && this[SHOULD_REGISTER_TO_SELECT]) {
+      (changed.get("host") as OptionHost | undefined)?.[UNREGISTER_OPTION](this);
+      this.host?.[REGISTER_OPTION](this);
+    }
+
     if (changed.has("active") && this.active && this.host?.[SCROLLS_ACTIVE_OPTION]) {
       this.scrollIntoView({ block: "nearest" });
     }
