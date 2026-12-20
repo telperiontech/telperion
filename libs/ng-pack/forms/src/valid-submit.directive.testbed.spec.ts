@@ -61,6 +61,23 @@ class FakeSelect extends HTMLElement {
 
 if (!customElements.get('tp-select')) customElements.define('tp-select', FakeSelect);
 
+if (!customElements.get('tp-fan')) customElements.define('tp-fan', class FakeFan extends FakeSelect {});
+
+@Component({
+  imports: [FormsModule, ValidSubmitDirective, SelectValueAccessorDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <form (tngValidSubmit)="submits.next($event)">
+      <!-- Without options, a fan has no value: required makes it invalid -->
+      <tp-fan name="size" ngModel required></tp-fan>
+      <button type="submit">Save</button>
+    </form>
+  `,
+})
+class SizeForm {
+  readonly submits = new Subject<{ size: string }>();
+}
+
 @Component({
   imports: [FormsModule, ValidSubmitDirective, SelectValueAccessorDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -165,6 +182,15 @@ describe('ValidSubmitDirective', () => {
     await submit();
 
     expect(document.activeElement).toBe(select.combobox);
+  });
+
+  it('focuses an invalid tp-fan through its own focus()', async () => {
+    const { submit, fixture } = await render(SizeForm);
+    const fan = (fixture.nativeElement as HTMLElement).querySelector<FakeSelect>('tp-fan')!;
+
+    await submit();
+
+    expect(document.activeElement).toBe(fan.combobox);
   });
 
   it('emits NgForm.value as it is, with groups', async () => {

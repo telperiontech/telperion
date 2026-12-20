@@ -86,6 +86,17 @@ Submit the empty form to see every error at once and the focus move to the name.
 
 With `@telperion/ng-ui`, wrap controls in `<tui-field>`: it reads each control's errors and required state from its `NgModel`.
 
+## `<tp-fan>` as a control
+
+`<tp-fan>` from `@telperion/elements/fan` takes `ngModel` through the same `SelectValueAccessorDirective`. It always has a selection: for a `null` model or a value no option has it selects its first option, and the model takes that value over without marking the control dirty, so `form.value` matches what the fan shows.
+
+```html
+<tp-fan name="plan" ngModel>
+  <tp-option value="free">Free</tp-option>
+  <tp-option value="pro">Professional</tp-option>
+</tp-fan>
+```
+
 ## Fields in a component of their own: `provideParentForm()`
 
 A group of fields used by several forms (an address, a plan's fields for create and edit) can live in its own component. With `viewProviders: [provideParentForm()]`, its `ngModel`s join the form, or the `ngModelGroup`, around its element, so the form's value and validity include them:

@@ -504,7 +504,7 @@ Helpers that keep template-driven form logic in the template.
 - 👆 Invalid submits mark every control as touched (fields show their errors) and focus the first invalid control
 - 🧹 `[tngResetOn]` — resets the form whenever an `Observable` emits (e.g. an action's successes); `tngResetTo="model"` resets to the `[ngModel]` values instead of `null`
 - ☑️ `tngCheckList` + `tngCheckOption` — checkboxes as one control whose value is the list of checked values (`required` = at least one)
-- 🔽 `SelectValueAccessorDirective` — `<tp-select>` (`@telperion/elements/select`) with `ngModel` / `formControl`: a string or `string[]` (any value with `<tp-option [ngValue]>`, `SelectOptionDirective`), dirty only on the user's picks
+- 🔽 `SelectValueAccessorDirective` — `<tp-select>` and `<tp-fan>` (`@telperion/elements`) with `ngModel` / `formControl`: a string or `string[]` (any value with `<tp-option [ngValue]>`, `SelectOptionDirective`), dirty only on the user's picks; a `<tp-fan>`'s model follows the option it falls back to
 - 🎚️ `RangeValueAccessorDirective` — `<tp-range>` (`@telperion/elements/range`) with `ngModel` / `formControl`: a number, reported on each move of the user
 - 📋 `tngModelArray` + `tngModelItem` — rows of controls as an ordered array, with rows added and removed in the template
 - 🧩 `provideParentForm()` — a component's `ngModel`s join the form (or `ngModelGroup`) around it, for reusable groups of fields

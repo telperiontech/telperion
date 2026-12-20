@@ -11,6 +11,7 @@ Helpers that keep template-driven form logic in the template.
 - ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
 - 🎚️ **`<tp-range ngModel>`** — `<tp-range>` from `@telperion/elements/range` as a form control: a number, reported on each move of the user
 - 🔽 **`<tp-select ngModel>`** — `<tp-select>` from `@telperion/elements/select` as a form control: a string (single) or `string[]` (multi), or any value with `<tp-option [ngValue]>`, only the user's picks mark it dirty, and `<tui-field>` shows its errors
+- 🪭 **`<tp-fan ngModel>`** — `<tp-fan>` from `@telperion/elements/fan` the same way; it always has a selection, and the model follows the option it falls back to, without marking the control dirty
 - 🧩 **`provideParentForm()`** — a component's controls join the form around it, for reusable groups of fields (an address, a plan's fields) shared by several forms
 - 📋 **`tngModelArray`** — rows of controls as an ordered array (`[{ id, name }, …]`, not an object keyed by row ids), with rows added and removed in the template
 - 🌊 **Stream-based** — the outputs are `outputFromObservable` over `NgForm.ngSubmit` and `NgForm.form.valueChanges`; nothing calls `emit()`
@@ -62,7 +63,7 @@ export class LoginPage {
 | `INVALID` | Nothing is emitted. Every control is marked as touched and the first invalid, focusable control (in document order) is focused |
 | `PENDING` (async validators running) | Nothing happens |
 
-The first invalid control is found through the `ng-invalid` class Angular puts on each `ngModel` element: the first `input`, `select`, `textarea`, `<tp-select>` (focused through its own `focus()`, which moves to its combobox) or element with a `tabindex` that has it.
+The first invalid control is found through the `ng-invalid` class Angular puts on each `ngModel` element: the first `input`, `select`, `textarea`, `<tp-select>` or `<tp-fan>` (focused through its own `focus()`, which moves to its combobox) or element with a `tabindex` that has it.
 
 ### The value
 
@@ -203,7 +204,8 @@ The checkboxes have no `ngModel` of their own. A group of named boolean controls
 
 ## `SelectValueAccessorDirective`
 
-Selectors: `tp-select[ngModel]`, `tp-select[formControl]`, `tp-select[formControlName]`.
+Selectors: `tp-select[ngModel]`, `tp-select[formControl]`, `tp-select[formControlName]`, and the
+same for `tp-fan` (see [`<tp-fan>`](#tp-fan) below).
 
 The `ControlValueAccessor` for [`<tp-select>`](../../elements/src/select/README.md) from
 `@telperion/elements/select` (9.6 or later), so the web component works in a form like a native
@@ -303,6 +305,39 @@ export class ItemFilter {
 | Touched | when focus leaves the select, or its list closes |
 | Disabled | the form's `disabled` sets the element's `disabled` |
 | Invalid submit | `tngValidSubmit` focuses it like any control (focus goes to its combobox) |
+
+### `<tp-fan>`
+
+[`<tp-fan>`](../../elements/src/fan/README.md) from `@telperion/elements/fan` is a single select
+whose options fold like a hand fan; it takes the same `ngModel`, `formControl` and
+`formControlName`, `[ngValue]` options and `[compareWith]`, and `<tui-field>` labels, describes and
+focus-tracks it like a `<tp-select>`. Load it once (`import '@telperion/elements/fan';`). It needs
+the `@telperion/elements` release that adds `<tp-fan>`.
+
+```html
+<form #form="ngForm" (ngSubmit)="form.valid && submits.next(form.value)">
+  <tui-field label="Plan">
+    <tp-fan name="plan" ngModel>
+      <tp-option value="free">Free</tp-option>
+      <tp-option value="pro">Professional</tp-option>
+      <tp-option value="team">Team</tp-option>
+    </tp-fan>
+  </tui-field>
+</form>
+```
+
+The difference is the empty value: a fan always has a selection while it has options. For a `null`
+model (also after `resetForm()`) or a value no option has, it selects its first enabled option, and
+the model takes that value over: `form.value` is `{ plan: 'free' }` here. That is no edit: the
+control stays pristine and `(ngModelChange)` does not fire, as for a value written by code. The model
+also follows the fan when the selected option goes away.
+
+- The element tells the value it settled on with a `tp-value-settle` event; the accessor compares it
+  with the model and sets the control's value (`emitModelToViewChange: false`) when they differ.
+- A written value waits for its option while there is no option at all (options still loading); once
+  options are there, a value none of them has falls back to the first one. Options that arrive
+  together (one `@for`) count as one batch.
+- `required` only fails while the fan has no option, as it then has no value.
 
 ## `RangeValueAccessorDirective`
 
