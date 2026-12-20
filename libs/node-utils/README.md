@@ -38,6 +38,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/webhooks` | `WebhookReceiver`, `ReceivedWebhook` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
+| `@telperion/node-utils/testing/static-site` | `StaticSite` | |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
 The root entry point does not include `child-process`, `signals`, `watch`, `terminal`, `license`, `event-loop`, `net`, `oidc`, `markdown`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
@@ -1275,6 +1276,25 @@ await receiver.close();
 - `close()`: closes the connections and the port
 
 Waiting needs no test framework and does not poll. The sender must be allowed to reach loopback addresses: one that refuses private addresses (see [Network](#network)) needs that turned off for the test.
+
+### Static Site
+A built static site (e.g. the `browser` folder of a prerendered Angular app) served on a free port of `127.0.0.1`, for end-to-end tests of the build itself. It answers the way nginx does with `try_files $uri $uri/index.html =404` and `error_page 404 /404/index.html`: a path is its file, else its prerendered `index.html`, else the 404 page with status 404.
+
+```typescript
+import { StaticSite } from '@telperion/node-utils/testing/static-site';
+
+const site = await StaticSite.serve('dist/apps/site/browser');
+
+await page.goto(site.url('/pricing')); // dist/apps/site/browser/pricing/index.html
+expect((await fetch(site.url('/missing'))).status).toBe(404); // 404/index.html
+await site.close();
+```
+
+- `StaticSite.serve(root, { notFound = '404/index.html', types? })`: starts on a free port of `127.0.0.1`. `notFound` is relative to the root; without that file, a plain `Not Found`. `types` adds or overrides content types by extension (`{ '.md': 'text/markdown' }`)
+- `origin` (`http://127.0.0.1:<port>`), `root` (the served folder, absolute) and `url(path = '/')`, the absolute URL of a path
+- `close()`: closes the connections and the port
+
+Content types are set for HTML, JavaScript, CSS, JSON, source maps, web manifests, XML, text, images (SVG, PNG, JPEG, GIF, WebP, AVIF, ICO), fonts (WOFF, WOFF2) and WebAssembly; other files are `application/octet-stream`. The query string is ignored, files are read on every request (a rebuild needs no restart), every method is answered alike, paths outside the root (`/..%2F..%2Fsecret`) are not served, and a path that is not valid percent-encoding gets 400.
 
 ### Memory Mail Transport
 A nodemailer transport that keeps every mail in memory instead of sending it: no network, no SMTP server.

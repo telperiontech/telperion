@@ -159,3 +159,22 @@ Not supported:
 - `relations`: repositories are independent, nothing is joined or cascaded
 
 `find` returns the stored objects and `update` changes them in place, so read the values you need (e.g. the old value for an audit entry) before calling `update`. After a rollback the repositories hold copies of the earlier rows: find rows again instead of reusing references.
+
+## Static Site
+A built static site (e.g. the `browser` folder of a prerendered Angular app) served on a free port of `127.0.0.1`, for end-to-end tests of the build itself. It answers the way nginx does with `try_files $uri $uri/index.html =404` and `error_page 404 /404/index.html`: a path is its file, else its prerendered `index.html`, else the 404 page with status 404.
+
+```typescript
+import { StaticSite } from '@telperion/node-utils/testing/static-site';
+
+const site = await StaticSite.serve('dist/apps/site/browser');
+
+await page.goto(site.url('/pricing')); // dist/apps/site/browser/pricing/index.html
+expect((await fetch(site.url('/missing'))).status).toBe(404); // 404/index.html
+await site.close();
+```
+
+- `StaticSite.serve(root, { notFound = '404/index.html', types? })`: starts on a free port of `127.0.0.1`. `notFound` is relative to the root; without that file, a plain `Not Found`. `types` adds or overrides content types by extension (`{ '.md': 'text/markdown' }`)
+- `origin` (`http://127.0.0.1:<port>`), `root` (the served folder, absolute) and `url(path = '/')`, the absolute URL of a path
+- `close()`: closes the connections and the port
+
+Content types are set for HTML, JavaScript, CSS, JSON, source maps, web manifests, XML, text, images (SVG, PNG, JPEG, GIF, WebP, AVIF, ICO), fonts (WOFF, WOFF2) and WebAssembly; other files are `application/octet-stream`. The query string is ignored, files are read on every request (a rebuild needs no restart), every method is answered alike, paths outside the root (`/..%2F..%2Fsecret`) are not served, and a path that is not valid percent-encoding gets 400.

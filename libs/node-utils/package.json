@@ -328,6 +328,8 @@
     "testing/http/server-sent-event",
     "testing/mail/",
     "testing/mail/memory-mail-transport",
+    "testing/static-site/",
+    "testing/static-site/static-site",
     "testing/webhooks/",
     "testing/webhooks/received-webhook",
     "testing/webhooks/webhook-receiver",
