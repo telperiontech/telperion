@@ -95,6 +95,37 @@ export const OptionsOfDifferentSizes: Story = {
 };
 
 /** `axis="block"` stacks the options. */
+/** `--tp-fan-option-size`: `1fr` makes every option as large as the largest, a length sets one size. */
+export const EqualOptionSizes: Story = {
+  render: ({ color, shade }) => html`
+    <div style="display: grid; gap: 2em; justify-items: start">
+      <label>
+        Plan (1fr)
+        <tp-fan name="plan" value="free" color=${color} shade=${shade} style="--tp-fan-option-size: 1fr">
+          <tp-option value="free">Free</tp-option>
+          <tp-option value="pro">Professional</tp-option>
+          <tp-option value="team">Team, with shared workspaces</tp-option>
+        </tp-fan>
+      </label>
+      <label>
+        Size (3em)
+        <tp-fan name="size" value="m" color=${color} shade=${shade} style="--tp-fan-option-size: 3em">
+          <tp-option value="s">S</tp-option>
+          <tp-option value="m">M</tp-option>
+          <tp-option value="xl">XL</tp-option>
+        </tp-fan>
+      </label>
+      <label>
+        Note (1fr on the block axis)
+        <tp-fan name="note" axis="block" value="short" color=${color} shade=${shade} style="--tp-fan-option-size: 1fr">
+          <tp-option value="short">Short</tp-option>
+          <tp-option value="long"><div>A note</div><div>on two lines</div></tp-option>
+        </tp-fan>
+      </label>
+    </div>
+  `,
+};
+
 export const Block: Story = {
   render: ({ color, shade }) => html`
     <tp-fan aria-label="Priority" axis="block" value="normal" color=${color} shade=${shade}>

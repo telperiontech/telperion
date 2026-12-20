@@ -210,6 +210,70 @@ describe("<tp-fan> layout", () => {
     });
   });
 
+  describe("option size", () => {
+    const widths = (fan: FanElement) => [...fan.querySelectorAll("tp-option")].map(option => Math.round(option.getBoundingClientRect().width));
+    const heights = (fan: FanElement) => [...fan.querySelectorAll("tp-option")].map(option => Math.round(option.getBoundingClientRect().height));
+
+    it("keeps each option its own size by default", async () => {
+      const { fan } = await setup(`<tp-fan aria-label="Plan" value="s">${PLANS}</tp-fan>`);
+      const [s, pro, team] = widths(fan);
+
+      expect(s).toBeLessThan(pro);
+      expect(pro).toBeLessThan(team);
+    });
+
+    it("makes every option as large as the largest with 1fr", async () => {
+      const { fan, trigger } = await setup(`<tp-fan aria-label="Plan" value="s" style="--tp-fan-option-size: 1fr">${PLANS}</tp-fan>`);
+      const [s, pro, team] = widths(fan);
+
+      expect(new Set([s, pro, team]).size).toBe(1);
+      expect(team).toBeGreaterThan(100);
+
+      const width = trigger.getBoundingClientRect().width;
+
+      fan.value = "team";
+      await settle();
+      await fan.updateComplete;
+
+      near(trigger.getBoundingClientRect().width, width);
+    });
+
+    it("gives every option a set length", async () => {
+      const { fan } = await setup(`<tp-fan aria-label="Plan" value="s" style="--tp-fan-option-size: 120px">${PLANS}</tp-fan>`);
+
+      expect(widths(fan)).toEqual([120, 120, 120]);
+    });
+
+    it("lands a picked option on the trigger with equal sizes", async () => {
+      const { fan, trigger, option } = await setup(`<tp-fan aria-label="Plan" value="s" style="position: fixed; left: 40%; top: 40%; --tp-fan-option-size: 1fr">${PLANS}</tp-fan>`);
+      const border = Number.parseFloat(getComputedStyle(trigger).borderLeftWidth);
+
+      fan.showPopover();
+      await settle();
+      finish(fan);
+      option("team").click();
+      await settle();
+      await fan.updateComplete;
+      finish(fan);
+
+      const [o, t] = [option("team").getBoundingClientRect(), trigger.getBoundingClientRect()];
+
+      near(o.left, t.left + border);
+      near(o.right, t.right - border);
+    });
+
+    it("sizes along the block axis there", async () => {
+      const { fan } = await setup(`<tp-fan aria-label="Plan" axis="block" value="a" style="position: fixed; left: 40%; top: 80px; --tp-fan-option-size: 1fr">
+        <tp-option value="a">A</tp-option>
+        <tp-option value="b"><div>Two</div><div>lines</div></tp-option>
+      </tp-fan>`);
+      const [a, b] = heights(fan);
+
+      expect(a).toBe(b);
+      expect(new Set(widths(fan)).size).toBe(1);
+    });
+  });
+
   describe("accessibility", () => {
     it("is a combobox controlling a listbox with the orientation of the axis", async () => {
       const { trigger, strip } = await setup(`<tp-fan aria-label="Size">${SIZES}</tp-fan>`);
