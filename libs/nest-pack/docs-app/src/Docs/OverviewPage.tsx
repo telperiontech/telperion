@@ -32,6 +32,7 @@ const REQUIREMENTS = [
 	{ entry: 'auth', needs: '@nestjs/jwt, unless the guards get a verifier of your own' },
 	{ entry: 'bootstrap', needs: '@nestjs/platform-express, @nestjs/swagger, helmet and cookie-parser' },
 	{ entry: 'spa', needs: 'express (with @nestjs/platform-express)' },
+	{ entry: 'npm-registry', needs: 'express (with @nestjs/platform-express)' },
 	{ entry: 'signing-keys', needs: '@nestjs/typeorm, typeorm, jose, rxjs and pg' },
 	{ entry: 'relay', needs: '@nestjs/typeorm, typeorm and rxjs' },
 	{ entry: 'license', needs: 'rxjs' },

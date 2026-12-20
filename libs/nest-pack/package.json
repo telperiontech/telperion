@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
+  "description": "NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, a self-hosted npm registry, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -68,7 +68,14 @@
     "license",
     "license key",
     "offline license",
-    "ed25519"
+    "ed25519",
+    "npm",
+    "npm registry",
+    "private registry",
+    "self-hosted registry",
+    "packument",
+    "tarball",
+    "dist-tags"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
   "repository": {
@@ -81,7 +88,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
-    "@telperion/js-utils": "^4.13.0",
+    "@telperion/js-utils": "^4.22.0",
     "@telperion/node-utils": "^2.17.0",
     "path-to-regexp": "^8.0.0",
     "tslib": "*"
@@ -193,6 +200,16 @@
     "license/license-gate",
     "license/license-requirement",
     "license/license-verdict",
+    "npm-registry/",
+    "npm-registry/artifact-storage",
+    "npm-registry/create-npm-registry",
+    "npm-registry/filesystem-artifact-storage",
+    "npm-registry/npm-package-store",
+    "npm-registry/npm-registry-error",
+    "npm-registry/npm-registry-options",
+    "npm-registry/testing/",
+    "npm-registry/testing/memory-artifact-storage",
+    "npm-registry/testing/memory-npm-package-store",
     "pagination/",
     "pagination/page",
     "pagination/page-query",
