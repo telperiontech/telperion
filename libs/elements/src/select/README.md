@@ -154,7 +154,7 @@ The element also inherits the full set of palette tokens from `ShadeMixerLitElem
 | `showPopover(options?)`                      | Open the dropdown popover. Overrides the native [`HTMLElement.showPopover`](https://developer.mozilla.org/docs/Web/API/HTMLElement/showPopover) and delegates to the inner `<tp-popover>`. |
 | `hidePopover()`                              | Close the dropdown popover. Overrides the native [`HTMLElement.hidePopover`](https://developer.mozilla.org/docs/Web/API/HTMLElement/hidePopover) and delegates to the inner `<tp-popover>`. |
 | `value: string`                              | Get joined values; set with a comma-separated string to map back to options.                 |
-| `selectedOptions: Signal<WeakRef<…>[]>`      | Underlying signal — read for fine-grained reactivity in custom UI.                           |
+| `selectedOptions: Signal<WeakRef<…>[]>`      | Read-only (computed) signal of the selection — read for fine-grained reactivity in custom UI; change the selection with `value` or the methods above. |
 | `internals` / `form` / `validity` / …        | Standard form-associated surface from `ElementInternals`.                                    |
 | `checkValidity()` / `reportValidity()`       | Standard form validity helpers.                                                              |
 

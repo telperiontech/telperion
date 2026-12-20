@@ -1,3 +1,5 @@
+import { type LogicalAxis, LogicalAxes } from "@telperion/dom-utils/event/logical-axes";
+
 import type { OptionElement } from "./option.element";
 
 /** Which option an open or move lands on. */
@@ -13,27 +15,51 @@ export type SelectKeyIntent =
   | { readonly kind: "type"; readonly char: string };
 
 /**
- * Keyboard model of `<tp-select>`, after the WAI-ARIA APG "select-only combobox" pattern: maps key
- * presses to intents and finds the option an intent lands on. Focus stays on the combobox; the
- * active option is pointed at through `aria-activedescendant`.
+ * Keyboard model of `<tp-select>` and `<tp-fan>`, after the WAI-ARIA APG "select-only combobox"
+ * pattern: maps key presses to intents and finds the option an intent lands on. Focus stays on the
+ * combobox; the active option is pointed at through `aria-activedescendant`.
+ *
+ * The arrow keys work along the logical axis the options run on: on the `block` axis of horizontal
+ * text `ArrowDown` moves toward the end and `ArrowUp` toward the start, on the `inline` axis
+ * `ArrowRight` and `ArrowLeft` do (swapped in right-to-left text), and vertical writing modes turn
+ * them as the text turns. Arrows across the axis are left alone.
  */
 export class SelectKeyboard {
   /** How long typed characters stay in the type-ahead query, in milliseconds. */
   static readonly TYPEAHEAD_TIMEOUT = 500;
 
+  /** The physical direction of each arrow key: `x` to the right, `y` down. */
+  static readonly #ARROWS: Readonly<Record<string, readonly [number, number]>> = {
+    ArrowRight: [1, 0],
+    ArrowLeft: [-1, 0],
+    ArrowDown: [0, 1],
+    ArrowUp: [0, -1],
+  };
+
   /**
-   * The intent of a key press, or `null` when the select leaves the key alone.
+   * The intent of a key press, or `null` when the element leaves the key alone.
    *
-   * @param open   Whether the listbox is open.
-   * @param typing Whether a type-ahead query is in progress (Space then extends it).
+   * @param open    Whether the listbox is open.
+   * @param typing  Whether a type-ahead query is in progress (Space then extends it).
+   * @param axis    The logical axis the options run along.
+   * @param element The element whose writing mode and direction turn the arrow keys.
    */
-  static intent(event: KeyboardEvent, open: boolean, typing: boolean): SelectKeyIntent | null {
+  static intent(event: KeyboardEvent, open: boolean, typing: boolean, axis: LogicalAxis, element: Element): SelectKeyIntent | null {
     const { key, altKey, ctrlKey, metaKey } = event;
 
     if (ctrlKey || metaKey) return null;
     if (key.length === 1 && (key !== " " || typing)) return { kind: "type", char: key };
 
-    return open ? SelectKeyboard.openIntent(key, altKey) : SelectKeyboard.closedIntent(key);
+    const along = SelectKeyboard.#along(key, axis, element);
+
+    return open ? SelectKeyboard.openIntent(key, altKey, along) : SelectKeyboard.closedIntent(key, along);
+  }
+
+  /** Where an arrow `key` points on `axis`: `-1` toward the start, `1` toward the end, `0` across it or no arrow. */
+  static #along(key: string, axis: LogicalAxis, element: Element): number {
+    const [x, y] = SelectKeyboard.#ARROWS[key] ?? [0, 0];
+
+    return Math.sign(LogicalAxes.of(element, x, y)[axis]);
   }
 
   /** The option `to` lands on among `options`, from the `active` one. */
@@ -66,12 +92,12 @@ export class SelectKeyboard {
       ?? (repeated ? ordered.find(option => label(option).startsWith(lower[0]!)) : undefined);
   }
 
-  private static closedIntent(key: string): SelectKeyIntent | null {
+  private static closedIntent(key: string, along: number): SelectKeyIntent | null {
+    if (along) return { kind: "open", to: "selected" };
+
     switch (key) {
       case "Enter":
       case " ":
-      case "ArrowDown":
-      case "ArrowUp":
         return { kind: "open", to: "selected" };
       case "Home":
         return { kind: "open", to: "first" };
@@ -82,12 +108,11 @@ export class SelectKeyboard {
     }
   }
 
-  private static openIntent(key: string, altKey: boolean): SelectKeyIntent | null {
+  /** `Alt` with the arrow toward the start picks and closes; `Alt` with the one toward the end does nothing. */
+  private static openIntent(key: string, altKey: boolean, along: number): SelectKeyIntent | null {
+    if (along) return SelectKeyboard.arrowIntent(altKey, along);
+
     switch (key) {
-      case "ArrowDown":
-        return altKey ? null : { kind: "move", to: "next" };
-      case "ArrowUp":
-        return altKey ? { kind: "pick-and-close" } : { kind: "move", to: "previous" };
       case "Home":
         return { kind: "move", to: "first" };
       case "End":
@@ -102,5 +127,11 @@ export class SelectKeyboard {
       default:
         return null;
     }
+  }
+
+  private static arrowIntent(altKey: boolean, along: number): SelectKeyIntent | null {
+    if (!altKey) return { kind: "move", to: along < 0 ? "previous" : "next" };
+
+    return along < 0 ? { kind: "pick-and-close" } : null;
   }
 }
