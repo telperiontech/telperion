@@ -260,7 +260,9 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
    * `SignalWatcher` base auto-tracks it and re-runs `willUpdate` whenever
    * the selection changes — no `updateEffect` (and no microtask race) needed.
    */
-  protected override willUpdate(_changed: Map<string, unknown>): void {
+  protected override willUpdate(changed: Map<string, unknown>): void {
+    // The shade mixer derives `mixer` and `--tp-shade` from `shade` here.
+    super.willUpdate(changed);
     this.#syncForm();
     this.#dispatchChange();
   }
