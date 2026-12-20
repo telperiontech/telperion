@@ -31,7 +31,7 @@ Fields fill with `--tui-field-background`, falling back to `Canvas`, the page co
 
 ## With `@telperion/elements`
 
-`<tp-button>` and `<tp-select>` read the shade-mixer palette (`--tp-color-*`). Point it at your theme once, and buttons, selects and fields match:
+`<tp-button>`, `<tp-select>` and `<tp-fan>` read the shade-mixer palette (`--tp-color-*`). Point it at your theme once, and buttons, selects and fields match:
 
 ```css
 :root {
@@ -44,7 +44,7 @@ Fields fill with `--tui-field-background`, falling back to `Canvas`, the page co
 }
 ```
 
-A `<tp-select>` inside a `tui-field` is labelled, described and focus-tracked like a native control; bind it with `SelectValueAccessorDirective` of `@telperion/ng-pack/forms`.
+A `<tp-select>` or `<tp-fan>` inside a `tui-field` is labelled, described and focus-tracked like a native control; bind it with `SelectValueAccessorDirective` of `@telperion/ng-pack/forms`.
 
 ## Overriding one instance
 

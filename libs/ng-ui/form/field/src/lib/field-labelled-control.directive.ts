@@ -5,7 +5,7 @@ import { FieldService } from "./field.service";
 /**
  * Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the
  * field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`,
- * `<select>` and `<tp-select>` (which forwards it to its combobox).
+ * `<select>`, `<tp-select>` and `<tp-fan>` (which forward it to their combobox).
  *
  * A control named by its own static `aria-label` or `aria-labelledby` keeps that name. Outside a
  * `tui-field` (and in check fields and groups, which name their controls already) it does nothing.
@@ -16,7 +16,7 @@ import { FieldService } from "./field.service";
 @Directive({
   // A field's controls get it without an opt-in attribute.
   // eslint-disable-next-line @angular-eslint/directive-selector
-  selector: "input,textarea,select,tp-select",
+  selector: "input,textarea,select,tp-select,tp-fan",
   host: {
     "[attr.aria-labelledby]": "labelledBy"
   }

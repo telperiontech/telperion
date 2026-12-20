@@ -4,8 +4,8 @@ import { FieldService } from "./field.service";
 
 /**
  * Describes a control projected into a field by the field's info line, and marks it invalid while
- * the field shows its error. Works for `<input>`, `<textarea>`, `<select>` and `<tp-select>` (which
- * forwards `aria-describedby` to its combobox) in `tui-field` and `tui-check-field`.
+ * the field shows its error. Works for `<input>`, `<textarea>`, `<select>`, `<tp-select>` and
+ * `<tp-fan>` (which forward `aria-describedby` to their combobox) in `tui-field` and `tui-check-field`.
  *
  * What it sets:
  *
@@ -22,7 +22,7 @@ import { FieldService } from "./field.service";
 @Directive({
   // A field's controls get it without an opt-in attribute.
   // eslint-disable-next-line @angular-eslint/directive-selector
-  selector: "input,textarea,select,tp-select",
+  selector: "input,textarea,select,tp-select,tp-fan",
   host: {
     "[attr.aria-describedby]": "describedBy()",
     "[attr.aria-invalid]": "invalid()"
