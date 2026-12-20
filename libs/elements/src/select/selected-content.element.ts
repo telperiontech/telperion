@@ -1,13 +1,12 @@
 import { consume } from "@lit/context";
 import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { DomClone } from '@telperion/dom-utils';
+import { DomClone } from '@telperion/dom-utils/element/dom-clone';
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
-import type { SelectElement } from "./select.element";
 import type { OptionElement } from "./option.element";
-import { selectContext } from "./select-context";
+import { type SelectedContentSource, selectContext } from "./select-context";
 import { SHOULD_REGISTER_TO_SELECT } from "./internal-props";
 
 declare global {
@@ -82,7 +81,7 @@ export class SelectedContentElement extends SignalWatcherLitElement {
 
   @consume({ context: selectContext, subscribe: true })
   @state()
-  private select?: SelectElement;
+  private select?: SelectedContentSource;
 
   protected override createRenderRoot() {
     return this;

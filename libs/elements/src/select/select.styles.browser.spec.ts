@@ -114,6 +114,21 @@ describe("<tp-select> default styles", () => {
     expect(getComputedStyle(option("banana")).color).toBe("rgb(250, 250, 250)");
   });
 
+  it("lightens and darkens the selection with shade", async () => {
+    const solid = `tp-select { --tp-select-selection-percent: 100%; }`;
+    const lightness = async (shade: number) => {
+      const { select, option } = await setup(solid, `color="primary" shade="${shade}"`);
+      const [r, g, b] = rgba(getComputedStyle(option("banana")).backgroundColor);
+
+      return { mixer: select.getAttribute("mixer"), sum: r + g + b };
+    };
+    const [light, base, dark] = [await lightness(200), await lightness(500), await lightness(800)];
+
+    expect([light.mixer, base.mixer, dark.mixer]).toEqual(["white", "none", "black"]);
+    expect(light.sum).toBeGreaterThan(base.sum);
+    expect(dark.sum).toBeLessThan(base.sum);
+  });
+
   it("restores a solid selection through the variables", async () => {
     const { option } = await setup(`
       tp-select {

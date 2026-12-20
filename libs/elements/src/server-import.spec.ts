@@ -22,6 +22,7 @@ describe("importing the entries in Node", () => {
     ["details-set", () => import("./details-set/index")],
     ["dialog", () => import("./dialog/index")],
     ["drag-drop", () => import("./drag-drop/index")],
+    ["fan", () => import("./fan/index")],
     ["icon", () => import("./icon/index")],
     ["mermaid", () => import("./mermaid/index")],
     ["popover", () => import("./popover/index")],

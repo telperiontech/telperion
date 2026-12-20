@@ -4,8 +4,10 @@ import axe from 'axe-core';
 
 import { FieldModule } from './field.module';
 
-/** The custom element tag alone: naming does not depend on what `<tp-select>` does inside. */
+/** The custom element tags alone: naming does not depend on what `<tp-select>` or `<tp-fan>` do inside. */
 if (!customElements.get('tp-select')) customElements.define('tp-select', class extends HTMLElement {});
+
+if (!customElements.get('tp-fan')) customElements.define('tp-fan', class extends HTMLElement {});
 
 @Component({
   imports: [FieldModule],
@@ -22,6 +24,9 @@ if (!customElements.get('tp-select')) customElements.define('tp-select', class e
       </tui-field>
       <tui-field label="Camera" id="tp-select">
         <tp-select name="camera"></tp-select>
+      </tui-field>
+      <tui-field label="Plan" id="tp-fan">
+        <tp-fan name="plan"></tp-fan>
       </tui-field>
       <tui-field label="Search" id="own-label">
         <input name="q" ngModel aria-label="Search the catalog" />
@@ -50,7 +55,7 @@ describe('field labels', () => {
     await fixture.whenStable();
 
     const element: HTMLElement = fixture.nativeElement;
-    const control = (id: string) => element.querySelector<HTMLElement>(`#${id} input, #${id} textarea, #${id} select, #${id} tp-select`)!;
+    const control = (id: string) => element.querySelector<HTMLElement>(`#${id} input, #${id} textarea, #${id} select, #${id} tp-select, #${id} tp-fan`)!;
     /** The text an `aria-labelledby` points at, whitespace collapsed. */
     const labelledBy = (control: HTMLElement) => (control.getAttribute('aria-labelledby') ?? '')
       .split(' ')
@@ -64,13 +69,13 @@ describe('field labels', () => {
   it('names each projected control by the field label', async () => {
     const { control, labelledBy } = await render();
 
-    expect(['text', 'textarea', 'select', 'tp-select'].map(id => labelledBy(control(id)))).toEqual(['Name *', 'Notes', 'Size', 'Camera']);
+    expect(['text', 'textarea', 'select', 'tp-select', 'tp-fan'].map(id => labelledBy(control(id)))).toEqual(['Name *', 'Notes', 'Size', 'Camera', 'Plan']);
   });
 
   it('gives every field its own label id', async () => {
     const { control } = await render();
-    const ids = ['text', 'textarea', 'select', 'tp-select'].map(id => control(id).getAttribute('aria-labelledby'));
-    expect(new Set(ids).size).toBe(4);
+    const ids = ['text', 'textarea', 'select', 'tp-select', 'tp-fan'].map(id => control(id).getAttribute('aria-labelledby'));
+    expect(new Set(ids).size).toBe(5);
   });
 
   it('hides the required marker from assistive technology', async () => {

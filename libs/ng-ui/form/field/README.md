@@ -55,6 +55,19 @@ while the select's combobox has focus. Like every field control, it is named by 
 </tui-field>
 ```
 
+`<tp-fan>` from `@telperion/elements/fan` works the same way, with the same directive (from the
+`@telperion/ng-pack` release that adds it). It always has a selection, so its model takes the
+option it falls back to:
+
+```html
+<tui-field label="Plan">
+  <tp-fan name="plan" ngModel>
+    <tp-option value="free">Free</tp-option>
+    <tp-option value="pro">Professional</tp-option>
+  </tp-fan>
+</tui-field>
+```
+
 `tui-check-field` does not style its control: checkboxes and radios keep their
 native size, and the label text next to them needs no padding. Its `label` is
 drawn next to the control; for richer text, leave `label` out and project it:
@@ -140,7 +153,7 @@ marker are not shown.
 
 `tui-field`'s `label` is drawn as a `<legend>`, which on its own names only the
 group. `FieldModule` therefore gives the projected control (`<input>`,
-`<textarea>`, `<select>` or `<tp-select>`) an `aria-labelledby` pointing at the
+`<textarea>`, `<select>`, `<tp-select>` or `<tp-fan>`) an `aria-labelledby` pointing at the
 legend, so screen readers and axe-core read the field's label as the control's
 name. The required `*` is `aria-hidden`; the control's own `required` says it.
 
@@ -199,7 +212,8 @@ In groups the description belongs to the group:
 - `<tp-select>` forwards `aria-describedby` and, from `@telperion/elements`
   9.8.0, `aria-invalid` to its combobox, so a screen reader
   announces it as invalid and reads the error. With an older
-  `@telperion/elements` only the description reaches it.
+  `@telperion/elements` only the description reaches it. `<tp-fan>` forwards
+  both, as it does.
 
 ## Theming
 

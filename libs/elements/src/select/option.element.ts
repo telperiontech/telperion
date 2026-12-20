@@ -1,10 +1,9 @@
 import { css, html, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { consume } from "@lit/context";
+import { consume, ContextRoot } from "@lit/context";
 
-import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
-import { selectContext } from "./select-context";
-import type { SelectElement } from "./select.element";
+import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SCROLLS_ACTIVE_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
+import { type OptionHost, optionHostContext } from "./option-host";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
 
@@ -13,7 +12,7 @@ declare global {
     /**
      * A single selectable item inside a `<tp-select>`.
      *
-     * Discovers its host `<tp-select>` via `@lit/context`, registers itself
+     * Discovers its host (`<tp-select>`, or any other option host) via `@lit/context`, registers itself
      * on connect, and reflects its own selected state through the
      * `selected` attribute (read-only — set selection by clicking, by
      * mutating `tp-select.value`, or by calling
@@ -128,9 +127,25 @@ export class OptionElement extends SignalWatcherLitElement {
     return style;
   })();
 
-  @consume({ context: selectContext, subscribe: true })
+  /** The element this option sits in (`<tp-select>`, `<tp-fan>`, …). */
+  /**
+   * In parsed HTML an option may be upgraded before its host (`<tp-option>` is defined first), so its
+   * context request finds no provider yet. A root on the document keeps such requests and answers them
+   * once the host's provider connects. Not in Node, where there is no document.
+   */
+  private static readonly contextRoot = typeof document === "undefined"
+    ? null
+    : (() => {
+      const root = new ContextRoot();
+
+      root.attach(document.documentElement);
+
+      return root;
+    })();
+
+  @consume({ context: optionHostContext, subscribe: true })
   @state()
-  private select?: SelectElement;
+  private host?: OptionHost;
 
   [SHOULD_REGISTER_TO_SELECT] = true;
 
@@ -167,7 +182,7 @@ export class OptionElement extends SignalWatcherLitElement {
 
     if (!this[SHOULD_REGISTER_TO_SELECT]) return;
 
-    this.select?.[REGISTER_OPTION](this);
+    this.host?.[REGISTER_OPTION](this);
   }
 
   override disconnectedCallback(): void {
@@ -175,7 +190,7 @@ export class OptionElement extends SignalWatcherLitElement {
 
     if (!this[SHOULD_REGISTER_TO_SELECT]) return;
 
-    this.select?.[UNREGISTER_OPTION](this);
+    this.host?.[UNREGISTER_OPTION](this);
   }
 
   /**
@@ -197,7 +212,7 @@ export class OptionElement extends SignalWatcherLitElement {
     // the listbox as having no options. An author's own `role` is left alone.
     if (!this.hasAttribute("role")) this.setAttribute("role", "option");
 
-    const next = this.select?.selectedOptions
+    const next = this.host?.selectedOptions
       .get()
       .some((ref) => ref.deref() === this) ?? false;
 
@@ -205,8 +220,8 @@ export class OptionElement extends SignalWatcherLitElement {
     this.#internals.ariaSelected = String(next);
     this.#internals.ariaDisabled = this.disabled ? "true" : null;
 
-    this.active = this.select?.[ACTIVE_OPTION].get() === this;
-    this.activeVisible = this.active && (this.select?.[ACTIVE_VISIBLE].get() ?? false);
+    this.active = this.host?.[ACTIVE_OPTION].get() === this;
+    this.activeVisible = this.active && (this.host?.[ACTIVE_VISIBLE].get() ?? false);
     this.#setState("active", this.active);
     this.#setState("active-visible", this.activeVisible);
   }
@@ -222,7 +237,15 @@ export class OptionElement extends SignalWatcherLitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has("active") && this.active) {
+
+    // The host may arrive after connecting (upgraded later) or change (the option moved): register
+    // with the one it has now.
+    if (changed.has("host") && this[SHOULD_REGISTER_TO_SELECT]) {
+      (changed.get("host") as OptionHost | undefined)?.[UNREGISTER_OPTION](this);
+      this.host?.[REGISTER_OPTION](this);
+    }
+
+    if (changed.has("active") && this.active && this.host?.[SCROLLS_ACTIVE_OPTION]) {
       this.scrollIntoView({ block: "nearest" });
     }
   }

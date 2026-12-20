@@ -18,6 +18,9 @@ export * from './popover';
 // Select components
 export * from './select';
 
+// Fan: a single select that spreads its options out around the selected one
+export * from './fan';
+
 // Range slider
 export * from './range';
 

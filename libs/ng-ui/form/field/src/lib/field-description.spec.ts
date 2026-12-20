@@ -4,8 +4,10 @@ import axe from 'axe-core';
 
 import { FieldModule } from './field.module';
 
-/** The custom element tag alone: describing does not depend on what `<tp-select>` does inside. */
+/** The custom element tags alone: describing does not depend on what `<tp-select>` or `<tp-fan>` do inside. */
 if (!customElements.get('tp-select')) customElements.define('tp-select', class extends HTMLElement {});
+
+if (!customElements.get('tp-fan')) customElements.define('tp-fan', class extends HTMLElement {});
 
 @Component({
   imports: [FieldModule],
@@ -26,6 +28,9 @@ if (!customElements.get('tp-select')) customElements.define('tp-select', class e
       </tui-field>
       <tui-field label="Camera" hint="The one on your desk" id="tp-select">
         <tp-select name="camera"></tp-select>
+      </tui-field>
+      <tui-field label="Plan" hint="Billed monthly" id="tp-fan">
+        <tp-fan name="plan"></tp-fan>
       </tui-field>
       <tui-check-field label="I agree" hint="Read the terms first" id="check">
         <input type="checkbox" name="agree" ngModel required />
@@ -63,7 +68,7 @@ describe('field descriptions', () => {
 
     const element: HTMLElement = fixture.nativeElement;
     const field = (id: string) => element.querySelector<HTMLElement>(`#${id}`)!;
-    const control = (id: string) => field(id).querySelector<HTMLElement>('input, textarea, select, tp-select')!;
+    const control = (id: string) => field(id).querySelector<HTMLElement>('input, textarea, select, tp-select, tp-fan')!;
     /** The text an `aria-describedby` points at, whitespace collapsed; `null` without the attribute. */
     const describedBy = (described: Element) => described.hasAttribute('aria-describedby')
       ? described.getAttribute('aria-describedby')!
@@ -104,7 +109,7 @@ describe('field descriptions', () => {
 
     it('gives every field its own info id', async () => {
       const { info } = await render();
-      const ids = ['hinted', 'plain', 'own-hinted', 'own-plain', 'tp-select', 'check', 'group', 'choice'].map(id => info(id).id);
+      const ids = ['hinted', 'plain', 'own-hinted', 'own-plain', 'tp-select', 'tp-fan', 'check', 'group', 'choice'].map(id => info(id).id);
       expect(new Set(ids).size).toBe(ids.length);
     });
 
@@ -127,6 +132,12 @@ describe('field descriptions', () => {
       const { control, describedBy } = await render();
 
       expect(describedBy(control('tp-select'))).toBe('The one on your desk');
+    });
+
+    it('describes a tp-fan, which forwards it to its combobox', async () => {
+      const { control, describedBy } = await render();
+
+      expect(describedBy(control('tp-fan'))).toBe('Billed monthly');
     });
 
     it('marks the control invalid and describes it by the error while the field shows it', async () => {
@@ -260,8 +271,8 @@ describe('field descriptions', () => {
 
     await submit();
 
-    // The stub <tp-select> is a role-less host; the real one forwards its ARIA to the combobox inside.
-    const { violations } = await axe.run({ include: [element], exclude: ['tp-select'] }, {
+    // The stub <tp-select> and <tp-fan> are role-less hosts; the real ones forward their ARIA to the combobox inside.
+    const { violations } = await axe.run({ include: [element], exclude: ['tp-select', 'tp-fan'] }, {
       runOnly: { type: 'rule', values: ['aria-valid-attr-value', 'aria-allowed-attr', 'aria-prohibited-attr'] },
     });
     expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(node => node.target) }))).toEqual([]);

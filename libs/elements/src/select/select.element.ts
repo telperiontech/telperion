@@ -1,20 +1,16 @@
 import { provide } from "@lit/context";
-import { computed, signal, Signal } from "@lit-labs/signals";
-import { css, html, LitElement, nothing } from "lit";
+import { signal } from "@lit-labs/signals";
+import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { sliceBefore } from '@telperion/js-utils/array/slice-before';
-import { debounceWithKey } from "@telperion/js-utils/function/debounce";
+import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
+import { OptionHostElement } from "./option-host-element";
 import { selectContext } from "./select-context";
 import { SelectedContentElement } from "./selected-content.element";
-import { OptionElement } from "./option.element";
-import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, UNREGISTER_OPTION } from "./internal-props";
-import { SelectChangeEvent } from "./select-change-event";
-import { SelectKeyboard, type SelectKeyIntent } from "./select-keyboard";
-import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { ACTIVE_OPTION } from "./internal-props";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
-import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { PopoverElement } from "../popover";
+
 
 
 declare global {
@@ -192,61 +188,9 @@ declare global {
   }
 }
 
+
 @customElement("tp-select")
-export class SelectElement extends ShadeMixerSignalWatcherLitElement {
-  static formAssociated = true;
-
-  /** Focusing the host (e.g. by clicking its `<label>`) focuses the combobox inside. */
-  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
-
-  private static ALLOWED_OPTION_ELEMENTS = [OptionElement];
-
-  /** Elements that take focus themselves; a press on one inside the panel may move focus there. */
-  private static FOCUSABLE = "input, textarea, select, button, a[href], [tabindex], [contenteditable]";
-
-  /**
-   * The elements an ID reference list (`aria-labelledby`, …) on `host` points at, in its tree.
-   * The root is a Document or ShadowRoot while connected and the top Element of the subtree while
-   * detached (the signal watcher may re-render then); `querySelector` works on all three.
-   */
-  private static referenced(host: Element, ids: string | null): Element[] | null {
-    const root = host.getRootNode() as ParentNode;
-    const elements = (ids ?? "")
-      .split(/\s+/)
-      .filter(Boolean)
-      .map(id => root.querySelector(`#${CSS.escape(id)}`))
-      .filter((element): element is HTMLElement => element !== null);
-
-    return elements.length ? elements : null;
-  }
-
-  /**
-   * The text of `elements` (e.g. `<label>`s) without the text inside `host`, so a wrapping
-   * `<label>` names the select without the labels of its options.
-   */
-  private static textOf(elements: readonly Element[], host: Element): string | null {
-    const text = elements
-      .map(element => {
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-          acceptNode: node => host.contains(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
-        });
-        const parts: string[] = [];
-        while (walker.nextNode()) parts.push(walker.currentNode.nodeValue ?? "");
-        return parts.join("");
-      })
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    return text || null;
-  }
-
-  /** Whether a press inside the panel lands on something focusable (which then keeps its focus). */
-  private static pressesFocusable(event: Event): boolean {
-    const target = event.composedPath()[0];
-    return target instanceof Element && target.closest(SelectElement.FOCUSABLE) !== null;
-  }
-
+export class SelectElement extends OptionHostElement {
   static styles = (() => {
     // The `--tp-select-*` variables are not declared here: every use reads them with its default as
     // the fallback, so a consumer can set them on the select or on any ancestor (e.g. `:root`).
@@ -326,56 +270,17 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
     return shadowStyles;
   })();
 
-  #options = new Set<OptionElement>();
-  get #popover(): PopoverElement {
-    return this.shadowRoot?.querySelector("tp-popover")!;
-  }
-  get #combobox(): HTMLElement | null {
-    return this.renderRoot.querySelector<HTMLElement>("[role=combobox]");
+  protected override get listbox(): PopoverElement {
+    return this.renderRoot.querySelector<PopoverElement>("tp-popover")!;
   }
 
-  /** The options the keyboard reaches: the enabled ones, in document order. */
-  get #navigableOptions(): OptionElement[] {
-    return [...this.#options]
-      .filter(option => !option.disabled)
-      .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  protected override get selectionMax(): number {
+    return this.max;
   }
 
-  /** The option the keyboard points at while the listbox is open; read by `<tp-option>`. */
-  readonly [ACTIVE_OPTION] = signal<OptionElement | null>(null);
-
-  /**
-   * Whether the active option is shown, like `:focus-visible`: a key press on the combobox shows it,
-   * a pointer press or move hides it, and closing the listbox resets it. Read by `<tp-option>`.
-   */
-  readonly [ACTIVE_VISIBLE] = signal(false);
-
-  /** The selection the user made last (by mouse or keyboard); a `change` to it is user-initiated. */
-  #userSelection: WeakRef<OptionElement>[] | null = null;
-
-  /** Characters typed for type-ahead, cleared after {@link SelectKeyboard.TYPEAHEAD_TIMEOUT}. */
-  #typeahead = "";
-  #typeaheadDebouncer = Symbol("tpselect:typeaheadDebouncer");
-
-  /** Host `aria-label`, forwarded to the combobox. */
-  @property({ attribute: "aria-label" })
-  private hostLabel: string | null = null;
-
-  /** Host `aria-labelledby`, forwarded to the combobox and the listbox. */
-  @property({ attribute: "aria-labelledby" })
-  private hostLabelledBy: string | null = null;
-
-  /** Host `aria-describedby`, forwarded to the combobox. */
-  @property({ attribute: "aria-describedby" })
-  private hostDescribedBy: string | null = null;
-
-  /**
-   * Host `aria-invalid`, forwarded to the combobox. The host attribute is the
-   * source (e.g. a form field sets it while it shows its error), not the
-   * element's own validity.
-   */
-  @property({ attribute: "aria-invalid" })
-  private hostInvalid: string | null = null;
+  protected override get selectionMin(): number {
+    return this.min;
+  }
 
   /**
    * Provides this `<tp-select>` instance to descendants via `@lit/context`,
@@ -385,33 +290,13 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   @provide({ context: selectContext })
   readonly self: SelectElement = this;
 
-  readonly selectedOptions = signal<WeakRef<OptionElement>[]>([]);
-
-  #lastSetValue: string | null = null;
-  #assignValueDebouncer = Symbol("tpselect:assignValueDebouncer");
-  readonly #value = computed(() =>
-    this.selectedOptions
-      .get()
-      .map((ref) => ref.deref()?.value ?? "")
-      .filter(Boolean)
-      .join(","),
-  );
-  @property({ type: String, reflect: true, noAccessor: true })
-  get value(): string {
-    return this.#value.get();
-  }
-  set value(next: string | null) {
-    this.#lastSetValue = next ?? "";
-    debounceWithKey(this.#assignValueDebouncer, this.#assignValue, 10, this);
-  }
-
   readonly #placeholder = signal("Select an option");
   @property({ type: String, reflect: true, noAccessor: true })
   get placeholder(): string {
     return this.#placeholder.get();
   }
   set placeholder(next: string) {
-    this.#signalSetter(this.#placeholder, "placeholder", next);
+    this.signalSetter(this.#placeholder, "placeholder", next);
   }
 
   /**
@@ -472,91 +357,20 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   })
   min: number = 0;
 
-  /** Form field name. Submitted with the owning `<form>`. */
-  @property({ type: String, reflect: true })
-  name: string | null = null;
-
-  /** When true, the element is non-interactive and excluded from form submission. */
-  @property({ type: Boolean, reflect: true })
-  disabled = false;
-
-  /** When true, an empty selection makes the element invalid (`valueMissing`). */
-  @property({ type: Boolean, reflect: true })
-  required = false;
-
-  @property({ type: Boolean, reflect: true })
-  open = false;
-
-  readonly #internals: ElementInternals;
-  /** Initial `value` captured at construction so `formResetCallback` can restore it. */
-  #initialValue = "";
-  /**
-   * Last `value` for which a `change` event was emitted (or considered for
-   * emission). `null` means "no sync has happened yet" — used to suppress
-   * the very first `willUpdate` so we don't emit a phantom change on mount.
-   */
-  #lastEmittedValue: string | null = null;
-
-  constructor() {
-    super();
-    this.#internals = this.attachInternals();
-  }
-
-  /** Live `ElementInternals` (validity, form, labels, etc.). */
-  get internals(): ElementInternals {
-    return this.#internals;
-  }
-
-  /** Owning `<form>` element, or `null` when not associated. */
-  get form(): HTMLFormElement | null {
-    return this.#internals.form;
-  }
-
-  /** Native validity state of this control. */
-  get validity(): ValidityState {
-    return this.#internals.validity;
-  }
-
-  get validationMessage(): string {
-    return this.#internals.validationMessage;
-  }
-
-  get willValidate(): boolean {
-    return this.#internals.willValidate;
-  }
-
-  checkValidity(): boolean {
-    return this.#internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    return this.#internals.reportValidity();
-  }
-
   protected override createRenderRoot(): ShadowRoot {
-    const root = super.createRenderRoot() as ShadowRoot;
+    const root = super.createRenderRoot();
 
     root.adoptedStyleSheets = [
       ...root.adoptedStyleSheets,
       PopoverElement.styles.styleSheet!,
       SelectedContentElement.styles.styleSheet!,
-      OptionElement.styles.styleSheet!,
     ];
 
     return root;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.#initialValue = this.value;
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-  }
-
   protected override render(): unknown {
-    const name = this.#accessibleName();
+    const name = this.accessibleName();
 
     return html`
       <div pseudo="button" part="button"
@@ -571,9 +385,9 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
         aria-invalid=${this.hostInvalid ?? nothing}
         .ariaDescribedByElements=${SelectElement.referenced(this, this.hostDescribedBy)}
         .ariaActiveDescendantElement=${this.open ? this[ACTIVE_OPTION].get() : null}
-        @keydown=${this.#handleKeydown}
-        @pointerdown=${this.#hideActive}
-        @focus=${this.#handleFocus}>
+        @keydown=${this.handleKeydown}
+        @pointerdown=${this.hideActive}
+        @focus=${this.handleFocus}>
         <slot name="button">
           <tp-selected-content part="selected-content"></tp-selected-content>
           <slot name="indicator">
@@ -588,11 +402,11 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
         aria-label=${name ?? nothing}
         position="start to start / bottom"
         target="[pseudo=button]"
-        @mousedown=${this.#handlePopoverPress}
-        @pointerdown=${this.#hideActive}
-        @pointermove=${this.#handlePopoverPointerMove}
-        @click=${this.#handlePopoverClick}
-        @toggle=${this.#handlePopoverToggle}
+        @mousedown=${this.handleListboxPress}
+        @pointerdown=${this.hideActive}
+        @pointermove=${this.handleListboxPointerMove}
+        @click=${this.handleListboxClick}
+        @toggle=${this.handleListboxToggle}
         part="popover">
         <slot name="popover">
           <slot></slot>
@@ -604,376 +418,10 @@ export class SelectElement extends ShadeMixerSignalWatcherLitElement {
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     if (changed.has("max") && Number.isFinite(this.max)) {
-      const current = this.selectedOptions.get();
+      const current = this.chosen.get();
       if (current.length > this.max) {
-        this.selectedOptions.set(current.slice(current.length - this.max));
+        this.chosen.set(current.slice(current.length - this.max));
       }
     }
-  }
-
-  /**
-   * Keep `ElementInternals` in sync with the current value and validity.
-   * Reading `this.value` here transitively reads `selectedOptions`, so the
-   * `SignalWatcher` base auto-tracks it and re-runs `willUpdate` whenever
-   * the selection changes — no `updateEffect` (and no microtask race) needed.
-   */
-  protected override willUpdate(_changed: Map<string, unknown>): void {
-    this.#syncForm();
-    this.#dispatchChange();
-  }
-
-  // -- Form-associated callbacks ------------------------------------------
-
-  formResetCallback(): void {
-    this.value = this.#initialValue;
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
-  formStateRestoreCallback(state: File | string | FormData | null): void {
-    if (state == null) {
-      this.value = "";
-      return;
-    }
-    if (typeof state === "string") {
-      this.value = state;
-      return;
-    }
-    if (state instanceof FormData) {
-      const values: string[] = [];
-      state.forEach((v) => {
-        if (typeof v === "string") values.push(v);
-      });
-      this.value = values.join(",");
-    }
-  }
-
-  /**
-   * Push the current selection into `ElementInternals`. Single-select forms
-   * report a string; multi-select forms report a `FormData` with one entry
-   * per selected value (so the form serialises the same way as a native
-   * `<select multiple>`). Also updates validity for `required`.
-   */
-  #syncForm(): void {
-    const values = this.value === "" ? [] : this.value.split(",");
-    if (this.max === 1) {
-      this.#internals.setFormValue(values[0] ?? "");
-    } else {
-      const fd = new FormData();
-      const fieldName = this.name ?? "";
-      for (const v of values) fd.append(fieldName, v);
-      this.#internals.setFormValue(fd);
-    }
-    if (this.required && values.length === 0) {
-      this.#internals.setValidity({ valueMissing: true }, "Please select an option.");
-    } else {
-      this.#internals.setValidity({});
-    }
-  }
-
-  /**
-   * Dispatch a `SelectChangeEvent` when the joined value has actually
-   * changed. Suppresses the very first sync so consumers don't see a
-   * phantom `change` on mount (matches native `<select>` behavior).
-   */
-  #dispatchChange(): void {
-    const current = this.value;
-
-    if (current === this.#lastEmittedValue) return;
-
-    const isInitialSync = this.#lastEmittedValue === null;
-    this.#lastEmittedValue = current;
-
-    if (isInitialSync) return;
-
-    const selection = this.selectedOptions.get();
-    const selectedOptions = selection
-      .map(ref => ref.deref())
-      .filter(Boolean) as OptionElement[];
-
-    this.dispatchEvent(new SelectChangeEvent({
-      value: current,
-      selectedOptions,
-      userInitiated: selection === this.#userSelection,
-    }));
-  }
-
-  selectOption(option: OptionElement): void {
-    const current = this.selectedOptions.get();
-    if (current.find(ref => ref.deref() === option)) return;
-
-    const next = [...current, new WeakRef(option)];
-    const trimmed = next.length > this.max
-      ? next.slice(next.length - this.max)
-      : next;
-    this.selectedOptions.set(trimmed);
-  }
-
-  deselectOption(option: OptionElement): void {
-    const current = this.selectedOptions.get();
-    const optionRef = current.find(ref => ref.deref() === option);
-    if (!optionRef) return;
-    if (current.length <= this.min) return;
-    this.selectedOptions.set(current.filter(ref => ref !== optionRef));
-  }
-
-  toggleOption(option: OptionElement): void {
-    const ref = this.selectedOptions.get().find(ref => ref.deref() === option);
-
-    if (ref) {
-      this.deselectOption(option);
-    } else {
-      this.selectOption(option);
-    }
-  }
-
-  /**
-   * Open, close, or toggle the dropdown popover.
-   *
-   * Overrides the native {@link HTMLElement.togglePopover} so callers can
-   * drive the select from outside without reaching into the shadow DOM.
-   * `<tp-select>` itself is not the popover element — the actual popover
-   * lives inside its shadow root — so the call is delegated to the inner
-   * `<tp-popover>`.
-   *
-   * @param options Same shape as the native API: pass `true` to force open,
-   *   `false` to force close, or a `{ force }` options bag. Omit to toggle
-   *   between the two states.
-   * @returns `true` if the popover ends up open, `false` otherwise (matching
-   *   the native return value). Returns `false` early if the inner popover
-   *   isn't reachable yet (for example, before the first render).
-   *
-   * @example
-   * ```ts
-   * const select = document.querySelector('tp-select');
-   * select.togglePopover();      // toggle
-   * select.togglePopover(true);  // force open
-   * select.togglePopover(false); // force close
-   * ```
-   */
-  override togglePopover(): boolean {
-    return this.#popover.togglePopover();
-  }
-
-  /**
-   * Close the dropdown popover.
-   *
-   * Overrides the native {@link HTMLElement.hidePopover} so callers can
-   * close the select from outside without reaching into the shadow DOM.
-   * `<tp-select>` itself is not the popover element — the actual popover
-   * lives inside its shadow root — so the call is delegated to the inner
-   * `<tp-popover>`.
-   *
-   * No-op if the popover is already closed.
-   *
-   * @example
-   * ```ts
-   * document.querySelector('tp-select').hidePopover();
-   * ```
-   */
-  override hidePopover(): void {
-    this.#popover.hidePopover();
-  }
-
-  /**
-   * Open the dropdown popover.
-   *
-   * Overrides the native {@link HTMLElement.showPopover} so callers can
-   * open the select from outside without reaching into the shadow DOM.
-   * `<tp-select>` itself is not the popover element — the actual popover
-   * lives inside its shadow root — so the call is delegated to the inner
-   * `<tp-popover>`.
-   *
-   * @param options Same shape as the native API (e.g. `{ source }` to set
-   *   the invoker for the popover invoker relationship).
-   *
-   * @example
-   * ```ts
-   * document.querySelector('tp-select').showPopover();
-   * ```
-   */
-  override showPopover(): void {
-    this.#popover.showPopover();
-  }
-
-  [REGISTER_OPTION](option: OptionElement): void {
-    this.#options.add(option);
-    // A written value may name options that only arrive now.
-    if (this.#lastSetValue !== null) {
-      debounceWithKey(this.#assignValueDebouncer, this.#assignValue, 10, this);
-    }
-  }
-
-  [UNREGISTER_OPTION](option: OptionElement): void {
-    this.#options.delete(option);
-
-    if (this[ACTIVE_OPTION].get() === option) this[ACTIVE_OPTION].set(null);
-
-    const selectedOptions = this.selectedOptions.get();
-    const optionRef = selectedOptions.find(ref => ref.deref() === option);
-
-    if (!optionRef) return;
-
-    this.selectedOptions.set(selectedOptions.filter(ref => ref !== optionRef));
-  }
-
-  #handlePopoverClick(e: MouseEvent): void {
-    if (this.disabled) return;
-
-    const option = sliceBefore(e.composedPath(), this)
-      .find(el => SelectElement.ALLOWED_OPTION_ELEMENTS.some(allowed => el instanceof allowed)) as OptionElement | undefined;
-
-    if (!option || option.disabled) return;
-
-    this.#pick(option, "toggle");
-  }
-
-  /** Keeps focus on the combobox when an option (not a focusable control in the panel) is pressed. */
-  #handlePopoverPress(e: MouseEvent): void {
-    if (!SelectElement.pressesFocusable(e)) e.preventDefault();
-  }
-
-  /** A pointer is in use: the active option is no longer shown (until the next key press). */
-  #hideActive(): void {
-    this[ACTIVE_VISIBLE].set(false);
-  }
-
-  /**
-   * Hovering the options hides the active option. Only real moves count: browsers also fire moves
-   * with no movement when the list opens or scrolls under a resting pointer.
-   */
-  #handlePopoverPointerMove(e: PointerEvent): void {
-    if (e.movementX || e.movementY) this.#hideActive();
-  }
-
-  #handlePopoverToggle(e: ToggleEvent): void {
-    this.open = e.newState === "open";
-    this[ACTIVE_VISIBLE].set(this.open && this[ACTIVE_VISIBLE].get());
-    this[ACTIVE_OPTION].set(
-      this.open
-        ? this[ACTIVE_OPTION].get() ?? SelectKeyboard.step(this.#navigableOptions, null, "selected") ?? null
-        : null,
-    );
-    this.dispatchEvent(new ToggleEvent("toggle", { oldState: e.oldState, newState: e.newState }));
-  }
-
-  /** `<label>`s may be added after the first render: pick them up when the combobox gets focus. */
-  #handleFocus(): void {
-    this.requestUpdate();
-  }
-
-  #handleKeydown(e: KeyboardEvent): void {
-    if (this.disabled) return;
-
-    const intent = SelectKeyboard.intent(e, this.open, this.#typeahead !== "");
-    if (!intent) return;
-
-    // Tab still moves focus on; every other handled key is the select's own.
-    if (intent.kind !== "close" || intent.refocus) e.preventDefault();
-
-    this[ACTIVE_VISIBLE].set(true);
-
-    this.#perform(intent);
-  }
-
-  #perform(intent: SelectKeyIntent): void {
-    const active = this[ACTIVE_OPTION].get();
-    const options = this.#navigableOptions;
-
-    switch (intent.kind) {
-      case "open":
-        this[ACTIVE_OPTION].set(SelectKeyboard.step(options, null, intent.to) ?? null);
-        this.showPopover();
-        return;
-      case "move":
-        this[ACTIVE_OPTION].set(SelectKeyboard.step(options, active, intent.to) ?? active);
-        return;
-      case "pick":
-        if (active) this.#pick(active, this.max === 1 ? "select" : "toggle");
-        return;
-      case "pick-and-close":
-        if (active && this.max === 1) this.#pick(active, "select");
-        this.hidePopover();
-        return;
-      case "close":
-        this.hidePopover();
-        if (intent.refocus) this.#combobox?.focus();
-        return;
-      case "type":
-        this.#type(intent.char, options, active);
-        return;
-    }
-  }
-
-  /** Extends the type-ahead query and points at (opening if needed) the option it matches. */
-  #type(char: string, options: OptionElement[], active: OptionElement | null): void {
-    this.#typeahead += char;
-    debounceWithKey(this.#typeaheadDebouncer, () => { this.#typeahead = ""; }, SelectKeyboard.TYPEAHEAD_TIMEOUT);
-
-    const match = SelectKeyboard.match(options, active, this.#typeahead);
-    if (!match) return;
-
-    this[ACTIVE_OPTION].set(match);
-    if (!this.open) this.showPopover();
-  }
-
-  /**
-   * Picks `option` for the user (mouse or keyboard): `select` keeps it selected, `toggle` flips it.
-   * A user pick replaces a written value still waiting for its options, and closes the listbox
-   * once the selection is full.
-   */
-  #pick(option: OptionElement, how: "select" | "toggle"): void {
-    if (how === "select") {
-      this.selectOption(option);
-    } else {
-      this.toggleOption(option);
-    }
-
-    this.#lastSetValue = null;
-    this.#userSelection = this.selectedOptions.get();
-
-    if (this.selectedOptions.get().length >= this.max) this.hidePopover();
-  }
-
-  /**
-   * The name of the combobox and the listbox, by the host's `aria-labelledby`, `aria-label` or
-   * `<label>`s (`ElementInternals.labels`), in that order. It is set as text (`aria-label` inside
-   * the shadow root) rather than as element references, so checkers that do not follow
-   * `ariaLabelledByElements` across shadow roots (axe-core) see it too.
-   */
-  #accessibleName(): string | null {
-    const labelledBy = SelectElement.referenced(this, this.hostLabelledBy);
-
-    if (labelledBy) return SelectElement.textOf(labelledBy, this);
-    if (this.hostLabel) return this.hostLabel;
-
-    return SelectElement.textOf([...this.#internals.labels] as Element[], this);
-  }
-
-  #signalSetter<T>(signal: Signal.State<T>, propName: string, newValue: T): void {
-    const previous = signal.get();
-    if (previous === newValue) return;
-    signal.set(newValue);
-    this.requestUpdate(propName, previous);
-  }
-
-  /**
-   * Selects the options of the written value. The value stays pending until every one of its
-   * options has registered (they may load later); a user pick drops it.
-   */
-  #assignValue() {
-    if (this.#lastSetValue === null) return;
-
-    const values = this.#lastSetValue.split(",").map((s) => s.trim()).filter(Boolean);
-    const options = Array.from(this.#options);
-    const matched = values
-      .map((value) => options.find((option) => option.value === value))
-      .filter((option): option is OptionElement => option !== undefined);
-
-    if (matched.length === values.length) this.#lastSetValue = null;
-
-    this.selectedOptions.set(matched.map((option) => new WeakRef(option)));
   }
 }

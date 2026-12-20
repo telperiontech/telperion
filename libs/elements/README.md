@@ -308,6 +308,43 @@ import "@telperion/elements/select";
 
 ---
 
+### Fan
+
+Form-associated single select that folds like a hand fan. Closed, it shows only the selected option; opened, the other options spread out around it while it stays in place; once one is picked, the strip slides the new one into place and folds up again. Holds the same `<tp-option>`s as `<tp-select>`.
+
+**Includes:**
+- `<tp-fan>` &mdash; the fan itself (with `<tp-option>` children)
+
+**Features:**
+- Always has a selection: without a `value`, or when the selected option goes away, the first enabled option is selected; picking the selected one again only folds the strip
+- `axis="inline"` (default) runs the options along the line, `axis="block"` stacks them; both follow the writing mode and direction, like CSS logical properties
+- The open strip slides along until it fits in the viewport, and follows the page while it scrolls
+- Animated with CSS transitions (`--tp-fan-duration`, `--tp-fan-easing`), none with `prefers-reduced-motion`
+- Without any option: an empty, disabled trigger (fill `slot="empty"`), left out of the form
+- Accessible: WAI-ARIA select-only combobox with an oriented listbox, keyboard along the axis with type-ahead, checked with axe-core
+- Palette-driven selection tint (`color`, `shade`) and every value a `--tp-fan-*` variable in `@layer base`
+
+#### JS/TS
+```ts
+import "@telperion/elements/fan";
+```
+
+#### HTML
+```html
+<tp-fan name="size" value="m" aria-label="Size">
+  <tp-option value="s">S</tp-option>
+  <tp-option value="m">M</tp-option>
+  <tp-option value="l">L</tp-option>
+</tp-fan>
+
+<!-- Stacked options -->
+<tp-fan name="priority" axis="block">…</tp-fan>
+```
+
+[Fan Documentation →](./src/fan/README.md)
+
+---
+
 ### Button
 
 Framework-agnostic, form-associated button built with Lit. Behaves like the native `<button>` element — tab-selectable, activates on `Space` / `Enter`, and submits or resets its containing form via `type="submit"` / `type="reset"`.

@@ -74,7 +74,7 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 - `ResetOnDirective` *class* — Resets a template-driven form whenever an `Observable` emits, so "clear the form after it was sent" stays in the template instead of a component method calling `form.resetForm()`.
 - `SelectCompareWith` *type* — Compares an option's value with the form's value, as Angular's `compareWith` of a `<select>`.
 - `SelectOptionDirective` *class* — Gives a `<tp-option>` (from `@telperion/elements/select`) a value of any type, as Angular's `ngValue` does for a native `<option>`: a boolean, a number, an object…
-- `SelectValueAccessorDirective` *class* — Makes `<tp-select>` (from `@telperion/elements/select`) a form control, so it works with `ngModel`, `formControl` and `formControlName` like a native `<select>`.
+- `SelectValueAccessorDirective` *class* — Makes `<tp-select>` (from `@telperion/elements/select`) and `<tp-fan>` (from `@telperion/elements/fan`) form controls, so they work with `ngModel`, `formControl` and `formControlName` like a native `<select>`.
 - `ValidSubmitDirective` *class* — Emits a template-driven form's value on each **valid** submit, so the template does not repeat `form.valid && submits.next(form.value)` and an invalid form cannot slip through.
 - `ValueChangeDirective` *class* — Emits a template-driven form's value whenever it changes, so a form that drives something live (a filter, a search, a preview) needs no `(input)` / `(change)` handlers per control and no view query of `NgForm` in the component.
 
