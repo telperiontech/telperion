@@ -179,6 +179,23 @@ describe("<tp-fan> layout", () => {
       expect(offsets(option("pro"), trigger)).toEqual([0, 0, 0, 0]);
     });
 
+    it("lands where a centred layout moves the resized trigger", async () => {
+      const { fan, trigger, option } = await setup(`<div style="position: fixed; inset: 0; display: grid; place-items: center"><tp-fan aria-label="Plan" value="s">${PLANS}</tp-fan></div>`);
+
+      await pick(fan, option("team"));
+      expect(offsets(option("team"), trigger)).toEqual([0, 0, 0, 0]);
+
+      await pick(fan, option("s"));
+      expect(offsets(option("s"), trigger)).toEqual([0, 0, 0, 0]);
+    });
+
+    it("lands on a narrower trigger in right-to-left text, where the wider copy overflows to the left", async () => {
+      const { fan, trigger, option } = await setup(`<div dir="rtl" style="position: fixed; inset: 0; display: grid; place-items: center"><tp-fan aria-label="Plan" value="team">${PLANS}</tp-fan></div>`);
+
+      await pick(fan, option("s"));
+      expect(offsets(option("s"), trigger)).toEqual([0, 0, 0, 0]);
+    });
+
     it("grows along the block axis with a taller option", async () => {
       const { fan, trigger, option } = await setup(`<tp-fan aria-label="Plan" axis="block" value="a" style="position: fixed; left: 40%; top: 80px">
         <tp-option value="a">A</tp-option>

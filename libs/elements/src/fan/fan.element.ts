@@ -9,7 +9,7 @@ import { OptionHostElement } from "../select/option-host-element";
 import type { OptionElement } from "../select/option.element";
 import { type SelectedContentSource, selectContext } from "../select/select-context";
 import { SelectedContentElement } from "../select/selected-content.element";
-import { type FanBox, type FanCorner, type FanInsets, type FanPoint, FanPosition } from "./fan-position";
+import { type FanBox, type FanInsets, type FanPoint, FanPosition } from "./fan-position";
 import { fanDocumentStyles, fanStyles } from "./fan.styles";
 
 declare global {
@@ -96,20 +96,6 @@ export class FanElement extends OptionHostElement {
     return { x, y, width, height };
   }
 
-  /**
-   * The corner of `element`'s boxes that stays put when they change size: the start of both logical
-   * axes, by its writing mode and direction (the top right in right-to-left text, …).
-   */
-  private static corner(element: Element): FanCorner {
-    const startsAt = (x: number, y: number) => {
-      const { block, inline } = LogicalAxes.of(element, x, y);
-
-      return block + inline < 0;
-    };
-
-    return { x: startsAt(1, 0) ? "right" : "left", y: startsAt(0, 1) ? "bottom" : "top" };
-  }
-
   /** Custom properties the styles read: the clip down to the selected option, and the closed translation. */
   private static closedProperties(clip: FanInsets, translate: FanPoint): Record<string, string> {
     return {
@@ -130,6 +116,21 @@ export class FanElement extends OptionHostElement {
     view.addEventListener("resize", place, options);
 
     return controller;
+  }
+
+  /** The box inside an element's border, in viewport coordinates: whatever its content overflows to. */
+  private static innerBox(element: Element): FanBox {
+    const { x, y } = element.getBoundingClientRect();
+
+    return { x: x + element.clientLeft, y: y + element.clientTop, width: element.clientWidth, height: element.clientHeight };
+  }
+
+  /** Custom properties the styles read: the size of the trigger, its own without a box. */
+  private static sizeProperties(box: FanBox | null): Record<string, string> {
+    return {
+      "--tp-fan-calc-width": box ? `${box.width}px` : "auto",
+      "--tp-fan-calc-height": box ? `${box.height}px` : "auto",
+    };
   }
 
   /** Sets custom properties on an element. */
@@ -327,10 +328,31 @@ export class FanElement extends OptionHostElement {
 
     if (!trigger) return;
 
-    FanElement.setProperties(trigger, {
-      "--tp-fan-calc-width": box ? `${box.width}px` : "auto",
-      "--tp-fan-calc-height": box ? `${box.height}px` : "auto",
-    });
+    FanElement.setProperties(trigger, FanElement.sizeProperties(box));
+  }
+
+  /**
+   * Where the anchor ends up once the trigger has taken the size of `selected`: the folding strip
+   * goes there, however the layout moves the trigger as it resizes (centred, at the end of a line, …).
+   * Gives the trigger that size for a moment, without transitions, and puts the current one back.
+   */
+  #landing(trigger: HTMLElement, selected: OptionElement): FanBox {
+
+    const current = Object.fromEntries(
+      Object.keys(FanElement.sizeProperties(null)).map(name => [name, trigger.style.getPropertyValue(name) || "auto"]),
+    );
+
+    trigger.toggleAttribute("data-placing", true);
+    FanElement.setProperties(trigger, FanElement.sizeProperties(FanElement.box(selected)));
+
+    const landing = FanElement.innerBox(trigger);
+
+    FanElement.setProperties(trigger, current);
+    // Applies the size back before the transitions come on again.
+    trigger.getBoundingClientRect();
+    trigger.toggleAttribute("data-placing", false);
+
+    return landing;
   }
 
   /**
@@ -338,19 +360,18 @@ export class FanElement extends OptionHostElement {
    * strip in the viewport. It jumps there, without animation: the opening animates from that place.
    */
   #placeOpening(): void {
-    const anchor = this.#anchor;
+    const trigger = this.#trigger;
     const selected = this.#selected;
 
-    if (!anchor || !selected) return;
+    if (!this.#anchor || !trigger || !selected) return;
 
     const strip = this.listbox;
     const { documentElement } = document;
     const opening = FanPosition.open(
-      FanElement.box(anchor),
+      FanElement.innerBox(trigger),
       FanElement.box(strip),
       FanElement.box(selected),
       { width: documentElement.clientWidth, height: documentElement.clientHeight },
-      FanElement.corner(this),
     );
 
     this.#origin = opening.origin;
@@ -369,13 +390,13 @@ export class FanElement extends OptionHostElement {
 
   /** Where the folding strip goes: the selected option (perhaps just picked) back onto the trigger. */
   #placeClosing(): void {
-    const anchor = this.#anchor;
+    const trigger = this.#trigger;
     const selected = this.#selected;
 
-    if (!anchor || !selected || !this.listbox.matches(":popover-open")) return;
+    if (!this.#anchor || !trigger || !selected || !this.listbox.matches(":popover-open")) return;
 
     const strip = this.listbox;
-    const closing = FanPosition.close(FanElement.box(anchor), this.#origin, FanElement.box(strip), FanElement.box(selected), FanElement.corner(this));
+    const closing = FanPosition.close(this.#landing(trigger, selected), this.#origin, FanElement.box(strip), FanElement.box(selected));
 
     FanElement.setProperties(strip, FanElement.closedProperties(closing.clip, closing.translate));
   }

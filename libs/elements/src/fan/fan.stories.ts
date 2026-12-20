@@ -55,6 +55,42 @@ export const Default: Story = {
   `,
 };
 
+/**
+ * Options of different sizes: the trigger takes the size of the selected one and animates to the
+ * next, while the strip folds onto it (also when the layout moves the trigger as it resizes).
+ */
+export const OptionsOfDifferentSizes: Story = {
+  render: ({ color, shade }) => html`
+    <div style="display: grid; gap: 2em; justify-items: start">
+      <label>
+        Plan
+        <tp-fan name="plan" value="free" color=${color} shade=${shade}>
+          <tp-option value="free">Free</tp-option>
+          <tp-option value="pro">Professional</tp-option>
+          <tp-option value="team">Team, with shared workspaces</tp-option>
+        </tp-fan>
+        after the fan
+      </label>
+      <label dir="rtl">
+        خطة
+        <tp-fan name="plan-rtl" value="free" color=${color} shade=${shade}>
+          <tp-option value="free">مجاني</tp-option>
+          <tp-option value="pro">احترافي</tp-option>
+          <tp-option value="team">فريق مع مساحات عمل مشتركة</tp-option>
+        </tp-fan>
+      </label>
+      <label>
+        Note
+        <tp-fan name="note" axis="block" value="short" color=${color} shade=${shade}>
+          <tp-option value="short">Short</tp-option>
+          <tp-option value="long"><div>A note</div><div>on two lines</div></tp-option>
+          <tp-option value="none">—</tp-option>
+        </tp-fan>
+      </label>
+    </div>
+  `,
+};
+
 /** `axis="block"` stacks the options. */
 export const Block: Story = {
   render: ({ color, shade }) => html`

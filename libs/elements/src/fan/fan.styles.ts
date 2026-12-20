@@ -58,12 +58,21 @@ export const fanStyles = css`
       cursor: pointer;
       outline-offset: 2px;
 
+      /* Measured at the size it is about to take, where the folding strip goes. */
+      &[data-placing] {
+        transition: none;
+      }
+
+      /* Fills the trigger: in the strip the option stretches to its neighbours (the widest one in a
+         column, the tallest in a row), and the trigger takes that size. */
       & tp-selected-content {
-        display: block;
+        flex: 1 0 auto;
       }
 
       & tp-option {
         ${optionBox}
+        inline-size: 100%;
+        block-size: 100%;
         background: ${selectionTint};
         color: var(--tp-fan-selection-contrast-color, currentColor);
       }

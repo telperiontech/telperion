@@ -58,40 +58,9 @@ describe("FanPosition", () => {
     });
 
     it("takes another margin", () => {
-      const opening = FanPosition.open(box(20, 100, 50, 30), box(0, 0, 150, 30), box(100, 0, 50, 30), viewport, FanPosition.TOP_LEFT, 0);
+      const opening = FanPosition.open(box(20, 100, 50, 30), box(0, 0, 150, 30), box(100, 0, 50, 30), viewport, 0);
 
       expect(opening.shift).toEqual({ x: 80, y: 0 });
-    });
-  });
-
-  describe("corner", () => {
-    it("meets the anchor at the top right in right-to-left text", () => {
-      // The selected option is 60px wide, the trigger still 40px from the option before.
-      const opening = FanPosition.open(box(200, 100, 40, 30), box(0, 0, 150, 30), box(50, 0, 60, 30), viewport, { x: "right", y: "top" });
-
-      // The right edges meet: 240 - 110 = 130 from the strip's left edge.
-      expect(opening.origin).toEqual({ x: 130, y: 100 });
-    });
-
-    it("meets the anchor at the bottom when the block axis runs up", () => {
-      const opening = FanPosition.open(box(200, 100, 40, 30), box(0, 0, 40, 100), box(0, 30, 40, 40), viewport, { x: "left", y: "bottom" });
-
-      // The bottom edges meet: 130 - 70 = 60.
-      expect(opening.origin).toEqual({ x: 200, y: 60 });
-    });
-
-    it("lands a picked option of another size where the resized trigger will be", () => {
-      const anchor = box(200, 100, 40, 30);
-      const corner = { x: "right", y: "top" } as const;
-      const { origin } = FanPosition.open(anchor, box(0, 0, 150, 30), box(50, 0, 40, 30), viewport, corner);
-
-      // Open at its origin (240 - 90 = 150), the user picks the 60px option at the strip's start.
-      expect(origin.x).toBe(150);
-
-      const closing = FanPosition.close(anchor, origin, box(150, 100, 150, 30), box(150, 100, 60, 30), corner);
-
-      // Its right edge goes to the trigger's right edge (240), where a right-to-left trigger grows from.
-      expect(150 + closing.translate.x + 60).toBe(240);
     });
   });
 

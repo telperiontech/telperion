@@ -14,7 +14,6 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `DetailsSetElement` *class*
 - `FanBox` *interface* — A box in viewport coordinates, as `getBoundingClientRect()` gives it.
 - `FanClosing` *interface* — Where a closing `<tp-fan>` moves its strip: the selected option back onto the anchor.
-- `FanCorner` *interface* — The corner of the trigger that stays put when it changes size: its start on both logical axes, e.g. the top left in left-to-right text, the top right in right-to-left text.
 - `FanElement` *class*
 - `FanInsets` *interface* — Distances from each edge of the strip, as for `clip-path: inset()`.
 - `FanOpening` *interface* — Where an opening `<tp-fan>` puts its strip of options.
