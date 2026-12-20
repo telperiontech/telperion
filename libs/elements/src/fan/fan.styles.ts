@@ -90,8 +90,18 @@ export const fanStyles = css`
       padding: 0;
       overflow: visible;
       color: inherit;
-      display: flex;
-      flex-direction: row;
+      /* A grid, so the options can share one size along the axis: --tp-fan-option-size is the
+         track size (auto: each its own; 1fr: all as large as the largest; or a length). Across the
+         axis they stretch to the largest, as in a flex line. */
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: var(--tp-fan-option-size, auto);
+      /* Its own size, not the popover's fit-content: a strip wider than the viewport slides, and 1fr
+         options stay equal there instead of shrinking to their own size. The tracks keep their size
+         too: WebKit stretches auto tracks (align-content: normal) to the viewport. */
+      width: max-content;
+      align-content: start;
+      justify-content: start;
       visibility: hidden;
       translate: var(--tp-fan-calc-closed-translate, 0 0);
       clip-path: inset(
@@ -115,7 +125,9 @@ export const fanStyles = css`
     }
 
     :host([axis="block"]) [part="strip"] {
-      flex-direction: column;
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      grid-auto-rows: var(--tp-fan-option-size, auto);
     }
 
     @media (prefers-reduced-motion: reduce) {

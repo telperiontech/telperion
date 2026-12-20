@@ -67,6 +67,7 @@ declare global {
      * @cssprop [--tp-fan-radius=0.375em] - Corner radius of the trigger and the strip.
      * @cssprop [--tp-fan-shadow=0 0.25em 0.75em color-mix(in oklab, var(--tp-color-black) 15%, transparent)] - Shadow of the open strip.
      * @cssprop [--tp-fan-option-padding=0.25em 0.75em] - Padding of each option.
+     * @cssprop [--tp-fan-option-size=auto] - Size of each option along the axis: `auto` (each its own), `1fr` (all as large as the largest) or a length.
      * @cssprop --tp-fan-selection-color - Background of the selected option; defaults to `color` faded to `--tp-fan-selection-percent`.
      * @cssprop [--tp-fan-selection-percent=15%] - Strength of the selection tint.
      * @cssprop [--tp-fan-selection-contrast-color=currentColor] - Text color of the selected option.

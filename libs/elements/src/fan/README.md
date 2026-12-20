@@ -47,6 +47,26 @@ Without any option, the trigger is empty and disabled, and the field is left out
 
 Both follow the writing mode and direction: in right-to-left text the `inline` options run from right to left and the arrows swap, in vertical text they turn with it. The listbox's `aria-orientation` follows the physical direction.
 
+## Option sizes
+
+Each option is as large as its content by default, so the trigger grows and shrinks with the selection. `--tp-fan-option-size` sets the size of every option along the axis (the strip is a grid, and this is its track size):
+
+| `--tp-fan-option-size` | Options                                                    |
+| ---------------------- | ---------------------------------------------------------- |
+| `auto` (default)       | each as large as its content                               |
+| `1fr`                  | all as large as the largest, so the trigger keeps one size |
+| a length (`6em`)       | all that size                                              |
+
+```html
+<tp-fan name="plan" value="free" style="--tp-fan-option-size: 1fr">
+  <tp-option value="free">Free</tp-option>
+  <tp-option value="pro">Professional</tp-option>
+  <tp-option value="team">Team</tp-option>
+</tp-fan>
+```
+
+Across the axis the options always share the size of the largest one (the height of a row, the width of a column).
+
 ## Placement and animation
 
 Opening, the strip is placed so that the selected option covers the trigger exactly, then spreads out from it (a `clip-path` transition). When the open strip would pass an edge of the viewport, it slides along (a `translate` transition) until it fits, 8px from the edge; a strip longer than the viewport starts at its start. While it is open it follows the page when it scrolls or resizes.
@@ -157,6 +177,7 @@ All default styles sit in `@layer base` and read these variables with their defa
 | `--tp-fan-radius`                   | `0.375em`                                                       | Corner radius.                                   |
 | `--tp-fan-shadow`                   | `0 0.25em 0.75em color-mix(…)`                                  | Shadow of the open strip.                        |
 | `--tp-fan-option-padding`           | `0.25em 0.75em`                                                 | Padding of each option.                          |
+| `--tp-fan-option-size`              | `auto`                                                          | Size of each option along the axis: `auto`, `1fr` (all as the largest) or a length; see [Option sizes](#option-sizes). |
 | `--tp-fan-selection-color`          | `color` faded to `--tp-fan-selection-percent`                   | Background of the selected option.               |
 | `--tp-fan-selection-percent`        | `15%`                                                           | Strength of the selection tint.                  |
 | `--tp-fan-selection-contrast-color` | `currentColor`                                                  | Text color of the selected option.               |
