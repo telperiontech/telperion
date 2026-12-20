@@ -145,7 +145,11 @@
     "graceful shutdown",
     "watch",
     "file watcher",
-    "glob"
+    "glob",
+    "markdown",
+    "marked",
+    "gfm",
+    "static site"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/node-utils#readme",
   "repository": {
@@ -172,7 +176,8 @@
     "jose": "^6.0.0",
     "@node-rs/argon2": "^2.0.0",
     "bcryptjs": "^3.0.0",
-    "glob-watcher": "^6.0.0"
+    "glob-watcher": "^6.0.0",
+    "marked": "^16.0.0 || ^17.0.0 || ^18.0.0"
   },
   "peerDependenciesMeta": {
     "@telperion/sse": {
@@ -203,6 +208,9 @@
       "optional": true
     },
     "glob-watcher": {
+      "optional": true
+    },
+    "marked": {
       "optional": true
     }
   },
@@ -251,6 +259,11 @@
     "license/license-key",
     "license/license-watch",
     "license/license-vendor",
+    "markdown/",
+    "markdown/markdown-module",
+    "markdown/render-markdown",
+    "markdown/render-markdown-files",
+    "markdown/write-markdown-module",
     "promtext/",
     "promtext/content-type",
     "promtext/escape",

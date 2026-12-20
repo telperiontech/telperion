@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, client secret jwt, sign in with apple, id token, webhooks, standard webhooks, webhook signature, hmac, outbox, transactional outbox, outbox relay, watermark, skip locked, webhook receiver, license cli, sign license, child process, spawn, exec, process output, terminal, unicode, ascii, symbols, process tree, taskkill, kill, signals, sigint, sigterm, graceful shutdown, watch, file watcher, glob
+Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, pkce, jwks, client secret jwt, sign in with apple, id token, webhooks, standard webhooks, webhook signature, hmac, outbox, transactional outbox, outbox relay, watermark, skip locked, webhook receiver, license cli, sign license, child process, spawn, exec, process output, terminal, unicode, ascii, symbols, process tree, taskkill, kill, signals, sigint, sigterm, graceful shutdown, watch, file watcher, glob, markdown, marked, gfm, static site
 
 ## `@telperion/node-utils/child-process`
 
@@ -87,6 +87,18 @@ Keywords: node, utils, ensure, directory, crypto, aes, aes-256-gcm, encryption, 
 - `LicenseVerifyOptions` *interface* — How {@link LicenseKey.verify} checks a key
 - `LicenseWatch` *class* — Live license status: verifies license keys as they change and re-checks a valid one on a timer, so a long-running process notices a new, removed or expired license without a restart. Builds on {@link LicenseKey}.
 - `LicenseWatchOptions` *interface* — How {@link LicenseWatch.watch} verifies and re-checks keys
+
+## `@telperion/node-utils/markdown`
+
+- `markdownModule` *function* — A TypeScript module that exports rendered documents as one constant, `{ [name]: { html, draft } }`, for an app to import (e.g. a prerendered Angular site that shows them)
+- `MarkdownModuleOptions` *interface* — Options of {@link markdownModule}
+- `RenderedMarkdown` *interface* — A Markdown document rendered by {@link renderMarkdown}
+- `renderMarkdown` *function* — Renders Markdown (GitHub Flavored) into HTML at build time, e.g. legal texts kept as Markdown in the repo and shown by a prerendered site. HTML comments are notes for editors and are dropped, also inside code blocks; a source that starts with `<!-- draft -->` is a draft.
+- `renderMarkdownFiles` *function* — Reads Markdown files and renders each with {@link renderMarkdown}
+- `RenderMarkdownOptions` *interface* — Options of {@link renderMarkdown}
+- `writeMarkdownModule` *function* — Renders Markdown files and writes them as a TypeScript module that exports `{ [name]: { html, draft } }`, for a prerendered site to import: {@link renderMarkdownFiles}, then {@link markdownModule}. Run it before the build.
+- `WriteMarkdownModuleOptions` *interface* — Options of {@link writeMarkdownModule}
+- `WrittenMarkdownModule` *interface* — What {@link writeMarkdownModule} wrote
 
 ## `@telperion/node-utils/net`
 

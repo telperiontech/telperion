@@ -6,8 +6,8 @@ export default {
   transform: {
     '^.+\.[tj]s$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json' }],
   },
-  // jose ships ES modules only: compile it to CommonJS like the sources
-  transformIgnorePatterns: ['/node_modules/(?!(\.pnpm/jose@[^/]+/node_modules/)?jose/)'],
+  // jose and marked ship ES modules only: compile them to CommonJS like the sources
+  transformIgnorePatterns: ['/node_modules/(?!(\.pnpm/(jose|marked)@[^/]+/node_modules/)?(jose|marked)/)'],
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../../coverage/libs/node-utils',
   collectCoverageFrom: [
