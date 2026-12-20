@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 
-import { Body, Controller, Get, Module, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Injectable, Module, type NestMiddleware, Post, Req } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Type } from 'class-transformer';
 import { IsInt, IsString } from 'class-validator';
@@ -38,7 +38,18 @@ class ItemsController {
 // esbuild (vitest) emits no decorator metadata: give the pipe the body's type as tsc would
 Reflect.defineMetadata('design:paramtypes', [CreateItem], ItemsController.prototype, 'create');
 
-@Module({ controllers: [ItemsController] })
+/** A middleware provider: records the requests it sees and whether their body was parsed yet */
+@Injectable()
+class SeenMiddleware implements NestMiddleware {
+  readonly seen: { path: string; parsed: boolean }[] = [];
+
+  use(request: Request, _response: Response, next: NextFunction): void {
+    this.seen.push({ path: request.path, parsed: request.body !== undefined });
+    next();
+  }
+}
+
+@Module({ controllers: [ItemsController], providers: [SeenMiddleware] })
 class AppModule {}
 
 /** A cookie value signed as `cookie-parser` checks it */
@@ -108,7 +119,8 @@ describe('bootstrapService', () => {
         callback(null, request.path.startsWith('/items/cookie') ? { origin: true, credentials: false } : { origin: ['https://app.example.com'], credentials: true }),
     });
     const preflight = (path: string, origin: string) =>
-      fetch(`${base}${path}`, { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });    const open = await preflight('/items/cookie', 'https://shop.example.org');
+      fetch(`${base}${path}`, { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });
+    const open = await preflight('/items/cookie', 'https://shop.example.org');
     expect(open.headers.get('access-control-allow-origin')).toBe('https://shop.example.org');
     expect(open.headers.get('access-control-allow-credentials')).toBeNull();
     expect((await preflight('/items', 'https://shop.example.org')).headers.get('access-control-allow-origin')).toBeNull();
@@ -173,6 +185,13 @@ describe('bootstrapService', () => {
 
     const posted = await fetch(`${base}/items`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', count: 1, extra: true }) });
     expect(await posted.json()).toMatchObject({ item: { extra: true } });
+  });
+
+  it("runs a middleware class of handlers as the app's instance, before the body parsers", async () => {
+    const base = await start({ handlers: [SeenMiddleware] });
+
+    await fetch(`${base}/items`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', count: 1 }) });
+    expect(app?.get(SeenMiddleware).seen).toEqual([{ path: '/items', parsed: false }]);
   });
 
   it('reads comma-separated origins', () => {

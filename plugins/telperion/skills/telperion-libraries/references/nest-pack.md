@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, a self-hosted npm registry, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags
 
 ## `@telperion/nest-pack/access`
 
@@ -85,6 +85,21 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `LicenseLogger` *interface* — Where `LicenseGate.run` reports its verdicts: Nest's `Logger` fits
 - `LicenseRequirement` *interface* — What a service needs to run under an offline license (see `LicenseGate.run`): the key, whether one is required, and how to verify it (`trustedKeys`, `parse`, and the re-check timer `recheckEvery` / `scheduler`).
 - `LicenseVerdict` *interface* — Where a service stands under its license: the status of its key, and why it may not run (`null`: it may)
+
+## `@telperion/nest-pack/npm-registry`
+
+- `ArtifactStorage` *interface* — Where a registry keeps the files it serves (npm tarballs), independent of the package format. Keys are relative paths such as `npm/@acme/sdk/sdk-1.2.3.tgz`.
+- `createNpmRegistry` *function* — Creates a self-hosted npm registry for a product's private packages, e.g. a commercial SDK that customers install with a token: `.npmrc` routes the product's scope to the registry's URL, with the customer's token.
+- `FilesystemArtifactStorage` *class* — Keeps a registry's files under a folder, e.g. a persistent volume mounted at `/data/registry`. A file is written next to its place and renamed into it, so readers never see a partly written file. Keys that could leave the folder (`..`, absolute paths, backslashes, `:`) are refused.
+- `NpmClient` *interface* — The client of a registry request
+- `NpmDownload` *interface* — A tarball a reader downloaded, for `downloaded`
+- `NpmPackageStore` *interface* — Where a registry keeps the metadata of its packages: their versions and dist-tags, e.g. two Postgres tables.
+- `NpmPrincipal` *type* — Who a registry request signed in as: the publisher (with the publish token), or a reader `authenticate` accepted
+- `NpmRegistryError` *class* — An answer of the npm registry protocol that is not a success: the registry writes it as `{ "error": message }` with its `status` and `headers`. Throw it from the callbacks of {@link createNpmRegistry } (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
+- `NpmRegistryOptions` *interface* — Options of {@link createNpmRegistry }
+- `NpmRegistryType` *interface* — The middleware class {@link createNpmRegistry } returns
+- `NpmVersion` *interface* — A published version of a package, as an {@link NpmPackageStore} keeps it
+- `NpmVersionExistsError` *class* — What {@link NpmPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
 
 ## `@telperion/nest-pack/pagination`
 

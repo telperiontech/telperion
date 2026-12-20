@@ -1,4 +1,4 @@
-import type { NestApplicationOptions, ValidationPipeOptions } from '@nestjs/common';
+import type { NestApplicationOptions, NestMiddleware, Type, ValidationPipeOptions } from '@nestjs/common';
 import type { CorsOptions, CorsOptionsDelegate } from '@nestjs/common/interfaces/external/cors-options.interface';
 import type { Request, RequestHandler } from 'express';
 import type { HelmetOptions } from 'helmet';
@@ -87,9 +87,11 @@ export interface ServiceBootstrapOptions {
   headersTimeout?: number;
 
   /**
-   * Express handlers that run before the routes, on every path, e.g. `assets()` of `createSpaController`
+   * Express handlers that run before the app's body parsers and routes, on every path, e.g. `assets()` of
+   * `createSpaController`. A middleware class (a provider of the app, e.g. a `createNpmRegistry` registry) runs as the
+   * app's instance of it.
    */
-  handlers?: readonly RequestHandler[];
+  handlers?: readonly (RequestHandler | Type<NestMiddleware>)[];
 
   /**
    * Where `PORT`, `COOKIE_SECRET`, `CORS_ORIGINS` and `TRUST_PROXY` are read from, once the module is created (so
