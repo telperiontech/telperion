@@ -29,6 +29,14 @@
   "dependencies": {
     "@telperion/js-utils": "^4.23.0"
   },
+  "peerDependencies": {
+    "sass": "^1.79.0"
+  },
+  "peerDependenciesMeta": {
+    "sass": {
+      "optional": true
+    }
+  },
   "type": "module",
   "module": "./index.js",
   "main": "./index.cjs",
@@ -40,6 +48,7 @@
   },
   "_exports": [
     "palette-config",
+    "palette-sass",
     "theme-palette",
     "tp-color"
   ]

@@ -87,8 +87,8 @@ luminance, and `palette.on($color, $black, $white)` the readable one of the two.
 
 ## TypeScript
 
-`ThemePalette` computes the same colours from the same config: keep one config for both (e.g. a JSON file the
-stylesheet's values are copied from, or the spec that checks them).
+`ThemePalette` computes the same colours from the same config. Give it the config by hand, or read it from the
+stylesheet with [`PaletteSass`](#one-config-read-it-from-the-stylesheet), so the colours are written once.
 
 ```typescript
 import { ThemePalette, WCAG_CONTRAST } from "@telperion/palette";
@@ -120,6 +120,48 @@ it("keeps every text colour readable", () => {
 | `contrast(text, background, scheme?)` | The WCAG 2 contrast ratio of two tokens. |
 | `problems(pairs, schemes?)` | The pairs below their `minimum` (default `WCAG_CONTRAST.AA`, 4.5) in each scheme (default both), with their ratio: empty when all are readable. |
 | `black`, `white`, `names` | The ends, and the base colour names. |
+
+### One config: read it from the stylesheet
+
+`PaletteSass` (`@telperion/palette/palette-sass`, Node only, needs `sass` 1.79+) reads the config from the
+stylesheet itself, so the colours are written once, in Sass, and the spec checks exactly those. Keep the config in
+the variables the mixins take, `$colors`, `$black`, `$white` and `$schemes`, at the top level of the stylesheet:
+
+```scss
+// src/theme/theme.scss
+@use 'pkg:@telperion/palette/palette' as palette;
+
+$colors: (primary: #1f5aa6, danger: #da1e28);
+$black: #111111;
+$white: #ffffff;
+$schemes: (text: (black, neutral-40), background: (neutral-40, neutral-910), accent: (primary-500, primary-300));
+
+:root {
+  color-scheme: light dark;
+
+  @include palette.palette($colors, $black, $white);
+  @include palette.schemes($schemes);
+}
+```
+
+```typescript
+import { PaletteSass } from "@telperion/palette/palette-sass";
+
+const palette = PaletteSass.palette("src/theme/theme.scss"); // a ThemePalette
+
+it("keeps every text colour readable", () => {
+  expect(palette.problems([{ text: "accent", background: "background" }])).toEqual([]);
+});
+```
+
+- The stylesheet is compiled as a Sass module and its variables are read: anything else in it, CSS included, is
+  ignored. Colours come back as `#rrggbb` whatever their spelling (`red`, `rgb(10 20 30)`, `#111`); tokens as
+  written (`black`, `neutral-40`).
+- `PaletteSass.config(file)` gives the `PaletteConfig`, `PaletteSass.palette(file)` the `ThemePalette`. `file` is a
+  path (relative to the working directory) or a file URL (`new URL("./theme.scss", import.meta.url)`).
+- `pkg:` URLs resolve as Node does. Pass `{ loadPaths }` or your own `{ importers }` as the second argument for
+  other `@use` URLs.
+- No `$colors` map throws a `TypeError`; without `$black`, `$white` or `$schemes` the defaults apply.
 
 `WCAG_CONTRAST` and `contrastRatio` come from [`@telperion/js-utils/color`](https://www.npmjs.com/package/@telperion/js-utils),
 as does `mixOklab`, which mixes two colours as the browser does.
