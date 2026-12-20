@@ -55,6 +55,8 @@ Closing after a pick, the strip slides the picked option onto the trigger and cl
 
 The strip lives in the top layer while it is open (a `popover="auto"`), so `overflow: hidden` ancestors do not cut it off. The animation lasts `--tp-fan-duration` (`200ms`), with `--tp-fan-easing` (`ease-out`), and is off with `prefers-reduced-motion: reduce`.
 
+The trigger takes the size of the selected option, measured, so that it animates to the size of a newly selected one (also with `--tp-fan-duration`) while the strip folds onto it. It grows and shrinks from its start corner (the top left in left-to-right text, the top right in right-to-left text), so the picked option lands where the trigger ends up.
+
 The trigger shows a copy of the selected option (a `<tp-selected-content>`), styled like the options in the strip so both have the same size. Style the options through the `--tp-fan-*` variables (or `::part(selected-content-option)` for the copy), so the copy keeps matching them.
 
 ## Attributes and properties

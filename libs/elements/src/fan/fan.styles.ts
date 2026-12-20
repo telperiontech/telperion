@@ -47,6 +47,14 @@ export const fanStyles = css`
       display: inline-flex;
       min-inline-size: 2em;
       min-block-size: calc(1lh + 0.5em);
+      /* The size of the selected option, measured: an explicit size animates to the next one. */
+      box-sizing: content-box;
+      width: var(--tp-fan-calc-width, auto);
+      height: var(--tp-fan-calc-height, auto);
+      overflow: hidden;
+      transition-property: width, height;
+      transition-duration: var(--tp-fan-duration, 200ms);
+      transition-timing-function: var(--tp-fan-easing, ease-out);
       cursor: pointer;
       outline-offset: 2px;
 
@@ -102,6 +110,7 @@ export const fanStyles = css`
     }
 
     @media (prefers-reduced-motion: reduce) {
+      [part="trigger"],
       [part="strip"] {
         transition-duration: 0s;
       }

@@ -9,7 +9,7 @@ import { OptionHostElement } from "../select/option-host-element";
 import type { OptionElement } from "../select/option.element";
 import { type SelectedContentSource, selectContext } from "../select/select-context";
 import { SelectedContentElement } from "../select/selected-content.element";
-import { type FanBox, type FanInsets, type FanPoint, FanPosition } from "./fan-position";
+import { type FanBox, type FanCorner, type FanInsets, type FanPoint, FanPosition } from "./fan-position";
 import { fanDocumentStyles, fanStyles } from "./fan.styles";
 
 declare global {
@@ -96,6 +96,20 @@ export class FanElement extends OptionHostElement {
     return { x, y, width, height };
   }
 
+  /**
+   * The corner of `element`'s boxes that stays put when they change size: the start of both logical
+   * axes, by its writing mode and direction (the top right in right-to-left text, …).
+   */
+  private static corner(element: Element): FanCorner {
+    const startsAt = (x: number, y: number) => {
+      const { block, inline } = LogicalAxes.of(element, x, y);
+
+      return block + inline < 0;
+    };
+
+    return { x: startsAt(1, 0) ? "right" : "left", y: startsAt(0, 1) ? "bottom" : "top" };
+  }
+
   /** Custom properties the styles read: the clip down to the selected option, and the closed translation. */
   private static closedProperties(clip: FanInsets, translate: FanPoint): Record<string, string> {
     return {
@@ -144,6 +158,15 @@ export class FanElement extends OptionHostElement {
 
   /** Ends following the page while the strip is open. */
   #follow: AbortController | null = null;
+
+  /**
+   * Measures the selected option, whose size the trigger takes: an explicit size, so that it animates
+   * when another option of another size is selected. Made on connect: there is none in Node.
+   */
+  #sizer: ResizeObserver | null = null;
+
+  /** The option {@link #sizer} measures. */
+  #sized: OptionElement | null = null;
 
   protected override get listbox(): HTMLElement {
     return this.renderRoot.querySelector<HTMLElement>("[part=strip]")!;
@@ -273,10 +296,41 @@ export class FanElement extends OptionHostElement {
     this.#follow = this.open ? FanElement.follow(window, () => this.#placeOpening()) : null;
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#sizer = new ResizeObserver(() => this.#sizeTrigger());
+    // Runs after each update in which the selection changed; disposed on disconnect.
+    this.updateEffect(() => this.#measure(this.#selected ?? null));
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#follow?.abort();
     this.#follow = null;
+    this.#sizer?.disconnect();
+    this.#sizer = null;
+    this.#sized = null;
+  }
+
+  /** Measures `selected` from now on, and the trigger takes its size. */
+  #measure(selected: OptionElement | null): void {
+    [this.#sized].filter(option => option !== null).forEach(option => this.#sizer?.unobserve(option));
+    [selected].filter(option => option !== null).forEach(option => this.#sizer?.observe(option));
+    this.#sized = selected;
+    this.#sizeTrigger();
+  }
+
+  /** Gives the trigger the size of the selected option, or its own without one. */
+  #sizeTrigger(): void {
+    const trigger = this.#trigger;
+    const box = this.#sized ? FanElement.box(this.#sized) : null;
+
+    if (!trigger) return;
+
+    FanElement.setProperties(trigger, {
+      "--tp-fan-calc-width": box ? `${box.width}px` : "auto",
+      "--tp-fan-calc-height": box ? `${box.height}px` : "auto",
+    });
   }
 
   /**
@@ -296,6 +350,7 @@ export class FanElement extends OptionHostElement {
       FanElement.box(strip),
       FanElement.box(selected),
       { width: documentElement.clientWidth, height: documentElement.clientHeight },
+      FanElement.corner(this),
     );
 
     this.#origin = opening.origin;
@@ -320,7 +375,7 @@ export class FanElement extends OptionHostElement {
     if (!anchor || !selected || !this.listbox.matches(":popover-open")) return;
 
     const strip = this.listbox;
-    const closing = FanPosition.close(FanElement.box(anchor), this.#origin, FanElement.box(strip), FanElement.box(selected));
+    const closing = FanPosition.close(FanElement.box(anchor), this.#origin, FanElement.box(strip), FanElement.box(selected), FanElement.corner(this));
 
     FanElement.setProperties(strip, FanElement.closedProperties(closing.clip, closing.translate));
   }

@@ -39,6 +39,13 @@ const setup = async (markup: string) => {
   };
 };
 const near = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThan(1);
+/** Ends the running transitions, so the boxes are where they come to rest, however slowly frames come. */
+const finish = (fan: FanElement) => fan.shadowRoot!.getAnimations({ subtree: true }).forEach(animation => animation.finish());
+const PLANS = `
+  <tp-option value="s">S</tp-option>
+  <tp-option value="pro">Professional</tp-option>
+  <tp-option value="team">Team plan with a long name</tp-option>
+`;
 
 describe("<tp-fan> layout", () => {
   afterEach(() => {
@@ -107,6 +114,85 @@ describe("<tp-fan> layout", () => {
     });
   });
 
+  describe("size", () => {
+    /** Picks an option and lets the strip fold up and the trigger take its size. */
+    const pick = async (fan: FanElement, option: OptionElement) => {
+      fan.showPopover();
+      await settle();
+      finish(fan);
+      option.click();
+      await settle();
+      await fan.updateComplete;
+      finish(fan);
+    };
+    /** How far the option sits from the inside of the trigger's border, edge by edge. */
+    const offsets = (option: Element, trigger: HTMLElement) => {
+      const [o, t] = [option.getBoundingClientRect(), trigger.getBoundingClientRect()];
+      const border = Number.parseFloat(getComputedStyle(trigger).borderTopWidth);
+
+      return [o.left - t.left - border, o.top - t.top - border, t.right - border - o.right, t.bottom - border - o.bottom].map(Math.round);
+    };
+
+    it("takes the size of the selected option", async () => {
+      const { fan, trigger, option } = await setup(`<tp-fan aria-label="Plan" value="s">${PLANS}</tp-fan>`);
+      const border = Number.parseFloat(getComputedStyle(trigger).borderLeftWidth);
+
+      near(trigger.getBoundingClientRect().width, option("s").getBoundingClientRect().width + 2 * border);
+
+      fan.value = "team";
+      // The selection is a signal: the element updates for it on the next tick.
+      await settle();
+      await fan.updateComplete;
+      finish(fan);
+
+      near(trigger.getBoundingClientRect().width, option("team").getBoundingClientRect().width + 2 * border);
+    });
+
+    it("animates to the size of a newly selected option", async () => {
+      const { fan, trigger } = await setup(`<tp-fan aria-label="Plan" value="s" style="--tp-fan-duration: 10s">${PLANS}</tp-fan>`);
+
+      fan.value = "team";
+      // The selection is a signal: the element updates for it on the next tick.
+      await settle();
+      await fan.updateComplete;
+
+      expect(trigger.getAnimations().map(animation => (animation as CSSTransition).transitionProperty)).toContain("width");
+    });
+
+    it("lands a picked option of another size on the resized trigger", async () => {
+      const { fan, trigger, option } = await setup(`<tp-fan aria-label="Plan" value="s" style="position: fixed; left: 40%; top: 40%">${PLANS}</tp-fan>`);
+
+      await pick(fan, option("team"));
+      expect(offsets(option("team"), trigger)).toEqual([0, 0, 0, 0]);
+
+      await pick(fan, option("s"));
+      expect(offsets(option("s"), trigger)).toEqual([0, 0, 0, 0]);
+    });
+
+    it("keeps its end in place in right-to-left text, where it grows from", async () => {
+      const { fan, trigger, option } = await setup(`<div dir="rtl"><tp-fan aria-label="Plan" value="s" style="position: fixed; right: 40%; top: 40%">${PLANS}</tp-fan></div>`);
+      const end = trigger.getBoundingClientRect().right;
+
+      await pick(fan, option("pro"));
+
+      near(trigger.getBoundingClientRect().right, end);
+      expect(offsets(option("pro"), trigger)).toEqual([0, 0, 0, 0]);
+    });
+
+    it("grows along the block axis with a taller option", async () => {
+      const { fan, trigger, option } = await setup(`<tp-fan aria-label="Plan" axis="block" value="a" style="position: fixed; left: 40%; top: 80px">
+        <tp-option value="a">A</tp-option>
+        <tp-option value="b"><div>Two</div><div>lines</div></tp-option>
+      </tp-fan>`);
+      const top = trigger.getBoundingClientRect().top;
+
+      await pick(fan, option("b"));
+
+      near(trigger.getBoundingClientRect().top, top);
+      expect(offsets(option("b"), trigger)).toEqual([0, 0, 0, 0]);
+    });
+  });
+
   describe("accessibility", () => {
     it("is a combobox controlling a listbox with the orientation of the axis", async () => {
       const { trigger, strip } = await setup(`<tp-fan aria-label="Size">${SIZES}</tp-fan>`);
@@ -140,6 +226,7 @@ describe("<tp-fan> layout", () => {
       await open();
 
       expect((await axe.run(fan, WCAG)).violations).toEqual([]);
-    });
+      // axe waits on timers, which WebKit's test frame slows down to a second.
+    }, 20_000);
   });
 });

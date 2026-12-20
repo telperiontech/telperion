@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "./index";
 import type { SelectChangeEvent } from "../select/select-change-event";
@@ -124,9 +124,9 @@ describe("<tp-fan> selection", () => {
       const { fan } = await setup(`<tp-fan aria-label="Size" value="l"></tp-fan>`);
 
       fan.innerHTML = SIZES;
-      await settle();
 
-      expect(fan.value).toBe("l");
+      // The first option stands in until the one of the value has registered too.
+      await vi.waitFor(() => expect(fan.value).toBe("l"));
     });
   });
 
