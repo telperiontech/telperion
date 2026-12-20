@@ -59,6 +59,35 @@ The trigger takes the size of the selected option, measured, so that it animates
 
 The trigger shows a copy of the selected option (a `<tp-selected-content>`), styled like the options in the strip so both have the same size. Style the options through the `--tp-fan-*` variables (or `::part(selected-content-option)` for the copy), so the copy keeps matching them.
 
+## Colors
+
+`<tp-fan>` uses the shared palette, like [`<tp-select>`](../select/README.md) and [`<tp-button>`](../button/README.md#theming): `color`, `shade` and `mixer` come from `ShadeMixerLitElement`. They tint the selected option, in the trigger and in the strip, with `color` faded to `--tp-fan-selection-percent` (`15%`) over the background: light gray by default (`contrast`), light blue with `color="primary"`. A tint, not a solid bar, so the option keeps the fan's own text color and also reads on a dark background.
+
+The frame comes from the palette too (`--tp-color-white`, `--tp-color-contrast`, `--tp-color-black`), so re-theming the palette at `:root` or any ancestor re-themes the fan.
+
+```html
+<!-- A palette token, at its base shade -->
+<tp-fan color="primary" aria-label="Size">…</tp-fan>
+
+<!-- Lightened (shade < 500) and darkened (shade > 500) -->
+<tp-fan color="success" shade="200" aria-label="Size">…</tp-fan>
+<tp-fan color="danger" shade="800" aria-label="Size">…</tp-fan>
+
+<!-- Solid instead of a tint: the full color, with the contrast color the palette computes for it -->
+<tp-fan
+  color="primary"
+  style="--tp-fan-selection-percent: 100%; --tp-fan-selection-contrast-color: var(--tp-calc-contrast-color)"
+  aria-label="Size">…</tp-fan>
+
+<!-- Your own token: one variable, the shades and the contrast color follow -->
+<style>
+  tp-fan[color="brand"] { --tp-element-color: hsl(265 75% 45%); }
+</style>
+<tp-fan color="brand" aria-label="Size">…</tp-fan>
+```
+
+`--tp-fan-selection-color` sets the selection background directly, past the palette.
+
 ## Attributes and properties
 
 | Attribute  | Property   | Default    | Description                                                                         |
@@ -69,8 +98,9 @@ The trigger shows a copy of the selected option (a `<tp-selected-content>`), sty
 | `disabled` | `disabled` | `false`    | Non-interactive; left out of the form.                                              |
 | `required` | `required` | `false`    | Without any option, `valueMissing`.                                                 |
 | `open`     | `open`     | `false`    | Reflects whether the options are spread out (read-only).                            |
-| `color`    | `color`    |            | Palette token (`primary`, `secondary`, …) of the selection tint.                    |
-| `shade`    | `shade`    | `500`      | `0`–`1000`: lightens or darkens `color`.                                            |
+| `color`    | `color`    | `contrast` | Palette token of the selection tint: `contrast`, `primary`, `secondary`, `tertiary`, `quaternary`, `success`, `danger`, `warning`, `neutral` or your own (see [Colors](#colors)). |
+| `shade`    | `shade`    | `500`      | `0`–`1000`: lightens (below `500`) or darkens (above) `color`.                      |
+| `mixer`    | `mixer`    | `none`     | `none`, `black` or `white`, derived from `shade` (read-only).                       |
 
 | Member                                   | Description                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------------- |

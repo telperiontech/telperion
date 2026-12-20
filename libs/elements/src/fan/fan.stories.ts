@@ -4,6 +4,9 @@ import { html } from "lit";
 import "./index";
 import type { SelectChangeEvent } from "../select/select-change-event";
 
+/** Every token of the shared palette, as `<tp-select>` and `<tp-button>` offer them. */
+const COLORS: string[] = ["contrast", "primary", "secondary", "tertiary", "quaternary", "success", "danger", "warning", "neutral"];
+
 interface FanArgs {
   color: string;
   shade: number;
@@ -19,7 +22,7 @@ const meta: Meta<FanArgs> = {
   argTypes: {
     color: {
       control: { type: "select" },
-      options: ["contrast", "primary", "secondary", "success", "danger", "warning", "neutral"],
+      options: COLORS,
       description: "Shade-mixer palette token used for the selection tint.",
     },
     shade: {
@@ -159,5 +162,46 @@ export const InAForm: Story = {
       <div><button>Submit</button> <button type="reset">Reset</button></div>
       <output></output>
     </form>
+  `,
+};
+
+/**
+ * Every palette token side by side at the current `shade`: the selected option shows how
+ * `--tp-fan-selection-color` resolves for each, in the trigger and in the open strip.
+ */
+export const ColorPalette: Story = {
+  render: ({ shade }) => html`
+    <div style="display: grid; grid-template-columns: auto auto; gap: 0.5em 1em; align-items: center">
+      ${COLORS.map(color => html`
+        <code>${color}</code>
+        <tp-fan aria-label=${`Size, ${color}`} value="m" color=${color} shade=${shade}>${sizes}</tp-fan>
+      `)}
+    </div>
+  `,
+};
+
+/**
+ * The default look, then the same fan with its variables set: a solid selection in the contrast
+ * color the palette computes for `color`, square corners and a slower animation, and a custom
+ * `brand` token that supplies its own `--tp-element-color`.
+ */
+export const CustomLook: Story = {
+  render: () => html`
+    <style>
+      tp-fan[color="brand"] {
+        --tp-element-color: hsl(265 75% 45%);
+      }
+    </style>
+    <div style="display: grid; gap: 1em; justify-items: start">
+      <tp-fan aria-label="Default" value="m">${sizes}</tp-fan>
+      <tp-fan
+        aria-label="Solid"
+        color="primary"
+        value="m"
+        style="--tp-fan-selection-percent: 100%; --tp-fan-selection-contrast-color: var(--tp-calc-contrast-color); --tp-fan-radius: 0; --tp-fan-duration: 600ms">
+        ${sizes}
+      </tp-fan>
+      <tp-fan aria-label="Brand" color="brand" value="m">${sizes}</tp-fan>
+    </div>
   `,
 };
