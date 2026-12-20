@@ -76,6 +76,8 @@ declare global {
      * @fires change - {@link SelectChangeEvent} when the selected option changes (not when the first
      *                 options arrive). `userInitiated` tells a pick from a programmatic change.
      * @fires toggle - `ToggleEvent` (does not bubble) when the options spread out or fold up.
+     * @fires tp-value-settle - `Event` (does not bubble) once the value has settled, its own fallback
+     *                          to the first option included: a form binding reads `value` on it.
      */
     "tp-fan": FanElement;
   }
@@ -184,6 +186,11 @@ export class FanElement extends OptionHostElement {
 
   /** Before the first options arrive, the value is empty: the first one after that is no change. */
   protected override get emptyValueIsUnset(): boolean {
+    return true;
+  }
+
+  /** It picks its first option itself: a form binding takes the value it settles on. */
+  protected override get announcesSettledValue(): boolean {
     return true;
   }
 

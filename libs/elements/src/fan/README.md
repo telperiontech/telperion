@@ -116,6 +116,7 @@ The frame comes from the palette too (`--tp-color-white`, `--tp-color-contrast`,
 | -------- | ------------------- | ------------------------------------------------------------------------------------------------- |
 | `change` | `SelectChangeEvent` | The selected option changed. `userInitiated` tells a pick by mouse or keyboard from code.         |
 | `toggle` | `ToggleEvent`       | The options spread out or folded up. Does not bubble.                                             |
+| `tp-value-settle` | `Event`   | The value has settled, the fan's own fallback included (see [Events for form bindings](#events-for-form-bindings)). Does not bubble. |
 
 ## Keyboard
 
@@ -164,4 +165,8 @@ All default styles sit in `@layer base` and read these variables with their defa
 
 ## Angular
 
-`<tp-fan>` is not yet wired into `@telperion/ng-pack/forms` (`ngModel`) and `@telperion/ng-ui` fields; that comes next.
+`SelectValueAccessorDirective` from `@telperion/ng-pack/forms` binds it with `ngModel`, `formControl` or `formControlName`, as it does `<tp-select>`, and `<tui-field>` from `@telperion/ng-ui/form/field` labels, describes and focus-tracks it. For a `null` model or a value no option has, the model takes the option the fan falls back to, without marking the control dirty (see the [forms README](../../../ng-pack/forms/README.md#tp-fan)).
+
+## Events for form bindings
+
+`tp-value-settle` (not bubbling) tells that the value has settled: once a write to `value` has been applied to the options there are, and after every other change, the first sync and the fallback to the first option included. A form binding reads `value` on it to keep its model in step with what the fan shows; `change` stays for edits. It does not fire while there is no option yet for a written value.

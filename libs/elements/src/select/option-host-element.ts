@@ -24,6 +24,18 @@ import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-e
  * and says how many options may be selected ({@link selectionMax}, {@link selectionMin}).
  */
 export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElement implements OptionHost {
+  /**
+   * Fired (not bubbling) once the value has settled: after a write to `value` has been applied to the
+   * options there are (options that register together count as one batch), and after every other
+   * change of the value, the first one and the element's own defaults included (`<tp-fan>` falling
+   * back to its first option, also for a value no option has). Not while there is no option yet for
+   * a written value. Unlike `change`, which tells edits, it tells what the value now is: a form
+   * binding reads `value` on it to keep its model in step. The element itself still selects a missing
+   * option of a written value if it arrives later. Only elements that pick a value themselves fire it
+   * (`<tp-fan>`; see `announcesSettledValue`).
+   */
+  static readonly SETTLE_EVENT = "tp-value-settle";
+
   static formAssociated = true;
 
   /** Focusing the host (e.g. by clicking its `<label>`) focuses the combobox inside. */
@@ -347,6 +359,14 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   }
 
   /**
+   * Whether the element fires {@link SETTLE_EVENT}: one that picks a value itself (`<tp-fan>`, which
+   * always has a selection), so a form binding can take it over.
+   */
+  protected get announcesSettledValue(): boolean {
+    return false;
+  }
+
+  /**
    * Dispatch a `SelectChangeEvent` when the joined value has actually
    * changed. Suppresses the very first sync so consumers don't see a
    * phantom `change` on mount (matches native `<select>` behavior).
@@ -359,18 +379,31 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
     const isInitialSync = this.#lastEmittedValue === null || (this.#lastEmittedValue === "" && this.emptyValueIsUnset);
     this.#lastEmittedValue = current;
 
-    if (isInitialSync) return;
+    if (!isInitialSync) {
+      const selection = this.selectedOptions.get();
+      const selectedOptions = selection
+        .map(ref => ref.deref())
+        .filter(Boolean) as OptionElement[];
 
-    const selection = this.selectedOptions.get();
-    const selectedOptions = selection
-      .map(ref => ref.deref())
-      .filter(Boolean) as OptionElement[];
+      this.dispatchEvent(new SelectChangeEvent({
+        value: current,
+        selectedOptions,
+        userInitiated: selection === this.#userSelection,
+      }));
+    }
 
-    this.dispatchEvent(new SelectChangeEvent({
-      value: current,
-      selectedOptions,
-      userInitiated: selection === this.#userSelection,
-    }));
+    // After `change`: a form binding has taken the user's pick by then.
+    this.#settle(false);
+  }
+
+  /**
+   * Tells that the value has settled, with {@link SETTLE_EVENT}: when no written value waits for
+   * its options, or when `applied`, a write has just been tried against the options there are.
+   */
+  #settle(applied: boolean): void {
+    if (!this.announcesSettledValue || (this.#lastSetValue !== null && !applied)) return;
+
+    this.dispatchEvent(new Event(OptionHostElement.SETTLE_EVENT));
   }
 
   selectOption(option: OptionElement): void {
@@ -646,5 +679,8 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
     if (matched.length === values.length) this.#lastSetValue = null;
 
     this.chosen.set(matched.map((option) => new WeakRef(option)));
+    // Also when the write leaves the value as it was (`<tp-fan>` falling back to the same option),
+    // and when an option of it is missing: there are options, and the write has been applied to them.
+    this.#settle(options.length > 0);
   }
 }
