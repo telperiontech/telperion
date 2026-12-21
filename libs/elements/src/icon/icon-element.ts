@@ -3,7 +3,9 @@ import type { PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
+import { uniquify } from "@telperion/js-utils/array/uniquify";
 import { IconSets } from "./icon-sets";
+import { IconSprite } from "./icon-sprite";
 import { MaterialSymbols } from "./material-symbols-source";
 // The built-in icon sets register themselves.
 import "./simple-icons-sprite";
@@ -25,7 +27,9 @@ declare global {
      *   `<tp-icon family="name" slug="…">`.
      *
      * Renders into the **light DOM** so the host's utility classes are styled by
-     * the consumer's Tailwind v4 build.
+     * the consumer's Tailwind v4 build. Works in any root: inside a shadow root
+     * it adopts its own styles there and gives the root a copy of the icon-set
+     * symbols it uses.
      *
      * @example
      * ```html
@@ -54,6 +58,23 @@ const HOST_CLASSES = [
 export class IconElement extends LitElement {
   /** Document-level styles, adopted once as a constructed stylesheet. */
   private static readonly GLOBAL_STYLE = css`
+      /* What the host classes do, for roots the consumer's utilities do not reach (a shadow root):
+         in @layer base, so the utilities and any unlayered rule win. */
+      @layer base {
+        tp-icon {
+          display: inline-block;
+          font-size: 1.5rem;
+          font-weight: 400;
+          font-style: normal;
+          line-height: 1;
+          text-transform: none;
+          letter-spacing: 0;
+          white-space: nowrap;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+      }
+
       tp-icon[family="material"] {
         font-family: 'Material Symbols Outlined';
         font-variation-settings:
@@ -125,6 +146,47 @@ export class IconElement extends LitElement {
     adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
+  /**
+   * Adopts the element styles into `root`, the root an icon renders in: the document (where they
+   * already are) or a shadow root, which document styles do not reach. A detached tree has no
+   * stylesheets: nothing to do there.
+   */
+  private static adoptInto(root: Node): void {
+    const sheet = IconElement.GLOBAL_STYLE.styleSheet;
+
+    if (!sheet || !(root instanceof Document || root instanceof ShadowRoot)) return;
+
+    root.adoptedStyleSheets = uniquify([...root.adoptedStyleSheets, sheet]);
+  }
+
+  /**
+   * A new `<svg>` that shows the symbol `id` of the sprite. The symbol's size is its `viewBox`, so
+   * it has an intrinsic aspect ratio: `width: auto` then follows `height: 1em` instead of the SVG
+   * default of 300x150.
+   */
+  private static svgFor(id: string, viewBox: string): SVGSVGElement {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", IconElement.outerViewBox(viewBox));
+
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#${id}`);
+    svg.appendChild(use);
+
+    return svg;
+  }
+
+  /**
+   * The `viewBox` of the outer `<svg>`: the symbol's size, from the origin. `<use>` maps the
+   * symbol's own `viewBox` onto it, wherever that starts (Material Symbols' `0 -960 960 960`); the
+   * same `viewBox` on the outer `<svg>` would show the area left of and above the drawn icon.
+   */
+  private static outerViewBox(viewBox: string): string {
+    const [, , width, height] = viewBox.trim().split(/[\s,]+/);
+
+    return `0 0 ${width} ${height}`;
+  }
+
   /** Icon family. */
   @property({ reflect: true })
   family: "material" | "simple-icons" | "thesvg" | (string & {}) = "material";
@@ -170,6 +232,8 @@ export class IconElement extends LitElement {
 
   #requestToken: symbol | null = null;
   #injected: SVGSVGElement | null = null;
+  /** Sprite id of the icon-set icon shown, once loaded: provided to the root the element moves to. */
+  #symbolId: string | null = null;
   /** Whether `aria-label` was set from an icon's `<title>` (not by the consumer). */
   #autoLabel = false;
 
@@ -180,6 +244,12 @@ export class IconElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.classList.add(...HOST_CLASSES);
+
+    const root = this.getRootNode();
+
+    IconElement.adoptInto(root);
+
+    if (this.#symbolId) IconSprite.provide(root, this.#symbolId);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -210,9 +280,9 @@ export class IconElement extends LitElement {
   }
 
   /**
-   * Render `slug` of the icon set `family`: insert the `<use>` reference at
-   * once (it paints as soon as the symbol lands in the sprite), wait for the
-   * set to be registered and the icon to load, then report it.
+   * Render `slug` of the icon set `family`: wait for the set to be
+   * registered and the icon to load, insert the `<use>` reference, then
+   * report it.
    */
   async #renderSetIcon(family: string, slug: string): Promise<void> {
     const token = (this.#requestToken = Symbol("tp-icon-request"));
@@ -228,24 +298,23 @@ export class IconElement extends LitElement {
       if (this.#requestToken !== token) return;
     }
 
-    const variant = this.variant ?? IconSets.defaultVariant(family);    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("aria-hidden", "true");
-
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#${IconSets.symbolId(family, slug, variant)}`);
-    svg.appendChild(use);
-    this.appendChild(svg);
-    this.#injected = svg;
+    const variant = this.variant ?? IconSets.defaultVariant(family);
+    const id = IconSets.symbolId(family, slug, variant);
 
     try {
       const meta = await IconSets.load(family, slug, variant);
 
       if (this.#requestToken !== token) return;
 
-      // Mirror the symbol's viewBox onto the outer <svg> so it has an
-      // intrinsic aspect ratio: `width: auto` then follows `height: 1em`
-      // instead of the SVG default of 300x150.
-      svg.setAttribute("viewBox", meta.viewBox);
+      // Inserted once loaded, with its viewBox: the <use> cannot paint before
+      // the symbol is in the sprite, and WebKit keeps the 300px default width
+      // of an <svg> laid out before it had a viewBox.
+      const svg = this.#svgOf(id) ?? this.appendChild(IconElement.svgFor(id, meta.viewBox));
+
+      this.#injected = svg;
+      // `<use href>` resolves in the element's own tree: a shadow root needs its own copy.
+      IconSprite.provide(this.getRootNode(), id);
+      this.#symbolId = id;
       this.loading = false;
 
       if (meta.title && !consumerLabel) {
@@ -276,6 +345,7 @@ export class IconElement extends LitElement {
 
   #clearRemoteIcon(): void {
     this.#requestToken = null;
+    this.#symbolId = null;
     this.loading = false;
     this.errored = false;
     this.#removeInjected();
@@ -284,10 +354,24 @@ export class IconElement extends LitElement {
     this.#autoLabel = false;
   }
 
+  /**
+   * The `<svg>` among the children that shows the symbol `id`. A copy of the element (`cloneNode`,
+   * as `<tp-selected-content>` makes) arrives with the original's: it takes that one rather than
+   * adding its own, so it keeps the original's structure, which `DomClone` mirrors node by node.
+   * The original inserts it only once loaded, so it has its `viewBox` already.
+   */
+  #svgOf(id: string): SVGSVGElement | undefined {
+    return Array.from(this.children).find(
+      (child): child is SVGSVGElement =>
+        child instanceof SVGSVGElement && child.querySelector(":scope > use")?.getAttribute("href") === `#${id}`,
+    );
+  }
+
   #removeInjected(): void {
     if (this.#injected && this.#injected.parentNode === this) {
       this.removeChild(this.#injected);
     }
     this.#injected = null;
+    this.#symbolId = null;
   }
 }

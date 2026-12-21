@@ -67,6 +67,20 @@ Each option is as large as its content by default, so the trigger grows and shri
 
 Across the axis the options always share the size of the largest one (the height of a row, the width of a column).
 
+## Icon-only options
+
+An option can hold just an icon, for example a `<tp-icon>` of a [registered icon set](../icon/README.md#custom-icon-sets). Name it with `aria-label` on the `<tp-option>` rather than with visually hidden text inside it: the copy of the selected option in the trigger lives in the fan's shadow root, where your page's CSS (a `sr-only` class) does not apply, so the hidden text would show there. With `aria-label` the option in the strip is named by it, and the copy in the trigger is an image of that name (`role="img"`), so screen readers read it as the fan's value.
+
+```html
+<tp-fan aria-label="Theme" value="auto">
+  <tp-option value="auto" aria-label="Auto"><tp-icon family="symbols" slug="contrast"></tp-icon></tp-option>
+  <tp-option value="light" aria-label="Light"><tp-icon family="symbols" slug="light_mode"></tp-icon></tp-option>
+  <tp-option value="dark" aria-label="Dark"><tp-icon family="symbols" slug="dark_mode"></tp-icon></tp-option>
+</tp-fan>
+```
+
+`<tp-icon>` brings its own default styles and symbols into the shadow root, so the icon in the trigger is drawn `1em` high like the one in the strip. Classes you put on the icon itself (Tailwind's `text-xl`) do not reach the copy: size it with `font-size` on the fan or with the `--tp-fan-*` variables.
+
 ## Placement and animation
 
 Opening, the strip is placed so that the selected option covers the trigger exactly, then spreads out from it (a `clip-path` transition). When the open strip would pass an edge of the viewport, it slides along (a `translate` transition) until it fits, 8px from the edge; a strip longer than the viewport starts at its start. While it is open it follows the page when it scrolls or resizes.

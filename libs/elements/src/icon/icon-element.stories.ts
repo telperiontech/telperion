@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components";
 import { html } from "lit";
 
 import "./icon-element";
+import { IconSets } from "./icon-sets";
 
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 type IconArgs = {
@@ -179,6 +180,35 @@ export const TheSvgGallery: StoryObj = {
       <tp-icon family="thesvg" slug="microsoft"></tp-icon>
       <tp-icon family="thesvg" slug="netflix"></tp-icon>
       <tp-icon family="thesvg" slug="spotify"></tp-icon>
+    </div>
+  `,
+};
+
+/** A registered set whose SVGs start above the origin, like Material Symbols (`0 -960 960 960`). */
+const OFF_ORIGIN: Record<string, string> = {
+  circle: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-120a360 360 0 1 1 0-720 360 360 0 0 1 0 720Z"/></svg>`,
+  wide: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -20 80 40"><path d="M-40-20h80L0 20z"/></svg>`,
+};
+
+if (!IconSets.has("story-off-origin")) IconSets.register("story-off-origin", { resolve: slug => OFF_ORIGIN[slug] });
+
+class IconShadowHost extends HTMLElement {
+  connectedCallback(): void {
+    this.shadowRoot ?? this.attachShadow({ mode: "open" }).append(...Array.from(this.childNodes));
+  }
+}
+
+if (!customElements.get("story-icon-shadow-host")) customElements.define("story-icon-shadow-host", IconShadowHost);
+
+export const CustomSetOffOrigin: StoryObj = {
+  name: "Custom set / viewBox off the origin, in a shadow root",
+  render: () => html`
+    <div style="display: flex; gap: 24px; font-size: 64px; align-items: center;">
+      <tp-icon family="story-off-origin" slug="circle"></tp-icon>
+      <tp-icon family="story-off-origin" slug="wide"></tp-icon>
+      <story-icon-shadow-host>
+        <tp-icon family="story-off-origin" slug="circle"></tp-icon>
+      </story-icon-shadow-host>
     </div>
   `,
 };

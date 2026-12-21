@@ -2,7 +2,21 @@ import type { Meta, StoryObj } from "@storybook/web-components";
 import { html } from "lit";
 
 import "./index";
+import "../icon/index";
+import { IconSets } from "../icon/icon-sets";
 import type { SelectChangeEvent } from "../select/select-change-event";
+
+/**
+ * Theme glyphs drawn like Material Symbols: a 960 box whose viewBox starts above the origin
+ * (`0 -960 960 960`). Registered once, also when Storybook reloads the module.
+ */
+const THEME_GLYPHS: Record<string, string> = {
+  auto: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-120a360 360 0 1 1 0-720 360 360 0 0 1 0 720Zm0-80v-560a280 280 0 0 0 0 560Z"/></svg>`,
+  light: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-320a160 160 0 1 1 0-320 160 160 0 0 1 0 320ZM440-800h80v120h-80zm0 520h80v120h-80zM160-520h120v80H160zm520 0h120v80H680z"/></svg>`,
+  dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-120a360 360 0 0 1-40-718 280 280 0 0 0 318 398A360 360 0 0 1 480-120Z"/></svg>`,
+};
+
+if (!IconSets.has("fan-story-theme")) IconSets.register("fan-story-theme", { resolve: slug => THEME_GLYPHS[slug] });
 
 /** Every token of the shared palette, as `<tp-select>` and `<tp-button>` offer them. */
 const COLORS: string[] = ["contrast", "primary", "secondary", "tertiary", "quaternary", "success", "danger", "warning", "neutral"];
@@ -216,6 +230,21 @@ export const ColorPalette: Story = {
  * color the palette computes for `color`, square corners and a slower animation, and a custom
  * `brand` token that supplies its own `--tp-element-color`.
  */
+/**
+ * Icon-only options: each `<tp-option>` holds a `<tp-icon>` of a registered icon set and is named by
+ * `aria-label`, not by hidden text. The closed trigger shows the icon of the selected one; screen
+ * readers read the label as the value.
+ */
+export const IconOptions: Story = {
+  render: ({ color, shade }) => html`
+    <tp-fan aria-label="Theme" value="auto" color=${color} shade=${shade}>
+      <tp-option value="auto" aria-label="Auto"><tp-icon family="fan-story-theme" slug="auto"></tp-icon></tp-option>
+      <tp-option value="light" aria-label="Light"><tp-icon family="fan-story-theme" slug="light"></tp-icon></tp-option>
+      <tp-option value="dark" aria-label="Dark"><tp-icon family="fan-story-theme" slug="dark"></tp-icon></tp-option>
+    </tp-fan>
+  `,
+};
+
 export const CustomLook: Story = {
   render: () => html`
     <style>

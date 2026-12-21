@@ -37,6 +37,11 @@ declare global {
      * </tp-select>
      * ```
      *
+     * Its accessible name is its text, or `aria-label` when it has one: give an
+     * option without visible text (an icon) an `aria-label` rather than hidden
+     * text. The copy in `<tp-selected-content>` keeps it as a named image
+     * (`role="img"`), so the combobox's value is the same name.
+     *
      * @attr value    - The submitted value when this option is selected.
      * @attr selected - Reflects current selection state (do not set manually).
      * @attr disabled - The option cannot be picked, and the keyboard skips it.
@@ -163,6 +168,10 @@ export class OptionElement extends SignalWatcherLitElement {
   @property({ type: Boolean, reflect: true })
   disabled = false;
 
+  /** `aria-label`, watched: the copy in `<tp-selected-content>` is a named image while it is set. */
+  @property({ attribute: "aria-label" })
+  private label: string | null = null;
+
   /**
    * Whether the keyboard points at this option (the combobox's `aria-activedescendant`). Reflected
    * as `data-active` for the styles: the `active` custom state needs Safari 17.4.
@@ -201,9 +210,16 @@ export class OptionElement extends SignalWatcherLitElement {
    */
   protected override willUpdate(_changed: PropertyValues): void {
     // Mirrors in `<tp-selected-content>` show the value inside the combobox: they are no options.
+    // One with an `aria-label` is an image of that name (the attribute: axe-core reads no internals),
+    // since a generic element's label does not count.
     if (!this[SHOULD_REGISTER_TO_SELECT]) {
-      this.#internals.role = null;
-      this.removeAttribute("role");
+      const role = this.label ? "img" : null;
+
+      this.#internals.role = role;
+
+      if (role) this.setAttribute("role", role);
+      else this.removeAttribute("role");
+
       return;
     }
 
