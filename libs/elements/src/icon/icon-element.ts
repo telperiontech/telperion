@@ -135,7 +135,11 @@ export class IconElement extends ReactiveElement {
         }
       }
 
+      /* Inline, as an <svg> is by default: Tailwind's preflight makes every svg a block (in @layer
+         base, which these unlayered rules win over), and a block svg drops vertical-align, so the
+         icon would sit on the baseline instead of a little below it, as a glyph does. */
       tp-icon:not([family="material"]) > svg {
+        display: inline;
         height: 1em;
         width: auto;
         fill: currentColor;
