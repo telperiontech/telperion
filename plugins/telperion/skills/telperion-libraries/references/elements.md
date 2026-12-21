@@ -8,26 +8,9 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ele
 
 Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, segmented-control, fan, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
 
-## `@telperion/elements`
+## `@telperion/elements/announcer`
 
 - `AnnouncerElement` *class* — `<tp-announcer>` &mdash; a polite live region (`role="status"`) that says each announcement to screen readers: "Saved", "3 results", "Moved to column 2".
-- `DetailsSetElement` *class*
-- `FanBox` *interface* — A box in viewport coordinates, as `getBoundingClientRect()` gives it.
-- `FanClosing` *interface* — Where a closing `<tp-fan>` moves its strip: the selected option back onto the anchor.
-- `FanElement` *class*
-- `FanInsets` *interface* — Distances from each edge of the strip, as for `clip-path: inset()`.
-- `FanOpening` *interface* — Where an opening `<tp-fan>` puts its strip of options.
-- `FanPoint` *interface* — A point or a distance in CSS pixels: `x` to the right, `y` down.
-- `FanPosition` *class* — The geometry of `<tp-fan>`: its options sit in a strip, and the selected one always covers the anchor (the trigger). Opening, the strip slides as little as needed to fit in the viewport; closing, it moves the newly selected option onto the anchor and clips itself down to it.
-- `FanSize` *interface* — A size in CSS pixels.
-- `OptionElement` *class*
-- `RangeBounds` *interface* — The bounds and step a `<tp-range>` value is kept in
-- `RangeElement` *class* — `<tp-range>` &mdash; a form-associated slider for a number between `min` and `max`, like `<input type="range">` with parts to style.
-- `RangeKeyboard` *class* — Keyboard model of `<tp-range>`, after the WAI-ARIA APG slider pattern: the value a key press moves to.
-- `RangeValue` *class* — The number model of `<tp-range>`, after the native `<input type="range">`: a value is clamped to `min`–`max` and snapped to the steps counted from `min`, rounded to the decimals of `min` and `step`, so `0.1 + 0.2` is `0.3` and not `0.30000000000000004`.
-- `SelectChangeEvent` *class* — Dispatched by `<tp-select>` whenever its selected option set changes.
-- `SelectedContentElement` *class*
-- `SelectElement` *class*
 
 ## `@telperion/elements/button`
 
@@ -80,6 +63,10 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `ParseOptions` *interface*
 - `resolveFormat` *function* — Interprets the `format`, `date-style` and `time-style` attributes.
 
+## `@telperion/elements/details-set`
+
+- `DetailsSetElement` *class*
+
 ## `@telperion/elements/dialog`
 
 - `DialogClosedBy` *type* — How the user can close a `<tp-dialog>`, forwarded to the native `closedby` attribute.
@@ -95,6 +82,17 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `DragHandleElement` *class*
 - `DropElementEventTypes` *type* — Events dispatched on the `<tp-dropzone>` element
 - `DropZoneElement` *class*
+
+## `@telperion/elements/fan`
+
+- `FanBox` *interface* — A box in viewport coordinates, as `getBoundingClientRect()` gives it.
+- `FanClosing` *interface* — Where a closing `<tp-fan>` moves its strip: the selected option back onto the anchor.
+- `FanElement` *class*
+- `FanInsets` *interface* — Distances from each edge of the strip, as for `clip-path: inset()`.
+- `FanOpening` *interface* — Where an opening `<tp-fan>` puts its strip of options.
+- `FanPoint` *interface* — A point or a distance in CSS pixels: `x` to the right, `y` down.
+- `FanPosition` *class* — The geometry of `<tp-fan>`: its options sit in a strip, and the selected one always covers the anchor (the trigger). Opening, the strip slides as little as needed to fit in the viewport; closing, it moves the newly selected option onto the anchor and clips itself down to it.
+- `FanSize` *interface* — A size in CSS pixels.
 
 ## `@telperion/elements/icon`
 
@@ -147,6 +145,13 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `QrErrorCorrection` *type* — Error correction level of `<tp-qr>`: how much of the symbol may be damaged or covered and still scan. `L` ~7%, `M` ~15%, `Q` ~25%, `H` ~30%. Higher levels hold less data and draw more modules.
 - `QrErrorEventDetail` *interface* — `detail` of the `error` event of `<tp-qr>`.
 
+## `@telperion/elements/range`
+
+- `RangeBounds` *interface* — The bounds and step a `<tp-range>` value is kept in
+- `RangeElement` *class* — `<tp-range>` &mdash; a form-associated slider for a number between `min` and `max`, like `<input type="range">` with parts to style.
+- `RangeKeyboard` *class* — Keyboard model of `<tp-range>`, after the WAI-ARIA APG slider pattern: the value a key press moves to.
+- `RangeValue` *class* — The number model of `<tp-range>`, after the native `<input type="range">`: a value is clamped to `min`–`max` and snapped to the steps counted from `min`, rounded to the decimals of `min` and `step`, so `0.1 + 0.2` is `0.3` and not `0.30000000000000004`.
+
 ## `@telperion/elements/router`
 
 - `defaultRouteSourceLoader` *const* — Default {@link RouteSourceLoader}: a plain `fetch` that rejects on non-2xx responses.
@@ -162,3 +167,10 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `RouteSourceEventDetail` *interface* — `detail` of {@link ROUTE_LOAD_EVENT} and {@link ROUTE_ERROR_EVENT}.
 - `RouteSourceLoader` *type* — Fetches the raw HTML of a route's `src`.
 - `RouteSourceStatus` *type* — Lifecycle of a route's remote content.
+
+## `@telperion/elements/select`
+
+- `OptionElement` *class*
+- `SelectChangeEvent` *class* — Dispatched by `<tp-select>` whenever its selected option set changes.
+- `SelectedContentElement` *class*
+- `SelectElement` *class*
