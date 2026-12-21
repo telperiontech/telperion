@@ -37,4 +37,10 @@ export interface ArtifactStorage {
    * @param key The file's key
    */
   delete(key: string): Promise<void>;
+
+  /**
+   * Resolves when new files can be stored, rejects with the reason when they can't (e.g. a read-only volume, or a
+   * bucket without write permission): for a health check. It should be cheap and leave nothing behind.
+   */
+  checkWritable(): Promise<void>;
 }

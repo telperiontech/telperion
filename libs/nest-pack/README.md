@@ -29,7 +29,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/signing-keys/testing` | `TestSigningKeys` | as `signing-keys` |
 | `@telperion/nest-pack/bootstrap` | `bootstrapService` | `@nestjs/platform-express`, `@nestjs/swagger`, `helmet` and `cookie-parser` (optional peer dependencies) |
 | `@telperion/nest-pack/spa` | `createSpaController` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
-| `@telperion/nest-pack/npm-registry` | `createNpmRegistry`, `FilesystemArtifactStorage`, `NpmRegistryError`, `NpmVersionExistsError`, types `NpmPackageStore`, `NpmVersion`, `ArtifactStorage`, `NpmRegistryOptions`, `NpmPrincipal`, `NpmClient`, `NpmDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
+| `@telperion/nest-pack/npm-registry` | `createNpmRegistry`, `FilesystemArtifactStorage`, `NpmRegistryError`, `NpmVersionExistsError`, types `NpmPackageStore`, `NpmVersion`, `ArtifactStorage`, `NpmRegistryOptions`, `NpmRegistryConfigured`, `NpmUnauthorizedMessages`, `NpmRegistryMiddleware`, `NpmPrincipal`, `NpmClient`, `NpmDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry/testing` | `MemoryNpmPackageStore`, `MemoryArtifactStorage` | as `npm-registry` |
 | `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
 | `@telperion/nest-pack/fetch/node` | `FetchBundling`, and stand-ins for Node built-ins (`fetch/node/http`, `fetch/node/util`, …) | |
@@ -760,13 +760,13 @@ The registry answers every request for its `url`'s host (and path), and passes e
 
 - **Scopes:** only packages of the `scopes` are served and published; others are not found (**404**), and publishing one answers **400**.
 - **Immutable versions:** there is no unpublish, a version can't be published twice (**409**), and publishes run one at a time. The tarball is stored first and the version recorded after; when the record fails, the tarball is removed again. The publish body is checked: one version of the package in the URL with a semver version, one tarball matching its `length`, `dist.shasum` and `dist.integrity`, dist-tags pointing at it (`latest` when it names none).
-- **Tokens:** `Authorization` is read as `Bearer <token>`, or `Basic` with the token as password (or user name), as Gradle and SwiftPM send it. The `publishToken` (at least 32 characters; without one publishing is refused) is the only one that publishes and changes dist-tags, compared in constant time. Any other token goes to `authenticate`, which gives the reader or nothing (**401** with a `WWW-Authenticate` challenge of the `realm`). After `lockout.attempts` failed tokens (20) within `lockout.window` (15 minutes), an IP gets **429** with `Retry-After`.
+- **Tokens:** `Authorization` is read as `Bearer <token>`, or `Basic` with the token as password (or user name), as Gradle and SwiftPM send it. The `publishToken` (at least 32 characters; without one publishing is refused) is the only one that publishes and changes dist-tags, compared in constant time. Any other token goes to `authenticate`, which gives the reader or nothing (**401** with a `WWW-Authenticate` challenge of the `realm`). `unauthorized` changes the messages npm shows, e.g. to name the product: `{ missing: 'Add your Acme token to .npmrc', invalid: 'This Acme token is invalid, revoked or expired' }`; a message left out keeps its default (`createNpmRegistry.UNAUTHORIZED`). After `lockout.attempts` failed tokens (20) within `lockout.window` (15 minutes), an IP gets **429** with `Retry-After`.
 - **Entitlements:** `canRead(reader, name)` decides which packages a reader reads; others answer **404**, as unknown packages, so their existence is not revealed. The publisher reads every package.
-- **Storage:** the product keeps the versions and dist-tags in an `NpmPackageStore` (e.g. two Postgres tables; `addVersion` records a version and its tags in one transaction and throws `NpmVersionExistsError` for a version that exists) and the tarballs in an `ArtifactStorage`: `FilesystemArtifactStorage` keeps them in a folder (a persistent volume), written atomically, with `checkWritable()` for a health check. More than one replica needs storage they share (e.g. an S3-compatible `ArtifactStorage`); the lockout and the publish queue are per replica.
+- **Storage:** the product keeps the versions and dist-tags in an `NpmPackageStore` (e.g. two Postgres tables; `addVersion` records a version and its tags in one transaction and throws `NpmVersionExistsError` for a version that exists) and the tarballs in an `ArtifactStorage` (`put`, `createReadStream`, `exists`, `delete`, `checkWritable`): `FilesystemArtifactStorage` keeps them in a folder (a persistent volume), written atomically. `checkWritable()` of the injected registry asks the storage whether it can store new tarballs, for the app's health check. More than one replica needs storage they share (e.g. an S3-compatible `ArtifactStorage`); the lockout and the publish queue are per replica.
 - **Downloads:** `downloaded(download)` records a reader's download (package, version, reader, IP, user agent) before the tarball is sent, e.g. to spot shared tokens; an error is logged and the install goes on.
 - Bodies larger than `maxPublishBytes` (50 MiB) answer **413**. An `NpmRegistryError` thrown by a callback answers as it is; any other error answers **500** and is logged.
 
-The callbacks receive the `inject` providers, like a factory provider's `useFactory`; `url`, `publishToken`, `store` and `artifacts` are read once, when the registry is created. The registry reads its own publish bodies, so mount it before the app's body parsers: in the `handlers` of [`bootstrapService`](#bootstrap-service), or with `app.use(NpmRegistry.handler(app))` before `listen()`. Express only; set `trust proxy` behind a proxy, as the host and the client IP come from `X-Forwarded-*` there.
+The callbacks receive the `inject` providers, like a factory provider's `useFactory`; `url`, `publishToken`, `store` and `artifacts` are read once, when the registry is created. `publisher`, `realm`, `unauthorized`, `maxPublishBytes` and `lockout` take a value, or a function of the same providers that reads it from the app's config (read once, too). The registry reads its own publish bodies, so mount it before the app's body parsers: in the `handlers` of [`bootstrapService`](#bootstrap-service), or with `app.use(NpmRegistry.handler(app))` before `listen()`. Express only; set `trust proxy` behind a proxy, as the host and the client IP come from `X-Forwarded-*` there.
 
 ```typescript
 import { bootstrapService } from '@telperion/nest-pack/bootstrap';
@@ -785,10 +785,23 @@ export const NpmRegistry = createNpmRegistry({
   artifacts: (config: ConfigService) => new FilesystemArtifactStorage(config.getOrThrow('REGISTRY_STORAGE_PATH')),
   downloaded: (download, _config, tokens: CustomerTokens) => tokens.recordDownload(download),
   realm: 'acme',
+  unauthorized: { missing: 'Add your Acme token to .npmrc: see https://docs.example.com/install' },
+  maxPublishBytes: (config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES', createNpmRegistry.MAX_PUBLISH_BYTES),
 });
 
-@Module({ providers: [CustomerTokens, TypeOrmNpmStore, NpmRegistry] })
+@Module({ providers: [CustomerTokens, TypeOrmNpmStore, NpmRegistry], controllers: [HealthController] })
 export class AppModule {}
+
+// the app's own health check, e.g. for the orchestrator: fails when the volume is read-only
+@Controller('health/registry')
+export class HealthController {
+  constructor(@Inject(NpmRegistry) private readonly registry: NpmRegistryMiddleware) {}
+
+  @Get()
+  check() {
+    return this.registry.checkWritable().then(() => ({ status: 'ok' }));
+  }
+}
 
 // main.ts: before the body parsers
 await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPort: 3000, handlers: [NpmRegistry] });

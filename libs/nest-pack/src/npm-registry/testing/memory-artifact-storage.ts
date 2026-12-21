@@ -27,4 +27,9 @@ export class MemoryArtifactStorage implements ArtifactStorage {
   delete(key: string): Promise<void> {
     return Promise.resolve(void this.files.delete(key));
   }
+
+  /** Always resolves: memory is writable */
+  checkWritable(): Promise<void> {
+    return Promise.resolve();
+  }
 }

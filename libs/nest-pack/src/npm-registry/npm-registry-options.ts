@@ -2,6 +2,7 @@ import type { INestApplicationContext, InjectionToken, NestMiddleware, Type } fr
 import type { RequestHandler } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
+import type { Configured } from '../internal/configured';
 import type { ArtifactStorage } from './artifact-storage';
 import type { NpmAuthLockoutOptions } from './npm-auth-lockout';
 import type { NpmPackageStore } from './npm-package-store';
@@ -34,6 +35,31 @@ export interface NpmDownload<Reader> extends NpmClient {
 
   /** The reader `authenticate` gave */
   reader: Reader;
+}
+
+/**
+ * An option of {@link createNpmRegistry} given as a value, or read from the `inject` providers when the registry is
+ * created, e.g. `(config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES')`
+ */
+export type NpmRegistryConfigured<T, Tokens extends readonly InjectionToken[]> = Configured<T, InjectedDependencies<Tokens>>;
+
+/**
+ * The messages of the registry's **401** answers, e.g. naming the product: `'Add your Acme token to .npmrc'`
+ */
+export interface NpmUnauthorizedMessages {
+  /**
+   * The message of a request without a token
+   *
+   * @default 'Authentication required: add your token to .npmrc'
+   */
+  missing?: string;
+
+  /**
+   * The message of a token that is not the publish token and that `authenticate` refused
+   *
+   * @default 'Invalid, revoked or expired token'
+   */
+  invalid?: string;
 }
 
 /**
@@ -89,11 +115,11 @@ export interface NpmRegistryOptions<Reader, Tokens extends readonly InjectionTok
   username: (reader: Reader, ...dependencies: InjectedDependencies<Tokens>) => string;
 
   /**
-   * The user name `npm whoami` shows for the publisher
+   * The user name `npm whoami` shows for the publisher. A value, or read from the `inject` providers once.
    *
    * @default 'publisher'
    */
-  publisher?: string;
+  publisher?: NpmRegistryConfigured<string, Tokens>;
 
   /**
    * Where the versions and dist-tags are kept. Called once, when the registry is created.
@@ -113,31 +139,54 @@ export interface NpmRegistryOptions<Reader, Tokens extends readonly InjectionTok
   downloaded?: (download: NpmDownload<Reader>, ...dependencies: InjectedDependencies<Tokens>) => unknown;
 
   /**
-   * The realm of the `WWW-Authenticate` challenge of **401** answers, e.g. the product's name
+   * The realm of the `WWW-Authenticate` challenge of **401** answers, e.g. the product's name. A value, or read from
+   * the `inject` providers once.
    *
    * @default 'npm'
    */
-  realm?: string;
+  realm?: NpmRegistryConfigured<string, Tokens>;
 
   /**
-   * The largest publish (or dist-tag) body in bytes; larger ones answer **413**
+   * The messages of **401** answers, which npm shows, e.g. naming the product. A value, or read from the `inject`
+   * providers once; a message left out keeps its default.
+   *
+   * @default see {@link NpmUnauthorizedMessages}
+   */
+  unauthorized?: NpmRegistryConfigured<NpmUnauthorizedMessages, Tokens>;
+
+  /**
+   * The largest publish (or dist-tag) body in bytes; larger ones answer **413**. A value, or read from the `inject`
+   * providers once.
    *
    * @default 50 MiB
    */
-  maxPublishBytes?: number;
+  maxPublishBytes?: NpmRegistryConfigured<number, Tokens>;
 
   /**
-   * Failed sign-ins allowed per IP before further attempts answer **429**
+   * Failed sign-ins allowed per IP before further attempts answer **429**. A value, or read from the `inject`
+   * providers once.
    *
    * @default 20 within 15 minutes
    */
-  lockout?: NpmAuthLockoutOptions;
+  lockout?: NpmRegistryConfigured<NpmAuthLockoutOptions, Tokens>;
+}
+
+/**
+ * An instance of the middleware class {@link createNpmRegistry} returns, as the app injects it
+ */
+export interface NpmRegistryMiddleware extends NestMiddleware {
+  /**
+   * Resolves when the artifact storage can store new tarballs (`checkWritable` of the `artifacts`), rejects when it
+   * can't: for the app's health check, e.g. `this.registry.checkWritable()` in a health controller that injects the
+   * registry
+   */
+  checkWritable(): Promise<void>;
 }
 
 /**
  * The middleware class {@link createNpmRegistry} returns
  */
-export interface NpmRegistryType extends Type<NestMiddleware> {
+export interface NpmRegistryType extends Type<NpmRegistryMiddleware> {
   /**
    * The registry as an Express handler of the app's instance, for `app.use()` before the app's body parsers, CORS
    * and routes

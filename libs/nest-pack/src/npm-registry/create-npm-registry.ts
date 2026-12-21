@@ -1,6 +1,6 @@
 import { pipeline } from 'node:stream/promises';
 
-import { type INestApplicationContext, Injectable, type InjectionToken, Logger, type NestMiddleware } from '@nestjs/common';
+import { type INestApplicationContext, Injectable, type InjectionToken, Logger } from '@nestjs/common';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 import { concurrencyLimit } from '@telperion/js-utils/promise';
 import { safeEqual } from '@telperion/node-utils/crypto';
@@ -8,7 +8,8 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { ArtifactStorage } from './artifact-storage';
-import type { NpmClient, NpmPrincipal, NpmRegistryOptions, NpmRegistryType } from './npm-registry-options';
+import type { NpmClient, NpmPrincipal, NpmRegistryMiddleware, NpmRegistryOptions, NpmRegistryType, NpmUnauthorizedMessages } from './npm-registry-options';
+import { configured } from '../internal/configured';
 import { injectDependencies } from '../internal/inject-dependencies';
 import { NpmAuthLockout } from './npm-auth-lockout';
 import { NpmCredential } from './npm-credential';
@@ -59,7 +60,10 @@ interface NpmRoute {
  *
  * The product keeps what is its own behind the options: its tokens (`authenticate`), entitlements (`canRead`), where
  * the metadata and tarballs are kept (`store`, `artifacts`) and download records (`downloaded`). The callbacks receive
- * the `inject` providers, like a factory provider's `useFactory`. Express only.
+ * the `inject` providers, like a factory provider's `useFactory`; `publisher`, `realm`, `unauthorized`,
+ * `maxPublishBytes` and `lockout` are values, or functions of those providers (e.g. reading the app's config), read
+ * once. `checkWritable()` of the injected registry tells a health check whether the tarballs can be stored. Express
+ * only.
  *
  * * * *
  * Example:
@@ -79,6 +83,8 @@ interface NpmRoute {
  *   artifacts: (config: ConfigService) => new FilesystemArtifactStorage(config.getOrThrow('REGISTRY_STORAGE_PATH')),
  *   downloaded: (download, _config, tokens: CustomerTokens) => tokens.recordDownload(download),
  *   realm: 'acme',
+ *   unauthorized: { missing: 'Add your Acme token to .npmrc: see https://docs.example.com/install' },
+ *   maxPublishBytes: (config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES', createNpmRegistry.MAX_PUBLISH_BYTES),
  * });
  *
  * @Module({ providers: [CustomerTokens, TypeOrmNpmStore, NpmRegistry] })
@@ -91,19 +97,12 @@ interface NpmRoute {
  * @returns An injectable middleware class with `handler()`
  */
 export function createNpmRegistry<Reader, const Tokens extends readonly InjectionToken[] = []>(options: NpmRegistryOptions<Reader, Tokens>): NpmRegistryType {
-  const {
-    inject = [],
-    canRead = () => true,
-    publisher = 'publisher',
-    downloaded = () => undefined,
-    realm = 'npm',
-    maxPublishBytes = createNpmRegistry.MAX_PUBLISH_BYTES,
-  } = options;
+  const { inject = [], canRead = () => true, downloaded = () => undefined } = options;
   const names = new NpmNames(options.scopes);
   const scoped = '@[^/]+/[^/]+';
 
   @Injectable()
-  class NpmRegistry implements NestMiddleware {
+  class NpmRegistry implements NpmRegistryMiddleware {
     private static readonly logger = new Logger('NpmRegistry');
 
     private readonly dependencies: InjectedDependencies<Tokens>;
@@ -114,7 +113,15 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private readonly publishToken: string | undefined;
     private readonly store: NpmPackageStore;
     private readonly artifacts: ArtifactStorage;
-    private readonly lockout = new NpmAuthLockout(options.lockout ?? {});
+    /** The user name of the publisher */
+    private readonly publisher: string;
+    /** The realm of the challenge of **401** answers */
+    private readonly realm: string;
+    /** The messages of **401** answers */
+    private readonly unauthorized: Required<NpmUnauthorizedMessages>;
+    /** The largest publish body in bytes */
+    private readonly maxPublishBytes: number;
+    private readonly lockout: NpmAuthLockout;
     /** Publishes run one at a time, so the existence check, file write and record can't interleave (one replica) */
     private readonly publishes = concurrencyLimit(1);
 
@@ -142,6 +149,11 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       this.publishToken = options.publishToken(...this.dependencies) || undefined;
       this.store = options.store(...this.dependencies);
       this.artifacts = options.artifacts(...this.dependencies);
+      this.publisher = configured(options.publisher ?? 'publisher', ...this.dependencies);
+      this.realm = configured(options.realm ?? 'npm', ...this.dependencies);
+      this.unauthorized = { ...createNpmRegistry.UNAUTHORIZED, ...configured(options.unauthorized ?? {}, ...this.dependencies) };
+      this.maxPublishBytes = configured(options.maxPublishBytes ?? createNpmRegistry.MAX_PUBLISH_BYTES, ...this.dependencies);
+      this.lockout = new NpmAuthLockout(configured(options.lockout ?? {}, ...this.dependencies));
 
       if ((this.publishToken?.length ?? Infinity) < createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH) {
         throw new Error(`The registry's publish token must be a random value of at least ${createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH} characters`);
@@ -203,6 +215,10 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       NpmHttp.json(response, answer.status, { error: answer.message });
     }
 
+    checkWritable(): Promise<void> {
+      return this.artifacts.checkWritable();
+    }
+
     use(request: Request, response: Response, next: NextFunction): void {
       const path = this.pathOf(request);
 
@@ -245,7 +261,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
         this.lockout.assertOpen(client.ip);
 
         if (!credential) {
-          throw NpmRegistryError.unauthorized(realm, 'Authentication required: add your token to .npmrc');
+          throw NpmRegistryError.unauthorized(this.realm, this.unauthorized.missing);
         }
 
         if (this.publishToken !== undefined && safeEqual(credential, this.publishToken)) {
@@ -256,7 +272,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
           if (reader === null || reader === undefined) {
             this.lockout.fail(client.ip);
 
-            throw NpmRegistryError.unauthorized(realm, 'Invalid, revoked or expired token');
+            throw NpmRegistryError.unauthorized(this.realm, this.unauthorized.invalid);
           }
 
           return { kind: 'reader', reader } as const;
@@ -282,7 +298,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
 
     private whoami({ request, response }: NpmCall): Promise<void> {
       return this.authenticate(request).then(principal =>
-        NpmHttp.json(response, 200, { username: principal.kind === 'publisher' ? publisher : options.username(principal.reader, ...this.dependencies) }),
+        NpmHttp.json(response, 200, { username: principal.kind === 'publisher' ? this.publisher : options.username(principal.reader, ...this.dependencies) }),
       );
     }
 
@@ -326,7 +342,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
             throw NpmRegistryError.badRequest(`Only ${names.scopes.join(', ')} packages can be published here`);
           }
 
-          return NpmHttp.readJson(request, maxPublishBytes);
+          return NpmHttp.readJson(request, this.maxPublishBytes);
         })
         .then(body => this.publishes(() => this.record(NpmPublication.parse(name, body, new Date()))))
         .catch((error: unknown) => Promise.reject(error instanceof NpmVersionExistsError ? new NpmRegistryError(409, error.message) : error))
@@ -364,7 +380,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
           NpmRegistry.requirePublisher(principal);
           NpmRegistry.requireDistTag(tag);
 
-          return NpmHttp.readJson(request, maxPublishBytes);
+          return NpmHttp.readJson(request, this.maxPublishBytes);
         })
         .then(version => {
           if (typeof version !== 'string' || !NpmNames.isVersion(version)) {
@@ -400,6 +416,12 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
 
 /** The default largest publish body of {@link createNpmRegistry}: 50 MiB */
 createNpmRegistry.MAX_PUBLISH_BYTES = 50 * 1024 * 1024;
+
+/** The default messages of the **401** answers of {@link createNpmRegistry} */
+createNpmRegistry.UNAUTHORIZED = {
+  missing: 'Authentication required: add your token to .npmrc',
+  invalid: 'Invalid, revoked or expired token',
+} as const satisfies Required<NpmUnauthorizedMessages>;
 
 /** The shortest publish token {@link createNpmRegistry} accepts */
 createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH = 32;

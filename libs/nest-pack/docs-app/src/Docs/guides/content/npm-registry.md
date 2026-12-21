@@ -24,6 +24,10 @@ export const NpmRegistry = createNpmRegistry({
   store: (_config, _tokens, store: TypeOrmNpmStore) => store,
   artifacts: (config: ConfigService) => new FilesystemArtifactStorage(config.getOrThrow('REGISTRY_STORAGE_PATH')),
   downloaded: (download, _config, tokens: CustomerTokens) => tokens.recordDownload(download),
+  // a value, or read from the same providers
+  realm: 'acme',
+  maxPublishBytes: (config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES', createNpmRegistry.MAX_PUBLISH_BYTES),
+  unauthorized: { missing: 'Add your Acme token to .npmrc' },
 });
 
 // main.ts: the registry reads its own publish bodies, so it comes before the body parsers
@@ -34,9 +38,9 @@ await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPo
 
 The registry is generic; the product keeps what is its own behind the options:
 
-- **Tokens:** `authenticate(token)` gives the reader of a customer's token, or nothing (**401**). The fixed `publishToken` of CI is the only one that publishes and changes dist-tags.
+- **Tokens:** `authenticate(token)` gives the reader of a customer's token, or nothing (**401**, with the `realm` and the `unauthorized` messages, which can name the product). The fixed `publishToken` of CI is the only one that publishes and changes dist-tags.
 - **Entitlements:** `canRead(reader, name)` decides which packages a reader installs. The others answer **404**, like unknown packages, so their existence is not revealed.
-- **Storage:** an `NpmPackageStore` keeps versions and dist-tags (e.g. in Postgres), an `ArtifactStorage` the tarballs (`FilesystemArtifactStorage` on a volume).
+- **Storage:** an `NpmPackageStore` keeps versions and dist-tags (e.g. in Postgres), an `ArtifactStorage` the tarballs (`FilesystemArtifactStorage` on a volume). `checkWritable()` of the injected registry tells the app's health check whether new tarballs can be stored.
 - **Downloads:** `downloaded(download)` records who downloaded which version from where, e.g. to spot shared tokens. A failure is logged and the install goes on.
 
 ## Immutable versions
