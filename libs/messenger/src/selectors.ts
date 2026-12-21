@@ -5,3 +5,6 @@ export const GET_NEW_ID = Symbol('Get New Id');
 export const LISTEN = Symbol('Listen');
 export const TERMINATE_MESSAGE$ = Symbol('Terminate Message');
 export const RESPONSE = Symbol('Response');
+export const EVENTS$ = Symbol('Events');
+export const PUBLISH = Symbol('Publish');
+export const PUBLISHER_ID = Symbol('Publisher Id');

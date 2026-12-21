@@ -1,8 +1,10 @@
 import { Subject } from "rxjs";
+import { EventMessage } from "../event-message.interface";
 import { MessageClient } from "../message-client";
+import { MessageEndpoint } from "../message-endpoint";
 import { MessageResponse } from "../message-response.type";
 import { Message } from "../message.interface";
-import { GET_NEW_ID, RESPONSES$, SEND } from "../selectors";
+import { EVENTS$, GET_NEW_ID, PUBLISH, RESPONSES$, SEND } from "../selectors";
 import { DEFAULT_CHANNEL_NAME } from "./default-channel-name";
 
 interface MessageEvent<T> {
@@ -16,10 +18,12 @@ const HANDLER = Symbol('BroadcastMessageClient Message Handler');
 
 /**
  * Sends requests to the {@link BroadcastMessageHost}s of other tabs, windows and frames of the same origin,
- * over a `BroadcastChannel` named `channelName`
+ * over a `BroadcastChannel` named `channelName`. Publishes events to, and subscribes to the events of, every other
+ * object on the channel.
  */
 export class BroadcastMessageClient extends MessageClient {
   protected [RESPONSES$] = new Subject<MessageResponse>();
+  protected [EVENTS$] = MessageEndpoint.eventsOf(this[RESPONSES$]);
 
   private [CHANNEL]: BroadcastChannel;
 
@@ -33,6 +37,10 @@ export class BroadcastMessageClient extends MessageClient {
 
   protected [SEND]<T>(message: Message<T>) {
     this[CHANNEL].postMessage(message);
+  }
+
+  protected [PUBLISH](event: EventMessage) {
+    this[CHANNEL].postMessage(event);
   }
 
   private [HANDLER] = (event: MessageEvent<MessageResponse>) => {

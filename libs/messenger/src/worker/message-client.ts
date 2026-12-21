@@ -1,15 +1,18 @@
 import { uniqueId } from "@telperion/js-utils/unique-id";
 import { noop } from "@telperion/js-utils/function/noop";
 import { Subject } from "rxjs";
+import { EventMessage } from "../event-message.interface";
 import { MessageClient } from "../message-client";
+import { MessageEndpoint } from "../message-endpoint";
 import { MessageResponse } from "../message-response.type";
 import { Message } from "../message.interface";
-import { GET_NEW_ID, RESPONSES$, SEND } from "../selectors";
+import { EVENTS$, GET_NEW_ID, PUBLISH, RESPONSES$, SEND } from "../selectors";
 import { ClientWorkerArg, ClientWorkerPromise, initializer } from "./initializer";
 
 const WORKER = Symbol('Client Worker');
 const HANDLER = Symbol('Client Message Handler');
 const INSTANCE_ID = Symbol('Client Instance ID');
+const POST = Symbol('Client Post');
 
 /**
  * WorkerMessageClient
@@ -73,6 +76,11 @@ export class WorkerMessageClient extends MessageClient {
    * Observable stream of message responses from the worker or main thread
    */
   public [RESPONSES$] = new Subject<MessageResponse>();
+
+  /**
+   * The events among the messages from the worker or main thread
+   */
+  protected [EVENTS$] = MessageEndpoint.eventsOf(this[RESPONSES$]);
 
   /**
    * Creates a new WorkerMessageClient instance
@@ -139,6 +147,24 @@ export class WorkerMessageClient extends MessageClient {
    * @internal Used by @Request decorator
    */
   public [SEND]<T>(message: Message<T>) {
+    this[POST](message);
+  }
+
+  /**
+   * Publishes an event to the worker or main thread
+   *
+   * @param event - The event to publish
+   * @internal Used by @Publish decorator
+   */
+  protected [PUBLISH](event: EventMessage) {
+    this[POST](event);
+  }
+
+  /**
+   * Posts a message to the worker, or to the main thread from inside a worker, once the worker is resolved
+   * @private
+   */
+  private [POST](message: unknown) {
     this[WORKER].then(worker => {
       if (worker) {
         // Main thread: send to worker

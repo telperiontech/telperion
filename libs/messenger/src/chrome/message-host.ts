@@ -1,16 +1,21 @@
-import { Observable } from 'rxjs';
+import { connectable, Observable, Subject } from 'rxjs';
 import { filter, map, mergeMap, share, takeUntil, toArray } from 'rxjs/operators';
 
+import { EventMessage } from '../event-message.interface';
+import { MessageEndpoint } from '../message-endpoint';
 import { MessageHost } from '../message-host';
 import { SuccessfulMessageResponse } from '../message-response.type';
 import { Message } from '../message.interface';
 import { DEFAULT_CONNECTION_NAME } from './default-connection-name';
-import { LISTEN, RESPONSE, TERMINATE_MESSAGE$ } from '../selectors';
+import { EVENTS$, LISTEN, PUBLISH, RESPONSE, TERMINATE_MESSAGE$ } from '../selectors';
 
 /**
  * Answers the requests of the {@link ChromeMessageClient}s that connect to a `chrome.runtime` port named `name`,
  * usually in the extension's background script. Any extension context can connect: content scripts, popups,
  * options pages and offscreen documents.
+ *
+ * Publishes events to every connected port, and subscribes to the events of any of them. It does not relay the
+ * events of one port to the others.
  */
 export class ChromeMessageHost extends MessageHost {
   private static readonly PORT_IDENTIFIER = 'portIdentifier';
@@ -18,14 +23,20 @@ export class ChromeMessageHost extends MessageHost {
   /** The connected ports, each under a key of its own: a tab, a popup or an offscreen document alike */
   #ports = new Map<string, chrome.runtime.Port>();
 
+  protected [EVENTS$]: Observable<EventMessage>;
+
   constructor(name = DEFAULT_CONNECTION_NAME) {
     super();
 
-    this[LISTEN](ChromeMessageHost.#eventOf(chrome.runtime.onConnect).pipe(
+    // Connected right away, so ports are known (and get events) even when nothing listens or subscribes yet
+    const messages$ = connectable(ChromeMessageHost.#eventOf(chrome.runtime.onConnect).pipe(
       filter(port => port.name === name),
       mergeMap(port => this.#requestsOf(port)),
-      share(),
-    ));
+    ), { connector: () => new Subject<Message>(), resetOnDisconnect: false });
+
+    this[EVENTS$] = MessageEndpoint.eventsOf(messages$);
+    this[LISTEN](messages$);
+    messages$.connect();
   }
 
   protected [RESPONSE](message: SuccessfulMessageResponse): void {
@@ -34,6 +45,17 @@ export class ChromeMessageHost extends MessageHost {
     message.id = messageId;
 
     this.#ports.get(portId)?.postMessage(message);
+  }
+
+  protected [PUBLISH](event: EventMessage): void {
+    // A port that fails to take the event does not keep the others from getting it
+    this.#ports.forEach(port => {
+      try {
+        port.postMessage(event);
+      } catch {
+        // Dropped: events have no delivery guarantee
+      }
+    });
   }
 
   /**

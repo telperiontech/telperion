@@ -3,19 +3,23 @@ import { noop } from '@telperion/js-utils/function/noop';
 import { call } from '@telperion/js-utils/function/call';
 import { promisify } from '@telperion/js-utils/promise/promisify';
 import { timeout } from '@telperion/js-utils/promise/timeout';
-import { Subject } from 'rxjs';
+import { NEVER } from '@telperion/js-utils/promise/never';
+import { ReplaySubject, Subject } from 'rxjs';
 
+import { EventMessage } from '../event-message.interface';
 import { MessageHost } from '../message-host';
 import { SuccessfulMessageResponse } from '../message-response.type';
 import { Message } from '../message.interface';
 import { CHANNEL_PATH_SPLITTER } from './channel-path-splitter';
 import { DEFAULT_CHANNEL_NAME } from './default-channel-name';
-import { LISTEN, RESPONSE, TERMINATE_MESSAGE$ } from '../selectors';
-import { IFrameArg, IFrameType } from './iframe.type';
+import { EVENTS$, LISTEN, PUBLISH, RESPONSE, TERMINATE_MESSAGE$ } from '../selectors';
+import { iframeEventsOf, postIframeEvent } from './iframe-events';
+import { IFrameArg, IFramePromise, IFrameType } from './iframe.type';
 
 const REQUESTS = Symbol('IframeMessageHost Requests');
 const ROUTES = Symbol('IframeMessageHost Routes');
 const HANDLER = Symbol('IframeMessageHost Handler');
+const FRAMES = Symbol('IframeMessageHost Frames');
 
 /**
  * Answers the requests of {@link IframeMessageClient}s on the channel `channelName`. With `targetFrame`, only
@@ -25,6 +29,9 @@ const HANDLER = Symbol('IframeMessageHost Handler');
  * Each request is routed by a key of the host's own, to the window that sent it and with the id that window gave
  * it, so two windows may use the same ids. The route lives while the request does: it is forgotten when the
  * request completes, and a request whose window has closed is stopped at its next response.
+ *
+ * Events follow the client's rule, since they have no request to answer: they go to `targetFrame`'s window when one
+ * is given, to `window.parent` otherwise, and are received from `targetFrame`'s window only, or from any window.
  */
 export class IframeMessageHost extends MessageHost {
   private [REQUESTS] = new Subject<Message>();
@@ -32,6 +39,10 @@ export class IframeMessageHost extends MessageHost {
   private [ROUTES] = new Map<string, readonly [Window, string]>();
 
   #deinitialize = Promise.resolve(noop);
+  /** The target frame of each `initialize()`; one that never resolves after `terminate()` */
+  private [FRAMES] = new ReplaySubject<IFramePromise>(1);
+
+  protected [EVENTS$] = iframeEventsOf(this[FRAMES], () => this.channelName);
 
   constructor(
     private channelName = DEFAULT_CHANNEL_NAME,
@@ -45,7 +56,7 @@ export class IframeMessageHost extends MessageHost {
   }
 
   initialize(targetFrame: IFrameArg): void {
-    this.#deinitialize = Promise.race([
+    const frame$ = Promise.race([
       this.#deinitialize,
       timeout(5000, noop)
     ])
@@ -54,7 +65,10 @@ export class IframeMessageHost extends MessageHost {
         const _frame = typeof targetFrame === 'function' ? targetFrame() : targetFrame;
 
         return promisify(_frame);
-      })
+      });
+
+    this[FRAMES].next(frame$);
+    this.#deinitialize = frame$
       .then(frame => {
         const handler = this[HANDLER](frame);
         window.addEventListener('message', handler);
@@ -67,6 +81,11 @@ export class IframeMessageHost extends MessageHost {
 
   public terminate(): void {
     this.#deinitialize.then(call).catch(noop);
+    this[FRAMES].next(NEVER);
+  }
+
+  protected [PUBLISH](event: EventMessage) {
+    return postIframeEvent(this[FRAMES], this.channelName, event);
   }
 
   protected [RESPONSE](message: SuccessfulMessageResponse): void {

@@ -3,20 +3,24 @@ import { noop } from '@telperion/js-utils/function/noop';
 import { NEVER } from '@telperion/js-utils/promise/never';
 import { Observable, ReplaySubject, Subject } from 'rxjs';
 
+import { EventMessage } from '../event-message.interface';
+import { MessageEndpoint } from '../message-endpoint';
 import { MessageClient } from '../message-client';
 import { MessageResponse } from '../message-response.type';
 import { Message } from '../message.interface';
-import { GET_NEW_ID, RESPONSES$, SEND } from '../selectors';
+import { EVENTS$, GET_NEW_ID, PUBLISH, RESPONSES$, SEND } from '../selectors';
 import { RTCConnectionArg } from './rtc.type';
 import { DEFAULT_CHANNEL_NAME } from './default-channel-name';
 import { initialize } from './initializer';
 import { readyStateOf } from './ready-state';
+import { sendEvent } from './send-event';
 
 const CHANNEL_NAME = Symbol('RTCMessageClient Channel Name');
 const CHANNEL = Symbol('RTCMessageClient Channel');
 const CHANNEL_OPEN = Symbol('RTCMessageClient Channel Open');
 const CHANNELS = Symbol('RTCMessageClient Channels');
 const DEINITIALIZE = Symbol('RTCMessageClient Deinitialize');
+const INCOMING_EVENTS = Symbol('RTCMessageClient Incoming Events');
 const PENDING = Symbol('RTCMessageClient Pending Requests');
 const FAIL_PENDING = Symbol('RTCMessageClient Fail Pending Requests');
 export const READY = Symbol('RTCMessageClient Ready');
@@ -54,6 +58,10 @@ export class RTCMessageClient extends MessageClient {
   private [DEINITIALIZE]: Promise<() => void> = Promise.resolve(noop);
   /** The channel promise of each initialization */
   private [CHANNELS] = new ReplaySubject<Promise<RTCDataChannel>>(1);
+  /** The events (`type: 'event'`) from the peer */
+  private [INCOMING_EVENTS] = new Subject<EventMessage>();
+
+  protected [EVENTS$] = MessageEndpoint.eventsOf(this[INCOMING_EVENTS]);
 
   /**
    * The `readyState` of the data channel: `connecting` until the channel is created, then its state
@@ -117,7 +125,8 @@ export class RTCMessageClient extends MessageClient {
         channelOpen: CHANNEL_OPEN,
         channels: CHANNELS,
         deinit: DEINITIALIZE,
-        emitter: RESPONSES$
+        emitter: RESPONSES$,
+        events: INCOMING_EVENTS
       },
       connection,
       channelName: this[CHANNEL_NAME],
@@ -154,6 +163,11 @@ export class RTCMessageClient extends MessageClient {
     for (const id of ids) {
       this[RESPONSES$].next({ id, completed: true, error });
     }
+  }
+
+  /** Sends an event once the channel is open; dropped if it is closed by then. */
+  protected [PUBLISH](event: EventMessage) {
+    return sendEvent(this[CHANNEL_OPEN], event);
   }
 
   protected [GET_NEW_ID](): string {

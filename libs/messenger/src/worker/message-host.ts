@@ -1,14 +1,17 @@
 import { Subject } from "rxjs";
+import { EventMessage } from "../event-message.interface";
+import { MessageEndpoint } from "../message-endpoint";
 import { MessageHost } from "../message-host";
 import { MessageResponse } from "../message-response.type";
 import { Message } from "../message.interface";
-import { LISTEN, RESPONSE } from "../selectors";
+import { EVENTS$, LISTEN, PUBLISH, RESPONSE } from "../selectors";
 import { ClientWorkerArg, ClientWorkerPromise, initializer } from "./initializer";
 import { noop } from "@telperion/js-utils/function/noop";
 
 const WORKER = Symbol('Host Worker');
 const HANDLER = Symbol('Host Message Handler');
 const REQUESTS$ = Symbol('Host Requests Stream');
+const POST = Symbol('Host Post');
 
 /**
  * WorkerMessageHost
@@ -61,6 +64,11 @@ export class WorkerMessageHost extends MessageHost {
    * @private
    */
   private [REQUESTS$] = new Subject<Message>();
+
+  /**
+   * The events among the messages from the worker or main thread
+   */
+  protected [EVENTS$] = MessageEndpoint.eventsOf(this[REQUESTS$]);
 
   /**
    * Promise resolving to the Worker instance or undefined if running in worker context
@@ -133,6 +141,24 @@ export class WorkerMessageHost extends MessageHost {
    * @internal Used by the message handling system to send responses
    */
   protected [RESPONSE](message: MessageResponse) {
+    this[POST](message);
+  }
+
+  /**
+   * Publishes an event to the worker or main thread
+   *
+   * @param event - The event to publish
+   * @internal Used by @Publish decorator
+   */
+  protected [PUBLISH](event: EventMessage) {
+    this[POST](event);
+  }
+
+  /**
+   * Posts a message to the worker, or to the main thread from inside a worker, once the worker is resolved
+   * @private
+   */
+  private [POST](message: unknown) {
     this[WORKER].then(worker => {
       if (worker) {
         worker.postMessage(message);

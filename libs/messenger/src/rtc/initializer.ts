@@ -6,6 +6,8 @@ import { NEVER } from "@telperion/js-utils/promise/never";
 
 import { CHANNEL_CONTROLLER } from "./channel-controller";
 import { RTCConnectionArg } from "./rtc.type";
+import { Subject } from "rxjs";
+
 import { MessageResponse } from "../message-response.type";
 
 interface InitializerConfig {
@@ -17,6 +19,8 @@ interface InitializerConfig {
     channels: symbol;
     deinit: symbol;
     emitter: symbol;
+    /** A `Subject` that receives the events (`type: 'event'`) */
+    events: symbol;
   };
   connection: RTCConnectionArg;
   channelName: string;
@@ -30,7 +34,7 @@ const INITIALIZATION_ERROR_TUPLE = [undefined, Promise.resolve(null)] as const;
 
 export function initialize({
   context,
-  selectors: { channel, channelOpen, channels, deinit, emitter },
+  selectors: { channel, channelOpen, channels, deinit, emitter, events },
   connection,
   channelName,
   channelId,
@@ -65,11 +69,11 @@ export function initialize({
     if (!channel) return noop;
 
     const listener = (event: MessageEvent) => {
-      const data: MessageResponse & { type: 'response' | 'request' } = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      const data: MessageResponse & { type: 'response' | 'request' | 'event' } = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      // Each message type this side receives, and the subject it goes to; other types are not for this side
+      const receivers: Partial<Record<string, Subject<unknown>>> = { [messageFilterType]: context[emitter], event: context[events] };
 
-      if (data.type !== messageFilterType) return;
-
-      context[emitter].next(data);
+      receivers[data.type]?.next(data);
     };
 
     channel.addEventListener('message', listener);

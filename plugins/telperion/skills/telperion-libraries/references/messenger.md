@@ -10,18 +10,22 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 ## `@telperion/messenger/broadcast`
 
-- `BroadcastMessageClient` *class* — Sends requests to the {@link BroadcastMessageHost }s of other tabs, windows and frames of the same origin, over a `BroadcastChannel` named `channelName`
-- `BroadcastMessageHost` *class* — Answers the requests of {@link BroadcastMessageClient }s of other tabs, windows and frames of the same origin, received over a `BroadcastChannel` named `channelName`
+- `BroadcastMessageClient` *class* — Sends requests to the {@link BroadcastMessageHost }s of other tabs, windows and frames of the same origin, over a `BroadcastChannel` named `channelName`. Publishes events to, and subscribes to the events of, every other object on the channel.
+- `BroadcastMessageHost` *class* — Answers the requests of {@link BroadcastMessageClient }s of other tabs, windows and frames of the same origin, received over a `BroadcastChannel` named `channelName`. Publishes events to, and subscribes to the events of, every other object on the channel.
 - `BroadcastMessageService` *class* — A {@link BroadcastMessageClient} and a {@link BroadcastMessageHost} in one: sends and answers requests over the same `BroadcastChannel`
 
 ## `@telperion/messenger/chrome`
 
-- `ChromeMessageClient` *class* — Sends requests from any extension context (a content script, a popup, an offscreen document) to the {@link ChromeMessageHost } of the extension, over a `chrome.runtime` port named `name`. Clients with the same name share one port.
+- `ChromeMessageClient` *class* — Sends requests from any extension context (a content script, a popup, an offscreen document) to the {@link ChromeMessageHost } of the extension, over a `chrome.runtime` port named `name`. Clients with the same name share one port. Publishes events to the host, and subscribes to the events the host publishes.
 - `ChromeMessageHost` *class* — Answers the requests of the {@link ChromeMessageClient }s that connect to a `chrome.runtime` port named `name`, usually in the extension's background script. Any extension context can connect: content scripts, popups, options pages and offscreen documents.
+
+## `@telperion/messenger/event-message.interface`
+
+- `EventMessage` *interface* — An event on the wire: the `topic` a {@link Subscribe } stub listens to, the `body` (the argument of the {@link Publish } stub) and the id of the object that published it, so that it does not receive its own events
 
 ## `@telperion/messenger/iframe`
 
-- `IframeMessageClient` *class* — Sends requests over `window.postMessage` on the channel `channelName`: to `targetFrame`'s window when one is given (a parent talking to a frame), to `window.parent` otherwise (a frame talking to its parent)
+- `IframeMessageClient` *class* — Sends requests over `window.postMessage` on the channel `channelName`: to `targetFrame`'s window when one is given (a parent talking to a frame), to `window.parent` otherwise (a frame talking to its parent).
 - `IframeMessageHost` *class* — Answers the requests of {@link IframeMessageClient }s on the channel `channelName`. With `targetFrame`, only that frame's requests are answered; without it, requests from any window are, and a listener receives `{ data, sender }` (the request body and the sending window) instead of the bare body.
 - `IframeMessageService` *class* — An {@link IframeMessageClient} and an {@link IframeMessageHost} in one: sends and answers requests on the same channel and frame
 - `UpcomingMessage` *interface* — What a listener of an {@link IframeMessageHost } created without a target frame receives: the request body (`data`) and the window that sent it (`sender`)
@@ -36,11 +40,15 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 ## `@telperion/messenger/message-client`
 
-- `MessageClient` *class* — Message Client
+- `MessageClient` *class* — Message Client: sends requests with {@link Request}, and publishes and subscribes to events like every {@link MessageEndpoint}
+
+## `@telperion/messenger/message-endpoint`
+
+- `MessageEndpoint` *class* — One end of a transport: the base of {@link MessageClient } and {@link MessageHost }
 
 ## `@telperion/messenger/message-host`
 
-- `MessageHost` *class* — Message Host
+- `MessageHost` *class* — Message Host: answers requests with {@link Listen }, and publishes and subscribes to events like every {@link MessageEndpoint}
 
 ## `@telperion/messenger/message-response.type`
 
@@ -52,6 +60,10 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 ## `@telperion/messenger/message.interface`
 
 - `Message` *interface* — A request on the wire: the `path` a {@link Listen } handler is registered for, the `body` (the argument of the {@link Request} stub) and the `id` its responses are matched by
+
+## `@telperion/messenger/publish.decorator`
+
+- `Publish` *function* — Turns a method stub into publishing an event on `topic`, with the stub's argument as the body
 
 ## `@telperion/messenger/request.decorator`
 
@@ -67,13 +79,20 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 ## `@telperion/messenger/selectors`
 
+- `EVENTS$` *const*
 - `GET_NEW_ID` *const*
 - `LISTEN` *const*
 - `MESSAGE_LISTENERS` *const*
+- `PUBLISH` *const*
+- `PUBLISHER_ID` *const*
 - `RESPONSE` *const*
 - `RESPONSES$` *const*
 - `SEND` *const*
 - `TERMINATE_MESSAGE$` *const*
+
+## `@telperion/messenger/subscribe.decorator`
+
+- `Subscribe` *function* — Turns a method stub into an `Observable` of the bodies of the events published on `topic`
 
 ## `@telperion/messenger/worker`
 

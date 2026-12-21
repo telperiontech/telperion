@@ -89,6 +89,77 @@ The promise:
 
 TypeScript only accepts `{ single: true }` on methods typed to return a `Promise`. Without the option, `@Request` keeps returning an `Observable` of all responses.
 
+### Events (pub/sub)
+
+A request asks the other side for something and waits for its answer. An event says that something happened: it is
+published once, with no reply, and leaves no pending request on either side. A subscriber receives events as an
+`Observable`.
+
+- **`@Publish(topic)`**: Marks a method stub that publishes its argument as an event on `topic`
+- **`@Subscribe(topic)`**: Marks a method stub that returns an `Observable` of the bodies of the events on `topic`
+
+Events have no direction: a client, a host and a service of every transport can both publish and subscribe.
+
+```typescript
+import { BroadcastMessageService, Publish, Subscribe } from '@telperion/messenger/broadcast';
+import { Observable } from 'rxjs';
+
+class StatsChannel extends BroadcastMessageService {
+  @Publish('stats')
+  publishStats(delta: StatsDelta): void {}
+
+  @Subscribe('stats')
+  stats(): Observable<StatsDelta> {
+    return null!; // Implementation handled by decorator
+  }
+}
+
+// In a worker
+new StatsChannel('stats').publishStats({ bytes: 512 });
+
+// In every tab
+new StatsChannel('stats').stats().subscribe(delta => console.log(delta.bytes));
+```
+
+```mermaid
+sequenceDiagram
+  participant P as Publisher
+  participant A as Subscriber A
+  participant B as Subscriber B
+  P-)A: { topic: "stats", body, publisher }
+  P-)B: { topic: "stats", body, publisher }
+```
+
+What to expect:
+
+- **No delivery guarantee and no acknowledgement.** An event that finds no subscriber is gone. Publishing returns nothing.
+- **No replay.** A `@Subscribe` stream is hot: it emits the events that arrive after the subscription. Use `shareReplay` to keep the latest one.
+- **No echo.** An object never receives its own events. Other objects in the same context do (another service on the same `BroadcastChannel`, say).
+- **No end.** A `@Subscribe` stream neither completes nor errors; it ends when it is unsubscribed. An error thrown in one subscriber stays with that subscriber.
+- **Sending waits, then drops.** An event waits until the transport is ready (the worker or frame resolved, the data channel open), and is dropped without an error if the transport is closed by then.
+- **Subscribing is free.** It writes nothing to the transport, so a publisher that goes away (a browser stopping an idle worker) loses nothing: it publishes again when it is back.
+
+Where an event goes:
+
+| Transport | A published event goes to | A subscriber receives events from |
+|---|---|---|
+| Broadcast | every other object on the channel | every other object on the channel |
+| Worker | the worker given, or the main thread from inside a worker | the same worker, or the main thread |
+| Iframe | the target frame given, or `window.parent` without one (client and host alike) | the target frame only, or any window without one |
+| Chrome client | the extension's host | the host |
+| Chrome host | every connected port of its name | any connected port (not relayed to the other ports) |
+| WebRTC | the peer | the peer |
+
+The design and its reasons: [Pub/sub design](https://github.com/telperiontech/telperion/blob/main/libs/messenger/docs/PUB-SUB.md).
+
+#### Custom transports
+
+`MessageClient` and `MessageHost` both extend `MessageEndpoint`, which declares two abstract members for events. A
+transport of your own implements them next to the request members:
+
+- `[EVENTS$]`: an `Observable<EventMessage>` of the events that arrive, with the bare topic. `MessageEndpoint.eventsOf(messages$)` picks the events out of every message the transport receives.
+- `[PUBLISH](event: EventMessage)`: sends an event; it may return a `Promise`, and a failure is dropped.
+
 ## Usage
 
 ### Iframe Communication
@@ -796,6 +867,7 @@ service.initialize(peerConnection);
 
 ### Classes
 
+- **`MessageEndpoint`** - Base class of clients and hosts: events
 - **`MessageClient`** - Base class for message senders
 - **`MessageHost`** - Base class for message receivers
 - **`IframeMessageClient`** - Iframe client implementation
@@ -815,11 +887,14 @@ service.initialize(peerConnection);
 
 - **`@Request(path: string, options?: RequestOptions)`** - Decorator for sending messages; `{ single: true }` returns a `Promise` of the first response
 - **`@Listen(path: string)`** - Decorator for receiving messages
+- **`@Publish(topic: string)`** - Decorator for publishing events, with no reply
+- **`@Subscribe(topic: string)`** - Decorator for an `Observable` of the events on a topic
 
 ### Types
 
 - **`Message`** - Message payload structure
 - **`MessageResponse`** - Response payload structure
+- **`EventMessage`** - Event payload structure (`topic`, `body`, `publisher`)
 - **`RequestOptions`** - Options of `@Request` (`single`)
 - **`UpcomingMessage<T>`** - Incoming message with sender info (iframe)
 
