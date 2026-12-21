@@ -1,11 +1,11 @@
-import { css, html, type PropertyValues } from "lit";
+import { css, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { consume, ContextRoot } from "@lit/context";
 
 import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SCROLLS_ACTIVE_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { type OptionHost, optionHostContext } from "./option-host";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
-import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { SignalWatcherReactiveElement } from "../utils/signal-watcher-lit-element";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -59,7 +59,12 @@ declare global {
 }
 
 @customElement("tp-option")
-export class OptionElement extends SignalWatcherLitElement {
+/**
+ * A `ReactiveElement`, not a `LitElement`: it renders no template. Its copy in
+ * `<tp-selected-content>` is kept in sync by `DomClone`, which rebuilds the copy's children from the
+ * option's; Lit markers among them would be lost, and the copy's next update would throw.
+ */
+export class OptionElement extends SignalWatcherReactiveElement {
   static styles = (() => {
     // Every `--tp-select-*` variable is read with its default as the fallback, so it can be set on the
     // option, the select or any ancestor. In `@layer base`, so a consumer's unlayered rules win.
@@ -270,7 +275,4 @@ export class OptionElement extends SignalWatcherLitElement {
     return this;
   }
 
-  protected override render() {
-    return html``;
-  }
 }

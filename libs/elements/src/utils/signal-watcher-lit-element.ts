@@ -1,5 +1,5 @@
 import { SignalWatcher } from "@lit-labs/signals";
-import { LitElement } from "lit";
+import { LitElement, ReactiveElement } from "lit";
 
 import { ShadeMixerLitElement } from "./shade-mixer-lit-element";
 
@@ -25,6 +25,19 @@ export interface EffectOptions {
  */
 export const SignalWatcherLitElement = SignalWatcher(LitElement) as ({
   new (): LitElement & {
+    updateEffect(fn: () => void, options?: EffectOptions): () => void;
+  }
+});
+
+/**
+ * A ReactiveElement base class extended with SignalWatcher capabilities: for elements that render no
+ * template into their light DOM. Without a template there are no Lit markers among their children,
+ * so a copy made with `cloneNode` and kept in sync by `DomClone`, whose children are rebuilt from the
+ * original's, keeps updating.
+ */
+// ReactiveElement is declared abstract (it has no render of its own), SignalWatcher wants a constructor.
+export const SignalWatcherReactiveElement = SignalWatcher(ReactiveElement as unknown as new () => ReactiveElement) as ({
+  new (): ReactiveElement & {
     updateEffect(fn: () => void, options?: EffectOptions): () => void;
   }
 });

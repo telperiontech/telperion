@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import axe from "axe-core";
 
 import "./index";
@@ -80,6 +80,96 @@ describe("<tp-fan> with icon-only options", () => {
     expect(svgs).toHaveLength(1);
     expect(svgs[0].getBoundingClientRect().height).toBe(parseFloat(getComputedStyle(icon).fontSize));
     expect(paintsAtCentre(icon)).toBe(true);
+  });
+
+  describe("without errors", () => {
+    /** Unhandled rejections and console errors while `run` runs and the page settles. */
+    const errorsOf = async (run: () => Promise<void>) => {
+      const errors: unknown[] = [];
+      const onRejection = (event: PromiseRejectionEvent) => {
+        errors.push(event.reason);
+        event.preventDefault();
+      };
+      const onError = (event: ErrorEvent) => {
+        errors.push(event.error ?? event.message);
+        event.preventDefault();
+      };
+      const consoleError = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args));
+
+      window.addEventListener("unhandledrejection", onRejection);
+      window.addEventListener("error", onError);
+
+      try {
+        await run();
+        await resized();
+      } finally {
+        window.removeEventListener("unhandledrejection", onRejection);
+        window.removeEventListener("error", onError);
+        consoleError.mockRestore();
+      }
+
+      return errors;
+    };
+
+    it("updates the copy of an icon in the trigger again", async () => {
+      const errors = await errorsOf(async () => {
+        const { mirror } = await setup(`<tp-fan aria-label="Theme" value="auto">${THEMES}</tp-fan>`);
+        const icon = mirror().querySelector<IconElement>("tp-icon")!;
+
+        icon.weight = 300;
+        await icon.updateComplete;
+      });
+
+      expect(errors).toEqual([]);
+    });
+
+    it("follows a change of the selected option's content, and keeps updating the copy", async () => {
+      const errors = await errorsOf(async () => {
+        const { option, mirror, open } = await setup(`<tp-fan aria-label="Theme" value="auto">${THEMES}</tp-fan>`);
+
+        option("auto").innerHTML = `<tp-icon family="fan-spec" slug="dark"></tp-icon>`;
+        await resized();
+
+        expect(mirror().querySelector<IconElement>("tp-icon")!.slug).toBe("dark");
+
+        // Opening moves the active option: the copy updates again.
+        await open();
+        await mirror().updateComplete;
+      });
+
+      expect(errors).toEqual([]);
+    });
+
+    it("takes family and slug set after the fan rendered, as a framework binding does", async () => {
+      const errors = await errorsOf(async () => {
+        document.body.innerHTML = `
+          <tp-fan aria-label="Theme" value="auto">
+            <tp-option value="auto" aria-label="Auto"><tp-icon></tp-icon></tp-option>
+            <tp-option value="light" aria-label="Light"><tp-icon></tp-icon></tp-option>
+          </tp-fan>`;
+
+        const fan = document.querySelector("tp-fan") as FanElement;
+
+        await fan.updateComplete;
+        await settle();
+
+        fan.querySelectorAll("tp-icon").forEach((icon, index) => {
+          icon.setAttribute("family", "fan-spec");
+          icon.setAttribute("slug", ["contrast", "light"][index]);
+        });
+        await resized();
+
+        const copy = fan.shadowRoot!.querySelector<IconElement>("[part=trigger] tp-icon")!;
+
+        expect(copy.slug).toBe("contrast");
+        expect(paintsAtCentre(copy)).toBe(true);
+
+        copy.weight = 300;
+        await copy.updateComplete;
+      });
+
+      expect(errors).toEqual([]);
+    });
   });
 
   it("is as large as the option in the strip", async () => {
