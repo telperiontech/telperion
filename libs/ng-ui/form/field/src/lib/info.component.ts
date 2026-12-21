@@ -17,9 +17,9 @@ import { FieldService } from "./field.service";
     <span aria-live="polite">{{ showError() ? error() : "" }}</span>{{ showError() ? "" : hint() }}
   `,
   host: {
-    "class": "text-xs flex items-center h-5 text-(color:--color-neutral-600,var(--color-neutral))",
+    "class": "text-xs flex items-center h-5 text-neutral-600",
     "[attr.id]": "field.describedById",
-    "[class.!text-(color:--color-danger-600,var(--color-danger))]": "showError()",
+    "[class.!text-danger-600]": "showError()",
   }
 })
 export class FieldInfoComponent {

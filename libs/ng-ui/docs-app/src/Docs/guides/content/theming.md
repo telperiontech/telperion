@@ -14,7 +14,7 @@ ng-ui styles itself with Tailwind utilities on your theme, so it takes the app's
 
 Define them in `@theme`. The components use the bare name for borders and rings, so a colour with shades (`neutral-50` … `neutral-950`) needs its base value too, e.g. `--color-neutral: var(--color-neutral-500)`.
 
-Text uses a shade: it needs WCAG AA (4.5:1) on the page, and in a dark theme that swaps the palette's ends ([`@telperion/palette`](https://www.npmjs.com/package/@telperion/palette) with `$dark: swap-ends`) no base colour reaches it in both light and dark, while `neutral-600`, `secondary-700` and `danger-600` do. A theme without these shades gets the base colour (`neutral`, `secondary`, `danger`) instead, as before.
+Text uses a shade: it needs WCAG AA (4.5:1) on the page, and in a dark theme that swaps the palette's ends ([`@telperion/palette`](https://www.npmjs.com/package/@telperion/palette) with `$dark: swap-ends`) no base colour reaches it in both light and dark, while `neutral-600`, `secondary-700` and `danger-600` do. The theme has to define these shades: the palette writes all of them (`$prefix: 'color'`), a theme written by hand adds the three.
 
 ## The field background
 

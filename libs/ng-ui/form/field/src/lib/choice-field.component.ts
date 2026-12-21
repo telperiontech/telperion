@@ -30,7 +30,7 @@ import { FieldInfoComponent } from "./info.component";
         <legend class="text-sm font-medium mb-1">
           {{ label() }}
           @if (isRequired()) {
-            <span class="text-(color:--color-secondary-700,var(--color-secondary))">*</span>
+            <span class="text-secondary-700">*</span>
           }
         </legend>
       }
@@ -42,7 +42,7 @@ import { FieldInfoComponent } from "./info.component";
         [:where(&>label)]:text-sm [:where(&>label)]:transition
         [:where(&>label:not(:first-child))]:border-l [:where(&>label:not(:first-child))]:border-neutral
         [:where(&>label:hover)]:bg-neutral/10
-        [:where(&>label:has(:checked))]:bg-(--color-secondary-700,var(--color-secondary)) [:where(&>label:has(:checked))]:text-white
+        [:where(&>label:has(:checked))]:bg-secondary-700 [:where(&>label:has(:checked))]:text-white
         [:where(&>label:has(:focus-visible))]:outline-2 [:where(&>label:has(:focus-visible))]:-outline-offset-2
         [:where(&>label:has(:focus-visible))]:outline-secondary
         [:where(&>label:has(:disabled))]:cursor-not-allowed [:where(&>label:has(:disabled))]:opacity-50

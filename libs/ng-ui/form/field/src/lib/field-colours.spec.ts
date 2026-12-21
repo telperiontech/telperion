@@ -29,7 +29,7 @@ class Form {}
 /**
  * The hint, the required mark, the error and the checked choice are text, so they need WCAG AA (4.5:1) on the page,
  * in light and in dark. No base colour gets that in both on a palette whose dark theme swaps its ends: the fields
- * use the shades nearer the text, which do. A theme without the shades gets the base colours, as before.
+ * use the shades nearer the text, which do.
  */
 describe('field colours', () => {
   afterEach(() => {
@@ -49,16 +49,16 @@ describe('field colours', () => {
     return element;
   }
 
-  it('writes the hint, the required mark and the error in shades, else in the base colours', async () => {
+  it('writes the hint, the required mark and the error in shades', async () => {
     const element = await render();
     const marks = [...element.querySelectorAll('span')].filter(span => span.textContent!.trim() === '*');
     const info = element.querySelector('#text tui-field-info')!;
 
-    expect(marks.map(mark => mark.className)).toEqual(Array(4).fill('text-(color:--color-secondary-700,var(--color-secondary))'));
-    expect(info.classList).toContain('text-(color:--color-neutral-600,var(--color-neutral))');
-    expect(info.classList).toContain('!text-(color:--color-danger-600,var(--color-danger))');
-    expect(element.querySelector('#text [field-input]')!.classList).toContain('group-[.invalid]:text-(color:--color-danger-600,var(--color-danger))');
-    expect(element.querySelector('#choice [field-options]')!.classList).toContain('[:where(&>label:has(:checked))]:bg-(--color-secondary-700,var(--color-secondary))');
+    expect(marks.map(mark => mark.className)).toEqual(Array(4).fill('text-secondary-700'));
+    expect(info.classList).toContain('text-neutral-600');
+    expect(info.classList).toContain('!text-danger-600');
+    expect(element.querySelector('#text [field-input]')!.classList).toContain('group-[.invalid]:text-danger-600');
+    expect(element.querySelector('#choice [field-options]')!.classList).toContain('[:where(&>label:has(:checked))]:bg-secondary-700');
   });
 
   it.each(['#1a1a1a', '#111111', '#000000'])('keeps them readable in light and dark on a palette that swaps its ends (black %s)', black => {

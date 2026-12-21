@@ -253,14 +253,15 @@ colours come from the app's Tailwind theme and the inherited text colour.
 | `neutral` | the border |
 | `secondary` | the focus ring |
 | `danger` | the border and focus ring of an invalid field |
-| `neutral-600` (else `neutral`) | the hint |
-| `secondary-700` (else `secondary`) | the required `*` and the checked choice of `tui-choice-field` |
-| `danger-600` (else `danger`) | the error text and the text of an invalid field |
+| `neutral-600` | the hint |
+| `secondary-700` | the required `*` and the checked choice of `tui-choice-field` |
+| `danger-600` | the error text and the text of an invalid field |
 
 Text uses the shades because it needs WCAG AA (4.5:1) on the page: on a
 palette whose dark theme swaps its ends (`@telperion/palette`'s
 `$dark: swap-ends`), no base colour reaches it in light and in dark, and these
-shades do. A theme without them gets the base colours, as before.
+shades do. The theme has to define them: `@telperion/palette` writes every
+shade (`$prefix: 'color'`); a theme written by hand adds these three.
 
 | Variable | Default | Used by |
 | --- | --- | --- |
