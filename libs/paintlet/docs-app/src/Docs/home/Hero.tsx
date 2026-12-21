@@ -17,7 +17,7 @@ export function Hero() {
 						Paint backgrounds with code, use them like plain CSS
 					</h1>
 					<p className="mt-5 max-w-xl text-lg leading-relaxed text-neutral-660">
-						Ready-made CSS Paint API worklets: rain, ripples, grids, low-poly meshes and organic gradients.
+						Ready-made CSS Paint API worklets: rain, ripples, grids, low-poly meshes, particle networks, twisting ribbons and organic gradients.
 						Import once, then write <Code code="background-image: --tp-rain()" /> and
 						tune everything with custom properties.
 					</p>

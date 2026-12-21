@@ -6,3 +6,4 @@ export * from './pal-gradient';
 export * from './check';
 export * from './low-poly-mesh';
 export * from './plexus';
+export * from './ribbon';
