@@ -64,6 +64,54 @@ describe('the palette() mixin', () => {
     expect(runtime.get('--tp-color-neutral-250')).toBe('color-mix(in oklab, var(--tp-color-black) 25%, var(--tp-color-white))');
   });
 
+  describe('with $dark: swap-ends', () => {
+    const swapped = compile(`:root { @include palette.palette((primary: #1f5aa6), $black: #1a1a1a, $mode: runtime, $step: 250, $dark: swap-ends); }`);
+
+    it('writes the ends as light-dark() pairs that trade places in the dark scheme', () => {
+      expect(swapped.get('--tp-color-black')).toBe('light-dark(#1a1a1a, #ffffff)');
+      expect(swapped.get('--tp-color-white')).toBe('light-dark(#ffffff, #1a1a1a)');
+    });
+
+    it('mixes every shade from the ends, so each follows them', () => {
+      expect(swapped.get('--tp-color-primary-250')).toBe('color-mix(in oklab, var(--tp-color-primary) 50%, var(--tp-color-white))');
+      expect(swapped.get('--tp-color-neutral-250')).toBe('color-mix(in oklab, var(--tp-color-black) 25%, var(--tp-color-white))');
+      expect(swapped.get('--tp-color-contrast')).toBe('var(--tp-color-black)');
+    });
+
+    it('keeps the base colours and their on- colours', () => {
+      expect(swapped.get('--tp-color-primary')).toBe('#1f5aa6');
+      expect(swapped.get('--tp-color-on-primary')).toBe('#ffffff');
+    });
+
+    it('flips to the colours ThemePalette computes for the dark scheme: those of the swapped ends', () => {
+      const palette = new ThemePalette({ colors: { primary: '#1f5aa6' }, black: '#1a1a1a', dark: 'swap-ends' });
+      const dark = compile(`:root { @include palette.palette((primary: #1f5aa6), $black: #ffffff, $white: #1a1a1a); }`);
+      const tokens = [...dark.keys()].map(name => name.replace('--tp-color-', '')).filter(token => /-\d+$/.test(token));
+
+      expect(tokens.length).toBeGreaterThan(190);
+      expect(tokens.filter(token => hex(dark.get(`--tp-color-${token}`) ?? '') !== palette.color(token, 'dark'))).toEqual([]);
+    });
+
+    it('takes the value quoted as well', () => {
+      const quoted = compile(`:root { @include palette.palette((a: #808080), $mode: runtime, $step: 500, $dark: 'swap-ends'); }`);
+
+      expect(quoted.get('--tp-color-white')).toBe('light-dark(#ffffff, #000000)');
+    });
+
+    it('needs runtime mode, where the shades are mixed from the ends', () => {
+      expect(() => compile(`:root { @include palette.palette((a: #000), $dark: swap-ends); }`)).toThrow(/needs \$mode: runtime/);
+    });
+
+    it('refuses a value it does not know', () => {
+      expect(() => compile(`:root { @include palette.palette((a: #000), $mode: runtime, $dark: invert); }`)).toThrow(/null or swap-ends/);
+    });
+  });
+
+  it('writes plain ends without $dark', () => {
+    expect(props.get('--tp-color-black')).toBe('#111111');
+    expect(props.get('--tp-color-white')).toBe('#ffffff');
+  });
+
   it('refuses a mode it does not know', () => {
     expect(() => compile(`:root { @include palette.palette((a: #000), $mode: live); }`)).toThrow(/static or runtime/);
   });

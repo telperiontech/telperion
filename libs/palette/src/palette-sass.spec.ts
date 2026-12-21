@@ -73,6 +73,14 @@ $radius: 4px;
     expect(PaletteSass.palette(file('plain-palette.scss', '$colors: (primary: #1f5aa6);')).black).toBe('#000000');
   });
 
+  it('reads $dark: swap-ends, so the palette checks the dark scheme\'s shades', () => {
+    const swapped = file('swapped.scss', `$colors: (primary: #1f5aa6);\n$black: #1a1a1a;\n$dark: swap-ends;`);
+
+    expect(PaletteSass.config(swapped, options).dark).toBe('swap-ends');
+    expect(PaletteSass.palette(swapped, options).color('white', 'dark')).toBe('#1a1a1a');
+    expect(PaletteSass.config(file('unswapped.scss', '$colors: (primary: #1f5aa6);\n$dark: null;'), options).dark).toBeUndefined();
+  });
+
   it('refuses a stylesheet without a $colors map', () => {
     expect(() => PaletteSass.config(file('empty.scss', '$black: #000;'), options)).toThrow(/has no \$colors map/);
   });

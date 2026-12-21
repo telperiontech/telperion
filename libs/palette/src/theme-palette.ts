@@ -4,7 +4,7 @@ import { mixOklab } from '@telperion/js-utils/color/mix-oklab';
 import { rgbToHex } from '@telperion/js-utils/color/rgb-to-hex';
 import { WCAG_CONTRAST } from '@telperion/js-utils/color/wcag-contrast';
 
-import type { ColorScheme, ContrastPair, ContrastProblem, PaletteConfig, PaletteSchemes } from './palette-config';
+import type { ColorScheme, ContrastPair, ContrastProblem, PaletteConfig, PaletteEnds, PaletteSchemes } from './palette-config';
 
 /**
  * #### Theme Palette
@@ -25,6 +25,10 @@ import type { ColorScheme, ContrastPair, ContrastProblem, PaletteConfig, Palette
  * | `on-primary`, `on-neutral`, `on-contrast` | the readable text colour on it: black or white |
  * | `text` | a semantic colour of `schemes`: its light or its dark token |
  *
+ * With `dark: 'swap-ends'` (the Sass `$dark: swap-ends`) white and black trade places in the dark scheme, so
+ * every shade, `neutral` included, is computed from the swapped ends there: `color('neutral-40', 'dark')` is
+ * near the black end. The base colours (500) and their `on-` colours stay.
+ *
  * * * *
  * Example usage:
  * ```typescript
@@ -40,6 +44,11 @@ import type { ColorScheme, ContrastPair, ContrastProblem, PaletteConfig, Palette
  * palette.color("primary-300"); // "#789bcc"
  * palette.color("text", "dark"); // "#f4f4f4"
  * palette.problems([{ text: "text", background: "background", minimum: 7 }]); // []: AAA in both schemes
+ *
+ * const swapped = new ThemePalette({ colors: { primary: "#1f5aa6" }, black: "#1a1a1a", dark: "swap-ends" });
+ *
+ * swapped.color("white", "dark"); // "#1a1a1a"
+ * swapped.problems([{ text: "neutral-600", background: "white" }]); // light and dark, each with its own shades
  * ```
  * * * *
  */
@@ -58,12 +67,18 @@ export class ThemePalette {
 
   readonly #colors: ReadonlyMap<string, string>;
   readonly #schemes: PaletteSchemes;
+  readonly #ends: Readonly<Record<ColorScheme, PaletteEnds>>;
 
-  constructor({ colors, black = ThemePalette.DEFAULT_BLACK, white = ThemePalette.DEFAULT_WHITE, schemes = {} }: PaletteConfig) {
+  constructor({ colors, black = ThemePalette.DEFAULT_BLACK, white = ThemePalette.DEFAULT_WHITE, schemes = {}, dark }: PaletteConfig) {
     this.black = ThemePalette.#hex(black);
     this.white = ThemePalette.#hex(white);
     this.#colors = new Map(Object.entries(colors).map(([name, color]) => [name, ThemePalette.#hex(color)]));
     this.#schemes = schemes;
+
+    const light = { black: this.black, white: this.white };
+    const darkEnds: Readonly<Record<string, PaletteEnds>> = { 'swap-ends': { black: this.white, white: this.black } };
+
+    this.#ends = { light, dark: darkEnds[dark ?? ''] ?? light };
   }
 
   /** The names of the base colours */
@@ -80,7 +95,7 @@ export class ThemePalette {
   color(token: string, scheme: ColorScheme = 'light'): string {
     const pair = this.#schemes[token];
     const [, on, name = '', shade] = /^(on-)?(.+?)(?:-(\d+))?$/.exec(token) ?? [];
-    const color = pair ? this.color(pair[scheme === 'light' ? 0 : 1], scheme) : this.#shade(name, shade === undefined ? 500 : Number(shade), token);
+    const color = pair ? this.color(pair[scheme === 'light' ? 0 : 1], scheme) : this.#shade(name, shade === undefined ? 500 : Number(shade), token, scheme);
 
     return on && !pair ? this.on(color) : color;
   }
@@ -106,13 +121,19 @@ export class ThemePalette {
       .filter(({ ratio, minimum }) => ratio < minimum));
   }
 
-  /** A shade (0–1000) of a base colour, of `neutral`, or one of the ends */
-  #shade(name: string, shade: number, token: string): string {
-    const ends: Readonly<Record<string, string>> = { black: this.black, white: this.white, contrast: this.black };
-    const scale = name === 'neutral' ? mixOklab(this.black, this.white, shade / 1000) : undefined;
+  /** The ends of every scale in a scheme: the light ones, or in the dark scheme swapped with `dark: 'swap-ends'` */
+  ends(scheme: ColorScheme = 'light'): PaletteEnds {
+    return this.#ends[scheme];
+  }
+
+  /** A shade (0–1000) of a base colour, of `neutral`, or one of the ends, in a scheme's ends */
+  #shade(name: string, shade: number, token: string, scheme: ColorScheme): string {
+    const { black, white } = this.#ends[scheme];
+    const ends: Readonly<Record<string, string>> = { black, white, contrast: black };
+    const scale = name === 'neutral' ? mixOklab(black, white, shade / 1000) : undefined;
     const base = this.#colors.get(name);
 
-    return ends[name] ?? scale ?? (base === undefined ? ThemePalette.#unknown(token) : ThemePalette.#towards(base, shade, this.black, this.white));
+    return ends[name] ?? scale ?? (base === undefined ? ThemePalette.#unknown(token) : ThemePalette.#towards(base, shade, black, white));
   }
 
   /** A shade of a base colour: below 500 mixed with white, above it with black, as the Sass mixin mixes it */

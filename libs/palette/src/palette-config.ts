@@ -11,10 +11,27 @@ export interface PaletteConfig {
   readonly white?: string;
   /** Semantic colours for light and dark, as the Sass `schemes()` mixin takes them: `{ text: ['black', 'neutral-40'] }` */
   readonly schemes?: PaletteSchemes;
+  /**
+   * How the dark scheme differs from the light one beyond `schemes`. `'swap-ends'`: white and black trade places
+   * in the dark scheme, so every shade (mixed from them) flips, as the Sass `palette()` mixin writes it with
+   * `$dark: swap-ends`. Default none: the shades are the same in both schemes
+   */
+  readonly dark?: PaletteDark;
 }
+
+/** How the dark scheme differs from the light one: `'swap-ends'` swaps white and black, and every shade with them */
+export type PaletteDark = 'swap-ends';
 
 /** Semantic colours by name, each a palette token for light and one for dark */
 export type PaletteSchemes = Readonly<Record<string, readonly [light: string, dark: string]>>;
+
+/** The ends of every scale in one scheme, `#rrggbb` */
+export interface PaletteEnds {
+  /** The `black` token: the end the shades above 500 are mixed with */
+  readonly black: string;
+  /** The `white` token: the end the shades below 500 are mixed with */
+  readonly white: string;
+}
 
 /** Which of a semantic colour's pair to read */
 export type ColorScheme = 'light' | 'dark';

@@ -7,6 +7,13 @@
 //     @include palette.schemes((text: (black, neutral-40), background: (neutral-40, neutral-910)));
 //   }
 //
+// Or a dark theme that swaps the ends, so every shade flips with the element's `color-scheme`:
+//
+//   :root {
+//     color-scheme: light dark;
+//     @include palette.palette((primary: #1f5aa6), $black: #1a1a1a, $mode: runtime, $dark: swap-ends);
+//   }
+//
 // See README.md. The TypeScript `ThemePalette` computes the same colours from the same config.
 
 @use 'sass:color';
@@ -83,6 +90,18 @@ $default-prefix: 'tp-color' !default;
   @return (math.percentage(1 - math.div($shade - 500, 500)), $black, black);
 }
 
+/// The values of the `black` and `white` custom properties: the colours, or with `swap-ends` `light-dark()` pairs
+/// that trade them in the dark scheme
+@function -ends($black, $white, $dark) {
+  $swapped: (
+    black: string.unquote('light-dark(#{$black}, #{$white})'),
+    white: string.unquote('light-dark(#{$white}, #{$black})'),
+  );
+  $ends: (null: (black: $black, white: $white), swap-ends: $swapped);
+
+  @return map.get($ends, $dark);
+}
+
 /// One shade of a colour: static, the mixed colour; runtime, a `color-mix()` of the custom properties
 @function -shade($name, $color, $shade, $black, $white, $prefix, $mode) {
   $towards: -towards($shade, $black, $white);
@@ -114,13 +133,28 @@ $default-prefix: 'tp-color' !default;
 ///   (and the 500, and the neutral) is a `color-mix()` or `var()` of the custom properties, so overriding
 ///   `--<prefix>-<name>` at runtime moves its shades. The `on-` colours are computed from the given colours in
 ///   both modes.
-@mixin palette($colors, $black: #000000, $white: #ffffff, $prefix: $default-prefix, $step: 10, $mode: static) {
+/// @param {String} $dark - `null`: the palette is the same in light and dark (pair tokens with `schemes()`).
+///   `swap-ends`: a dark theme that swaps the ends, `--<prefix>-black: light-dark($black, $white)` and
+///   `--<prefix>-white: light-dark($white, $black)`, so under `color-scheme: dark` every shade, mixed from them,
+///   flips: tints turn dark, deep shades light, the neutral scale runs from black to white. The base colours (500)
+///   and their `on-` colours stay. Needs `$mode: runtime`, where the shades are mixed from the ends.
+@mixin palette($colors, $black: #000000, $white: #ffffff, $prefix: $default-prefix, $step: 10, $mode: static, $dark: null) {
   @if $mode != static and $mode != runtime {
     @error 'palette: $mode is static or runtime, not #{meta.inspect($mode)}';
   }
 
-  --#{$prefix}-black: #{$black};
-  --#{$prefix}-white: #{$white};
+  @if $dark != null and $dark != swap-ends {
+    @error 'palette: $dark is null or swap-ends, not #{meta.inspect($dark)}';
+  }
+
+  @if $dark == swap-ends and $mode != runtime {
+    @error 'palette: $dark: swap-ends needs $mode: runtime, where the shades are mixed from the ends';
+  }
+
+  $ends: -ends($black, $white, $dark);
+
+  --#{$prefix}-black: #{map.get($ends, black)};
+  --#{$prefix}-white: #{map.get($ends, white)};
 
   @each $name, $color in $colors {
     --#{$prefix}-#{$name}: #{$color};
