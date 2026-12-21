@@ -45,6 +45,10 @@ Keywords: css, paint, api, paintlet, worklet, houdini, css-paint, custom-paint, 
 - `RegisterPaintletOptions` *interface*
 - `whenPaintletRegistered` *function* — Returns the registration promise of a paintlet, or `undefined` if no paintlet with that name has been registered.
 
+## `@telperion/paintlet/ribbon`
+
+- `RibbonPaintlet` *class* — Ribbon Paintlet A twisting band of thin parallel strands along a smooth curve, coloured by a gradient that runs along the band. Where the band turns edge-on the strands bunch together and cross over, which gives the silk-like look.
+
 ## `@telperion/paintlet/ripple`
 
 - `RipplePaintlet` *class* — Ripple Paintlet Creates concentric circular waves radiating from the center
