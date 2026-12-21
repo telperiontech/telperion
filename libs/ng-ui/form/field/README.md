@@ -68,6 +68,27 @@ option it falls back to:
 </tui-field>
 ```
 
+`<tp-range>` from `@telperion/elements/range` (9.14+) is a field control as well. Import
+`RangeValueAccessorDirective` from `@telperion/ng-pack/forms` (6.21+) next to `FieldModule` to
+bind it with `ngModel`. The slider is the element itself (`role="slider"`), so it takes the
+field's `aria-labelledby`, `aria-describedby` and `aria-invalid` on its host, and the field knows
+while it has focus. A slider is not a text box: give the field `bare` to drop the box.
+
+### `bare`: a field without a box
+
+`<tui-field bare>` draws no border, background or focus ring around its control and gives it no
+padding. The label, the hint, the error and the invalid state stay, so the control has to show its
+own focus, as `<tp-range>` does on its thumb.
+
+```html
+<tui-field label="Columns" hint="From 1 to 12" bare>
+  <tp-range name="columns" min="1" max="12" [ngModel]="columns()"></tp-range>
+</tui-field>
+```
+
+`bare` is a boolean attribute (`bare`, `[bare]="compact()"`). The box rules give way through the
+wrapper's `bare` class (`[field-input].bare`), so nothing has to be overridden in the app.
+
 `tui-check-field` does not style its control: checkboxes and radios keep their
 native size, and the label text next to them needs no padding. Its `label` is
 drawn next to the control; for richer text, leave `label` out and project it:
@@ -153,7 +174,7 @@ marker are not shown.
 
 `tui-field`'s `label` is drawn as a `<legend>`, which on its own names only the
 group. `FieldModule` therefore gives the projected control (`<input>`,
-`<textarea>`, `<select>`, `<tp-select>` or `<tp-fan>`) an `aria-labelledby` pointing at the
+`<textarea>`, `<select>`, `<tp-select>`, `<tp-fan>` or `<tp-range>`) an `aria-labelledby` pointing at the
 legend, so screen readers and axe-core read the field's label as the control's
 name. The required `*` is `aria-hidden`; the control's own `required` says it.
 

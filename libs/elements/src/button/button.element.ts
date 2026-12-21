@@ -433,6 +433,9 @@ export class ButtonElement extends ShadeMixerLitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // Before the first render, which is a microtask away: the button can take the focus (`focus()`,
+    // `autofocus` in a dialog opened in the same task) as soon as it is in the document.
+    this.#applyHostSemantics();
     this.addEventListener("click", this.#handleClick);
     this.addEventListener("keydown", this.#handleKeydown);
   }
@@ -445,7 +448,11 @@ export class ButtonElement extends ShadeMixerLitElement {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated?.(changed);
+    this.#applyHostSemantics();
+  }
 
+  /** Applies the host part of the current {@link ButtonSemantics}: on connect and after every update. */
+  #applyHostSemantics(): void {
     const { role, ariaDisabled, ariaPressed, tabindex } = this.#semantics;
 
     this.#internals.role = role;

@@ -5,7 +5,8 @@ import { FieldService } from "./field.service";
 /**
  * Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the
  * field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`,
- * `<select>`, `<tp-select>` and `<tp-fan>` (which forward it to their combobox).
+ * `<select>`, `<tp-select>`, `<tp-fan>` (both forward it to their combobox) and `<tp-range>`
+ * (the slider itself).
  *
  * A control named by its own static `aria-label` or `aria-labelledby` keeps that name. Outside a
  * `tui-field` (and in check fields and groups, which name their controls already) it does nothing.
@@ -16,7 +17,7 @@ import { FieldService } from "./field.service";
 @Directive({
   // A field's controls get it without an opt-in attribute.
   // eslint-disable-next-line @angular-eslint/directive-selector
-  selector: "input,textarea,select,tp-select,tp-fan",
+  selector: "input,textarea,select,tp-select,tp-fan,tp-range",
   host: {
     "[attr.aria-labelledby]": "labelledBy"
   }

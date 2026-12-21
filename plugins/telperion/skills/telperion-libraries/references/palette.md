@@ -22,6 +22,11 @@ Keywords: palette, color, colour, theme, design tokens, css custom properties, s
 - `PaletteConfig` *interface* — The palette of a design system, as the Sass `palette()` mixin takes it: base colours by name, the ends of every scale and the distance between shades
 - `PaletteSchemes` *type* — Semantic colours by name, each a palette token for light and one for dark
 
+## `@telperion/palette/palette-sass`
+
+- `PaletteSass` *class* — Reads the palette config of a Sass stylesheet in Node, so the stylesheet stays the one place the colours are written and a spec checks the same palette with {@link ThemePalette}. Needs `sass` (1.79+).
+- `PaletteSassOptions` *type* — How {@link PaletteSass} loads a stylesheet: the `sass` options it passes on
+
 ## `@telperion/palette/theme-palette`
 
 - `ThemePalette` *class* — The colours the Sass `palette()` and `schemes()` mixins write, computed in TypeScript from the same config: to check in a test that every text colour stays readable on its background, in light and in dark, without a browser. Shades mix in OKLab as the browser's `color-mix(in oklab, …)` does, rounded to 8-bit sRGB.
