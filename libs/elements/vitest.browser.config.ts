@@ -24,6 +24,9 @@ export default defineConfig(() => ({
       headless: process.env['HEADLESS'] !== 'false',
       // This repo's dev-port block (AGENTS.md), not Vite's default 5173
       api: 10570,
+      // A fractional device pixel ratio, as on many phones and laptops: 1px borders are drawn a
+      // fraction of a pixel wide, and positions read back with rounding (clientLeft, …) drift.
+      providerOptions: { page: { deviceScaleFactor: 1.5 } },
     },
     include: ['src/**/*.browser.spec.ts'],
     reporters: ['default'],

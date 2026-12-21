@@ -121,11 +121,19 @@ export class FanElement extends OptionHostElement {
     return controller;
   }
 
-  /** The box inside an element's border, in viewport coordinates: whatever its content overflows to. */
+  /**
+   * The box inside an element's border, in viewport coordinates: whatever its content overflows to.
+   * From the computed border widths, not `clientLeft` / `clientWidth`, which are rounded: at a
+   * fractional device pixel ratio a 1px border can be drawn 2/3px wide, and the strip would land a
+   * third of a pixel off the trigger, its border showing beside the strip's.
+   */
   private static innerBox(element: Element): FanBox {
-    const { x, y } = element.getBoundingClientRect();
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const [top, right, bottom, left] = [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth]
+      .map(parseFloat);
 
-    return { x: x + element.clientLeft, y: y + element.clientTop, width: element.clientWidth, height: element.clientHeight };
+    return { x: x + left, y: y + top, width: width - left - right, height: height - top - bottom };
   }
 
   /** Custom properties the styles read: the size of the trigger, its own without a box. */

@@ -130,7 +130,9 @@ describe("<tp-fan> layout", () => {
       const [o, t] = [option.getBoundingClientRect(), trigger.getBoundingClientRect()];
       const border = Number.parseFloat(getComputedStyle(trigger).borderTopWidth);
 
-      return [o.left - t.left - border, o.top - t.top - border, t.right - border - o.right, t.bottom - border - o.bottom].map(Math.round);
+      // `|| 0`: a fraction of a pixel below zero (fractional device pixel ratio) rounds to -0.
+      return [o.left - t.left - border, o.top - t.top - border, t.right - border - o.right, t.bottom - border - o.bottom]
+        .map(offset => Math.round(offset) || 0);
     };
 
     it("takes the size of the selected option", async () => {
