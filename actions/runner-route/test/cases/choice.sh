@@ -125,10 +125,14 @@ test_falls_back_when_the_api_answers_no_runner_list() {
   assert_log "is not the expected JSON"
 }
 
-test_lists_the_runners_of_the_org_input() {
-  local ORG=other-org
+test_lists_the_runners_of_the_owner_input() {
+  jq -n '{login: "other-org", type: "Organization"}' >"$STUB_DIR/other.json"
+  route "$API/users/other-org" other.json
+  RUNNERS_URL="$API/orgs/other-org/actions/runners"
   runner b online idle self-hosted spare-box
   serve_runners
+  run_action INPUT_OWNER=other-org INPUT_PROFILE=reverse
+  assert_chosen spare '["self-hosted","spare-box"]'
   run_action INPUT_ORG=other-org INPUT_PROFILE=reverse
   assert_chosen spare '["self-hosted","spare-box"]'
 }

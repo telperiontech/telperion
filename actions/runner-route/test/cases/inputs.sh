@@ -41,7 +41,7 @@ test_fails_when_the_token_is_rejected() {
   printf '{"message": "Bad credentials"}' >"$STUB_DIR/401.json"
   route "$API/orgs/$ORG/actions/runners?per_page=100&page=1" 401.json 401
   run_action
-  assert_failed_with "refused (HTTP 401): check the token and the org"
+  assert_failed_with "refused (HTTP 401): check the token and the owner"
   assert_no_log "$TOKEN"
 }
 

@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Loading and validating the runner-route config:
-# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {...}}}, "profiles": {"<profile>": ["<target>", ...]},
+# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {"url", "max_age", "accept", "free", "capacity"}}},
+#  "profiles": {"<profile>": ["<target>", ...]},
 #  "when_busy": "fallback" | "queue", "fallback_quota": {"included_usd": <n>, "reserve_usd": <n>}}
 
 # Every problem of a parsed config, one per line; nothing when it is valid.
@@ -22,8 +23,11 @@ if type != "object" then "the config is not a JSON object" else
                        else "targets.\($k).status.url must be an http(s) URL" end),
                (if has("max_age") and ((.max_age | type) != "number" or .max_age <= 0)
                 then "targets.\($k).status.max_age must be a positive number of seconds" else empty end),
-               (if has("accept") and (.accept | type) != "string"
-                then "targets.\($k).status.accept must be a jq expression in a string" else empty end)
+               (("accept", "free", "capacity") as $rule
+                | if has($rule) and (.[$rule] | type) != "string"
+                  then "targets.\($k).status.\($rule) must be a jq expression in a string" else empty end),
+               (if has("capacity") and (has("free") | not)
+                then "targets.\($k).status.capacity needs status.free" else empty end)
            end)
         end)
   end),
@@ -53,10 +57,11 @@ end
 '
 
 # Prints the config at $1 as compact JSON with the defaults filled in (when_busy
-# "fallback"; each status: max_age 120, accept true; fallback_quota: reserve_usd 0).
+# "fallback"; each status: max_age 120, accept true, and with free: capacity .capacity;
+# fallback_quota: reserve_usd 0).
 # Fails the action when it is missing or invalid.
 config_load() {
-  local path="$1" config problems name accept rc
+  local path="$1" config problems name rule expr rc
   [ -n "$path" ] || die "no config: set the config input or the RUNNER_ROUTE_CONFIG env variable"
   [ -f "$path" ] || die "config file not found: $path"
   config="$(jq -c . "$path" 2>/dev/null)" || die "config is not valid JSON: $path"
@@ -64,16 +69,19 @@ config_load() {
   [ -z "$problems" ] || die "invalid config $path: $(paste -sd ';' - <<<"$problems" | sed 's/;/; /g')"
 
   config="$(jq -c '{when_busy: "fallback"} + .
-    | .targets |= map_values(if has("status") then .status |= ({max_age: 120, accept: "true"} + .) else . end)
+    | .targets |= map_values(if has("status")
+        then .status |= ({max_age: 120, accept: "true"} + (if has("free") then {capacity: ".capacity"} else {} end) + .)
+        else . end)
     | if has("fallback_quota") then .fallback_quota |= ({reserve_usd: 0} + .) else . end' <<<"$config")"
 
   # jq exits with 3 on a compile error, 5 on a runtime error (e.g. null input): only the
-  # first means the accept rule is broken.
-  while IFS=$'\t' read -r name accept; do
+  # first means the rule is broken.
+  while IFS=$'\t' read -r name rule expr; do
     rc=0
-    jq -n "$accept" >/dev/null 2>&1 || rc=$?
-    [ "$rc" -ne 3 ] || die "invalid config $path: targets.$name.status.accept is not a jq expression: $accept"
-  done < <(jq -r '.targets | to_entries[] | select(.value.status) | [.key, .value.status.accept] | @tsv' <<<"$config")
+    jq -n "$expr" >/dev/null 2>&1 || rc=$?
+    [ "$rc" -ne 3 ] || die "invalid config $path: targets.$name.status.$rule is not a jq expression: $expr"
+  done < <(jq -r '.targets | to_entries[] | select(.value.status) | .key as $k | .value.status
+    | ("accept", "free", "capacity") as $rule | select(has($rule)) | [$k, $rule, .[$rule]] | @tsv' <<<"$config")
 
   printf '%s\n' "$config"
 }
