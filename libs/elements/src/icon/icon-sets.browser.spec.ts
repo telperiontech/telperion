@@ -60,4 +60,81 @@ describe("<tp-icon> icon sets in a browser", () => {
 
     expect(icon.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 960 960");
   });
+
+  it("keeps the aspect ratio when the page is laid out before the icon loads", async () => {
+    const markup = Promise.withResolvers<string>();
+
+    IconSets.register("browser-spec-late", { resolve: () => markup.promise });
+    document.body.innerHTML = `<tp-icon family="browser-spec-late" slug="wide" style="font-size: 24px"></tp-icon>`;
+
+    const icon = document.querySelector("tp-icon") as IconElement;
+
+    await icon.updateComplete;
+    // A rendering while loading: WebKit would keep an <svg> rendered without a viewBox 300px wide.
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    const done = loaded(icon);
+
+    markup.resolve(WIDE);
+    await done;
+
+    expect(icon.querySelector("svg")!.getBoundingClientRect().width).toBe(48);
+  });
+
+  describe("inside a shadow root", () => {
+    const shadowHost = () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+
+      return host.attachShadow({ mode: "open" });
+    };
+
+    it("draws the icon from a copy of the symbol in the root's own sprite", async () => {
+      const root = shadowHost();
+      const icon = await render(`<tp-icon family="browser-spec" slug="circle"></tp-icon>`, root);
+      const sprite = root.firstElementChild!;
+      expect(sprite.matches("svg[data-tp-icons]")).toBe(true);
+      expect(sprite.querySelector("symbol")!.id).toBe(IconSets.symbolId("browser-spec", "circle"));
+      expect(paintsAtCentre(icon)).toBe(true);
+    });
+
+    it("applies its own styles there: 1.5rem, the svg 1em high", async () => {
+      const icon = await render(`<tp-icon family="browser-spec" slug="square"></tp-icon>`, shadowHost());
+
+      expect(getComputedStyle(icon).display).toBe("inline-block");
+      expect(getComputedStyle(icon).fontSize).toBe("24px");
+      expect(icon.querySelector("svg")!.getBoundingClientRect().height).toBe(24);
+    });
+
+    it("keeps one copy per symbol, whatever the number of icons", async () => {
+      const root = shadowHost();
+      register();
+      root.innerHTML = `<tp-icon family="browser-spec" slug="square"></tp-icon><tp-icon family="browser-spec" slug="square"></tp-icon>`;
+      await Promise.all(Array.from(root.querySelectorAll("tp-icon"), icon => loaded(icon as IconElement)));
+
+      expect(root.querySelectorAll("svg[data-tp-icons] symbol")).toHaveLength(1);
+    });
+
+    it("gets the symbol when moved into the root after it loaded", async () => {
+      const icon = await render(`<tp-icon family="browser-spec" slug="circle"></tp-icon>`);
+      const root = shadowHost();
+
+      root.append(icon);
+
+      expect(root.querySelector("svg[data-tp-icons] symbol")).not.toBeNull();
+      expect(paintsAtCentre(icon)).toBe(true);
+    });
+
+    it("renders one <svg> in a copy made with cloneNode", async () => {
+      const icon = await render(`<tp-icon family="browser-spec" slug="circle"></tp-icon>`);
+      const root = shadowHost();
+      const copy = icon.cloneNode(true) as IconElement;
+
+      root.append(copy);
+      await loaded(copy);
+
+      expect(copy.querySelectorAll("svg")).toHaveLength(1);
+      expect(paintsAtCentre(copy)).toBe(true);
+    });
+  });
 });

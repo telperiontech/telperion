@@ -45,6 +45,8 @@ Two things must happen before icons render:
 
 ### Tailwind v4 consumers: register the package as a source
 
+> The element also ships these defaults itself, as `tp-icon` rules in `@layer base` that it adopts into every root it renders in (the document and any shadow root). So it looks right without either step below, and your utilities and unlayered rules still win over the defaults. The steps below stay harmless.
+
 `<tp-icon>` applies a small set of Tailwind utility classes (`inline-block`, `leading-none`, `select-none`, `whitespace-nowrap`, `text-2xl`, `font-normal`, `not-italic`, `normal-case`, `tracking-normal`) from inside the published package. Tailwind v4's JIT scanner only looks at files inside your project by default, so unless you tell it to also scan `@telperion/elements`, those classes will be tree-shaken out of your build and the icon will render unstyled.
 
 Add a single `@source` directive next to your `@import "tailwindcss"`:
@@ -390,7 +392,8 @@ IconSets.register("ui", {
 - **Each icon is resolved once.** The result is cached and put into the shared sprite; concurrent requests are deduped. A failed (thrown or rejected) `resolve` is reported as `tp-icon-error` and retried the next time the icon is asked for.
 - **Registration order does not matter.** An element whose set is not registered yet stays `loading` and renders as soon as the set is registered (`IconSets.whenDefined(name)` resolves then too, like `customElements.whenDefined`).
 - **Sanitised.** The markup is parsed as XML; `<script>`, `<foreignObject>`, `<iframe>`, `<object>`, `<embed>`, media elements, `on*` attributes, `javascript:` values and links to anything but the icon itself (or a raster `data:image/…`) are dropped. Internal ids are namespaced per icon, so gradients from different icons don't collide. `<style>` elements are kept and apply to the whole page, as in an inline SVG.
-- **Painting.** The icon is `1em` high, as wide as its `viewBox`, and filled with `currentColor` where the SVG sets no colour of its own (presentation attributes on the source `<svg>` root are kept).
+- **Painting.** The icon is `1em` high, as wide as its `viewBox`, and filled with `currentColor` where the SVG sets no colour of its own (presentation attributes on the source `<svg>` root are kept). The `viewBox` may start anywhere: Material Symbols' `0 -960 960 960` draws like Simple Icons' `0 0 24 24`. The `<svg>` inside the element gets the symbol's size from the origin (`0 0 960 960`), and `<use>` maps the symbol's own `viewBox` onto it.
+- **Any root.** `<use href="#…">` only finds symbols in its own tree, so an icon inside a shadow root (yours, or the trigger of `<tp-fan>` / `<tp-select>`, which shows a copy of the selected option) gives that root its own sprite: a hidden `<svg data-tp-icons>` as its first child, with a copy of each symbol its icons use. The element's default styles are adopted into that root too.
 - **Accessibility.** The SVG's `<title>` becomes the element's `aria-label` unless you set one.
 - **Names.** Set names, slugs and variants are letters, digits, `_`, `.` and single `-` (`/^[a-z0-9_.]+(-[a-z0-9_.]+)*$/i`). `material`, `simple-icons` and `thesvg` are reserved (`IconSets.RESERVED`); registering a name twice throws.
 

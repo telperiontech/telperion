@@ -263,6 +263,7 @@ For values that are not strings (`true`/`false`, objects), give the options `[ng
 | `value`    | string  | The submitted value when this option is selected.                                            |
 | `selected` | boolean | Reflects current selection state. **Read-only** — driven by the host, do not set manually.   |
 | `disabled` | boolean | The option cannot be picked, and keyboard navigation skips it.                               |
+| `aria-label` | string | The option's name, instead of its text. Give an option without visible text (an icon) an `aria-label` rather than visually hidden text: page CSS does not reach the copy in the trigger. |
 | `data-active` | boolean | The option the combobox points at (`aria-activedescendant`) while the list is open. **Read-only.** |
 | `data-active-visible` | boolean | The active option while the keyboard drives the list, so it is outlined (like `:focus-visible`). **Read-only.** |
 
@@ -278,7 +279,7 @@ For values that are not strings (`true`/`false`, objects), give the options `[ng
 
 ## `<tp-selected-content>`
 
-A lightweight, light-DOM mirror of the host's current selection. Falls back to the host's `placeholder` when no option is selected. Selected `<tp-option>`s are deeply cloned and projected into this element's light DOM; the clones are inert (they do not register back) and carry `part="selected-content-option"`. The placeholder fallback is wrapped in `<span part="placeholder">` and lives inside a `<slot name="placeholder">` — see below.
+A lightweight, light-DOM mirror of the host's current selection. Falls back to the host's `placeholder` when no option is selected. Selected `<tp-option>`s are deeply cloned and projected into this element's light DOM; the clones are inert (they do not register back) and carry `part="selected-content-option"`. A clone has no role, unless its option has an `aria-label`: then it is `role="img"` with that label, so the combobox's value is the option's name. `<tp-icon>`s in a clone draw in the host's shadow root too (they bring their styles and symbols with them), but your page's own CSS does not reach a clone there. The placeholder fallback is wrapped in `<span part="placeholder">` and lives inside a `<slot name="placeholder">` — see below.
 
 Use it as a drop-in label inside a custom `slot="button"`, or anywhere outside the trigger (e.g. as a live status line).
 
