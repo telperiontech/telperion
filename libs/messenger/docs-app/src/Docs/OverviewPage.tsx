@@ -23,7 +23,7 @@ export function OverviewPage() {
 				<h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Requests between JavaScript contexts</h1>
 				<p className="mt-4 max-w-2xl text-base leading-relaxed text-neutral-660">
 					Call a method in one context and handle it in another: a frame, a worker, another tab, a WebRTC peer or a
-					Chrome extension. Requests are decorated method stubs, answers are RxJS Observables, and every transport
+					Chrome extension. Requests are decorated method stubs, answers are RxJS Observables, one-way events go to everyone on the channel, and every transport
 					works the same way. The iframe and worker guides send real requests you can watch on the wire.
 				</p>
 				<CodeLine code={`pnpm add ${model.packageName} rxjs`} language="sh" prompt="$" className="mt-6 max-w-md bg-neutral-10" />

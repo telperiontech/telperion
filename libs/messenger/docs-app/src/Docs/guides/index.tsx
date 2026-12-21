@@ -5,6 +5,7 @@ import { GUIDE_CATALOG, type GuideId } from './catalog';
 import broadcast from './content/broadcast.md';
 import chrome from './content/chrome.md';
 import concepts from './content/concepts.md';
+import events from './content/events.md';
 import iframe from './content/iframe.md';
 import requests from './content/requests.md';
 import rtc from './content/rtc.md';
@@ -13,6 +14,7 @@ import worker from './content/worker.md';
 const CONTENT: Record<GuideId, { source: string; demos?: Record<string, ReactNode> }> = {
 	concepts: { source: concepts },
 	requests: { source: requests },
+	events: { source: events },
 	iframe: { source: iframe, demos: { iframe: <LiveDemo demo="iframe" /> } },
 	worker: { source: worker, demos: { worker: <LiveDemo demo="worker" /> } },
 	broadcast: { source: broadcast },
