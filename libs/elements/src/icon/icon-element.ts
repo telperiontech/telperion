@@ -3,7 +3,7 @@ import type { PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
-import { uniquify } from "@telperion/js-utils/array/uniquify";
+import { adoptStyles } from "@telperion/dom-utils/style/adopt-styles";
 import { IconSets } from "./icon-sets";
 import { IconSprite } from "./icon-sprite";
 import { MaterialSymbols } from "./material-symbols-source";
@@ -147,19 +147,6 @@ export class IconElement extends LitElement {
   }
 
   /**
-   * Adopts the element styles into `root`, the root an icon renders in: the document (where they
-   * already are) or a shadow root, which document styles do not reach. A detached tree has no
-   * stylesheets: nothing to do there.
-   */
-  private static adoptInto(root: Node): void {
-    const sheet = IconElement.GLOBAL_STYLE.styleSheet;
-
-    if (!sheet || !(root instanceof Document || root instanceof ShadowRoot)) return;
-
-    root.adoptedStyleSheets = uniquify([...root.adoptedStyleSheets, sheet]);
-  }
-
-  /**
    * A new `<svg>` that shows the symbol `id` of the sprite. The symbol's size is its `viewBox`, so
    * it has an intrinsic aspect ratio: `width: auto` then follows `height: 1em` instead of the SVG
    * default of 300x150.
@@ -247,7 +234,8 @@ export class IconElement extends LitElement {
 
     const root = this.getRootNode();
 
-    IconElement.adoptInto(root);
+    // The document has the styles already; a shadow root, which document styles do not reach, gets them here.
+    adoptStyles(root, IconElement.GLOBAL_STYLE);
 
     if (this.#symbolId) IconSprite.provide(root, this.#symbolId);
   }
