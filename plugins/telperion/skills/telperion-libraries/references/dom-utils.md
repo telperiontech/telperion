@@ -2,7 +2,7 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document, saving a Blob as a download, loading a script once on demand, and expiring cookies across parent domains
+DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, saving a Blob as a download, loading a script once on demand, and expiring cookies across parent domains
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
@@ -120,5 +120,6 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 
 ## `@telperion/dom-utils/style`
 
-- `AdoptableStyle` *type* — A style {@link adoptDocumentStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
-- `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`).
+- `AdoptableStyle` *type* — A style {@link adoptStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
+- `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`): {@link adoptStyles} with the document as the root.
+- `adoptStyles` *function* — Adopts styles into a root's constructed stylesheets (`adoptedStyleSheets`): the document, or a shadow root. Pass `element.getRootNode()` to style an element in whatever root it is in, since document styles do not reach into a shadow root.
