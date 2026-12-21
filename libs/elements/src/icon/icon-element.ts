@@ -1,5 +1,5 @@
-import { LitElement, css, html } from "lit";
-import type { PropertyValues, TemplateResult } from "lit";
+import { ReactiveElement, css } from "lit";
+import type { PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
@@ -31,6 +31,11 @@ declare global {
      * it adopts its own styles there and gives the root a copy of the icon-set
      * symbols it uses.
      *
+     * A `ReactiveElement`, not a `LitElement`: it renders no template, so its
+     * children carry no Lit markers. A copy made with `cloneNode` and kept in
+     * sync by `DomClone` (as `<tp-selected-content>` shows the selected option)
+     * then has no markers of its own that rebuilding its children could remove.
+     *
      * @example
      * ```html
      * <tp-icon>home</tp-icon>
@@ -55,7 +60,7 @@ const HOST_CLASSES = [
 ];
 
 @customElement("tp-icon")
-export class IconElement extends LitElement {
+export class IconElement extends ReactiveElement {
   /** Document-level styles, adopted once as a constructed stylesheet. */
   private static readonly GLOBAL_STYLE = css`
       /* What the host classes do, for roots the consumer's utilities do not reach (a shadow root):
@@ -261,10 +266,6 @@ export class IconElement extends LitElement {
     } else {
       this.#clearRemoteIcon();
     }
-  }
-
-  protected override render(): TemplateResult {
-    return html``;
   }
 
   /**
