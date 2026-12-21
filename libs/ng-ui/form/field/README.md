@@ -89,6 +89,11 @@ own focus, as `<tp-range>` does on its thumb.
 `bare` is a boolean attribute (`bare`, `[bare]="compact()"`). The box rules give way through the
 wrapper's `bare` class (`[field-input].bare`), so nothing has to be overridden in the app.
 
+`bare` relies on Tailwind, utilities and preflight both: its rules are utilities
+(`[&.bare]:border-none`, …), and it leaves the projected control's own look to preflight, which makes
+form controls transparent and takes their margins and native font away. Without preflight a bare field
+shows the browser's own input background and spacing. See the package README for the Tailwind setup.
+
 `tui-check-field` does not style its control: checkboxes and radios keep their
 native size, and the label text next to them needs no padding. Its `label` is
 drawn next to the control; for richer text, leave `label` out and project it:
@@ -241,8 +246,22 @@ In groups the description belongs to the group:
 The fields do not assume a colour scheme: they use no `dark:` variants and do
 not follow `prefers-color-scheme`. Light or dark is the app's decision. The
 surface colour comes from a CSS variable; the border, label, hint and error
-colours come from the app's Tailwind theme (`neutral`, `secondary`, `danger`)
-and the inherited text colour.
+colours come from the app's Tailwind theme and the inherited text colour.
+
+| Colour | Used for |
+| --- | --- |
+| `neutral` | the border |
+| `secondary` | the focus ring |
+| `danger` | the border and focus ring of an invalid field |
+| `neutral-600` | the hint |
+| `secondary-700` | the required `*` and the checked choice of `tui-choice-field` |
+| `danger-600` | the error text and the text of an invalid field |
+
+Text uses the shades because it needs WCAG AA (4.5:1) on the page: on a
+palette whose dark theme swaps its ends (`@telperion/palette`'s
+`$dark: swap-ends`), no base colour reaches it in light and in dark, and these
+shades do. The theme has to define them: `@telperion/palette` writes every
+shade (`$prefix: 'color'`); a theme written by hand adds these three.
 
 | Variable | Default | Used by |
 | --- | --- | --- |

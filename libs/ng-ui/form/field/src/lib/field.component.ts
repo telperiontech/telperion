@@ -34,13 +34,13 @@ import { FieldInfoComponent } from "./info.component";
       <legend class="text-sm font-medium mb-1" [id]="labelId">
         {{ label() }}
         @if (isRequired()) {
-          <span class="text-secondary" aria-hidden="true">*</span>
+          <span class="text-secondary-700" aria-hidden="true">*</span>
         }
       </legend>
       <div field-input [class.bare]="bare()" class="
         flex bg-(--tui-field-background,Canvas) rounded-md border border-neutral outline outline-transparent transition
         group-[.focused]:outline-secondary group-[.focused]:border-secondary
-        group-[.invalid]:border-danger group-[.invalid]:text-danger group-[.invalid.focused]:outline-danger
+        group-[.invalid]:border-danger group-[.invalid]:text-danger-600 group-[.invalid.focused]:outline-danger
         [&.bare]:bg-transparent [&.bare]:border-none [&.bare]:outline-none
         [:where(&>[class*='ng-'],&>[tui-field-input])]:border-none [:where(&>[class*='ng-'],&>[tui-field-input])]:outline-none
         [:where(&>[class*='ng-'],&>[tui-field-input])]:w-full [:where(&>[class*='ng-'],&>[tui-field-input])]:flex-1

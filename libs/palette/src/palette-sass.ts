@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 import { compileString, NodePackageImporter, type Options, SassColor, SassMap, sassNull, SassString, type Value } from 'sass';
 
-import type { PaletteConfig, PaletteSchemes } from './palette-config';
+import type { PaletteConfig, PaletteDark, PaletteSchemes } from './palette-config';
 import { ThemePalette } from './theme-palette';
 
 /** How {@link PaletteSass} loads a stylesheet: the `sass` options it passes on */
@@ -14,7 +14,7 @@ export type PaletteSassOptions = Pick<Options<'sync'>, 'importers' | 'loadPaths'
  * written and a spec checks the same palette with {@link ThemePalette}. Needs `sass` (1.79+).
  *
  * The stylesheet is loaded as a module and its variables are read as the mixins take them: `$colors` (a map of
- * base colours), `$black`, `$white` and `$schemes` (a map of light and dark token pairs). What else it holds, CSS
+ * base colours), `$black`, `$white`, `$schemes` (a map of light and dark token pairs) and `$dark` (`swap-ends`). What else it holds, CSS
  * included, is ignored, so the theme file that includes the mixins can be read as it is:
  *
  * ```scss
@@ -48,7 +48,7 @@ export class PaletteSass {
   }
 
   /**
-   * The palette config of a stylesheet: `$colors`, `$black`, `$white` and `$schemes`, colours as `#rrggbb`
+   * The palette config of a stylesheet: `$colors`, `$black`, `$white`, `$schemes` and `$dark`, colours as `#rrggbb`
    * @param file The stylesheet's path (relative to the working directory) or file URL
    * @param options Where `@use` finds what the stylesheet loads. `pkg:` URLs are resolved as Node does unless
    *   `importers` is given
@@ -72,7 +72,15 @@ export class PaletteSass {
           return [name, [PaletteSass.#token(light), PaletteSass.#token(dark)]];
         }),
       ) as PaletteSchemes,
+      dark: PaletteSass.#dark(value('dark')),
     };
+  }
+
+  /** `$dark` as `PaletteConfig.dark`: `swap-ends`, or none for none (and Sass's `null`) */
+  static #dark(value: Value | undefined): PaletteDark | undefined {
+    const known: Readonly<Record<string, PaletteDark>> = { 'swap-ends': 'swap-ends' };
+
+    return known[value?.realNull ? PaletteSass.#token(value.realNull) : ''];
   }
 
   /** A path (relative to the working directory) or a file URL, as a file URL */

@@ -4,12 +4,17 @@ ng-ui styles itself with Tailwind utilities on your theme, so it takes the app's
 
 | Colour | Where |
 | --- | --- |
-| `neutral` | Field borders, the info line, hover backgrounds |
-| `secondary` | Focus ring, the required `*`, the checked choice |
-| `danger` | Errors: border, text and focus ring of an invalid field |
+| `neutral` | Field borders, hover backgrounds |
+| `neutral-600` | The info line (the hint) |
+| `secondary` | Focus ring |
+| `secondary-700` | The required `*`, the checked choice |
+| `danger` | Border and focus ring of an invalid field |
+| `danger-600` | Errors: the error text and the text of an invalid field |
 | `white` | Text on the checked choice |
 
-Define them in `@theme`. A colour with shades (`neutral-50` … `neutral-950`) needs its base value too, e.g. `--color-neutral: var(--color-neutral-500)`, because the components use the bare name.
+Define them in `@theme`. The components use the bare name for borders and rings, so a colour with shades (`neutral-50` … `neutral-950`) needs its base value too, e.g. `--color-neutral: var(--color-neutral-500)`.
+
+Text uses a shade: it needs WCAG AA (4.5:1) on the page, and in a dark theme that swaps the palette's ends ([`@telperion/palette`](https://www.npmjs.com/package/@telperion/palette) with `$dark: swap-ends`) no base colour reaches it in both light and dark, while `neutral-600`, `secondary-700` and `danger-600` do. The theme has to define these shades: the palette writes all of them (`$prefix: 'color'`), a theme written by hand adds the three.
 
 ## The field background
 

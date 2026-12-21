@@ -58,6 +58,8 @@ Add a single `@source` directive next to your `@import "tailwindcss"`:
 
 Adjust the relative path so it points at `node_modules/@telperion/elements` from the file containing your Tailwind entry. Tailwind will then pick up every utility class the package emits &mdash; not just the icon element's defaults, but anything else any `@telperion/elements` module renders into the light DOM.
 
+Tailwind's preflight makes every `<svg>` a block (`svg { display: block; vertical-align: middle }`). The `<svg>` a set icon (`simple-icons`, `thesvg`, a registered set) renders stays inline anyway: the element's own rule, unlayered, keeps it `display: inline` with `vertical-align: -0.125em`, so the icon sits on the text as it does without preflight.
+
 > If you use a non-default package manager layout (pnpm without hoisting, Yarn PnP, etc.), point `@source` at the actual resolved location, e.g. `@source "../node_modules/.pnpm/@telperion+elements@*/node_modules/@telperion/elements";`.
 
 ### Not using Tailwind? Import the baseline CSS instead

@@ -44,7 +44,7 @@ npm install -D sass   # Dart Sass 1.79 or later
 on the command line). Without it, add `node_modules` to Sass's load paths and `@use '@telperion/palette'`
 (the package's `_index.scss`).
 
-### `palette($colors, $black, $white, $prefix, $step, $mode)`
+### `palette($colors, $black, $white, $prefix, $step, $mode, $dark)`
 
 | Parameter | Default      | Description |
 | --------- | ------------ | ----------- |
@@ -54,6 +54,7 @@ on the command line). Without it, add `node_modules` to Sass's load paths and `@
 | `$prefix` | `'tp-color'` | The custom properties' prefix. |
 | `$step`   | `10`         | The distance between two shades: `10` gives 10, 20, … 990; `1` gives 1 … 999. |
 | `$mode`   | `static`     | `static`: Sass mixes every shade, the CSS holds plain colours. `runtime`: each shade is a `color-mix()` of the custom properties, so overriding `--tp-color-primary` at runtime moves its shades. |
+| `$dark`   | `null`       | `swap-ends`: a dark theme that swaps the ends, so every shade flips with `color-scheme` (needs `$mode: runtime`); see [A dark theme that swaps the ends](#a-dark-theme-that-swaps-the-ends). |
 
 It writes, on the rule it is included in:
 
@@ -72,6 +73,42 @@ The `-500` is the colour itself, not a `var()` back to `--tp-color-<name>`: a se
 
 Static mixing keeps the CSS free of a `color-mix()` per shade (some tools add an `@supports` fallback for each);
 runtime mode suits Tailwind's `@theme`, which writes only the variables the app uses.
+
+> **Runtime mode and `@theme static`.** Do not put a runtime palette in Tailwind's `@theme static`. `static`
+> writes every theme variable, used or not, and Tailwind adds an `@supports` fallback for each `color-mix()`:
+> with the default `$step: 10` that is about a hundred blocks per colour, and it made one app's CSS about
+> 170 kB larger. Use plain `@theme`, which writes only the shades the app uses, or `$mode: static` where every
+> variable has to be in the CSS.
+
+### A dark theme that swaps the ends
+
+With `$dark: swap-ends` the ends become `light-dark()` pairs, and the whole palette flips with the element's
+`color-scheme`:
+
+```scss
+:root {
+  color-scheme: light dark;
+
+  @include palette.palette($colors, $black: #1a1a1a, $white: #ffffff, $mode: runtime, $dark: swap-ends);
+}
+
+.corner {
+  color-scheme: light; /* stays light in the dark theme */
+}
+```
+
+| Property | Value |
+| -------- | ----- |
+| `--tp-color-black` | `light-dark(#1a1a1a, #ffffff)` |
+| `--tp-color-white` | `light-dark(#ffffff, #1a1a1a)` |
+
+Every shade is a `color-mix()` of a colour and an end (that is why it needs `$mode: runtime`), so under
+`color-scheme: dark` tints (`-50`) turn dark, deep shades (`-700`) light, and the neutral scale runs from black
+to white: `bg-white text-black` is a light page in light and a dark one in dark, and a higher shade is always
+nearer the text. The base colours (`-500`) and their `on-` colours stay. A custom property is resolved where
+it is used, so an element with `color-scheme: light` keeps the light palette inside a dark page (and the other
+way round). No semantic colours are needed: pick shades that read in both, and check them with `ThemePalette`
+and `dark: 'swap-ends'` (below).
 
 ### `schemes($pairs, $prefix)`
 
@@ -119,13 +156,37 @@ it("keeps every text colour readable", () => {
 | `on(color)` | The readable text colour on a hex colour: the palette's black or white. |
 | `contrast(text, background, scheme?)` | The WCAG 2 contrast ratio of two tokens. |
 | `problems(pairs, schemes?)` | The pairs below their `minimum` (default `WCAG_CONTRAST.AA`, 4.5) in each scheme (default both), with their ratio: empty when all are readable. |
-| `black`, `white`, `names` | The ends, and the base colour names. |
+| `ends(scheme?)` | The ends in a scheme, `{ black, white }`: swapped in `dark` with `dark: 'swap-ends'`. |
+| `black`, `white`, `names` | The ends (of the light scheme), and the base colour names. |
+
+#### Checking a dark theme that swaps the ends
+
+Give the config `dark: "swap-ends"`, as the Sass `$dark: swap-ends`, and every token is computed from the
+swapped ends in the `dark` scheme: `problems()` checks each pair with the light theme's shades and again with
+the dark theme's.
+
+```typescript
+const palette = new ThemePalette({ colors: { secondary: "#1f9ea6" }, black: "#1a1a1a", dark: "swap-ends" });
+
+palette.color("white", "dark"); // "#1a1a1a"
+palette.color("secondary-700", "dark"); // a light teal: 60% secondary, 40% #ffffff
+
+it("keeps every text shade readable in light and in dark", () => {
+  expect(palette.problems([
+    { text: "neutral-600", background: "white" },
+    { text: "secondary-700", background: "white" },
+  ])).toEqual([]);
+});
+```
+
+The base colours and their `on-` colours are the same in both schemes, as the CSS writes them.
 
 ### One config: read it from the stylesheet
 
 `PaletteSass` (`@telperion/palette/palette-sass`, Node only, needs `sass` 1.79+) reads the config from the
 stylesheet itself, so the colours are written once, in Sass, and the spec checks exactly those. Keep the config in
-the variables the mixins take, `$colors`, `$black`, `$white` and `$schemes`, at the top level of the stylesheet:
+the variables the mixins take, `$colors`, `$black`, `$white`, `$schemes` and `$dark` (`swap-ends`), at the top
+level of the stylesheet:
 
 ```scss
 // src/theme/theme.scss
@@ -161,7 +222,7 @@ it("keeps every text colour readable", () => {
   path (relative to the working directory) or a file URL (`new URL("./theme.scss", import.meta.url)`).
 - `pkg:` URLs resolve as Node does. Pass `{ loadPaths }` or your own `{ importers }` as the second argument for
   other `@use` URLs.
-- No `$colors` map throws a `TypeError`; without `$black`, `$white` or `$schemes` the defaults apply.
+- No `$colors` map throws a `TypeError`; without `$black`, `$white`, `$schemes` or `$dark` the defaults apply.
 
 `WCAG_CONTRAST` and `contrastRatio` come from [`@telperion/js-utils/color`](https://www.npmjs.com/package/@telperion/js-utils),
 as does `mixOklab`, which mixes two colours as the browser does.

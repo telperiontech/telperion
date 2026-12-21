@@ -31,7 +31,7 @@ Angular's application builder runs Tailwind v4 through PostCSS; a `.postcssrc.js
 
 ## Give it your colours
 
-The components use the theme colours `primary`, `secondary`, `danger` and `neutral` (as `border-neutral`, `text-secondary`, `bg-danger`, …). Define them in your theme; see [Theming](./theming) for the rest.
+The components use the theme colours `primary`, `secondary`, `danger` and `neutral` (as `border-neutral`, `outline-secondary`, `bg-danger`, …), and for text the shades `neutral-600`, `secondary-700` and `danger-600`. Define them in your theme, by hand or with [`@telperion/palette`](https://www.npmjs.com/package/@telperion/palette), which writes every shade; see [Theming](./theming) for the rest.
 
 ```css
 @theme {
@@ -39,6 +39,9 @@ The components use the theme colours `primary`, `secondary`, `danger` and `neutr
   --color-secondary: #7c3aed;
   --color-danger: #ef4444;
   --color-neutral: #737373;
+  --color-secondary-700: #5b21b6;
+  --color-danger-600: #dc2626;
+  --color-neutral-600: #525252;
 }
 ```
 

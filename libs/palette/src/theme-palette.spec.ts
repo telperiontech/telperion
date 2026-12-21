@@ -53,6 +53,49 @@ describe('ThemePalette', () => {
     ]);
   });
 
+  describe('with dark: swap-ends', () => {
+    const swapped = new ThemePalette({ colors: { primary: '#1f5aa6' }, black: '#1a1a1a', white: '#ffffff', dark: 'swap-ends' });
+
+    it('swaps the ends in the dark scheme', () => {
+      expect(swapped.ends('light')).toEqual({ black: '#1a1a1a', white: '#ffffff' });
+      expect(swapped.ends('dark')).toEqual({ black: '#ffffff', white: '#1a1a1a' });
+      expect([swapped.color('white', 'dark'), swapped.color('black', 'dark'), swapped.color('contrast', 'dark')]).toEqual(['#1a1a1a', '#ffffff', '#ffffff']);
+    });
+
+    it('mixes every shade from the swapped ends in the dark scheme', () => {
+      expect(swapped.color('neutral-40', 'dark')).toBe(new ThemePalette({ colors: {}, black: '#1a1a1a' }).color('neutral-960'));
+      expect(swapped.color('primary-300')).toBe('#789bcc');
+      expect(swapped.color('primary-300', 'dark')).not.toBe('#789bcc');
+      expect(swapped.color('primary-300', 'dark')).toBe(new ThemePalette({ colors: { primary: '#1f5aa6' }, black: '#ffffff', white: '#1a1a1a' }).color('primary-300'));
+    });
+
+    it('keeps the base colours and their on- colours', () => {
+      expect(swapped.color('primary', 'dark')).toBe('#1f5aa6');
+      expect(swapped.color('on-primary', 'dark')).toBe('#ffffff');
+      expect(swapped.color('on-contrast', 'dark')).toBe('#1a1a1a');
+    });
+
+    it('checks a pair with each scheme\'s own shades', () => {
+      // Near the black end in light, near the white end (#1a1a1a) in dark: readable in both
+      expect(swapped.problems([{ text: 'neutral-700', background: 'white' }])).toEqual([]);
+      // The same grey in both schemes would fail one of them
+      expect(new ThemePalette({ colors: {}, black: '#1a1a1a' }).problems([{ text: 'neutral-700', background: 'neutral-960' }], ['light'])).toEqual([
+        { text: 'neutral-700', background: 'neutral-960', minimum: 4.5, scheme: 'light', ratio: expect.any(Number) },
+      ]);
+    });
+
+    it('reads a semantic colour\'s dark token with the swapped ends', () => {
+      const semantic = new ThemePalette({ colors: {}, dark: 'swap-ends', schemes: { surface: ['neutral-40', 'neutral-40'] } });
+
+      expect(semantic.color('surface', 'dark')).toBe(semantic.color('neutral-960'));
+    });
+
+    it('leaves the ends alone without it', () => {
+      expect(palette.ends('dark')).toEqual(palette.ends('light'));
+      expect(palette.color('neutral-40', 'dark')).toBe('#f4f4f4');
+    });
+  });
+
   it('defaults to pure black and white', () => {
     const plain = new ThemePalette({ colors: {} });
 
