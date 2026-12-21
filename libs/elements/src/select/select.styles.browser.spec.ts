@@ -15,6 +15,13 @@ const rgba = (color: string): number[] => {
 
   return [...ctx.getImageData(0, 0, 1, 1).data];
 };
+/**
+ * Whether a computed border width is `px` CSS pixels. At a fractional device pixel ratio (the browser
+ * suite runs at 1.5), engines that snap borders to whole device pixels (WebKit) compute it snapped
+ * down to them: 1px is 2/3px there.
+ */
+const isBorderWidth = (computed: string, px: number): boolean =>
+  [px, Math.floor(px * devicePixelRatio) / devicePixelRatio].some(width => Math.abs(Number.parseFloat(computed) - width) < 1e-3);
 
 /** The default look of `<tp-select>`, and that consumers can override every part of it. */
 describe("<tp-select> default styles", () => {
@@ -62,7 +69,7 @@ describe("<tp-select> default styles", () => {
 
     expect(style.backgroundColor).toBe("rgb(255, 255, 255)");
     expect(style.borderTopStyle).toBe("solid");
-    expect(style.borderTopWidth).toBe("1px");
+    expect(isBorderWidth(style.borderTopWidth, 1)).toBe(true);
     expect(style.borderTopLeftRadius).not.toBe("0px");
     expect(style.boxShadow).not.toBe("none");
   });
@@ -90,7 +97,7 @@ describe("<tp-select> default styles", () => {
 
     expect(style.backgroundColor).toBe("rgb(1, 2, 3)");
     expect(style.borderTopStyle).toBe("dashed");
-    expect(style.borderTopWidth).toBe("3px");
+    expect(isBorderWidth(style.borderTopWidth, 3)).toBe(true);
     expect(style.borderTopLeftRadius).toBe("7px");
     expect(style.boxShadow).toBe("none");
     expect(panel.getBoundingClientRect().width).toBeCloseTo(400, 0);
