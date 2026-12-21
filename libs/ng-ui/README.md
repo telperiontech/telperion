@@ -111,6 +111,11 @@ must run Tailwind v4 and tell it to scan this package:
 @source "../node_modules/@telperion/ng-ui/**/*.{mjs,js}";
 ```
 
+The components count on Tailwind's preflight as well as its utilities: `@import "tailwindcss"` brings both.
+The field box and its `bare` mode (`<tui-field bare>`) are utilities, and `bare` leaves the projected control
+as preflight resets it (transparent, no margin or native font); without preflight a bare field shows the
+browser's own input background and spacing.
+
 ## Development
 
 ```bash

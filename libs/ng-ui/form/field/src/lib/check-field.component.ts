@@ -28,7 +28,7 @@ import { FieldInfoComponent } from "./info.component";
         <span>{{ label() }}</span>
       }
       @if (isRequired()) {
-        <span class="text-secondary">*</span>
+        <span class="text-(color:--color-secondary-700,var(--color-secondary))">*</span>
       }
     </label>
     <tui-field-info></tui-field-info>

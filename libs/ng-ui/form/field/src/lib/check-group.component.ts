@@ -54,7 +54,7 @@ import { FieldInfoComponent } from "./info.component";
         <legend class="text-sm font-medium mb-1">
           {{ label() }}
           @if (isRequired()) {
-            <span class="text-secondary">*</span>
+            <span class="text-(color:--color-secondary-700,var(--color-secondary))">*</span>
           }
         </legend>
       }
