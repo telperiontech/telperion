@@ -1,13 +1,10 @@
-import { uniquify } from '@telperion/js-utils/array/uniquify';
+import { type AdoptableStyle, adoptStyles } from '@telperion/dom-utils/style/adopt-styles';
+
+export type { AdoptableStyle } from '@telperion/dom-utils/style/adopt-styles';
 
 /**
- * A style {@link adoptDocumentStyles} accepts: a constructed `CSSStyleSheet`, or anything that
- * exposes one as `styleSheet`, such as a Lit `css` result.
- */
-export type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleSheet };
-
-/**
- * Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`).
+ * Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`):
+ * {@link adoptStyles} with the document as the root.
  *
  * - A sheet that is already adopted is not added again, so repeated calls are harmless.
  * - Constructed stylesheets add no `<style>` node to the page and are not subject to a
@@ -23,11 +20,7 @@ export type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleShe
  * ```
  */
 export function adoptDocumentStyles(...styles: AdoptableStyle[]): void {
-  if (typeof document === 'undefined' || !document.adoptedStyleSheets) return;
+  if (typeof document === 'undefined') return;
 
-  const sheets = styles
-    .map(style => ('styleSheet' in style ? style.styleSheet : style))
-    .filter((sheet): sheet is CSSStyleSheet => !!sheet);
-
-  document.adoptedStyleSheets = uniquify([...document.adoptedStyleSheets, ...sheets]);
+  adoptStyles(document, ...styles);
 }

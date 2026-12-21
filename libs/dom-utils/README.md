@@ -23,7 +23,7 @@ pnpm add @telperion/dom-utils
 ## Features
 
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
-- 🎨 **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) into the document once, without `<style>` nodes
+- 🎨 **`adoptStyles`** / **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) once into the root an element is in (the document or a shadow root), or into the document, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
 - 💾 **`downloadBlob`** — Save a `Blob` the page received (e.g. fetched with a bearer token) as a file download
 - 📜 **`loadScript`** — Load a third-party script on demand, once per address, without an inline snippet
@@ -51,7 +51,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
 | `@telperion/dom-utils/script` | `loadScript`, `ScriptLoadError` | `script/load-script` |
 | `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
-| `@telperion/dom-utils/style` | `adoptDocumentStyles` | `style/adopt-document-styles` |
+| `@telperion/dom-utils/style` | `adoptStyles`, `adoptDocumentStyles` | `style/adopt-styles`, `style/adopt-document-styles` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
 
 ### Migrating from 2.x
@@ -147,9 +147,33 @@ new DomClone<T extends Element = Element>(target: T, options?: DomCloneOptions);
 - `readonly clone: T` — The deep-cloned, live-synced element. Append it anywhere in the document.
 - `disconnect(): void` — Stops mirroring further mutations. Safe to call multiple times.
 
+### `adoptStyles`
+
+Adopts styles into the `adoptedStyleSheets` of a root: the document or a shadow root. Document styles do not reach into a shadow root, so a light-DOM element that may be rendered inside one adopts its rules into the root it is in.
+
+```typescript
+import { css } from 'lit';
+import { adoptStyles } from '@telperion/dom-utils/style/adopt-styles';
+
+const styles = css`my-icon { display: inline-block; }`;
+
+class MyIcon extends HTMLElement {
+  connectedCallback() {
+    adoptStyles(this.getRootNode(), styles);
+  }
+}
+```
+
+```typescript
+adoptStyles(root: Node, ...styles: AdoptableStyle[]): void;
+```
+
+- Takes any node, so `element.getRootNode()` can be passed as it is: a node without stylesheets (the root of a detached tree) is left alone.
+- Otherwise works like `adoptDocumentStyles` below: each sheet once, after the ones already adopted; nothing where constructable stylesheets are unavailable.
+
 ### `adoptDocumentStyles`
 
-Adopts styles into `document.adoptedStyleSheets`. Use it for document-level rules of light-DOM custom elements (or `@property` registrations) instead of appending `<style>` elements.
+Adopts styles into `document.adoptedStyleSheets` (`adoptStyles(document, …)`). Use it for document-level rules of light-DOM custom elements (or `@property` registrations) instead of appending `<style>` elements.
 
 ```typescript
 import { css } from 'lit';
