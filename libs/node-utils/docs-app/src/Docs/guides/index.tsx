@@ -5,6 +5,7 @@ import { GUIDE_CATALOG, type GuideId } from './catalog';
 import encryption from './content/encryption.md';
 import environment from './content/environment.md';
 import licenseKeys from './content/license-keys.md';
+import markdown from './content/markdown.md';
 import metrics from './content/metrics.md';
 import network from './content/network.md';
 import oidc from './content/oidc.md';
@@ -28,6 +29,7 @@ const CONTENT: Record<GuideId, { source: string; demos?: Record<string, ReactNod
 	network: { source: network },
 	oidc: { source: oidc },
 	sitemaps: { source: sitemaps, demos: { sitemap: <LiveDemo demo="sitemap" /> } },
+	markdown: { source: markdown },
 	metrics: { source: metrics, demos: { metrics: <LiveDemo demo="metrics" /> } },
 	processes: { source: processes },
 	testing: { source: testing },

@@ -10,9 +10,10 @@ export const GUIDE_CATALOG = [
 	{ id: 'network', title: 'Fetching user URLs (SSRF)', summary: 'Requests that reach only public addresses, checked per connection, and allowlists of hosts.' },
 	{ id: 'oidc', title: 'OpenID Connect', summary: 'Sign people in with any standard identity provider: PKCE, verified ID tokens, refresh, revocation and logout.' },
 	{ id: 'sitemaps', title: 'Sitemaps', summary: 'sitemap.xml and robots.txt for a prerendered app, from the command line or code.' },
+	{ id: 'markdown', title: 'Markdown', summary: 'Markdown files rendered at build time into a TypeScript module a prerendered site imports, with editor notes dropped and drafts marked.' },
 	{ id: 'metrics', title: 'Metrics', summary: 'A Prometheus /metrics endpoint without a client library, and the event loop delay per window.' },
 	{ id: 'processes', title: 'Processes and terminal', summary: 'Child processes as Observables of their output lines, with exit codes, abort and the whole process tree ended on unsubscribe, a promise form, Ctrl+C as an Observable, file watching, and status markers that fall back to ASCII.' },
-	{ id: 'testing', title: 'Testing', summary: 'HTTP sessions, event streams and a webhook receiver for e2e tests, a mail transport in memory, and TypeORM repositories without a database.' },
+	{ id: 'testing', title: 'Testing', summary: 'HTTP sessions, event streams, a webhook receiver and a static site server for e2e tests, a mail transport in memory, and TypeORM repositories without a database.' },
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
