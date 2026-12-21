@@ -1,9 +1,10 @@
 name: Runner Route
 description: >-
-  Picks the runner for a later job: the first self-hosted target of a profile that has an
-  online, idle runner (and, optionally, a fresh status endpoint whose JSON passes a jq rule),
-  else a fallback such as ubuntu-latest, or, once the hosted quota runs low, a queue on the
-  online target with the most runners.
+  Picks the runner for a later job: the first self-hosted target of a profile with free room
+  (an online, idle runner, or free capacity on its status for autoscaled runners; optionally a
+  fresh status endpoint whose JSON passes a jq rule), else a fallback such as ubuntu-latest,
+  or, once the hosted quota runs low, a queue on the target with the most runners or capacity.
+  Works for organizations and personal accounts.
 author: Telperion
 branding:
   icon: shuffle
@@ -20,14 +21,21 @@ inputs:
     default: ''
   token:
     description: >-
-      Token that can list the org's self-hosted runners (GET /orgs/{org}/actions/runners).
-      Empty reads the env variable RUNNER_ROUTE_TOKEN.
+      Token that can list the owner's self-hosted runners (an organization's, or for a
+      personal account the repository's). Empty reads the env variable RUNNER_ROUTE_TOKEN.
+    required: false
+    default: ''
+  owner:
+    description: >-
+      Organization or personal account whose self-hosted runners are listed (for a personal
+      account: those of the workflow's repository). Empty means github.repository_owner.
     required: false
     default: ''
   org:
-    description: Organization whose self-hosted runners are listed.
+    description: Old name of `owner`.
     required: false
-    default: ${{ github.repository_owner }}
+    default: ''
+    deprecationMessage: Use the owner input instead.
 
 outputs:
   runner:
@@ -40,7 +48,7 @@ outputs:
     value: ${{ steps.route.outputs.target }}
   decision:
     description: >-
-      Why: `idle` (the target has an idle runner), `queue` (all busy; the job waits for the
+      Why: `idle` (the target has an idle runner or free capacity), `queue` (all busy; the job waits for the
       target, with when_busy "queue") or `fallback`.
     value: ${{ steps.route.outputs.decision }}
 
@@ -53,5 +61,6 @@ runs:
         INPUT_PROFILE: ${{ inputs.profile }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_OWNER: ${{ inputs.owner }}
         INPUT_ORG: ${{ inputs.org }}
       run: bash "$GITHUB_ACTION_PATH/src/route.sh"

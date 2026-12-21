@@ -42,8 +42,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # One idle runner with the labels of the fixture's "spare" target; no status
-      # endpoint is served, so "fast" is skipped.
+      # The owner is an organization with one idle runner carrying the labels of the
+      # fixture's "spare" target; no status endpoint is served, so "fast" is skipped.
       - name: Stub the GitHub API
         run: |
           stub="$RUNNER_TEMP/runner-route-stub"
@@ -51,7 +51,11 @@ jobs:
           install -m 755 actions/runner-route/test/stub/curl "$stub/bin/curl"
           jq -n '{total_count: 1, runners: [{id: 1, name: "a", status: "online", busy: false,
             labels: [{name: "self-hosted"}, {name: "spare-box"}]}]}' >"$stub/runners.json"
-          echo "$GITHUB_API_URL/orgs/$GITHUB_REPOSITORY_OWNER/actions/runners?per_page=100&page=1 runners.json" >"$stub/routes"
+          jq -n '{type: "Organization"}' >"$stub/owner.json"
+          {
+            echo "$GITHUB_API_URL/users/$GITHUB_REPOSITORY_OWNER owner.json"
+            echo "$GITHUB_API_URL/orgs/$GITHUB_REPOSITORY_OWNER/actions/runners?per_page=100&page=1 runners.json"
+          } >"$stub/routes"
           echo "$stub/bin" >>"$GITHUB_PATH"
           echo "STUB_DIR=$stub" >>"$GITHUB_ENV"
 

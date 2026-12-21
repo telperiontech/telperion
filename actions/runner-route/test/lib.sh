@@ -7,7 +7,7 @@ ORG="acme"
 TOKEN="test-token-not-secret"
 STATUS_URL="https://status.example.test/status.json"
 
-# Starts a case: a fresh stub directory, no routes, no runners.
+# Starts a case: a fresh stub directory, no runners, the owner ORG an organization.
 case_setup() {
   STUB_DIR="$(mktemp -d)"
   export STUB_DIR
@@ -15,6 +15,24 @@ case_setup() {
   : >"$STUB_DIR/calls"
   RUNNERS='[]'
   unset RUNNER_ROUTE_CONFIG RUNNER_ROUTE_TOKEN
+  OWNER="$ORG"
+  REPO="$ORG/app"
+  RUNNERS_URL="$API/orgs/$ORG/actions/runners"
+  USAGE_URL_BASE="$API/organizations/$ORG/settings/billing/usage"
+  PUBLIC_REPOS_URL="$API/orgs/$ORG/repos?type=public"
+  jq -n --arg l "$ORG" '{login: $l, type: "Organization"}' >"$STUB_DIR/owner.json"
+  route "$API/users/$ORG" owner.json
+}
+
+# as_user <login> <repo>: the owner is a personal account, the workflow runs in <login>/<repo>.
+as_user() {
+  OWNER="$1"
+  REPO="$1/$2"
+  RUNNERS_URL="$API/repos/$REPO/actions/runners"
+  USAGE_URL_BASE="$API/users/$1/settings/billing/usage"
+  PUBLIC_REPOS_URL="$API/users/$1/repos?type=owner"
+  jq -n --arg l "$1" '{login: $l, type: "User"}' >"$STUB_DIR/user-$1.json"
+  route "$API/users/$1" "user-$1.json"
 }
 
 case_teardown() {
@@ -44,7 +62,7 @@ serve_runners() {
   for ((page = 1; page <= pages; page++)); do
     jq --argjson size "$size" --argjson page "$page" \
       '{total_count: length, runners: .[(($page - 1) * $size):($page * $size)]}' <<<"$RUNNERS" >"$STUB_DIR/runners-$page.json"
-    route "$API/orgs/$ORG/actions/runners?per_page=100&page=$page" "runners-$page.json"
+    route "$RUNNERS_URL?per_page=100&page=$page" "runners-$page.json"
   done
 }
 
@@ -65,8 +83,9 @@ run_action() {
   : >"$output"
   rc=0
   log="$(env \
-    GITHUB_ACTIONS= GITHUB_STEP_SUMMARY= GITHUB_API_URL="$API" GITHUB_OUTPUT="$output" GITHUB_REPOSITORY_OWNER="$ORG" \
-    INPUT_PROFILE=default INPUT_CONFIG="$FIXTURES/config.json" INPUT_TOKEN="$TOKEN" INPUT_ORG="" \
+    GITHUB_ACTIONS= GITHUB_STEP_SUMMARY= GITHUB_API_URL="$API" GITHUB_OUTPUT="$output" \
+    GITHUB_REPOSITORY_OWNER="$OWNER" GITHUB_REPOSITORY="$REPO" \
+    INPUT_PROFILE=default INPUT_CONFIG="$FIXTURES/config.json" INPUT_TOKEN="$TOKEN" INPUT_OWNER="" INPUT_ORG="" \
     "$@" bash "$ACTION_SRC/route.sh" 2>&1)" || rc=$?
   out_runner="$(sed -n 's/^runner=//p' "$output")"
   out_target="$(sed -n 's/^target=//p' "$output")"
@@ -106,22 +125,20 @@ usage_item() {
       organizationName: "acme", repositoryName: $r}'
 }
 
-USAGE_URL_BASE="$API/organizations/$ORG/settings/billing/usage"
-
 # serve_usage <item JSON>...: this month's billing usage report.
 serve_usage() {
   jq -s '{usageItems: .}' <<<"$*" >"$STUB_DIR/usage.json"
   route "$USAGE_URL_BASE?year=$(date -u +%Y)&month=$((10#$(date -u +%m)))" usage.json
 }
 
-# serve_public_repos <name>...: the org's public repositories, 100 a page.
+# serve_public_repos <name>...: the owner's public repositories, 100 a page.
 serve_public_repos() {
   local all page=1 count
-  all="$(jq -nc '$ARGS.positional | map({name: ., visibility: "public"})' --args "$@")"
+  all="$(jq -nc '$ARGS.positional | map({name: ., private: false, visibility: "public"})' --args "$@")"
   count="$(jq length <<<"$all")"
   while :; do
     jq --argjson p "$page" '.[(($p - 1) * 100):($p * 100)]' <<<"$all" >"$STUB_DIR/public-$page.json"
-    route "$API/orgs/$ORG/repos?type=public&per_page=100&page=$page" "public-$page.json"
+    route "$PUBLIC_REPOS_URL&per_page=100&page=$page" "public-$page.json"
     [ $((page * 100)) -le "$count" ] || break
     page=$((page + 1))
   done

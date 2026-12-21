@@ -76,7 +76,7 @@ test_queue_falls_back_when_no_target_is_online() {
   queue_config '{"included_usd": 12}'
   run_action INPUT_CONFIG="$STUB_DIR/config.json"
   assert_chosen fallback '"ubuntu-latest"' fallback
-  assert_log "no target has an online runner to queue on: fallback"
+  assert_log "no target has an online runner or capacity to queue on: fallback"
   assert_eq "billing calls" "$(grep -c '/settings/billing/' "$STUB_DIR/calls")" 0
 }
 
