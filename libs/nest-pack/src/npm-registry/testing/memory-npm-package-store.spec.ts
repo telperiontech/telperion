@@ -49,4 +49,8 @@ describe('MemoryArtifactStorage', () => {
     await storage.delete('a.tgz');
     expect(await storage.exists('a.tgz')).toBe(false);
   });
+
+  it('is always writable', async () => {
+    await expect(new MemoryArtifactStorage().checkWritable()).resolves.toBeUndefined();
+  });
 });
