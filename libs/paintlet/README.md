@@ -258,6 +258,62 @@ Drifting dots that bounce off the element edges, joined by lines that fade in as
 
 Each dot makes a whole number of round trips per cycle, so the loop is seamless. The distance travelled scales with the element size, so larger elements need longer durations to keep a calm pace.
 
+#### Ribbon
+
+A twisting band of thin parallel strands along a smooth curve. Where the band turns edge-on the strands bunch together and cross over. The same model gives glowing threads (few strands, `lighter` blend on a dark background), an almost solid colour band (many thick strands) or fine hatching (a wide, flat band crossing a corner).
+
+**Custom Properties:**
+- `--tp-ribbon-colors`: Comma-separated colours, spread evenly along the ribbon from its first to its last point; `var()` and `color-mix()` work as items (default: `#f7a8b8, #c04cfd, #7b5cff`)
+- `--tp-ribbon-path`: Centre-line points as `x y` pairs in fractions of the element, joined by a Catmull-Rom curve (default: `-0.05 0.75 0.35 0.62 0.65 0.45 1.05 0.35`)
+- `--tp-ribbon-lines`: Number of strands, at most 400 (default: `60`)
+- `--tp-ribbon-line-width`: Strand width in px; under 1px the strand is drawn 1px wide and fainter (default: `1`)
+- `--tp-ribbon-width`: Band width as a fraction of the element's shorter side (default: `0.35`)
+- `--tp-ribbon-taper`: Width at the end relative to the start (default: `1`)
+- `--tp-ribbon-twist`: Half turns of the band along its length (default: `1`)
+- `--tp-ribbon-skew`: Half turns the twist lags from one edge of the band to the other, so strands cross at different places (default: `0.3`)
+- `--tp-ribbon-twist-offset`: Slides the twist along the ribbon; `1` is one full turn (default: `0`)
+- `--tp-ribbon-wave`: Wave amplitude as a fraction of the shorter side (default: `0.04`)
+- `--tp-ribbon-waves`: Wave count along the ribbon (default: `1`)
+- `--tp-ribbon-wave-offset`: Slides the wave along the ribbon; `1` is one wavelength (default: `0`)
+- `--tp-ribbon-shading`: How much darker the back face is, 0 to 1 (default: `0.6`)
+- `--tp-ribbon-fade`: Fraction that fades out at each end of the ribbon (default: `0.15`)
+- `--tp-ribbon-blend`: Composite operation of the strands: `source-over`, `lighter`, `screen`, `multiply`, `overlay` or `soft-light` (default: `source-over`)
+
+The path and width are relative to the element, so the ribbon scales with it. Points outside `0…1` let the band leave the element.
+
+**Animation:**
+
+The ribbon has no built-in animation. Every property is registered with a type, so CSS animations and transitions interpolate any of them, each on its own timing. The two offsets loop seamlessly when animated from `0` to `1` with `linear` timing:
+
+```css
+@keyframes drift-wave {
+  to { --tp-ribbon-wave-offset: 1; }
+}
+
+@keyframes drift-twist {
+  to { --tp-ribbon-twist-offset: 1; }
+}
+
+.hero {
+  background-color: #1c2742;
+  background-image: --tp-ribbon();
+  /* Unrelated durations: the motion never repeats exactly */
+  animation: drift-wave 17s linear infinite, drift-twist 43s linear infinite;
+  --tp-ribbon-colors: #f7a8b8, #b04cff, var(--brand-accent);
+  --tp-ribbon-blend: lighter;
+}
+```
+
+Animating `--tp-ribbon-twist` or `--tp-ribbon-wave` changes how much the band turns or waves; animating the offsets moves it.
+
+**Lists:**
+
+- `--tp-ribbon-colors` and `--tp-ribbon-path` interpolate item by item only when both ends of a keyframe pair (or a transition) have the same number of items. Otherwise the value switches halfway with no blend in between. Padding the shorter list is not neutral: a repeated colour takes a larger share of the ribbon, and a repeated point leaves a kink, so add a point the curve already passes through instead.
+- There is no limit on the number of colours. Each colour gets a gradient stop of every strand, so past about a dozen colours each extra one adds drawing work.
+- The path needs at least two points (four numbers); with fewer the default path is used. A trailing unpaired number is ignored.
+
+**Cost:** Each strand is one stroke with its own gradient, so the drawing cost grows with `--tp-ribbon-lines`. For a solid-looking band, fewer thick strands look the same as many thin ones and are cheaper.
+
 ## Strict Content-Security-Policy
 
 By default a paintlet's worklet is serialized into a `blob:` URL and loaded with `CSS.paintWorklet.addModule()`. A page whose policy allows scripts only from its own origin (`script-src 'self'`, no `blob:`) blocks that, and the paintlet draws nothing. Serve the worklet files from the page's origin instead:

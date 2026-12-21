@@ -14,7 +14,7 @@ const FEATURES: Feature[] = [
 	{
 		icon: 'animation',
 		title: 'Animatable with CSS',
-		text: 'Inputs are typed, registered custom properties: transition them, drive them with @keyframes, or use the built-in --tp-*-animation() helpers.',
+		text: 'Inputs are typed, registered custom properties: transition them or drive them with @keyframes. Most paintlets also ship a --tp-*-animation() helper.',
 	},
 	{
 		icon: 'layers',

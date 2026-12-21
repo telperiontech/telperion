@@ -18,6 +18,7 @@ const PAINT_NAMES = {
   LowPolyMeshPaintlet: 'tp-low-poly-mesh',
   PalGradientPaintlet: 'tp-pal-gradient',
   PlexusPaintlet: 'tp-plexus',
+  RibbonPaintlet: 'tp-ribbon',
   RainPaintlet: 'tp-rain',
   RipplePaintlet: 'tp-ripple',
 };
