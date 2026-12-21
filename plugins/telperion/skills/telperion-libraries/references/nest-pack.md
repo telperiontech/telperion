@@ -95,9 +95,12 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `NpmDownload` *interface* — A tarball a reader downloaded, for `downloaded`
 - `NpmPackageStore` *interface* — Where a registry keeps the metadata of its packages: their versions and dist-tags, e.g. two Postgres tables.
 - `NpmPrincipal` *type* — Who a registry request signed in as: the publisher (with the publish token), or a reader `authenticate` accepted
+- `NpmRegistryConfigured` *type* — An option of {@link createNpmRegistry } given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES')`
 - `NpmRegistryError` *class* — An answer of the npm registry protocol that is not a success: the registry writes it as `{ "error": message }` with its `status` and `headers`. Throw it from the callbacks of {@link createNpmRegistry } (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
+- `NpmRegistryMiddleware` *interface* — An instance of the middleware class {@link createNpmRegistry } returns, as the app injects it
 - `NpmRegistryOptions` *interface* — Options of {@link createNpmRegistry }
 - `NpmRegistryType` *interface* — The middleware class {@link createNpmRegistry } returns
+- `NpmUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product: `'Add your Acme token to .npmrc'`
 - `NpmVersion` *interface* — A published version of a package, as an {@link NpmPackageStore} keeps it
 - `NpmVersionExistsError` *class* — What {@link NpmPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
 
