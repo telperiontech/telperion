@@ -1,5 +1,9 @@
 export { Request, type RequestOptions, type SingleRequestDecorator } from './request.decorator';
 export { Listen } from './listen.decorator';
+export { Publish } from './publish.decorator';
+export { Subscribe } from './subscribe.decorator';
+export type { EventMessage } from './event-message.interface';
+export { MessageEndpoint } from './message-endpoint';
 export type { Message } from './message.interface';
 export type { MessageResponse } from './message-response.type';
 export { MessageClient } from './message-client';

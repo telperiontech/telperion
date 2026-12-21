@@ -3,20 +3,24 @@ import { call } from '@telperion/js-utils/function/call';
 import { NEVER } from '@telperion/js-utils/promise/never';
 import { Observable, ReplaySubject, Subject } from 'rxjs';
 
+import { EventMessage } from '../event-message.interface';
+import { MessageEndpoint } from '../message-endpoint';
 import { MessageHost } from '../message-host';
 import { MessageResponse } from '../message-response.type';
 import { Message } from '../message.interface';
-import { LISTEN, RESPONSE } from '../selectors';
+import { EVENTS$, LISTEN, PUBLISH, RESPONSE } from '../selectors';
 import { RTCConnectionArg } from './rtc.type';
 import { DEFAULT_CHANNEL_NAME } from './default-channel-name';
 import { initialize } from './initializer';
 import { readyStateOf } from './ready-state';
+import { sendEvent } from './send-event';
 
 const CHANNEL_NAME = Symbol('RTCMessageHost Channel Name');
 const CHANNEL = Symbol('RTCMessageHost Channel');
 const CHANNEL_OPEN = Symbol('RTCMessageHost Channel Open');
 const CHANNELS = Symbol('RTCMessageHost Channels');
 const DEINITIALIZE = Symbol('RTCMessageHost Deinitialize');
+const INCOMING_EVENTS = Symbol('RTCMessageHost Incoming Events');
 const REQUESTS = Symbol('RTCMessageHost Requests');
 export const READY = Symbol('RTCMessageHost Ready');
 export const CREATED = Symbol('RTCMessageHost Created');
@@ -53,6 +57,10 @@ export class RTCMessageHost extends MessageHost {
   private [DEINITIALIZE]: Promise<() => void> = Promise.resolve(noop);
   /** The channel promise of each initialization */
   private [CHANNELS] = new ReplaySubject<Promise<RTCDataChannel>>(1);
+  /** The events (`type: 'event'`) from the peer */
+  private [INCOMING_EVENTS] = new Subject<EventMessage>();
+
+  protected [EVENTS$] = MessageEndpoint.eventsOf(this[INCOMING_EVENTS]);
 
   /**
    * The `readyState` of the data channel: `connecting` until the channel is created, then its state
@@ -111,7 +119,8 @@ export class RTCMessageHost extends MessageHost {
         channelOpen: CHANNEL_OPEN,
         channels: CHANNELS,
         deinit: DEINITIALIZE,
-        emitter: REQUESTS
+        emitter: REQUESTS,
+        events: INCOMING_EVENTS
       },
       connection,
       channelName: this[CHANNEL_NAME],
@@ -123,6 +132,11 @@ export class RTCMessageHost extends MessageHost {
   /** Closes the data channel and removes event listeners. */
   public terminate(): void {
     this[DEINITIALIZE].then(call);
+  }
+
+  /** Sends an event once the channel is open; dropped if it is closed by then. */
+  protected [PUBLISH](event: EventMessage) {
+    return sendEvent(this[CHANNEL_OPEN], event);
   }
 
   protected async [RESPONSE](message: MessageResponse) {

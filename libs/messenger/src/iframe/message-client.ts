@@ -2,25 +2,35 @@ import { uniqueId } from '@telperion/js-utils/unique-id';
 import { noop } from '@telperion/js-utils/function/noop';
 import { promisify } from '@telperion/js-utils/promise/promisify';
 import { timeout } from '@telperion/js-utils/promise/timeout';
-import { Subject } from 'rxjs';
+import { ReplaySubject, Subject } from 'rxjs';
 
+import { EventMessage } from '../event-message.interface';
 import { MessageClient } from '../message-client';
 import { MessageResponse, SuccessfulMessageResponse } from '../message-response.type';
 import { Message } from '../message.interface';
-import { GET_NEW_ID, RESPONSES$, SEND } from '../selectors';
+import { EVENTS$, GET_NEW_ID, PUBLISH, RESPONSES$, SEND } from '../selectors';
 import { CHANNEL_PATH_SPLITTER } from './channel-path-splitter';
 import { DEFAULT_CHANNEL_NAME } from './default-channel-name';
-import { IFrameArg, IFrameType } from './iframe.type';
+import { iframeEventsOf, postIframeEvent } from './iframe-events';
+import { IFrameArg, IFramePromise, IFrameType } from './iframe.type';
 
 const TARGET = Symbol('IframeMessageClient Target');
+const FRAMES = Symbol('IframeMessageClient Frames');
 
 /**
  * Sends requests over `window.postMessage` on the channel `channelName`: to `targetFrame`'s window when one
- * is given (a parent talking to a frame), to `window.parent` otherwise (a frame talking to its parent)
+ * is given (a parent talking to a frame), to `window.parent` otherwise (a frame talking to its parent).
+ *
+ * Events go the same way. Events are received from `targetFrame`'s window when one is given, from any window
+ * otherwise.
  */
 export class IframeMessageClient extends MessageClient {
   public [RESPONSES$] = new Subject<MessageResponse>();
   private [TARGET] = Promise.resolve([undefined as IFrameType, noop] as const);
+  /** The target frame of each `initialize()` */
+  private [FRAMES] = new ReplaySubject<IFramePromise>(1);
+
+  protected [EVENTS$] = iframeEventsOf(this[FRAMES], () => this.channelName);
 
   constructor(
     private channelName = DEFAULT_CHANNEL_NAME,
@@ -60,7 +70,9 @@ export class IframeMessageClient extends MessageClient {
         window.addEventListener('message', listener);
 
         return [frame, () => window.removeEventListener('message', listener)];
-      })
+      });
+
+    this[FRAMES].next(this[TARGET].then(([frame]) => frame));
   }
 
   public async [SEND]<T>(message: Message<T>) {
@@ -73,6 +85,10 @@ export class IframeMessageClient extends MessageClient {
     } else {
       window.parent.postMessage(message, '*');
     }
+  }
+
+  protected [PUBLISH](event: EventMessage) {
+    return postIframeEvent(this[FRAMES], this.channelName, event);
   }
 
   protected [GET_NEW_ID](): string {

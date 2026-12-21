@@ -1,15 +1,17 @@
 import { from, Observable, of, Subject } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 
+import { MessageEndpoint } from './message-endpoint';
 import { ListenerStorage } from './listener-storage.type';
 import { SuccessfulMessageResponse } from './message-response.type';
 import { Message } from './message.interface';
 import { LISTEN, MESSAGE_LISTENERS, RESPONSE, TERMINATE_MESSAGE$ } from './selectors';
 
 /**
- * Message Host
+ * Message Host: answers requests with {@link Listen}, and publishes and subscribes to events like every
+ * {@link MessageEndpoint}
  */
-export abstract class MessageHost {
+export abstract class MessageHost extends MessageEndpoint {
   /**
    * Message Terminator Subject
    *
