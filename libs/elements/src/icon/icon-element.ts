@@ -125,6 +125,17 @@ export class IconElement extends LitElement {
     adoptDocumentStyles(this.GLOBAL_STYLE);
   }
 
+  /**
+   * The `viewBox` of the outer `<svg>`: the symbol's size, from the origin. `<use>` maps the
+   * symbol's own `viewBox` onto it, wherever that starts (Material Symbols' `0 -960 960 960`); the
+   * same `viewBox` on the outer `<svg>` would show the area left of and above the drawn icon.
+   */
+  private static outerViewBox(viewBox: string): string {
+    const [, , width, height] = viewBox.trim().split(/[\s,]+/);
+
+    return `0 0 ${width} ${height}`;
+  }
+
   /** Icon family. */
   @property({ reflect: true })
   family: "material" | "simple-icons" | "thesvg" | (string & {}) = "material";
@@ -242,10 +253,10 @@ export class IconElement extends LitElement {
 
       if (this.#requestToken !== token) return;
 
-      // Mirror the symbol's viewBox onto the outer <svg> so it has an
+      // The symbol's size as the outer <svg>'s viewBox, so it has an
       // intrinsic aspect ratio: `width: auto` then follows `height: 1em`
       // instead of the SVG default of 300x150.
-      svg.setAttribute("viewBox", meta.viewBox);
+      svg.setAttribute("viewBox", IconElement.outerViewBox(meta.viewBox));
       this.loading = false;
 
       if (meta.title && !consumerLabel) {

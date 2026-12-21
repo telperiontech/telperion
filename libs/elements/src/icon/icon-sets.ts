@@ -31,7 +31,7 @@ export interface IconMeta {
   family: string;
   slug: string;
   variant?: string;
-  /** The icon's `viewBox`, mirrored onto the `<svg>` inside `<tp-icon>`. */
+  /** The source SVG's `viewBox`, kept on the symbol; the `<svg>` inside `<tp-icon>` gets its size from the origin. */
   viewBox: string;
   /** The SVG's `<title>`, used as `aria-label` when the element has none. */
   title?: string;
