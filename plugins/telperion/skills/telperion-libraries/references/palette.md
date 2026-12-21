@@ -20,6 +20,8 @@ Keywords: palette, color, colour, theme, design tokens, css custom properties, s
 - `ContrastPair` *interface* — A pair of colours to check, text and its background, by token, and the contrast it needs
 - `ContrastProblem` *interface* — A pair that is not readable enough in a scheme, and how far it is
 - `PaletteConfig` *interface* — The palette of a design system, as the Sass `palette()` mixin takes it: base colours by name, the ends of every scale and the distance between shades
+- `PaletteDark` *type* — How the dark scheme differs from the light one: `'swap-ends'` swaps white and black, and every shade with them
+- `PaletteEnds` *interface* — The ends of every scale in one scheme, `#rrggbb`
 - `PaletteSchemes` *type* — Semantic colours by name, each a palette token for light and one for dark
 
 ## `@telperion/palette/palette-sass`
