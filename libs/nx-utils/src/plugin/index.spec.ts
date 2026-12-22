@@ -60,7 +60,7 @@ describe('createNodesV2', () => {
     expect(targets['libs/dom-utils']['publish/prepare'].options.commands).toEqual([
       'nx run dom-utils:build',
       'nx run dom-utils:publish/prepare/copy',
-      'nx run dom-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION',
+      'nx run dom-utils:publish/prepare/fill-package-json',
       'nx run dom-utils:publish/verify-exports',
       'nx run dom-utils:publish/verify-file-names',
     ]);

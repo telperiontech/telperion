@@ -1,0 +1,87 @@
+name: Nx Utils / Check
+
+# Unit tests, and e2e tests that install the built package into a new workspace
+# of every Nx major it supports (the range of its @nx/devkit dependency).
+on:
+  pull_request:
+    paths:
+      - 'libs/nx-utils/**'
+      - '!libs/nx-utils/docs-app/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/nx-utils.check.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'libs/nx-utils/**'
+      - '!libs/nx-utils/docs-app/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/nx-utils.check.yml'
+
+concurrency:
+  group: nx-utils-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm nx test nx-utils
+
+  e2e:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        nx: [22, 23, 24]
+        include:
+          - os: windows-latest
+            nx: 24
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: E2E tests with Nx ${{ matrix.nx }}
+        run: pnpm nx run nx-utils:e2e
+        env:
+          E2E_NX_VERSION: ${{ matrix.nx }}

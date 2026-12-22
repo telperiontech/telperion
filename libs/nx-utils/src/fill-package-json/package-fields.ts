@@ -45,11 +45,14 @@ export function inheritRootFields(pkg: PackageJson, root: PackageJson): PackageJ
   return { ...pkg, ...Object.fromEntries(inherited) };
 }
 
-/** `packageVersion` and `sideEffects` (option, else the project's, else `false`). */
+/**
+ * `packageVersion` (option, else the `PACKAGE_VERSION` environment variable, else the project's version) and
+ * `sideEffects` (option, else the project's, else `false`).
+ */
 export function applyReleaseFields(pkg: PackageJson, options: FillPackageJsonExecutorSchema): PackageJson {
   return {
     ...pkg,
-    version: options.packageVersion ?? pkg.version,
+    version: options.packageVersion || process.env['PACKAGE_VERSION'] || pkg.version,
     sideEffects: options.sideEffects ?? pkg.sideEffects ?? false,
   };
 }

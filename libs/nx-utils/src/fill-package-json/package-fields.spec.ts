@@ -45,6 +45,18 @@ describe('package fields', () => {
   });
 
   describe('applyReleaseFields', () => {
+    beforeEach(() => void vi.stubEnv('PACKAGE_VERSION', ''));
+    afterEach(() => void vi.unstubAllEnvs());
+
+    it('takes the version from the option, then PACKAGE_VERSION, then the project', () => {
+      const versionWith = (packageVersion?: string) => applyReleaseFields({ version: '0.0.0' }, { outputPath: '', packageVersion }).version;
+
+      expect(versionWith()).toBe('0.0.0');
+      vi.stubEnv('PACKAGE_VERSION', '2.0.0');
+      expect(versionWith()).toBe('2.0.0');
+      expect(versionWith('1.2.3')).toBe('1.2.3');
+    });
+
     it('sets the version and defaults sideEffects to false', () => {
       expect(applyReleaseFields({ version: '0.0.0' }, { outputPath: '', packageVersion: '1.2.3' })).toEqual({
         version: '1.2.3',
