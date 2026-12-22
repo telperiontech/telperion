@@ -5,7 +5,8 @@ their own. It shows what runs where right now, what waits, and how well the mach
 also gives [`runner-route`](../../actions/runner-route) the machine status it routes by. In a
 railway switchyard, trains are sorted onto the right track; the name is a working name.
 
-This is the design plan. Nothing is built yet; the [roadmap](ROADMAP.md) lists the phases.
+This is the design plan. Phase 1 (machines) is built, the jobs from GitHub are not; the
+[roadmap](ROADMAP.md) lists the phases.
 
 ## Why another runner dashboard
 
@@ -80,7 +81,11 @@ it posts one report:
   does not answer, the agent reports 0 of 0, so nothing is routed to the machine. Other autoscalers
   are further implementations of one small Go interface.
 - **Power** is read from the operating system: `pmset` on macOS, `/sys/class/power_supply` on Linux,
-  `GetSystemPowerStatus` on Windows. A machine without a battery reports `ac`.
+  `GetSystemPowerStatus` on Windows. A machine without a battery reports `ac`. If it cannot be read
+  the agent reports `unknown`, which no `.power == "ac"` rule accepts.
+- **Retry.** After a failed report it waits 1, 2, 4, 8 and then at most 15 s, and measures again, so
+  a late report is never an old one.
+- **`switchyard-agent check`** prints the report once and sends nothing, to try the settings.
 - **Packaging.** In a container it cannot see a macOS or Windows host's power state. So a release
   also has plain agent binaries (macOS, Linux, Windows). The container image holds both programs, for
   machines where the agent may run in a container.
@@ -138,14 +143,16 @@ change, only another `status.url`:
 ```
 
 `time` is when the **server** received the last report, so a wrong clock on a machine does not
-matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that never
-reported gets `404`.
+matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that has not
+reported since the server started gets `404`.
 
 **This makes Switchyard part of the build path.** If it is down, no target passes and
 `runner-route` uses its fallback, which may cost GitHub-hosted minutes. Therefore:
 
 - it runs next to the route runner, so the two are usually up or down together;
 - the status comes from memory and does not depend on GitHub or on a database read;
+- `/healthz` does not look at the database either, so a full disk does not restart a server that can
+  still answer;
 - after a restart it is complete again within one report interval (15 s);
 - moving `runner-route` over is its own phase, after the panel has proved stable.
 
@@ -184,9 +191,9 @@ machines:
 history_days: 30
 ```
 
-Applied at start; a mistake stops the start with every problem listed. Secrets are references
-(`*_env`, `*_file`), never values. Two machines whose labels cover each other are an error, since
-their jobs could not be told apart.
+The file is `SWITCHYARD_CONFIG` (`/config/switchyard.yaml`). Applied at start; a mistake stops the
+start with every problem listed. Secrets are references (`*_env`, `*_file`), never values. Two
+machines whose labels cover each other are an error, since their jobs could not be told apart.
 
 ## Data model
 
@@ -194,11 +201,15 @@ SQLite, one file in `/data`:
 
 - `jobs`: id, run id and attempt, repo, workflow, name, branch, labels, runner name and group,
   status, conclusion, created / started / completed, URL. Upserted by job id.
-- `machine_states`: machine, from, to, online, power, busy, capacity. A new row only when something
-  changed, not one per report.
+- `machine_states`: machine, since, until, online, power, busy, capacity. A new row only when
+  something changed, not one per report. `until` of the current row moves on every minute, so a gap
+  between two rows means the server itself was down. A machine's time online survives such a gap of
+  up to a minute.
 - `repos`: name, installation, last successful poll.
 
 Rows older than `history_days` are deleted daily. A machine is offline after 60 s without a report.
+In the first 60 s after a start, a machine that was not heard from yet is `waiting`: neither online
+nor offline, without a row and without a `_online` sample, so a restart looks like no outage.
 
 ### Numbers
 
@@ -230,18 +241,20 @@ If GitHub cannot be reached, the page says how old the job data is and keeps sho
 ## Security
 
 - **Login:** one admin password with go-kit's `session`, as in frp-gate and Beacon.
-- **Agent tokens:** one per machine, compared in constant time and rate limited (`ratelimit`). A
-  stolen one can only fake that machine's status.
+- **Agent tokens:** one per machine, compared in constant time. Each machine is rate limited
+  (`ratelimit`), and an unknown token waits a second for its answer (`apitoken`). A stolen one can
+  only fake that machine's status.
 - **Private repo names** are in the UI, so nothing but `/login` is served without a session.
   `/metrics` has machine labels only, no repo names.
 - **No Docker socket** on the server or in the agent.
 
 ## Metrics
 
-`switchyard_machine_online`, `_busy`, `_capacity` (by machine); `switchyard_jobs_queued` and
-`switchyard_oldest_queued_seconds` (by machine, `hosted` or `unknown`);
-`switchyard_jobs_total` (by machine and conclusion); `switchyard_github_last_success_seconds`.
-The README has example alert rules: a job waits too long, a machine is gone, GitHub data is stale.
+`switchyard_machine_online`, `_busy`, `_capacity` (by machine, the last two only while it is
+online); `switchyard_jobs_queued` and `switchyard_oldest_queued_seconds` (by machine, `hosted` or
+`unknown`); `switchyard_jobs_total` (by machine and conclusion);
+`switchyard_github_last_success_seconds`. The README has example alert rules: a job waits too long,
+a machine is gone, GitHub data is stale.
 
 ## Code
 
@@ -258,13 +271,17 @@ apps/switchyard/
   internal/config     YAML
   internal/store      SQLite, migrations
   internal/api        JSON API, SSE
+  internal/metrics    /metrics
+  internal/demo       made-up machines
   internal/web        embedded UI
   ui/                 Angular app (Nx project switchyard-ui)
-  examples/           compose file and config
+  test/contract       the real runner-route against the status answers
+  test/rss            memory check
+  examples/           compose file, config, agent as a service
 ```
 
-go-kit gives `envx`, `httpserver`, `health`, `session`, `ratelimit`, `sqlitex`, `promtext` and
-`spa`.
+`github`, `collect`, `match` and `stats` come with phase 2 and 3. go-kit gives `apitoken`, `envx`,
+`httpserver`, `health`, `session`, `ratelimit`, `sqlitex`, `promtext` and `spa`.
 
 **Proposed go-kit addition: `githubapp`.** Beacon already has App tokens (`internal/secret`), and
 an HTTP client with ETags and a rate-limit budget (`internal/platform`). Go's `internal` rule keeps

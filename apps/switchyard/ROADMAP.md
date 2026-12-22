@@ -14,17 +14,20 @@ setup before the next begins. Phases 0-2 are the first useful product.
 
 ## Phase 1 (0.1): machines
 
+Built, not released yet.
+
 - `switchyard-agent` with runscaler and power; binaries for macOS, Linux and Windows.
 - YAML config, reports, `machine_states`, `/status/<machine>.json`, `/metrics`.
 - UI: login and the machine cards, live.
-- Demo mode with made-up machines and jobs, also used for UI work and screenshots.
+- Demo mode with made-up machines, also used for UI work and screenshots.
+- Contract test: the real `runner-route` against the status answers.
 
 Value: which machine is up, and how full it is.
 
 ## Phase 2 (0.2): jobs
 
 - Collector, first read of 30 days, label matching.
-- UI: running jobs on the cards, the queue, history.
+- UI: running jobs on the cards, the queue, history. Demo mode gets made-up jobs.
 - Job metrics and example alert rules.
 - **Measure:** idle RSS and GitHub requests per hour with about 15 repos.
 
