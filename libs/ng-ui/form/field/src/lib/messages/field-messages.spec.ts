@@ -85,6 +85,7 @@ describe('field messages', () => {
 
   it('takes plain messages: texts with values, functions and the texts of choices', async () => {
     TestBed.configureTestingModule({ providers: [provideFieldMessages(TR)] });
+
     const { errors } = await render(Page);
 
     expect(errors()).toEqual([
@@ -99,6 +100,7 @@ describe('field messages', () => {
 
   it('uses a text for characters in a group when there is none for choices', async () => {
     TestBed.configureTestingModule({ providers: [provideFieldMessages({ required: 'Zorunlu' })] });
+
     const { errors } = await render(Page);
 
     expect(errors()[4]).toBe('Zorunlu');
@@ -107,6 +109,7 @@ describe('field messages', () => {
   it('follows a signal', async () => {
     const messages = signal(TR);
     TestBed.configureTestingModule({ providers: [provideFieldMessages(messages)] });
+
     const { fixture, errors } = await render(Page);
     expect(errors()[0]).toBe('Bu alan zorunlu');
 
@@ -118,6 +121,7 @@ describe('field messages', () => {
   it('takes a Promise, and is English until it resolves', async () => {
     const { promise, resolve } = Promise.withResolvers<FieldMessages>();
     TestBed.configureTestingModule({ providers: [provideFieldMessages(promise)] });
+
     const { fixture, errors } = await render(Page);
     expect(errors()[0]).toBe('This field is required');
 
@@ -129,6 +133,7 @@ describe('field messages', () => {
 
   it('follows an Observable of an injected service', async () => {
     TestBed.configureTestingModule({ providers: [provideFieldMessages(() => inject(Translations).fieldMessages)] });
+
     const { fixture, errors } = await render(Page);
     expect(errors()[0]).toBe('Bu alan zorunlu');
 
@@ -143,6 +148,7 @@ describe('field messages', () => {
     TestBed.configureTestingModule({
       providers: [provideFieldMessages(source), { provide: ErrorHandler, useValue: { handleError } }],
     });
+
     const { fixture, errors } = await render(Page);
 
     source.next(TR);
@@ -155,6 +161,7 @@ describe('field messages', () => {
 
   it('looks a text up in the field, then the form, then the app, then the defaults', async () => {
     TestBed.configureTestingModule({ providers: [provideFieldMessages({ required: 'App', pattern: 'App' })] });
+
     const { fixture, component, errors } = await render(NestedPage);
     expect(errors()).toEqual(['Lower case only', 'Needed here', 'Please enter a valid email address']);
 

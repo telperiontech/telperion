@@ -39,7 +39,7 @@ class NameForm {
 }
 
 @Component({
-  selector: 'app-note',
+  selector: 'tng-test-note',
   imports: [FormsModule],
   viewProviders: [provideParentForm()],
   template: `<input name="note" [ngModel]="note()" />`,
@@ -53,7 +53,7 @@ class NoteField {
   imports: [FormsModule, ResetOnDirective, NoteField],
   template: `
     <form [tngResetOn]="resets" tngResetTo="model">
-      <app-note [note]="note()" />
+      <tng-test-note [note]="note()" />
     </form>
   `,
 })

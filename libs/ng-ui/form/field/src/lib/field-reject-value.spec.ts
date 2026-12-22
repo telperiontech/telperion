@@ -27,6 +27,7 @@ describe('tui-field with tngRejectValue', () => {
     fixture.componentInstance.submits.subscribe(({ key }) => fixture.componentInstance.taken.update(keys => [...keys, key]));
     document.body.append(fixture.nativeElement);
     await fixture.whenStable();
+
     const element: HTMLElement = fixture.nativeElement;
     const input = element.querySelector('input')!;
     const info = () => element.querySelector('tui-field-info')!.textContent!.trim();
