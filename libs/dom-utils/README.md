@@ -23,6 +23,7 @@ pnpm add @telperion/dom-utils
 ## Features
 
 - 🌳 **`getParents`** — Lazily walk up the parent chain of any element
+- 🖌️ **`cssValues`** — The resolved values of CSS custom properties (e.g. palette colours for a canvas) at once and on every theme change, heard through a 1 ms transition of a probe element, without polling
 - 🎨 **`adoptStyles`** / **`adoptDocumentStyles`** — Adopt constructed stylesheets (or Lit `css` results) once into the root an element is in (the document or a shadow root), or into the document, without `<style>` nodes
 - 🪞 **`DomClone`** — Deep-clone an element and keep the clone in sync with subsequent mutations (attributes, child nodes, text, inline styles)
 - 💾 **`downloadBlob`** — Save a `Blob` the page received (e.g. fetched with a bearer token) as a file download
@@ -51,7 +52,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
 | `@telperion/dom-utils/script` | `loadScript`, `ScriptLoadError` | `script/load-script` |
 | `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
-| `@telperion/dom-utils/style` | `adoptStyles`, `adoptDocumentStyles` | `style/adopt-styles`, `style/adopt-document-styles` |
+| `@telperion/dom-utils/style` | `adoptStyles`, `adoptDocumentStyles`, `cssValues` | `style/adopt-styles`, `style/adopt-document-styles`, `style/css-values` |
 | `@telperion/dom-utils/iframe` | `IframeAutoSizeClient`, `IframeAutoSizeHost`, `IFRAME_SIZE_MESSAGE` | `iframe/auto-size` (`/iframe-auto-size-client`, `/iframe-auto-size-host`, `/iframe-size`) |
 
 ### Migrating from 2.x
@@ -195,6 +196,35 @@ type AdoptableStyle = CSSStyleSheet | { readonly styleSheet?: CSSStyleSheet };
 - Each sheet is adopted once, after the sheets already adopted, however often it is passed.
 - Constructed stylesheets add no node to the page and need no Content-Security-Policy `style-src 'unsafe-inline'`.
 - Does nothing where constructable stylesheets are unavailable (SSR, jsdom, or a `css` result that gives no sheet).
+
+### `cssValues`
+
+Iterates the resolved values of CSS custom properties as an element sees them, and again whenever they change: a theme switch by an attribute or class on `<html>`, a `prefers-color-scheme` change, a `color-scheme` that flips `light-dark()`. Made for canvas drawing, which cannot read CSS colours itself.
+
+```typescript
+import { cssValues } from '@telperion/dom-utils/style/css-values';
+
+// .chart { --chart-1: var(--tp-color-primary-300); --chart-2: var(--tp-color-secondary-700); }
+for await (const colors of cssValues(chart, ['--chart-1', '--chart-2'], { signal })) {
+  context.fillStyle = colors['--chart-1']; // e.g. 'oklab(0.683 -0.019 -0.080)'
+  draw(context);
+}
+```
+
+```typescript
+cssValues<N extends `--${string}`>(
+  host: Element | ShadowRoot,
+  names: readonly N[],
+  options?: { signal?: AbortSignal; syntax?: string; initialValue?: string },
+): AsyncGenerator<Readonly<Record<N, string>>, void, undefined>;
+```
+
+- **Registered, so resolved.** Each property is registered with `CSS.registerProperty` (`syntax` default `'<color>'`, `initialValue` default `'transparent'`, `inherits: true`). A registered property's computed value is resolved: `var()`, `color-mix()` and `light-dark()` of a `@telperion/palette` runtime palette come back as one colour, which every engine gives as `oklab(…)` for an OKLab mix and which a canvas `fillStyle` takes as it is. An unregistered property gives its raw text (`color-mix(in oklab, #1f5aa6 60%, light-dark(…))`). A property already registered (an earlier call or an `@property` rule) keeps its registration, which must inherit too.
+- **Heard through a transition, no polling.** A probe (an empty, invisible, `aria-hidden` 1 px `<span>`, marked `data-tp-css-values`) is appended to `host` with an inline `!important` 1 ms transition on the properties; the browser fires `transitionend` on it when a value changes, and the values are read then.
+- **The host is left alone.** The transition is the probe's, not the host's, so the host's own transitions are untouched, and the probe's transition events stop at the probe (capture-phase listeners above it still see them). A page's reduced-motion reset (`* { transition: none !important }`) does not reach the inline `!important` transition, so values keep coming with reduced motion.
+- **Hidden hosts.** An element in a `display: none` subtree runs no transitions, and none starts when it is shown: a `ResizeObserver` on the probe (hence 1 px) reads again when it is rendered again.
+- `host` must be able to hold a rendered child: pass the chart element or its shadow root, not the `<canvas>` (its children are not rendered). Selectors such as `:empty` see the probe.
+- The first values come at once; only the latest are kept while the loop body runs, and values equal to the last ones are skipped. Aborting `signal`, `break` and `return()` end it at once and remove the probe. As an Observable: `fromAbortable(signal => cssValues(host, names, { signal }))` from `@telperion/rx-utils/from-abortable`.
 
 ### `downloadBlob`
 
@@ -651,6 +681,13 @@ Run `pnpm nx run dom-utils:build` to build the library.
 ## Running unit tests
 
 Run `pnpm nx run dom-utils:test` to execute the unit tests via [Vitest](https://vitest.dev/).
+
+## Running browser checks
+
+`pnpm nx run dom-utils:test/browser` checks `cssValues` in Chromium, Firefox and WebKit with Playwright
+(`browser-checks/css-values`): the first values, how a canvas takes them, a theme switch by an attribute and by an
+emulated `prefers-color-scheme`, reduced motion, a hidden host and cleanup. It prints the findings as a table and
+fails when one the helper relies on fails. `node browser-checks/css-values/run.mjs webkit` runs one engine.
 
 ## Support this project
 

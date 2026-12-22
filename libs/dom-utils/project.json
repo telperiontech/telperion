@@ -37,6 +37,23 @@
         "coverage": true
       }
     },
+    "test/browser": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node browser-checks/css-values/run.mjs",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["test/prepare/browser"]
+    },
+    "test/prepare/browser": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec playwright install chromium firefox webkit",
+        "cwd": "{projectRoot}"
+      },
+      "cache": true,
+      "outputs": []
+    },
     "lint": {
       "executor": "@nx/eslint:lint",
       "outputs": ["{options.outputFile}"]
