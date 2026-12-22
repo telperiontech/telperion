@@ -4,7 +4,7 @@ import { toObservable } from "@telperion/ng-pack/utils";
 import { catchError, EMPTY, type Observable, switchMap } from "rxjs";
 
 import type { FieldInfoUnit } from "../field-info-unit";
-import { DEFAULT_FIELD_MESSAGES, type FieldErrorMessages, type FieldMessage, type FieldMessages, type FieldMessagesSource } from "./field-messages";
+import { DEFAULT_FIELD_MESSAGES, type FieldErrorMessages, type FieldInfoLabels, type FieldMessage, type FieldMessages, type FieldMessagesSource } from "./field-messages";
 
 /**
  * The messages of one place (the app, a route, a component, a form, a field) over those of the place
@@ -62,6 +62,11 @@ export class FieldMessageScope {
     const message = this.find(name, unit);
 
     return message === undefined ? `${name}: ${JSON.stringify(value)}` : FieldMessageScope.text(message, value);
+  }
+
+  /** The name of a part of the info line. Reads signals, as {@link message} does. */
+  label(part: keyof FieldInfoLabels): string {
+    return this.messages()?.labels?.[part] ?? this.parent?.label(part) ?? "";
   }
 
   private find(name: string, unit: FieldInfoUnit): FieldMessage | undefined {

@@ -184,7 +184,11 @@ Without a `label` the field draws no legend and no `*`. Give the control a name 
 
 ## Error messages
 
-The info line shows the first error of the control. `required`, `email`, `minlength`, `maxlength`,
+The info line shows the hint, or the first error of the control. With both, it still takes one line:
+the error is open, and the hint is a button next to it that swaps them
+([`<tp-details-set>`](https://github.com/telperiontech/telperion/tree/main/libs/elements/src/details-set)
+of `@telperion/elements`). A new error opens the error again; once it is fixed, the hint is plain text.
+A text longer than the line wraps. `required`, `email`, `minlength`, `maxlength`,
 `pattern`, `min` and `max` have English texts; other errors show their name and value until you word
 them. `provideFieldMessages` sets the texts for the app, a route or a component:
 
@@ -197,10 +201,13 @@ provideFieldMessages({
   minlength: 'En az {requiredLength} karakter',
   taken: ({ value }) => `${value} kullanılıyor`,
   choices: { required: 'En az birini seçin', minlength: 'En az {requiredLength} seçim' },
+  labels: { error: 'Hata', hint: 'İpucu' },
 })
 ```
 
 - A message is a text, with the error's values in braces, or a function of the error's value.
+- `labels: { error, hint }` names the two buttons of a line with an error and a hint, for assistive
+  technology (in English "Error" and "Hint").
 - `choices` words the errors of a `tui-check-group` with `ngModel`, whose length errors count choices
   instead of characters. An error missing there takes the text outside `choices` of the same source.
 

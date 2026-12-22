@@ -25,9 +25,16 @@ export interface FieldErrorMessages extends BuiltInErrorMessages {
   [error: string]: FieldMessage | undefined;
 }
 
+/** The names of the two parts of an info line that shows an error and a hint, on their buttons. */
+export interface FieldInfoLabels {
+  error?: string;
+  hint?: string;
+}
+
 /**
  * The texts of fields: by error name, and in `choices` those of a group whose value is a list of
  * choices (`tui-check-group` with `ngModel`), where `minlength` counts choices instead of characters.
+ * `labels` names the buttons that switch between the error and the hint.
  *
  * Plain data (but for messages that are functions), so it can be a translation file:
  *
@@ -41,7 +48,8 @@ export interface FieldErrorMessages extends BuiltInErrorMessages {
  */
 export interface FieldMessages extends BuiltInErrorMessages {
   choices?: FieldErrorMessages;
-  [error: string]: FieldMessage | FieldErrorMessages | undefined;
+  labels?: FieldInfoLabels;
+  [error: string]: FieldMessage | FieldErrorMessages | FieldInfoLabels | undefined;
 }
 
 /**
@@ -68,5 +76,9 @@ export const DEFAULT_FIELD_MESSAGES: FieldMessages = {
     required: "Choose at least one",
     minlength: "Choose at least {requiredLength}",
     maxlength: "Choose at most {requiredLength}",
+  },
+  labels: {
+    error: "Error",
+    hint: "Hint",
   },
 };

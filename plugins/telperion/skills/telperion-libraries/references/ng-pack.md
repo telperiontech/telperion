@@ -71,10 +71,12 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 - `ModelItemDirective` *class* — A row of a {@link ModelArrayDirective}: groups its `ngModel` controls into one item of the array, like an `ngModelGroup` without a name. Its place in the array is its place on the page.
 - `provideParentForm` *function* — Lets the template-driven controls of a component join the form around the component's element, instead of needing a form of their own: put it in the component's **`viewProviders`** (not `providers`, which the view's controls don't see).
 - `RangeValueAccessorDirective` *class* — Makes `<tp-range>` (from `@telperion/elements/range`) a form control, so it works with `ngModel`, `formControl` and `formControlName` like a native `<input type="range">`.
+- `RejectValueDirective` *class* — Makes a control invalid while it holds one of the given values, e.g. a key the server answered "already taken" for:
 - `ResetOnDirective` *class* — Resets a template-driven form whenever an `Observable` emits, so "clear the form after it was sent" stays in the template instead of a component method calling `form.resetForm()`.
 - `SelectCompareWith` *type* — Compares an option's value with the form's value, as Angular's `compareWith` of a `<select>`.
 - `SelectOptionDirective` *class* — Gives a `<tp-option>` (from `@telperion/elements/select`) a value of any type, as Angular's `ngValue` does for a native `<option>`: a boolean, a number, an object…
 - `SelectValueAccessorDirective` *class* — Makes `<tp-select>` (from `@telperion/elements/select`) and `<tp-fan>` (from `@telperion/elements/fan`) form controls, so they work with `ngModel`, `formControl` and `formControlName` like a native `<select>`.
+- `ValidatorsDirective` *class* — Applies a list of validator functions to a template-driven control, next to its `required`, `minlength`, … Angular has no such directive: a list of `ValidatorFn`s goes only to a `FormControl` in code, so each rule of an app would need a directive of its own.
 - `ValidSubmitDirective` *class* — Emits a template-driven form's value on each **valid** submit, so the template does not repeat `form.valid && submits.next(form.value)` and an invalid form cannot slip through.
 - `ValueChangeDirective` *class* — Emits a template-driven form's value whenever it changes, so a form that drives something live (a filter, a search, a preview) needs no `(input)` / `(change)` handlers per control and no view query of `NgForm` in the component.
 

@@ -24,9 +24,11 @@ The info line words the first error of the control:
 | `pattern` | Please match the requested format |
 | `min` / `max` | Must be at least / at most *n* |
 
+With an error and a hint, the line shows the error and a button that swaps it for the hint; a new error opens the error again.
+
 An unknown error reads as its name and value, e.g. `taken: true` for a custom async validator, until you word it.
 
-Set the texts for the app, a route or a component with `provideFieldMessages`. A message is a text, with the error's values in braces, or a function of them; `choices` words the errors of a check group:
+Set the texts for the app, a route or a component with `provideFieldMessages`. A message is a text, with the error's values in braces, or a function of them; `choices` words the errors of a check group, and `labels: { error, hint }` names the two buttons of a line with both:
 
 ```ts
 provideFieldMessages({
@@ -35,6 +37,7 @@ provideFieldMessages({
   minlength: 'En az {requiredLength} karakter',
   taken: ({ value }) => `${value} kullanılıyor`,
   choices: { required: 'En az birini seçin', minlength: 'En az {requiredLength} seçim' },
+  labels: { error: 'Hata', hint: 'İpucu' },
 })
 ```
 

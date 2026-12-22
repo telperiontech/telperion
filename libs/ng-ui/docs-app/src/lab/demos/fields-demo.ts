@@ -58,6 +58,7 @@ export class FieldsDemo {
 			email: 'Geçerli bir e-posta adresi girin',
 			minlength: 'En az {requiredLength} karakter girin',
 			maxlength: 'En çok {requiredLength} karakter girin',
+			labels: { error: 'Hata', hint: 'İpucu' },
 		},
 	};
 

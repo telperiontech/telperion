@@ -68,7 +68,7 @@ export abstract class BaseFieldComponent {
   readonly labelId: string | null = null;
 
   /**
-   * The id of the field's info line (`tui-field-info`), which shows its hint or its error, or `null`
+   * The id of the text of the field's info line (`tui-field-info`), its error and its hint, or `null`
    * when the field gives it none. Controls point at it only while it shows something: see
    * {@link describedBy}.
    */
@@ -93,8 +93,11 @@ export abstract class BaseFieldComponent {
    */
   showErrors = computed(() => !!this.errors() && (!this.isPristine() || this.isTouched()));
 
-  /** Whether the info line shows the hint when there is no error: there is one to show. */
+  /** Whether the info line shows the hint: there is one to show. */
   protected readonly showsHint: Signal<boolean> = computed(() => !!this.hint());
+
+  /** The hint while the info line shows it, else an empty text. */
+  readonly shownHint = computed(() => this.showsHint() ? this.hint() : "");
 
   /**
    * The id an `aria-describedby` points at now: {@link describedById} while the info line shows the

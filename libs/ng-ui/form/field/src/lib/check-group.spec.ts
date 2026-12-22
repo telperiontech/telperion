@@ -73,7 +73,7 @@ describe('tui-check-group', () => {
       emitted,
       group,
       component: fixture.componentInstance,
-      info: (id: string) => group(id).querySelector(':scope > tui-field-info')?.textContent!.trim() ?? null,
+      info: (id: string) => group(id).querySelector(':scope > tui-field-info > [id]')?.textContent!.trim() ?? null,
       marked: (id: string) => Array.from(group(id).querySelectorAll('legend span')).some(s => s.textContent!.trim() === '*'),
       box: (value: string) => element.querySelector<HTMLInputElement>(`input[value="${value}"]`)!,
       click: async (value: string) => {
@@ -134,7 +134,7 @@ describe('tui-check-group', () => {
 
       expect(emitted).toEqual([]);
       expect(group('collections').classList.contains('invalid')).toBe(true);
-      expect(info('collections')).toBe('Choose at least one');
+      expect(info('collections')).toBe('Choose at least one Where the board shows up');
       expect(document.activeElement).toBe(box('c1'));
 
       await click('c2');
