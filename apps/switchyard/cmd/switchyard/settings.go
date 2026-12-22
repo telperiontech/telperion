@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strconv"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/github"
 	"github.com/telperiontech/telperion/libs/go-kit/envx"
 )
 
@@ -19,7 +20,8 @@ type settings struct {
 	DBPath        string
 	ConfigFile    string
 	AdminPassword string
-	Demo          bool // made-up machines: no config file, nothing kept
+	GitHubURL     string // the API; another one only for tests or GitHub Enterprise Server
+	Demo          bool   // made-up machines and jobs: no config file, nothing kept
 }
 
 // minPasswordLen is the shortest accepted admin password.
@@ -42,6 +44,7 @@ func readSettings(getenv func(string) string) (settings, error) {
 		InternalAddr: internalAddr(getenv),
 		DBPath:       dbPath(getenv),
 		ConfigFile:   envx.Or(getenv, "SWITCHYARD_CONFIG", "/config/switchyard.yaml"),
+		GitHubURL:    envx.Or(getenv, "SWITCHYARD_GITHUB_API", github.DefaultURL),
 	}
 	var errs []error
 	if err := s.LogLevel.UnmarshalText([]byte(envx.Or(getenv, "SWITCHYARD_LOG_LEVEL", "info"))); err != nil {

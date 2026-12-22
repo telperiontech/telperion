@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import '@telperion/elements/button';
 import { actionSignal } from '@telperion/ng-pack/action-signal';
 import { filter, map, switchMap } from 'rxjs';
@@ -11,7 +11,7 @@ import { ServerInfo } from './core/api';
 /** The page frame: header with the logout, the routed screen, and the running version. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   host: { class: 'flex min-h-dvh flex-col' },
   templateUrl: './app.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -28,6 +28,11 @@ export class App {
     ),
     { initialValue: false },
   );
+
+  protected readonly pages = [
+    { path: '/', label: 'Now' },
+    { path: '/history', label: 'History' },
+  ];
 
   readonly #info = httpResource<ServerInfo>(() => (this.loggedIn() ? '/api/version' : undefined));
 

@@ -1,11 +1,13 @@
 // Package metrics serves /metrics in the Prometheus text format (go-kit
-// promtext). Its labels are machine names from the config, so they are bounded
-// and hold nothing private.
+// promtext). Its labels are machine names from the config and GitHub's
+// conclusions, so they are bounded and hold nothing private: no repo, no owner.
 package metrics
 
 import (
 	"net/http"
+	"time"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/libs/go-kit/promtext"
 )
@@ -14,8 +16,9 @@ import (
 // for (shortly after its start) has no sample, so a restart raises no alert.
 var online = map[machines.Presence]float64{machines.Online: 1, machines.Offline: 0}
 
-// Handler serves GET /metrics; views reads the machines at scrape time.
-func Handler(version string, views func() []machines.View) http.Handler {
+// Handler serves GET /metrics; views reads the machines at scrape time, board
+// is nil without jobs.
+func Handler(version string, views func() []machines.View, board *jobs.Board) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		all := views()
 		w.Header().Set("Content-Type", promtext.ContentType)
@@ -38,6 +41,9 @@ func Handler(version string, views func() []machines.View) http.Handler {
 			if m.Presence == machines.Online {
 				promtext.Sample(w, "switchyard_machine_capacity", float64(m.Capacity), "machine", m.Name)
 			}
+		}
+		if board != nil {
+			writeJobs(w, board, time.Now())
 		}
 	})
 }

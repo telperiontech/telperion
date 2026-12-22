@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Switchyard's memory check: runs the image with two machines that report every
-# 2 s (their state changes each time, so the history is written too) and one
-# open event stream, and fails when the RSS ever exceeds LIMIT_MB or a report
-# is not in the status answer.
+# 2 s (their state changes each time, so the history is written too), one open
+# event stream, and a made-up GitHub (test/fakegithub) with 15 repos, whose last
+# 30 days are read meanwhile and where jobs come and go. It fails when the RSS
+# ever exceeds LIMIT_MB, or when a report or the jobs are missing.
 #
 #   bash test/rss/run.sh                 (from apps/switchyard; builds the image)
 #   BUILD=0 IMAGE=ghcr.io/telperiontech/switchyard:x bash test/rss/run.sh
 #
-# Env: DURATION (60), LIMIT_MB (64), PORT (17800, and the two after it), BUILD (1), IMAGE.
+# Env: DURATION (60), LIMIT_MB (64), PORT (17800, and the three after it), BUILD (1), IMAGE.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1 # Git Bash: keep container paths as they are
 cd "$(dirname "$0")/../.."
@@ -16,6 +17,7 @@ DURATION=${DURATION:-60}
 LIMIT_MB=${LIMIT_MB:-64}
 PORT=${PORT:-17800}
 IMAGE=${IMAGE:-switchyard-rss:check}
+GITHUB_IMAGE=switchyard-rss:fake-github
 STEP=2
 name=switchyard-rss-$$
 password=rss-check-admin-password
@@ -24,19 +26,34 @@ stream=
 if [ "${BUILD:-1}" = 1 ]; then
   docker build --build-context workspace=../.. --target runtime -t "$IMAGE" .
 fi
+docker build --build-context workspace=../.. --target fake-github -t "$GITHUB_IMAGE" .
+config=$(mktemp test/rss/config.XXXXXX) # a relative path: Git Bash and Docker name others differently
 
 cleanup() {
   [ -z "$stream" ] || kill "$stream" 2>/dev/null || true
-  docker rm -fv "$name" >/dev/null 2>&1 || true
+  docker rm -fv "$name" "$name-github" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
+  rm -f "$config"
 }
 trap cleanup EXIT
 
-docker create --name "$name" \
+docker network create "$name" >/dev/null
+docker run -d --name "$name-github" --network "$name" -p "127.0.0.1:$((PORT + 3)):7900" "$GITHUB_IMAGE" >/dev/null
+cat - examples/switchyard.yaml >"$config" <<'YAML'
+github:
+  - { owner: acme, app_id: 1, private_key_env: GITHUB_KEY }
+YAML
+chmod 644 "$config"
+GITHUB_KEY=$(openssl genrsa 2048 2>/dev/null) # nobody else knows this key
+export GITHUB_KEY
+
+docker create --name "$name" --network "$name" \
+  -e GITHUB_KEY -e SWITCHYARD_GITHUB_API="http://$name-github:7900" \
   -p "127.0.0.1:$PORT:7800" -p "127.0.0.1:$((PORT + 1)):7801" -p "127.0.0.1:$((PORT + 2)):7802" \
   -e SWITCHYARD_CONFIG=/switchyard.yaml -e SWITCHYARD_ADMIN_PASSWORD="$password" \
   -e LAPTOP_TOKEN=rss-check-token-of-the-laptop -e DESKTOP_TOKEN=rss-check-token-of-the-desktop \
   "$IMAGE" >/dev/null
-docker cp examples/switchyard.yaml "$name:/switchyard.yaml" >/dev/null
+docker cp "$config" "$name:/switchyard.yaml" >/dev/null
 docker start "$name" >/dev/null
 curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$((PORT + 2))/healthz" >/dev/null 2>&1 ||
   { echo "FAIL: the server does not answer"; docker logs "$name"; exit 1; }
@@ -60,6 +77,8 @@ for ((t = STEP; t <= DURATION; t += STEP)); do
   ((kb > max_kb)) && max_kb=$kb
 done
 
+jobs=$(curl -fsS -u "admin:$password" "http://127.0.0.1:$((PORT + 1))/api/jobs?pageSize=1")
+echo "GitHub requests by answer: $(curl -fsS "http://127.0.0.1:$((PORT + 3))/requests"), finished jobs: $(grep -o '"total":[0-9]*' <<<"$jobs")"
 status=$(curl -fsS "http://127.0.0.1:$((PORT + 2))/status/laptop.json")
 docker logs "$name" 2>&1 | grep -E "level=(WARN|ERROR)" | tail -n 10 || true
 awk -v f="$(rss_kb)" -v m="$max_kb" -v l="$LIMIT_MB" -v a="$(uname -m)" \
@@ -67,4 +86,5 @@ awk -v f="$(rss_kb)" -v m="$max_kb" -v l="$LIMIT_MB" -v a="$(uname -m)" \
 
 [ "$max_kb" -gt 0 ] && [ "$max_kb" -lt $((LIMIT_MB * 1024)) ] || { echo "FAIL: RSS above ${LIMIT_MB} MB, or not measured"; exit 1; }
 grep -q '"capacity":8' <<<"$status" || { echo "FAIL: the last report is not in the status: $status"; exit 1; }
+grep -q '"total":[1-9]' <<<"$jobs" || { echo "FAIL: no jobs were read: $jobs"; exit 1; }
 echo PASS

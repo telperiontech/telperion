@@ -11,33 +11,6 @@ import (
 	"github.com/telperiontech/telperion/libs/go-kit/sqlitex"
 )
 
-// migrations are applied in order (go-kit sqlitex, PRAGMA user_version).
-// Never edit a released migration: append a new one.
-var migrations = []string{schemaV1}
-
-// A machine_states row is one unchanged state of a machine, from since to
-// until (unix seconds). until of the newest row is moved on while the server
-// runs, so a gap between two rows is a time in which it did not.
-const schemaV1 = `
-CREATE TABLE settings (
-	key   TEXT PRIMARY KEY,
-	value BLOB NOT NULL
-);
-
-CREATE TABLE machine_states (
-	id       INTEGER PRIMARY KEY,
-	machine  TEXT NOT NULL,
-	since    INTEGER NOT NULL,
-	until    INTEGER NOT NULL,
-	online   INTEGER NOT NULL,
-	power    TEXT NOT NULL DEFAULT '',
-	busy     INTEGER NOT NULL DEFAULT 0,
-	capacity INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX machine_states_by_machine ON machine_states (machine, since);
-CREATE INDEX machine_states_by_until ON machine_states (until);
-`
-
 // cacheKiB keeps SQLite's page cache small (the memory target is < 64 MB RSS idle).
 const cacheKiB = 1024
 

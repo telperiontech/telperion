@@ -79,8 +79,8 @@ func TestHistory(t *testing.T) {
 		t.Errorf("past = %v, %v", past, err)
 	}
 	record(t, s, 60, false, 0)
-	if n, err := s.Prune(ctx, at(30)); n != 3 || err != nil {
-		t.Errorf("pruned %d, %v; want 3", n, err)
+	if n, err := s.Prune(ctx, at(30)); n.States != 3 || err != nil {
+		t.Errorf("pruned %+v, %v; want 3 states", n, err)
 	}
 }
 

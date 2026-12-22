@@ -16,6 +16,12 @@ const pingEvery = 25 * time.Second
 func (o AdminOptions) stream(w http.ResponseWriter, r *http.Request) {
 	changes, cancel := o.Registry.Subscribe()
 	defer cancel()
+	var jobChanges <-chan struct{} // nil, which never sends, without jobs
+	if o.Jobs != nil {
+		var cancel func()
+		jobChanges, cancel = o.Jobs.Subscribe()
+		defer cancel()
+	}
 
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{}) // the listener's write timeout does not apply
@@ -39,6 +45,8 @@ func (o AdminOptions) stream(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-changes:
+			message = o.message()
+		case <-jobChanges:
 			message = o.message()
 		case <-ping.C:
 			message = ": ping\n\n"

@@ -1,5 +1,5 @@
 // Package config is the YAML config file: the machines, their runner labels
-// and where their tokens are. It is read once at the start; every problem in
+// and where their tokens are, and the GitHub accounts to watch. It is read once at the start; every problem in
 // it is reported at once. Secrets are never in the file, only references
 // (*_env, *_file).
 package config
@@ -16,12 +16,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/match"
 	"github.com/telperiontech/telperion/libs/go-kit/apitoken"
 	"go.yaml.in/yaml/v3"
 )
 
 // file is the config as written.
 type file struct {
+	GitHub      []githubFile           `yaml:"github"`
 	Machines    map[string]machineFile `yaml:"machines"`
 	HistoryDays *int                   `yaml:"history_days"`
 }
@@ -53,6 +55,7 @@ type Machine struct {
 
 // Config is the resolved config.
 type Config struct {
+	GitHub      []GitHub  // empty: no jobs, only machines
 	Machines    []Machine // by name
 	HistoryDays int
 }
@@ -74,6 +77,10 @@ const (
 
 // Machine names are part of a URL and a metric label.
 var validName = regexp.MustCompile(`^[a-z0-9]([a-z0-9_-]{0,62}[a-z0-9])?$`)
+
+// reserved stand in a machine's place for jobs that ran on none of them
+// (internal/match).
+var reserved = []string{match.Hosted, match.Unknown}
 
 // Load reads and resolves the config file at path.
 func Load(path string, env Env) (Config, error) {
@@ -117,6 +124,8 @@ func (f file) resolve(env Env) (Config, []error) {
 	if c.HistoryDays < 1 || c.HistoryDays > maxHistoryDays {
 		problems = append(problems, fmt.Errorf("history_days: 1 to %d", maxHistoryDays))
 	}
+	gitHub, errs := resolveGitHub(f.GitHub, env)
+	c.GitHub, problems = gitHub, append(problems, errs...)
 	if len(f.Machines) == 0 {
 		problems = append(problems, errors.New("machines: list at least one"))
 	}
@@ -134,6 +143,9 @@ func (m machineFile) resolve(name string, env Env) (Machine, []error) {
 	var problems []error
 	if !validName.MatchString(name) {
 		problems = append(problems, errors.New("a name is 1 to 64 of a-z, 0-9, - and _, and begins and ends with a letter or digit"))
+	}
+	if slices.Contains(reserved, name) {
+		problems = append(problems, fmt.Errorf("%q is taken: jobs that ran on none of the machines are listed under it", name))
 	}
 	if len(m.Labels) == 0 {
 		problems = append(problems, errors.New("labels: list the machine's runner labels"))
@@ -162,23 +174,9 @@ func (m machineFile) resolve(name string, env Env) (Machine, []error) {
 
 // token reads the agent token the machine refers to.
 func (m machineFile) token(env Env) (string, error) {
-	if (m.TokenEnv == "") == (m.TokenFile == "") {
-		return "", errors.New("set token_env or token_file (one of them)")
-	}
-	source, value := "token_env: "+m.TokenEnv, ""
-	if m.TokenEnv != "" {
-		value = env.Getenv(m.TokenEnv)
-	} else {
-		source = "token_file"
-		b, err := env.ReadFile(m.TokenFile)
-		if err != nil {
-			return "", fmt.Errorf("%s: %w", source, err)
-		}
-		value = string(b)
-	}
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return "", fmt.Errorf("%s is empty", source)
+	value, source, err := secretRef{Key: "token", Env: m.TokenEnv, File: m.TokenFile}.read(env)
+	if err != nil {
+		return "", err
 	}
 	if len(value) < minTokenLen {
 		return "", fmt.Errorf("%s: a token has at least %d characters", source, minTokenLen)
@@ -200,19 +198,12 @@ func conflicts(ms []Machine) []error {
 			if len(few.Labels) > len(many.Labels) {
 				few, many = b, a
 			}
-			if len(few.Labels) > 0 && covers(many.Labels, few.Labels) {
+			if len(few.Labels) > 0 && match.Covers(many.Labels, few.Labels) {
 				problems = append(problems, fmt.Errorf("machines.%s has all labels of machines.%s, so their jobs cannot be told apart", many.Name, few.Name))
 			}
 		}
 	}
 	return problems
-}
-
-// covers says whether labels has every one of want, ignoring case as GitHub does.
-func covers(labels, want []string) bool {
-	return !slices.ContainsFunc(want, func(w string) bool {
-		return !slices.ContainsFunc(labels, func(l string) bool { return strings.EqualFold(l, w) })
-	})
 }
 
 // Reporting are the machines that run an agent.
@@ -230,4 +221,13 @@ func (c Config) ByToken(token string) (name string, ok bool) {
 		}
 	}
 	return name, name != ""
+}
+
+// Places are the machines as internal/match needs them.
+func (c Config) Places() match.Machines {
+	var ms match.Machines
+	for _, m := range c.Machines {
+		ms = append(ms, match.Machine{Name: m.Name, Labels: m.Labels, Router: m.Role == Router})
+	}
+	return ms
 }
