@@ -40,6 +40,8 @@ describe("<tp-button type=submit> as the form's submitter", () => {
   };
   const press = (target: Element, key: string): boolean =>
     target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  const pressSpace = (target: Element): boolean =>
+    press(target, " ") && target.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true }));
   /** Every element in the document: equal before and after when nothing is left behind. */
   const elements = (): Element[] => Array.from(document.querySelectorAll("*"));
   const twoButtons = `
@@ -57,7 +59,7 @@ describe("<tp-button type=submit> as the form's submitter", () => {
 
   it.each<[string, (button: ButtonElement) => void]>([
     ["a click", button => button.click()],
-    ["Space", button => press(button, " ")],
+    ["Space", button => pressSpace(button)],
     ["Enter", button => press(button, "Enter")],
   ])("is told apart by its value on %s", async (_, activate) => {
     const [, remove] = await setup(twoButtons);

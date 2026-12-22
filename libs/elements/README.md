@@ -357,7 +357,8 @@ Framework-agnostic, form-associated button built with Lit. Behaves like the nati
 - Form-associated via `ElementInternals` &mdash; `type="submit"` calls `form.requestSubmit()`, `type="reset"` calls `form.reset()`, and `.form` mirrors `HTMLButtonElement.form`
 - The submitter of its form, like a native button: `name` / `value` join the form data, `value` is the `returnValue` of a dialog closed by `form[method=dialog]`, and `formaction`, `formenctype`, `formmethod`, `formnovalidate` and `formtarget` work
 - Tab-selectable out of the box (`tabindex="0"`); `disabled` removes the button from the tab order, blocks click/keyboard activation, and sets `aria-disabled`
-- `Space` / `Enter` activation matching native button semantics
+- `Space` / `Enter` activation matching native button semantics (`Enter` on press, `Space` on release)
+- Submits or resets after all `click` listeners, so `preventDefault()` in any of them stops it; a disabled `<fieldset>` disables the button
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">` (and submits nothing while it is disabled), as browsers do for native buttons
 - Announces `role="button"` to assistive technology through element internals
 - Link mode with `href` (plus `target`, `rel`, `download`): a real `<a href>` wraps the content and covers the button, so it is a link to the browser and assistive technology (middle-click, open in new tab, works under `form-action 'self'` for URLs that redirect elsewhere) while it looks like any `<tp-button>`; `type` does not apply

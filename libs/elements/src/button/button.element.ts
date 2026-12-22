@@ -3,7 +3,9 @@ import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
+import { afterDispatch } from "./after-dispatch";
 import { ImplicitSubmissionController } from "./implicit-submission";
+import { KeyboardActivation } from "./keyboard-activation";
 import { NativeSubmitter } from "./native-submitter";
 
 /**
@@ -66,7 +68,9 @@ declare global {
  * Behaves like the native `<button>` element:
  *
  * - Participates in the tab order (`tabindex="0"` on connect; `-1` while disabled).
- * - Activates on `Space` / `Enter`.
+ * - Activates on `Enter` when it is pressed and on `Space` when it is released (see {@link KeyboardActivation}).
+ * - Submits or resets its form after every listener of the `click` has run, and not at all when one of
+ *   them calls `preventDefault()`.
  * - With `type="submit"` calls `form.requestSubmit()`; with `type="reset"` calls `form.reset()`.
  * - With `type="submit"` it is the submitter of the form: its `name` / `value` join the form data, its
  *   `value` is the `returnValue` of the dialog a `form[method=dialog]` closes, and `formaction`,
@@ -76,7 +80,7 @@ declare global {
  * - With `type="submit"` it is a default button for implicit submission: while it is the form's first
  *   submit button, `Enter` in a text field of the form clicks it, and submits nothing while it is
  *   disabled (see {@link ImplicitSubmissionController}).
- * - When `disabled`, blocks click and keyboard activation and updates `aria-disabled`.
+ * - When `disabled`, or inside a disabled `<fieldset>`, blocks click and keyboard activation and updates `aria-disabled`.
  * - Announces `role="button"` to assistive technology via `ElementInternals`.
  * - With `pressed` set it is a toggle button: `aria-pressed` is announced through `ElementInternals`,
  *   so no ARIA attribute is needed on the host. The consumer flips `pressed` (e.g. on `click`).
@@ -205,7 +209,9 @@ export class ButtonElement extends ShadeMixerLitElement {
             outline-offset: 2px;
           }
 
-          &[disabled] {
+          /* Its own attribute, or a disabled fieldset around it (which does not disable a link). */
+          &[disabled],
+          &:where(:not([href])):disabled {
             --tp-button-color: var(--tp-button-disabled-color);
             --tp-button-contrast-color: color-mix(in oklab, var(--tp-calc-contrast-color) 50%, transparent);
             pointer-events: none;
@@ -336,9 +342,9 @@ export class ButtonElement extends ShadeMixerLitElement {
   private static readonly semantics: Record<ButtonMode, (el: ButtonElement) => ButtonSemantics> = {
     button: el => ({
       role: "button",
-      ariaDisabled: String(el.disabled),
+      ariaDisabled: String(el.#inert),
       ariaPressed: el.pressed?.toString() ?? null,
-      tabindex: el.disabled ? "-1" : "0",
+      tabindex: el.#inert ? "-1" : "0",
       formType: el.type,
       anchor: { href: undefined, role: undefined, ariaDisabled: undefined },
     }),
@@ -453,6 +459,9 @@ export class ButtonElement extends ShadeMixerLitElement {
     super();
     this.#internals = this.attachInternals();
     this.#internals.role = "button";
+    // The host's first click listener, also for clicks on the content: a disabled button lets no other one run.
+    this.addEventListener("click", this.#handleClick, { capture: true });
+    new KeyboardActivation(this);
   }
 
   /** The form this button is associated with, if any. Mirrors `HTMLButtonElement.form`. */
@@ -463,6 +472,19 @@ export class ButtonElement extends ShadeMixerLitElement {
   /** Called by the browser when the form owner changes; the update lets the implicit submission follow it. */
   formAssociatedCallback(): void {
     this.requestUpdate();
+  }
+
+  /** Called by the browser when the button, or a fieldset around it, is disabled or enabled. */
+  formDisabledCallback(): void {
+    this.requestUpdate();
+  }
+
+  /**
+   * Whether the button does nothing: `disabled`, or inside a disabled `<fieldset>`. `:disabled` also
+   * matches the button's own attribute, which follows the property only after an update.
+   */
+  get #inert(): boolean {
+    return this.disabled || (!this.hasAttribute("disabled") && this.mode === "button" && this.matches(":disabled"));
   }
 
   /** `button` without {@link href}, `link` with it. */
@@ -480,14 +502,6 @@ export class ButtonElement extends ShadeMixerLitElement {
     // Before the first render, which is a microtask away: the button can take the focus (`focus()`,
     // `autofocus` in a dialog opened in the same task) as soon as it is in the document.
     this.#applyHostSemantics();
-    this.addEventListener("click", this.#handleClick);
-    this.addEventListener("keydown", this.#handleKeydown);
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.removeEventListener("click", this.#handleClick);
-    this.removeEventListener("keydown", this.#handleKeydown);
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -515,30 +529,22 @@ export class ButtonElement extends ShadeMixerLitElement {
   }
 
   #handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
+    if (this.#inert) {
       event.preventDefault();
       event.stopImmediatePropagation();
 
       return;
     }
 
-    const form = this.#internals.form;
-
-    if (!form) return;
-    ButtonElement.formActions[this.#semantics.formType]?.(form, this);
+    afterDispatch(event, this.#activate);
   };
 
-  /**
-   * `Space` / `Enter` on the host itself click it, as on a native button. Keys from inside it
-   * (the link's anchor, which handles `Enter` natively) are left alone.
-   */
-  #handleKeydown = (event: KeyboardEvent): void => {
-    if (this.disabled || event.composedPath()[0] !== this) return;
+  /** Submits or resets the form. The state is read here: a listener of the click may have changed it. */
+  #activate = (): void => {
+    const form = this.#internals.form;
 
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      this.click();
-    }
+    if (!form || this.#inert) return;
+    ButtonElement.formActions[this.#semantics.formType]?.(form, this);
   };
 
   protected override render() {

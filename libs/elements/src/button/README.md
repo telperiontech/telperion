@@ -9,6 +9,7 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 - The submitter of its form, like a native button: `name` / `value` and the `form*` attributes work, and `value` tells which button closed a dialog (see [The submitter](#the-submitter))
 - Tab-selectable out of the box (`tabindex="0"`, set as soon as it is connected, so `focus()` and `autofocus` work before the first render); `disabled` removes it from the tab order and blocks click + keyboard activation
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
+- Submits or resets after all `click` listeners, so `preventDefault()` in any of them stops it (see [Activation](#activation))
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
 - Announces `role="button"` and toggles `aria-disabled` automatically
 - Link mode through `href`: a real `<a href>` wraps the content, so it navigates like any link (middle-click, open in new tab, status bar URL, `target` / `rel` / `download`) and looks like any `<tp-button>` (see [Links](#links))
@@ -210,6 +211,18 @@ tp-button[color="danger"][disabled] {
 }
 ```
 
+## Activation
+
+A press does what it does on a native button, in the same order:
+
+- The form is submitted or reset after **every** `click` listener has run, on the button, its content and its ancestors. `event.preventDefault()` in any of them stops it, and what they change counts: a listener that sets `disabled`, changes `type` or removes the button prevents the submission.
+- `Enter` clicks when it is pressed, `Space` when it is released: once however long it is held, and not at all when the button loses the focus first. `preventDefault()` on the `keydown` (or the `keyup` of `Space`) prevents the click.
+- Inside a `<fieldset disabled>` the button is disabled as with its own `disabled` attribute: look, tab order, `aria-disabled` and activation. The `disabled` property stays `false`. A link (`href`) is not affected, like `<a>`.
+
+The submission is part of the same task as the `click` (after `button.click()` returns it has happened). Only when a listener calls `stopPropagation()` it follows in a task of its own right after. A `click` listener that stops the event in the *capture* phase, above the button, keeps it from the button altogether, and nothing is submitted.
+
+In a test, send `keydown` **and** `keyup` for `Space`.
+
 ## Form participation
 
 `<tp-button>` is a form-associated custom element (`static formAssociated = true`). Place it inside a `<form>` and the relevant `type` triggers the same behaviour as a native button:
@@ -292,7 +305,7 @@ With `href`, `<tp-button>` is a link that looks like a button. Use it for naviga
 
 - The element exposes `role="button"` through `ElementInternals`; with `href` it is a link instead, through a real `<a href>` (see [Links](#links)).
 - Disabled buttons set `aria-disabled="true"` and receive `tabindex="-1"`, so screen readers and keyboard users skip them.
-- Activation via `Space` and `Enter` matches native button behaviour and dispatches a regular `click` event.
+- Activation via `Space` and `Enter` matches native button behaviour and dispatches a regular `click` event (see [Activation](#activation)).
 - `pressed` makes it a toggle button: `aria-pressed` comes through `ElementInternals` (`true` / `false`, none while `pressed` is `null`). The button does not flip it; set it from your state, e.g. on `click` (see [Toggle buttons](#toggle-buttons)).
 - `Enter` in a text field submits the form through its first submit button, as with native buttons (see [Implicit submission](#implicit-submission-enter-in-a-field)).
 

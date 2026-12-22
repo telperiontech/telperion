@@ -128,8 +128,8 @@ describe("<tp-dialog> with slotted forms", () => {
   });
 
   describe("submitted by <tp-button>", () => {
-    const pressKey = (target: Element, key: string): boolean =>
-      target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    const pressKey = (target: Element, key: string): void =>
+      ["keydown", "keyup"].forEach(type => target.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true })));
     const question = `
       <tp-dialog open>
         <form method="dialog">
