@@ -1,0 +1,106 @@
+{
+  "name": "switchyard-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/switchyard/ui/src",
+  "prefix": "app",
+  "projectType": "application",
+  "tags": [
+    "scope:switchyard",
+    "framework:angular"
+  ],
+  "implicitDependencies": [
+    "nx-utils"
+  ],
+  "metadata": {
+    "description": "Switchyard's admin UI. Built into apps/switchyard/internal/web/dist, where the Go binary embeds it (go:embed)."
+  },
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": [
+        "{workspaceRoot}/apps/switchyard/internal/web/dist"
+      ],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": {
+          "base": "apps/switchyard/internal/web/dist",
+          "browser": ""
+        },
+        "index": "apps/switchyard/ui/src/index.html",
+        "browser": "apps/switchyard/ui/src/main.ts",
+        "tsConfig": "apps/switchyard/ui/tsconfig.app.json",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/switchyard/ui/public"
+          }
+        ],
+        "styles": [
+          "apps/switchyard/ui/src/styles.scss"
+        ]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "700kB",
+              "maximumError": "1MB"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kB",
+              "maximumError": "8kB"
+            }
+          ],
+          "outputHashing": "all",
+          "optimization": {
+            "scripts": true,
+            "styles": {
+              "minify": true,
+              "inlineCritical": false
+            },
+            "fonts": true
+          }
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "check-budget": {
+      "executor": "@telperion/nx-utils:gzip-budget",
+      "dependsOn": [
+        "build"
+      ],
+      "options": {
+        "outputPath": "apps/switchyard/internal/web/dist",
+        "maximumError": "300kB"
+      }
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 10507,
+        "proxyConfig": "apps/switchyard/ui/proxy.conf.json"
+      },
+      "configurations": {
+        "development": {
+          "buildTarget": "switchyard-ui:build:development"
+        },
+        "production": {
+          "buildTarget": "switchyard-ui:build:production"
+        }
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config apps/switchyard/ui/vitest.config.ts"
+      }
+    }
+  }
+}
