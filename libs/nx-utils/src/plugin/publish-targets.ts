@@ -16,7 +16,7 @@ export interface PublishedPackage {
  * The standard publish chain of a library:
  *
  * - `publish`: `publish/prepare`, then `publish/to-npm`
- * - `publish/prepare`: build, copy the files, fill `package.json` with `$PACKAGE_VERSION`, verify the exports and file names
+ * - `publish/prepare`: build, copy the files, fill `package.json` (its version from `PACKAGE_VERSION`), verify the exports and file names
  * - `publish/to-npm`: `npm publish --access public` in the output folder
  *
  * A project's project.json targets are merged over these, so it only states what differs.
@@ -38,7 +38,7 @@ export function publishTargets({ name, outputPath, files }: PublishedPackage, bu
         commands: [
           run(buildTarget),
           run('publish/prepare/copy'),
-          `${run('publish/prepare/fill-package-json')} --packageVersion=$PACKAGE_VERSION`,
+          run('publish/prepare/fill-package-json'),
           run('publish/verify-exports'),
           run('publish/verify-file-names'),
         ],

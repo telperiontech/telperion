@@ -85,7 +85,7 @@ export interface FillPackageJsonExecutorSchema {
   /** Directory where the package.json will be written (relative to workspace root). */
   outputPath: string;
 
-  /** Package version. Overrides the value in the project package.json. */
+  /** Package version. Default: the `PACKAGE_VERSION` environment variable, else the project package.json's version. */
   packageVersion?: string;
 
   /**

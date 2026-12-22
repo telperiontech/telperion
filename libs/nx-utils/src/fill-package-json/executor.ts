@@ -58,14 +58,14 @@ async function fillPackageJson(options: FillPackageJsonExecutorSchema, context: 
 
   unresolved.forEach((dep) => log.warn(`unresolved '*' version for ${dep}`));
 
-  if (options.packageVersion) log.info(`version set to ${options.packageVersion}`);
-
   const filled = await withExports(applyReleaseFields(inheritRootFields(versioned, rootPkg), options), popOpts, {
     outputPath,
     projectName,
     declared,
   });
   const pkg = cdnFields(options.topLevelFields === false ? filled : topLevelFields(filled), options.cdn);
+
+  log.info(`version ${pkg.version}`);
 
   await assertExportsValid(pkg.exports, declared, outputPath);
   await mkdir(outputPath, { recursive: true });

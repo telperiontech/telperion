@@ -15,7 +15,7 @@
 }
 ```
 
-- `packageVersion` usually comes from the release tag: `nx run my-lib:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION`
+- `packageVersion` defaults to the `PACKAGE_VERSION` environment variable, which a release workflow sets from the tag; without it the project's own version stays
 - `populateExports: "auto"` (the default) reads the build manifest of [`ts-builder`](/nx-utils/guides/ts-builder) when there is one, and otherwise the entries listed in the project's `_exports` property, with the `templates` for their file names. `false` or `"skip"` leave `exports` as it is
 - Conditions are always written in the order Node and bundlers expect (`types`, `import`, `require`, `browser`, `node`, `script`, `default`), with `.d.cts` types for `require`; the executor fails on a map that breaks it
 - It fails when an `_exports` entry is missing from the written map, or an export points at a file that is not in the output, so `_exports` is a contract [`verify-exports`](/nx-utils/guides/verify-exports) can rely on

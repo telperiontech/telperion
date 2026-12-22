@@ -10,7 +10,7 @@
     },
     "packageVersion": {
       "type": "string",
-      "description": "Package version. Overrides whatever is in the project package.json.",
+      "description": "Package version. Default: the PACKAGE_VERSION environment variable, else the version in the project package.json.",
       "nullable": true
     },
     "sideEffects": {

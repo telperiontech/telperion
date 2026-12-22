@@ -2,9 +2,11 @@
 
 # @telperion/nx-utils
 
-Nx executors for monorepo projects
+Build and publish TypeScript libraries with Nx: inferred publish targets, a correct exports map, and checks that catch broken packages before they reach npm
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nx-utils
+
+Keywords: nx, nx-plugin, nx-executor, monorepo, typescript, library, rollup, build, publish, npm, package-json, exports
 
 ## Nx executors (`@telperion/nx-utils:<name>`)
 
