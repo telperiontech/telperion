@@ -1,0 +1,17 @@
+// The app's theme: its colours, and every shade of them from @telperion/palette. In the dark scheme
+// the palette swaps its ends, so `bg-white text-black` is a dark page there and no class needs a
+// `dark:` twin.
+@use "../../../../../libs/palette/src" as palette;
+@use "colors";
+@import "tailwindcss" source(none);
+
+@theme {
+  // Only this palette: Tailwind's own colours do not exist.
+  --color-#{"*"}: initial;
+
+  @include palette.palette(colors.$colors, colors.$black, colors.$white, $prefix: "color", $mode: runtime, $dark: colors.$dark);
+
+  // Embedded with the app (@fontsource-variable), no font CDN.
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

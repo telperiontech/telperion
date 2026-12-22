@@ -1,0 +1,59 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "switchyard",
+  "projectType": "application",
+  "tags": [
+    "docker",
+    "go",
+    "scope:switchyard",
+    "github-actions",
+    "self-hosted"
+  ],
+  "implicitDependencies": [
+    "switchyard-ui",
+    "go-kit",
+    "runner-route",
+    "ng-pack",
+    "ng-ui"
+  ],
+  "metadata": {
+    "description": "Switchyard: panel for self-hosted GitHub Actions runners, and the agent that reports each machine. Go, with the switchyard-ui Angular app embedded in the server; built and tested in Docker. The repo root is passed as the 'workspace' build context."
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build --build-context workspace=../.. -t telperiontech/switchyard:latest .",
+        "cwd": "apps/switchyard"
+      }
+    },
+    "agents": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build --build-context workspace=../.. --target agents --output dist/agents .",
+        "cwd": "apps/switchyard"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build --build-context workspace=../.. --target test --progress plain .",
+        "cwd": "apps/switchyard"
+      }
+    },
+    "demo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker run --rm -p 127.0.0.1:10508:7801 -p 127.0.0.1:10509:7800 -p 127.0.0.1:10510:7802 -e SWITCHYARD_DEMO=true -e SWITCHYARD_ADMIN_PASSWORD=change-me-please telperiontech/switchyard:latest",
+        "cwd": "apps/switchyard"
+      }
+    },
+    "rss-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash test/rss/run.sh",
+        "cwd": "apps/switchyard"
+      }
+    }
+  }
+}

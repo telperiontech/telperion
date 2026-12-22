@@ -263,6 +263,13 @@ Multi-tenant gateway for frp. One frps is shared by many clients, and each clien
 
 **Highlights**: Per-client tokens, Host patterns like `*.{client}.<zone>`, Fast revocation, Caddy on-demand TLS, SQLite, amd64/arm64
 
+#### [switchyard](apps/switchyard)
+[![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-switchyard-blue)](https://github.com/telperiontech/telperion/pkgs/container/switchyard)
+
+Self-hosted panel for people who run GitHub Actions jobs on a few machines of their own: which machine is up, how full it is and what it runs on, live. A small agent on each machine reports its job slots and power state, and `runner-route` can route by the result.
+
+**Highlights**: Works with autoscaled runners, Agent for macOS, Linux and Windows, Status endpoint for runner-route, Prometheus metrics, SQLite, amd64/arm64
+
 #### [runner-route](actions/runner-route)
 
 Composite GitHub Action that picks where a later job runs: the first self-hosted target of a profile with an online, idle runner (and, optionally, a fresh status endpoint passing a jq rule), else a fallback such as `ubuntu-latest`. Use it as `telperiontech/telperion/actions/runner-route@runner-route-v<version>`.
@@ -388,6 +395,7 @@ telperion/
 │   ├── beacon/                # Release lifecycle panel (Go)
 │   ├── docker-frp/            # FRP Docker image
 │   ├── frp-gate/              # Multi-tenant frp gateway (Go)
+│   ├── switchyard/            # Panel for self-hosted runners, and its agent (Go)
 │   └── osw/                   # osw web apps (shell, home)
 ├── actions/
 │   └── runner-route/          # GitHub Action: pick a self-hosted runner or a fallback
@@ -440,7 +448,7 @@ Each package carries its own `LICENSE` file, which takes precedence. Packages wi
 | License | Packages |
 | --- | --- |
 | [MIT](LICENSE) | All libraries in `libs/` except `go-kit`, plus `apps/auto-proxy`, `apps/osw` and `actions/` |
-| [Apache-2.0](apps/frp-gate/LICENSE) | `apps/beacon`, `apps/docker-frp`, `apps/frp-gate`, `libs/go-kit` |
+| [Apache-2.0](apps/frp-gate/LICENSE) | `apps/beacon`, `apps/docker-frp`, `apps/frp-gate`, `apps/switchyard`, `libs/go-kit` |
 
 ---
 

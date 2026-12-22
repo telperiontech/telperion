@@ -1,0 +1,12 @@
+<section class="mx-auto mt-12 max-w-sm rounded-lg border border-neutral-120 bg-white p-6 sm:mt-24">
+  <h1 class="mb-4 text-lg font-semibold">Log in to Switchyard</h1>
+  <form class="flex flex-col gap-4" (tngValidSubmit)="login.run($event)">
+    <tui-field label="Admin password">
+      <input type="password" name="password" ngModel required autocomplete="current-password" />
+    </tui-field>
+    <tp-button type="submit" color="primary" [disabled]="login.pending()">Log in</tp-button>
+    @if (login.message(); as message) {
+      <p class="text-sm text-danger-700" role="alert">{{ message }}</p>
+    }
+  </form>
+</section>

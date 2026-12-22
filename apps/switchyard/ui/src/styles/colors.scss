@@ -1,0 +1,12 @@
+// The palette's config, read by theme.scss and by colors.spec.ts, which checks that every text
+// colour is readable in both schemes.
+$colors: (
+  primary: #2e83b5,
+  secondary: #1f8a8a,
+  success: #1f8a4c,
+  warning: #d98a1f,
+  danger: #d0312d,
+);
+$black: #12171d;
+$white: #ffffff;
+$dark: swap-ends;

@@ -1,0 +1,37 @@
+@use "styles/theme";
+@use "@fontsource-variable/inter/index.css" as inter;
+
+// @telperion/ng-ui and @telperion/elements use Tailwind utilities, so their sources are scanned too.
+@source "./";
+@source "../../../../libs/ng-ui/form";
+@source "../../../../libs/elements/src/icon/icon-element.ts";
+
+// @telperion/elements' names on the theme's colours. Unlayered, so it wins over the elements' defaults.
+:root {
+  --tp-color-white: var(--color-white);
+  --tp-color-black: var(--color-black);
+  --tp-color-contrast: var(--color-black);
+  --tp-color-primary: var(--color-primary);
+  --tp-color-secondary: var(--color-secondary);
+  --tp-color-success: var(--color-success);
+  --tp-color-warning: var(--color-warning);
+  --tp-color-danger: var(--color-danger);
+  --tp-color-neutral: var(--color-neutral);
+  --tui-field-background: var(--color-white);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-neutral-30 font-sans text-black;
+  }
+}
+
+@layer components {
+  tp-button {
+    @apply rounded-md text-sm font-medium whitespace-nowrap;
+  }
+}
