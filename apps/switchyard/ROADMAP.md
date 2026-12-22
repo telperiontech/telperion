@@ -1,0 +1,45 @@
+# Switchyard roadmap
+
+Phases for the [Switchyard design](DESIGN.md). Each one ends with a tagged image that runs in a real
+setup before the next begins. Phases 0-2 are the first useful product.
+
+## Phase 0: groundwork
+
+- `libs/go-kit/githubapp`, moved out of Beacon; Beacon switches to it with its tests unchanged.
+- App skeleton: `go.mod`, `serve` and `healthcheck`, Dockerfile, Nx project, publish workflow,
+  licence (Apache-2.0, as frp-gate and Beacon), dev ports.
+- **Check:** an App with only Actions and Metadata read, installed on an organization and on a
+  personal account, can list runs and jobs of private repos in both.
+
+## Phase 1 (0.1): machines
+
+- `switchyard agent` with runscaler and power; binaries for macOS, Linux and Windows.
+- YAML config, reports, `machine_states`, `/status/<machine>.json`, `/metrics`.
+- UI: login and the machine cards, live.
+- Demo mode with made-up machines and jobs, also used for UI work and screenshots.
+
+Value: which machine is up, and how full it is.
+
+## Phase 2 (0.2): jobs
+
+- Collector, first read of 30 days, label matching.
+- UI: running jobs on the cards, the queue, history.
+- Job metrics and example alert rules.
+- **Measure:** idle RSS and GitHub requests per hour with about 15 repos.
+
+Value: what runs where, what waits.
+
+## Phase 3 (0.3): use, and the switch of runner-route
+
+- The use page.
+- `runner-route` reads its status from Switchyard. The old status endpoints stay for two weeks as
+  the way back: only `status.url` changes.
+- **Check:** stop Switchyard, start a job, and see that the fallback is what the design says.
+
+Value: how well the machines are used, and one status path less to maintain.
+
+## Phase 4: later, if wanted
+
+- `runner-route` reports its decisions; the job page shows why a machine was chosen.
+- Webhooks that wake a poll.
+- More capacity sources; fixed runners.
