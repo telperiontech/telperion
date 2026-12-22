@@ -4,6 +4,7 @@
 // @telperion/ng-ui and @telperion/elements use Tailwind utilities, so their sources are scanned too.
 @source "./";
 @source "../../../../libs/ng-ui/form";
+@source "../../../../libs/ng-ui/pager";
 @source "../../../../libs/elements/src/icon/icon-element.ts";
 
 // @telperion/elements' names on the theme's colours. Unlayered, so it wins over the elements' defaults.

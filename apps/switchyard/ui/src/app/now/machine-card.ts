@@ -1,8 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
 import '@telperion/elements/date';
 import '@telperion/elements/icon';
 
-import { Machine, Power, Presence } from '../core/api';
+import { Job, Machine, Power, Presence } from '../core/api';
+import { RunningJobs } from './running-jobs';
 import { SlotBar } from './slot-bar';
 
 /** How a state is worded, and its text colour. Its icon has the state's name. */
@@ -11,10 +13,10 @@ interface Wording {
   colour: string;
 }
 
-/** One machine: whether it is there, how full it is, and what it runs on. */
+/** One machine: whether it is there, how full it is, what runs on it, and its power. */
 @Component({
   selector: 'app-machine-card',
-  imports: [SlotBar],
+  imports: [NgTemplateOutlet, RunningJobs, SlotBar],
   templateUrl: './machine-card.html',
   host: { class: 'flex flex-col rounded-lg border border-neutral-120 bg-white p-4 sm:p-5' },
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -28,6 +30,17 @@ export class MachineCard {
   };
 
   readonly machine = input.required<Machine>();
+  /** Its running jobs, of the repos the server watches; undefined when it reads no jobs. */
+  readonly jobs = input<Job[]>();
+
+  /** A machine can be busy with jobs of repos that are not watched. */
+  protected readonly visible = computed(() => {
+    const visible = this.jobs()?.length;
+
+    return this.machine().presence === 'online' && visible !== undefined && visible !== this.machine().busy
+      ? `${this.machine().busy} busy, ${visible} visible`
+      : null;
+  });
 
   protected readonly presence = computed(() => MachineCard.PRESENCES[this.machine().presence]);
 
