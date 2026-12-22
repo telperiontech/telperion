@@ -26,10 +26,17 @@ Value: which machine is up, and how full it is.
 
 ## Phase 2 (0.2): jobs
 
+Built and tested against a made-up GitHub, not released yet.
+
 - Collector, first read of 30 days, label matching.
 - UI: running jobs on the cards, the queue, history. Demo mode gets made-up jobs.
 - Job metrics and example alert rules.
-- **Measure:** idle RSS and GitHub requests per hour with about 15 repos.
+- **Measured** with 15 made-up repos: at most 25 MB RSS while the first 30 days are read, 20 MB at
+  the end. An hour without jobs makes 1,272 requests, 12 of which count against the limit; an hour
+  with 30 runs of 3 jobs makes 2,032, of which 172 count.
+- **Still to check,** with the real App on an organization and on a personal account: private repos
+  can be read, unchanged answers stay `304` after the hourly token changes, and a waiting job shows
+  up in the queue with the right age.
 
 Value: what runs where, what waits.
 

@@ -14,7 +14,7 @@ machines:
     labels: [self-hosted, router]
     role: router # runs runner-route's short jobs: no agent, no token
 
-# How long the machines' history is kept.
+# How long the history of machines and jobs is kept.
 history_days: 30
 
 # The GitHub accounts whose jobs are shown; without this part only the machines

@@ -1,23 +1,23 @@
 # Switchyard
 
 A small self-hosted panel for people who run GitHub Actions jobs on a few machines of their own. It
-shows which machine is up, how full it is and what it runs on, live. It also serves the machine
-status that [`runner-route`](../../actions/runner-route) routes jobs by. See the
+shows which machine is up, how full it is, which jobs run on it, what waits for a runner and what
+ran before, live. It also serves the machine status that [`runner-route`](../../actions/runner-route) routes jobs by. See the
 [design](DESIGN.md) and the [roadmap](ROADMAP.md).
 
-**Status: phase 1 (machines).** Jobs from GitHub (what runs where, what waits) are the next phase.
+**Status: phase 2 (machines and jobs).** How well the machines are used over time is the next phase.
 
 There are two programs, released together under one tag:
 
-- **`switchyard`**, the server: one Go binary with the UI inside, and a SQLite file. It idles at
-  about 12 MB of memory.
+- **`switchyard`**, the server: one Go binary with the UI inside, and a SQLite file. It needs
+  about 12 MB of memory for the machines alone, and about 20 MB with the jobs of 15 repos.
 - **`switchyard-agent`**, on each machine: reads the busy job slots from
   [runscaler](https://github.com/ysya/runscaler) and the power state from the operating system, and
   reports them every 15 s. It connects out, so the machine needs no open port.
 
 ## Try it
 
-Demo mode has made-up machines and needs no config:
+Demo mode has made-up machines and jobs, and needs no config:
 
 ```sh
 docker run --rm -p 127.0.0.1:7801:7801 \
@@ -58,18 +58,66 @@ machines:
     labels: [self-hosted, router]
     role: router
 
+github:
+  - owner: your-org
+    app_id: 123456
+    private_key_file: /run/secrets/github-your-org.pem
+  - owner: alice
+    app_id: 234567
+    private_key_file: /run/secrets/github-alice.pem
+
 history_days: 30
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `machines.<name>` | Lowercase letters, digits, `-` and `_`. Also the name in the status URL and the metrics. |
+| `machines.<name>` | Lowercase letters, digits, `-` and `_`. Also the name in the status URL and the metrics. `hosted` and `unknown` are taken. |
 | `labels` | The labels workflows use in `runs-on`. One of them must be the machine's own: two machines whose labels cover each other are an error. |
 | `token_env` / `token_file` | Where this machine's agent token is, never the token itself. At least 24 characters, one per machine: `openssl rand -hex 32`. |
-| `role: router` | The machine that runs `runner-route`'s own short jobs. It has no agent and no token, and is not shown yet. |
-| `history_days` | How long the machines' history is kept. Default 30. |
+| `role: router` | The machine that runs `runner-route`'s own short jobs. It has no agent, no token and no card, and its jobs are left out of the totals. |
+| `github` | The accounts whose jobs are shown, see [below](#jobs-from-github). Without it Switchyard shows the machines only. |
+| `github[].owner` | The organization or personal account. Only this account's installation of the App is read. |
+| `github[].app_id` | The App's id. Two accounts may name the same App. |
+| `github[].private_key_file` / `private_key_env` | Where the App's private key (PEM) is, never the key itself. |
+| `history_days` | How long the history of machines and jobs is kept, and how far back the first read of the jobs goes. Default 30. |
 
 The file is read at the start. A mistake stops the start, with every problem listed.
+
+### Jobs from GitHub
+
+Switchyard reads jobs through a GitHub App that can only read. Create one **on each account** whose
+repos it should show: a private App can only be installed on the account that owns it, and a public
+one could be installed by anybody.
+
+1. Open the new App form:
+   - organization: `https://github.com/organizations/<your-org>/settings/apps/new` (as an owner);
+   - personal account: <https://github.com/settings/apps/new>.
+2. Give it a name (unique on GitHub) and any homepage URL. Under **Webhook**, untick **Active**.
+3. Under **Repository permissions**, set **Actions** to **Read-only**. **Metadata** becomes read-only
+   by itself. Leave everything else at "No access".
+4. Under **Where can this GitHub App be installed?**, choose **Only on this account**. Create it.
+5. Note the **App ID**, and generate a **private key**: the browser downloads a `.pem` file. Move it
+   to the server and delete the download.
+6. Open **Install App** and install it on the account, for all or for selected repos. **The repos it
+   is installed on are the repos Switchyard shows.** Later changes show up within 10 minutes.
+7. Add the account to `github` in `switchyard.yaml`, make the key readable for the container's user
+   (id 65532), and restart Switchyard.
+
+The first read of the last 30 days runs in the background, the newest first, and takes minutes to
+hours, depending on the number of runs. The page works meanwhile and says how far it is.
+
+- **How fresh:** a repo with unfinished runs is read every 15 s, a quiet one every minute, and all of
+  them at once when a machine's busy slots go up.
+- **Cost:** GitHub allows an App at least 5,000 requests an hour per account, and does not count the
+  ones that find nothing new. With 15 made-up repos an hour without jobs counted 12 requests, and an
+  hour with 30 runs of 3 jobs 172. When little is left, Switchyard asks less often.
+- **Which machine:** a job belongs to the one machine that has all of its labels. If none or several
+  have them, it is listed under "unknown machine". Correcting the labels in the config corrects the
+  history too.
+- A machine can be busier than the jobs on its card: it also runs jobs of repos the App is not
+  installed on.
+- Archived repos are not read. If a repo has more than 1,000 runs in one day, the history has only
+  1,000 of them.
 
 ### Settings
 
@@ -77,12 +125,13 @@ The file is read at the start. A mistake stops the start, with every problem lis
 | --- | --- | --- |
 | `SWITCHYARD_ADMIN_PASSWORD` / `_FILE` | (required) | Admin password, at least 12 characters |
 | `SWITCHYARD_CONFIG` | `/config/switchyard.yaml` | The config file |
-| `SWITCHYARD_DB` | `/data/switchyard.db` | SQLite database; losing it loses only history and sessions |
+| `SWITCHYARD_DB` | `/data/switchyard.db` | SQLite database; losing it loses only history (jobs are read again) and sessions |
 | `SWITCHYARD_AGENTS_ADDR` | `:7800` | Agents listener |
 | `SWITCHYARD_ADMIN_ADDR` | `:7801` | Admin listener |
 | `SWITCHYARD_INTERNAL_ADDR` | `:7802` | Internal listener |
 | `SWITCHYARD_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
-| `SWITCHYARD_DEMO` | `false` | Made-up machines; no config file, nothing kept |
+| `SWITCHYARD_DEMO` | `false` | Made-up machines and jobs; no config file, nothing kept |
+| `SWITCHYARD_GITHUB_API` | `https://api.github.com` | GitHub's API; for tests. GitHub Enterprise Server is untested |
 | `GOMEMLIMIT` | `40MiB` | Go's soft memory limit; set in the image |
 
 Backup, while it runs: `docker exec switchyard switchyard backup - > copy.db`
@@ -157,10 +206,17 @@ the two on the same host.
 | `switchyard_machine_online` | `machine` | 1 while it reports, 0 when it stopped |
 | `switchyard_machine_busy` | `machine` | Busy job slots, while online |
 | `switchyard_machine_capacity` | `machine` | Job slots, while online |
+| `switchyard_jobs_queued` | `machine` | Jobs that wait for a runner |
+| `switchyard_oldest_queued_seconds` | `machine` | How long the longest waiting job has waited; 0 when none waits |
+| `switchyard_jobs_total` | `machine`, `conclusion` | Jobs that ended since the server's start, without `runner-route`'s own |
+| `switchyard_github_last_success_seconds` | | Seconds since GitHub was last read, for the account where that is longest ago |
 | `switchyard_build_info` | `version` | Always 1 |
 
 For the first minute after a start, a machine that was not heard from yet has no
 `switchyard_machine_online`, so a restart raises no alert.
+
+The job metrics exist only with `github` in the config. Their `machine` can also be `hosted`
+(GitHub-hosted) or `unknown`. No metric names a repo.
 
 ```yaml
 groups:
@@ -176,6 +232,16 @@ groups:
         for: 10m
         annotations:
           summary: "The autoscaler on {{ $labels.machine }} does not answer, or allows no jobs"
+      - alert: RunnerJobWaitsTooLong
+        expr: switchyard_oldest_queued_seconds > 1800
+        for: 5m
+        annotations:
+          summary: "A job for {{ $labels.machine }} has waited for {{ $value | humanizeDuration }}"
+      - alert: SwitchyardGitHubStale
+        expr: switchyard_github_last_success_seconds > 900
+        for: 5m
+        annotations:
+          summary: "Switchyard has not read GitHub for {{ $value | humanizeDuration }}; its jobs are old"
 ```
 
 ## Development
@@ -187,13 +253,16 @@ pnpm nx run switchyard:test        # UI build, go vet, go test, contract test
 pnpm nx run switchyard:build       # the image
 pnpm nx run switchyard:demo        # the image in demo mode, admin on http://localhost:10508
 pnpm nx run switchyard-ui:serve    # UI dev server on http://localhost:10507, API from the demo
-pnpm nx run switchyard:rss-check   # a minute of reports; fails above 64 MB
+pnpm nx run switchyard:rss-check   # a minute of reports and jobs; fails above 64 MB
 pnpm nx run switchyard:agents      # the agent for every system, in dist/agents
 ```
 
 The contract test ([`test/contract`](test/contract)) runs the real `runner-route` action against the
 server's status answers. It needs bash, curl and jq, and is skipped on Windows; the Docker target
 always runs it.
+
+No test needs GitHub: [`githubtest`](internal/github/githubtest) is a made-up one, and
+[`test/fakegithub`](test/fakegithub) serves it to a running server (`SWITCHYARD_GITHUB_API`).
 
 The name appears to users in the UI's title and header, the environment variables, the metric names
 and the image. Of the code only the Go module path, the commands and the Nx projects carry it.
