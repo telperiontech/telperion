@@ -16,3 +16,11 @@ machines:
 
 # How long the machines' history is kept.
 history_days: 30
+
+# The GitHub accounts whose jobs are shown; without this part only the machines
+# are. One entry per organization or personal account, each with the read-only
+# App that is installed on it (see the README). Mount the key into the container.
+# github:
+#   - owner: your-org
+#     app_id: 123456
+#     private_key_file: /run/secrets/github-app.pem

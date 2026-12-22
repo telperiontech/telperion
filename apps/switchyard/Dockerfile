@@ -46,6 +46,17 @@ COPY internal ./internal
 COPY test ./test
 COPY examples ./examples
 
+# A made-up GitHub for the memory check (test/rss):
+#   docker build --build-context workspace=../.. --target fake-github .
+FROM src AS fake-github-build
+RUN CGO_ENABLED=0 go build -o /out/fakegithub ./test/fakegithub
+
+FROM scratch AS fake-github
+COPY --from=fake-github-build /out/fakegithub /fakegithub
+EXPOSE 7900
+USER 65532:65532
+ENTRYPOINT ["/fakegithub"]
+
 FROM src AS server-src
 COPY --from=ui /workspace/apps/switchyard/internal/web/dist ./internal/web/dist
 

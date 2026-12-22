@@ -122,6 +122,7 @@ func (d *Jobs) step(ctx context.Context, reports map[string]machines.Report, now
 		running[name] = r.Busy - hidden[name]
 	}
 	board := d.Board.Now()
+	first := len(board.Running) == 0 // they have been at it for a while
 	var changed []jobs.Job
 	for _, place := range Places().Places() {
 		at := func(p jobs.Placed) bool { return p.Place != place }
@@ -136,7 +137,12 @@ func (d *Jobs) step(ctx context.Context, reports map[string]machines.Report, now
 			if len(queued) > 0 {
 				j, queued = queued[0].Job, queued[1:]
 			}
-			d.start(&j, now.Add(-time.Duration(d.rand.IntN(15))*time.Second))
+			started := now.Add(-time.Duration(d.rand.IntN(15)) * time.Second)
+			if first {
+				started = now.Add(-time.Duration(d.rand.IntN(600)) * time.Second)
+				j.Created = started.Add(-20 * time.Second)
+			}
+			d.start(&j, started)
 			changed = append(changed, j)
 		}
 		for n := len(queued); n < waiting[place]; n++ {
