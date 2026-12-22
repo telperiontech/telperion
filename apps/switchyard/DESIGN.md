@@ -62,7 +62,9 @@ tunnel.
 
 ## Agent
 
-The same binary, started as `switchyard agent`. Every 15 s it posts one report:
+A program of its own, `switchyard-agent`: a laptop does not need the server's UI and database. It is
+built from the same Go module and released under the same tag, so the two always match. Every 15 s
+it posts one report:
 
 ```json
 { "power": "ac", "busy": 3, "capacity": 8, "version": "0.1.0" }
@@ -80,7 +82,8 @@ The same binary, started as `switchyard agent`. Every 15 s it posts one report:
 - **Power** is read from the operating system: `pmset` on macOS, `/sys/class/power_supply` on Linux,
   `GetSystemPowerStatus` on Windows. A machine without a battery reports `ac`.
 - **Packaging.** In a container it cannot see a macOS or Windows host's power state. So a release
-  also has plain binaries (macOS, Linux, Windows). Desktops may use the container image.
+  also has plain agent binaries (macOS, Linux, Windows). The container image holds both programs, for
+  machines where the agent may run in a container.
 
 ## Jobs from GitHub
 
@@ -145,6 +148,9 @@ reported gets `404`.
 - the status comes from memory and does not depend on GitHub or on a database read;
 - after a restart it is complete again within one report interval (15 s);
 - moving `runner-route` over is its own phase, after the panel has proved stable.
+
+The JSON is the only contract between the two. `runner-route` keeps working without Switchyard, and
+Switchyard's tests run the real action from `actions/runner-route` against its status answers.
 
 ## Listeners
 
@@ -241,7 +247,8 @@ The README has example alert rules: a job waits too long, a machine is gone, Git
 
 ```
 apps/switchyard/
-  cmd/switchyard      wiring; commands: serve (default), agent, healthcheck, backup
+  cmd/switchyard      the server; commands: serve (default), healthcheck, backup
+  cmd/switchyard-agent  the agent
   internal/agent      capacity source, power per OS, report loop
   internal/machines   last report per machine, online rule, status JSON
   internal/github     App tokens, runs and jobs
@@ -253,6 +260,7 @@ apps/switchyard/
   internal/api        JSON API, SSE
   internal/web        embedded UI
   ui/                 Angular app (Nx project switchyard-ui)
+  examples/           compose file and config
 ```
 
 go-kit gives `envx`, `httpserver`, `health`, `session`, `ratelimit`, `sqlitex`, `promtext` and

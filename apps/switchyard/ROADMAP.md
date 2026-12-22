@@ -5,7 +5,8 @@ setup before the next begins. Phases 0-2 are the first useful product.
 
 ## Phase 0: groundwork
 
-- `libs/go-kit/githubapp`, moved out of Beacon; Beacon switches to it with its tests unchanged.
+- `libs/go-kit/githubapp`, moved out of Beacon; Beacon switches to it with its tests unchanged. Only
+  phase 2 needs it, so it can be built alongside phase 1.
 - App skeleton: `go.mod`, `serve` and `healthcheck`, Dockerfile, Nx project, publish workflow,
   licence (Apache-2.0, as frp-gate and Beacon), dev ports.
 - **Check:** an App with only Actions and Metadata read, installed on an organization and on a
@@ -13,7 +14,7 @@ setup before the next begins. Phases 0-2 are the first useful product.
 
 ## Phase 1 (0.1): machines
 
-- `switchyard agent` with runscaler and power; binaries for macOS, Linux and Windows.
+- `switchyard-agent` with runscaler and power; binaries for macOS, Linux and Windows.
 - YAML config, reports, `machine_states`, `/status/<machine>.json`, `/metrics`.
 - UI: login and the machine cards, live.
 - Demo mode with made-up machines and jobs, also used for UI work and screenshots.
