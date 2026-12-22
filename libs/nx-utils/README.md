@@ -12,6 +12,8 @@ Build and publish TypeScript libraries with Nx: a Rollup library builder, a `pac
 
 Works with Nx 22, 23 and 24.
 
+**Documentation:** [open-source.telperion.tr/nx-utils](https://open-source.telperion.tr/nx-utils): guides and the reference of every executor.
+
 ## Installation
 
 ```bash
