@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/telperiontech/telperion/apps/switchyard/internal/notify"
 )
 
 // Options configure a Registry.
@@ -31,7 +33,7 @@ type Registry struct {
 
 	mu       sync.RWMutex
 	machines map[string]*machine
-	subs     map[chan struct{}]struct{}
+	hub      notify.Hub
 }
 
 type machine struct {
@@ -46,7 +48,7 @@ type machine struct {
 func New(o Options) *Registry {
 	r := &Registry{
 		names: o.Names, onChange: o.OnChange, started: o.Started, now: o.Now,
-		machines: map[string]*machine{}, subs: map[chan struct{}]struct{}{},
+		machines: map[string]*machine{},
 	}
 	if r.now == nil {
 		r.now = time.Now
@@ -84,7 +86,7 @@ func (r *Registry) Report(name string, rep Report) bool {
 		r.onChange(Change{Machine: name, At: now, State: rep.state()})
 	}
 	if !known || *before != rep {
-		r.notify()
+		r.hub.Notify()
 	}
 	return true
 }
@@ -126,7 +128,7 @@ func (r *Registry) settle(name string, m *machine, now time.Time) {
 	}
 	m.shown, m.since = Offline, time.Time{}
 	r.onChange(Change{Machine: name, At: heard.Add(OfflineAfter)})
-	r.notify()
+	r.hub.Notify()
 }
 
 // Settle publishes every machine that has gone silent by now.
@@ -197,29 +199,9 @@ func (r *Registry) Status(name string) (Status, bool) {
 	return Status{Time: m.received.Unix(), Power: m.report.Power, Busy: m.report.Busy, Capacity: m.report.Capacity}, true
 }
 
-// Subscribe returns a channel that gets a value after every visible change,
-// and a function that ends the subscription. Changes a slow reader has not
-// seen yet become one value; it reads the Views anyway.
-func (r *Registry) Subscribe() (<-chan struct{}, func()) {
-	ch := make(chan struct{}, 1)
-	r.mu.Lock()
-	r.subs[ch] = struct{}{}
-	r.mu.Unlock()
-	return ch, func() {
-		r.mu.Lock()
-		delete(r.subs, ch)
-		r.mu.Unlock()
-	}
-}
-
-func (r *Registry) notify() {
-	for ch := range r.subs {
-		select {
-		case ch <- struct{}{}:
-		default:
-		}
-	}
-}
+// Subscribe returns a channel that gets a value after every visible change
+// (notify.Hub).
+func (r *Registry) Subscribe() (<-chan struct{}, func()) { return r.hub.Subscribe() }
 
 // Names are the machines that may report, in the configured order.
 func (r *Registry) Names() []string { return slices.Clone(r.names) }
