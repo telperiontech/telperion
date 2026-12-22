@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"sync"
 	"time"
 
@@ -91,17 +90,4 @@ func (s *Store) Past(ctx context.Context) (map[string]machines.Past, error) {
 		past[name] = p
 	}
 	return past, rows.Err()
-}
-
-// Prune deletes the states that ended before the given time and says how many.
-func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {
-	res, err := s.db.ExecContext(ctx, "DELETE FROM machine_states WHERE until < ?", before.Unix())
-	return affected(res, err)
-}
-
-func affected(res sql.Result, err error) (int64, error) {
-	if err != nil {
-		return 0, err
-	}
-	return res.RowsAffected()
 }

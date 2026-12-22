@@ -130,8 +130,8 @@ func pruneDaily(ctx context.Context, st *store.Store, days int, log *slog.Logger
 	for {
 		if n, err := st.Prune(ctx, time.Now().AddDate(0, 0, -days)); err != nil {
 			log.Error("old history not deleted", "err", err)
-		} else if n > 0 {
-			log.Info("old history deleted", "states", n, "days", days)
+		} else if n != (store.Pruned{}) {
+			log.Info("old history deleted", "states", n.States, "jobs", n.Jobs, "days", days)
 		}
 		select {
 		case <-ctx.Done():
