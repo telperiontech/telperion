@@ -16,7 +16,7 @@
     "package-json",
     "exports"
   ],
-  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nx-utils#readme",
+  "homepage": "https://open-source.telperion.tr/nx-utils",
   "repository": {
     "type": "git",
     "url": "https://github.com/telperiontech/telperion.git",
