@@ -1,0 +1,15 @@
+# The agent in a container, next to runscaler on a Linux machine. On macOS and
+# Windows run the plain binary instead: a container there runs in a VM and
+# cannot see the machine's power state.
+services:
+  switchyard-agent:
+    image: ghcr.io/telperiontech/switchyard:0.1.0
+    entrypoint: ["/usr/local/bin/switchyard-agent"]
+    restart: unless-stopped
+    environment:
+      SWITCHYARD_URL: https://switchyard-agents.example.com
+      SWITCHYARD_AGENT_TOKEN: ${SWITCHYARD_AGENT_TOKEN:?this machine's token}
+      SWITCHYARD_RUNSCALER_URL: http://runscaler:8080/healthz
+    # The image's health check asks the server, which does not run here.
+    healthcheck:
+      disable: true

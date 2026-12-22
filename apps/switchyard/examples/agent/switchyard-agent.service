@@ -1,0 +1,21 @@
+# Linux: /etc/systemd/system/switchyard-agent.service
+#   sudo install -m 755 switchyard-agent-linux-amd64 /usr/local/bin/switchyard-agent
+#   sudo install -m 600 /dev/stdin /etc/switchyard-agent.token   (paste the token, Ctrl-D)
+#   sudo systemctl enable --now switchyard-agent
+[Unit]
+Description=Switchyard agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/switchyard-agent
+Environment=SWITCHYARD_URL=https://switchyard-agents.example.com
+Environment=SWITCHYARD_RUNSCALER_URL=http://127.0.0.1:8080/healthz
+Environment=SWITCHYARD_AGENT_TOKEN_FILE=%d/token
+LoadCredential=token:/etc/switchyard-agent.token
+DynamicUser=yes
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

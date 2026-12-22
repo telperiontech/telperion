@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS: /Library/LaunchDaemons/com.example.switchyard-agent.plist (owner root:wheel, mode 644)
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.example.switchyard-agent.plist
+  The token file is readable by root only (mode 600).
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.example.switchyard-agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/switchyard-agent</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>SWITCHYARD_URL</key>
+    <string>https://switchyard-agents.example.com</string>
+    <key>SWITCHYARD_RUNSCALER_URL</key>
+    <string>http://127.0.0.1:8080/healthz</string>
+    <key>SWITCHYARD_AGENT_TOKEN_FILE</key>
+    <string>/usr/local/etc/switchyard-agent.token</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardErrorPath</key>
+  <string>/var/log/switchyard-agent.log</string>
+</dict>
+</plist>

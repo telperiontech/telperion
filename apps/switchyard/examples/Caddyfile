@@ -1,0 +1,18 @@
+{
+	# Used for ACME account notices. Change it.
+	email admin@example.com
+}
+
+# The admin listener: the UI, its JSON API and SSE stream. Switchyard has its
+# own login; add an IP allow-list here for a second layer, or leave this site
+# out and reach the UI over a VPN.
+switchyard.example.com {
+	reverse_proxy switchyard:7801
+}
+
+# The agents listener: SWITCHYARD_URL of every agent.
+switchyard-agents.example.com {
+	reverse_proxy switchyard:7800
+}
+
+# The internal listener (:7802) has no login. Never add it here.

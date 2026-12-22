@@ -1,0 +1,38 @@
+# Switchyard behind Caddy (HTTPS). Copy this folder to the server, create .env
+# from .env.example, name your machines in switchyard.yaml, then:
+#   docker compose up -d
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  switchyard:
+    image: ghcr.io/telperiontech/switchyard:0.1.0
+    restart: unless-stopped
+    environment:
+      SWITCHYARD_ADMIN_PASSWORD: ${SWITCHYARD_ADMIN_PASSWORD:?set it in .env}
+      # Named by token_env in switchyard.yaml.
+      LAPTOP_TOKEN: ${LAPTOP_TOKEN:?set it in .env}
+      DESKTOP_TOKEN: ${DESKTOP_TOKEN:?set it in .env}
+    volumes:
+      - ./switchyard.yaml:/config/switchyard.yaml:ro
+      - switchyard_data:/data
+    ports:
+      # The internal listener (status, metrics) has no login: this host only.
+      # A runner-route runner on this host reads http://127.0.0.1:7802/status/laptop.json;
+      # one in a container joins this network and reads http://switchyard:7802/...
+      - "127.0.0.1:7802:7802"
+    # The other two listeners are reached by Caddy on the compose network.
+
+volumes:
+  caddy_data:
+  caddy_config:
+  switchyard_data:

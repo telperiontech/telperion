@@ -1,0 +1,18 @@
+# The machines Switchyard shows. Read at the start; a mistake stops the start
+# with every problem listed. Tokens are references (token_env, token_file),
+# never values. Generate one per machine with: openssl rand -hex 32
+machines:
+  laptop:
+    # The labels your workflows use in runs-on. One label must be this machine's
+    # own: two machines whose labels cover each other are an error.
+    labels: [self-hosted, laptop-box]
+    token_env: LAPTOP_TOKEN
+  desktop:
+    labels: [self-hosted, desktop-box]
+    token_env: DESKTOP_TOKEN
+  router:
+    labels: [self-hosted, router]
+    role: router # runs runner-route's short jobs: no agent, no token
+
+# How long the machines' history is kept.
+history_days: 30
