@@ -222,7 +222,7 @@ cssValues<N extends `--${string}`>(
 - **Registered, so resolved.** Each property is registered with `CSS.registerProperty` (`syntax` default `'<color>'`, `initialValue` default `'transparent'`, `inherits: true`). A registered property's computed value is resolved: `var()`, `color-mix()` and `light-dark()` of a `@telperion/palette` runtime palette come back as one colour, which every engine gives as `oklab(…)` for an OKLab mix and which a canvas `fillStyle` takes as it is. An unregistered property gives its raw text (`color-mix(in oklab, #1f5aa6 60%, light-dark(…))`). A property already registered (an earlier call or an `@property` rule) keeps its registration, which must inherit too.
 - **Heard through a transition, no polling.** A probe (an empty, invisible, `aria-hidden` 1 px `<span>`, marked `data-tp-css-values`) is appended to `host` with an inline `!important` 1 ms transition on the properties; the browser fires `transitionend` on it when a value changes, and the values are read then.
 - **The host is left alone.** The transition is the probe's, not the host's, so the host's own transitions are untouched, and the probe's transition events stop at the probe (capture-phase listeners above it still see them). A page's reduced-motion reset (`* { transition: none !important }`) does not reach the inline `!important` transition, so values keep coming with reduced motion.
-- **Hidden hosts.** An element in a `display: none` subtree runs no transitions, and none starts when it is shown: a `ResizeObserver` on the probe (hence 1 px) reads again when it is rendered again.
+- **Hidden hosts.** An element in a `display: none` subtree runs no transitions, and none starts when it is shown: a `ResizeObserver` on the probe (hence 1 px) reads again when it is rendered again. A read while the probe's transition still runs is skipped, since its values are in between then (Firefox gives them as `color(srgb …)`); the transition's end reads the final ones.
 - `host` must be able to hold a rendered child: pass the chart element or its shadow root, not the `<canvas>` (its children are not rendered). Selectors such as `:empty` see the probe.
 - The first values come at once; only the latest are kept while the loop body runs, and values equal to the last ones are skipped. Aborting `signal`, `break` and `return()` end it at once and remove the probe. As an Observable: `fromAbortable(signal => cssValues(host, names, { signal }))` from `@telperion/rx-utils/from-abortable`.
 
@@ -682,12 +682,11 @@ Run `pnpm nx run dom-utils:build` to build the library.
 
 Run `pnpm nx run dom-utils:test` to execute the unit tests via [Vitest](https://vitest.dev/).
 
-## Running browser checks
+## Running browser specs
 
-`pnpm nx run dom-utils:test/browser` checks `cssValues` in Chromium, Firefox and WebKit with Playwright
-(`browser-checks/css-values`): the first values, how a canvas takes them, a theme switch by an attribute and by an
-emulated `prefers-color-scheme`, reduced motion, a hidden host and cleanup. It prints the findings as a table and
-fails when one the helper relies on fails. `node browser-checks/css-values/run.mjs webkit` runs one engine.
+`pnpm nx run dom-utils:test/browser` runs the `*.browser.spec.ts` specs (`cssValues`: resolved colours, canvas,
+theme switches, a reduced-motion reset, a hidden host, cleanup) in Chromium with Vitest's browser mode;
+`test/browser/firefox` and `test/browser/webkit` run them in Firefox and WebKit.
 
 ## Support this project
 

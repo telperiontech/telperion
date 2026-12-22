@@ -1,6 +1,6 @@
 // A runtime palette whose ends swap in dark, as @telperion/palette writes it: every shade is a
 // `color-mix(in oklab, …)` of custom properties, and the ends are `light-dark()` pairs.
-@use '../../../palette/src/index' as palette;
+@use '../../palette/src/index' as palette;
 
 :root {
   color-scheme: light;
@@ -8,13 +8,9 @@
   @include palette.palette((primary: #1f5aa6, secondary: #1f9ea6), $black: #1a1a1a, $white: #ffffff, $mode: runtime, $dark: swap-ends);
 }
 
-// The theme switches: an attribute on <html>, or the system's prefers-color-scheme
+// The theme switch: an attribute on <html> that flips `color-scheme`, so `light-dark()` flips
 :root[data-theme='dark'] {
   color-scheme: dark;
-}
-
-:root[data-theme='auto'] {
-  color-scheme: light dark;
 }
 
 // An attribute that changes a base colour, not the scheme
@@ -22,15 +18,12 @@
   --tp-color-primary: #a61f5a;
 }
 
-// The common reduced-motion reset, which would switch off a transition set in a stylesheet
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    transition-duration: 0s !important;
-    animation: none !important;
-  }
+// The common reduced-motion reset, which switches off every transition set in a stylesheet
+:root[data-reset-motion] *,
+:root[data-reset-motion] *::before,
+:root[data-reset-motion] *::after {
+  transition: none !important;
+  transition-duration: 0s !important;
 }
 
 .chart {

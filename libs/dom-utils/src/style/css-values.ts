@@ -130,7 +130,9 @@ class CssValueProbe {
   static observe<N extends CssPropertyName>(host: Element | ShadowRoot, names: readonly N[], ended: AbortSignal): AsyncIterable<CssValues<N>> {
     const probe = CssValueProbe.#create(host.ownerDocument, names);
     const queue = new AbortableQueue<CssValues<N>>({ signal: ended, latestOnly: true });
-    const read = () => queue.push(CssValueProbe.#read(probe, names));
+    // While the probe's transition runs, its values are in between (Firefox gives them as `color(srgb …)`): a read
+    // then (the ResizeObserver's) is skipped, and the transition's end reads the final ones
+    const read = () => CssValueProbe.#settled(probe) && queue.push(CssValueProbe.#read(probe, names));
 
     // The probe's transition events are its own: they do not bubble to the host's listeners
     CssValueProbe.#EVENTS.forEach(type => probe.addEventListener(type, event => event.stopPropagation(), { signal: ended }));
@@ -158,6 +160,11 @@ class CssValueProbe {
       .forEach(([property, value]) => probe.style.setProperty(property, value, 'important'));
 
     return probe;
+  }
+
+  /** Whether no transition of the probe runs, so its computed values are the final ones */
+  static #settled(probe: Element): boolean {
+    return probe.getAnimations().length === 0;
   }
 
   /** The computed values the probe sees */

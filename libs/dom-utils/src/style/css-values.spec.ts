@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssValues } from './css-values';
 
 /**
- * jsdom has neither the Properties and Values API, transitions nor ResizeObserver, so `CSS.registerProperty` is a spy,
+ * jsdom has neither the Properties and Values API, transitions, Web Animations nor ResizeObserver, so `CSS.registerProperty` is a spy,
  * computed values come from `values`, and a test fires `transitionend` on the probe itself.
  * The real behaviour is checked in browsers by `browser-checks/css-values`.
  */
@@ -23,6 +23,8 @@ class FakeResizeObserver {
 }
 
 const registerProperty = vi.fn();
+/** The probe's running transitions, as `getAnimations()` gives them (jsdom has no Web Animations) */
+let running: Animation[] = [];
 const probeIn = (host: ParentNode) => host.querySelector<HTMLElement>('[data-tp-css-values]');
 const change = (host: ParentNode, name: string, value: string) => {
   values[name] = value;
@@ -38,6 +40,8 @@ describe('cssValues', () => {
     registerProperty.mockReset();
     FakeResizeObserver.instances = [];
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    running = [];
+    Element.prototype.getAnimations = () => running;
     vi.stubGlobal('CSS', { registerProperty });
     vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => values[name] ?? '' }));
   });
@@ -161,6 +165,23 @@ describe('cssValues', () => {
     expect((await next).value).toEqual({ '--a': 'rgb(9, 9, 9)' });
     await colors.return();
     expect(observer.disconnect).toHaveBeenCalled();
+  });
+
+  it('skips a read while a transition of the probe runs, whose values are in between', async () => {
+    const colors = cssValues(host, ['--a']);
+    const [observer] = FakeResizeObserver.instances;
+
+    await colors.next();
+
+    const next = colors.next();
+
+    running = [{} as Animation];
+    values['--a'] = 'color(srgb 0.5 0.5 0.5)';
+    observer.report();
+    running = [];
+    change(host, '--a', 'rgb(9, 9, 9)');
+    expect((await next).value).toEqual({ '--a': 'rgb(9, 9, 9)' });
+    await colors.return();
   });
 
   it("keeps the probe's transition events from bubbling to the host", async () => {
