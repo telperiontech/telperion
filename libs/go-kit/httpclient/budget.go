@@ -1,4 +1,4 @@
-package platform
+package httpclient
 
 import (
 	"net/http"
@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Budget tracks a host's rate limit from X-RateLimit-Limit, -Remaining and
+// Budget tracks the rate limit of a host (or a Request.BudgetKey) from X-RateLimit-Limit, -Remaining and
 // -Reset (GitHub's headers; hosts without them never stretch).
 type Budget struct {
 	mu        sync.Mutex

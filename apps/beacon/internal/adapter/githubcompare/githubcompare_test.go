@@ -11,7 +11,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestUnreleased(t *testing.T) {
@@ -36,14 +36,14 @@ func TestUnreleased(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	c := Changes{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}, WebURL: "https://github.example.com"}
+	c := Changes{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}, WebURL: "https://github.example.com"}
 	pkg := catalog.Package{Name: "js-utils", Repo: catalog.Repo{GitHub: "acme/libs"}, Path: "libs/js-utils"}
 
 	u, err := c.Unreleased(context.Background(), pkg, "js-utils-v1.0.0", "main")
 	if err != nil || u.Commits != 1 || u.URL != "https://github.example.com/acme/libs/compare/js-utils-v1.0.0...main" {
 		t.Fatalf("unreleased = %+v %v", u, err)
 	}
-	if _, err := c.Unreleased(context.Background(), pkg, "js-utils-v1.0.0", "main"); !errors.Is(err, platform.ErrNotModified) {
+	if _, err := c.Unreleased(context.Background(), pkg, "js-utils-v1.0.0", "main"); !errors.Is(err, httpclient.ErrNotModified) {
 		t.Errorf("an unchanged compare = %v, want not modified", err)
 	}
 	pkg.Path = ""

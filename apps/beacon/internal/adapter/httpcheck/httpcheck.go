@@ -17,7 +17,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // maxBody bounds what is read for a JSON pointer or a regex.
@@ -25,7 +25,7 @@ const maxBody = 1 << 20
 
 // Runtime implements adapter.Runtime.
 type Runtime struct {
-	Client *platform.Client
+	Client *httpclient.Client
 }
 
 var _ adapter.Runtime = Runtime{}
@@ -37,7 +37,7 @@ func (rt Runtime) Running(ctx context.Context, pkg string, d catalog.Deploy) ([]
 		return nil, errors.New("not an http-check target")
 	}
 	var version string
-	err := rt.Client.Do(ctx, platform.Request{URL: d.HTTPCheck.URL}, func(resp *http.Response) error {
+	err := rt.Client.Do(ctx, httpclient.Request{URL: d.HTTPCheck.URL}, func(resp *http.Response) error {
 		var err error
 		version, err = Extract(d.HTTPCheck.Version, resp.Header, io.LimitReader(resp.Body, maxBody))
 		return err

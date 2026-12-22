@@ -21,8 +21,8 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/semver"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // maxPages bounds pagination of a tag list (1000 tags per page).
@@ -31,7 +31,7 @@ const maxPages = 20
 // Artifact implements adapter.Artifact. Use one value (it remembers the
 // platform check of each package's newest version).
 type Artifact struct {
-	Client *platform.Client
+	Client *httpclient.Client
 
 	mu      sync.Mutex
 	checked map[string]platformCheck // package → newest version's check
@@ -156,7 +156,7 @@ func pageURL(o *catalog.OCI, tag string) string {
 
 // registry talks to one repository of a registry.
 type registry struct {
-	client *platform.Client
+	client *httpclient.Client
 	o      *catalog.OCI
 	token  string
 }
@@ -208,7 +208,7 @@ func (r *registry) tags(ctx context.Context) ([]string, error) {
 // minutes after its push. A registry denying access answers 401/403 instead,
 // which stays an error.
 func unknownRepository(err error) bool {
-	var se *platform.StatusError
+	var se *httpclient.StatusError
 	return asStatus(err, &se) && se.Code == http.StatusNotFound && strings.Contains(se.Body, "NAME_UNKNOWN")
 }
 
@@ -255,10 +255,10 @@ func (r *registry) get(ctx context.Context, u, accept string, read func(*http.Re
 		if r.token != "" {
 			h.Set("Authorization", "Bearer "+r.token)
 		}
-		return r.client.Do(ctx, platform.Request{URL: u, Header: h}, read)
+		return r.client.Do(ctx, httpclient.Request{URL: u, Header: h}, read)
 	}
 	err := do()
-	var se *platform.StatusError
+	var se *httpclient.StatusError
 	if !asStatus(err, &se) || se.Code != http.StatusUnauthorized || r.token != "" {
 		return err
 	}

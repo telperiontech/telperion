@@ -11,7 +11,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 const packument = `{
@@ -50,7 +50,7 @@ func TestVersions(t *testing.T) {
 	}))
 	defer srv.Close()
 	pkg := catalog.Package{Name: "js-utils", Artifact: &catalog.Artifact{NPM: &catalog.NPM{Name: "@telperion/js-utils", Registry: srv.URL}}}
-	obs, err := Artifact{Client: platform.New("t", 5*time.Second)}.Versions(context.Background(), pkg)
+	obs, err := Artifact{Client: httpclient.New("t", 5*time.Second)}.Versions(context.Background(), pkg)
 	if err != nil || len(obs) != 2 || obs[0].Stage != model.Published || obs[0].State != model.OK {
 		t.Fatalf("obs = %+v %v", obs, err)
 	}

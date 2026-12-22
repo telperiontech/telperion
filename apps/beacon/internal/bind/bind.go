@@ -25,8 +25,8 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/webhook"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Set is every adapter of one catalog.
@@ -53,7 +53,7 @@ type Set struct {
 
 // New builds the adapters. Without a GitHub App in the catalog, GitHub is
 // read anonymously and cannot be written to.
-func New(c catalog.Catalog, client *platform.Client) (*Set, error) {
+func New(c catalog.Catalog, client *httpclient.Client) (*Set, error) {
 	var tokens adapter.GitHubTokens = adapter.Anonymous{}
 	apiURL, webURL := "https://api.github.com", "https://github.com"
 	if c.GitHub != nil {
@@ -204,7 +204,7 @@ func (s *Set) Deployer(p catalog.Package, target string) (adapter.Deployer, cata
 
 // Cache keeps the Set of the current catalog.
 type Cache struct {
-	Client *platform.Client
+	Client *httpclient.Client
 
 	mu  sync.Mutex
 	key string

@@ -11,7 +11,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 const runs = `{"workflow_runs": [
@@ -35,7 +35,7 @@ func TestRuns(t *testing.T) {
 		CI: &catalog.CI{GitHubActions: &catalog.GitHubActions{Workflow: "js-utils.publish.yml"}},
 	}
 	m, _ := catalog.NewTagMatcher(catalog.DefaultTag, "js-utils")
-	obs, err := CI{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}}.Runs(context.Background(), pkg, m)
+	obs, err := CI{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}}.Runs(context.Background(), pkg, m)
 	if err != nil {
 		t.Fatal(err)
 	}

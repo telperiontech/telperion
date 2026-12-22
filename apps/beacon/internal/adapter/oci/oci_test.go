@@ -10,7 +10,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestVersionsWithTokenPaginationAndPlatforms(t *testing.T) {
@@ -48,7 +48,7 @@ func TestVersionsWithTokenPaginationAndPlatforms(t *testing.T) {
 		Registry: strings.TrimPrefix(srv.URL, "http://"), Name: "acme/gate", Insecure: true,
 		Platforms: []string{"linux/amd64", "linux/arm64"},
 	}}}
-	a := &Artifact{Client: platform.New("t", 5*time.Second)}
+	a := &Artifact{Client: httpclient.New("t", 5*time.Second)}
 	obs, err := a.Versions(context.Background(), pkg)
 	if err != nil {
 		t.Fatal(err)
@@ -87,14 +87,14 @@ func TestVersionsOfAnUnknownRepository(t *testing.T) {
 			Registry: strings.TrimPrefix(srv.URL, "http://"), Name: "acme/" + name, Insecure: true,
 		}}}
 	}
-	a := &Artifact{Client: platform.New("t", 5*time.Second)}
+	a := &Artifact{Client: httpclient.New("t", 5*time.Second)}
 	if obs, err := a.Versions(context.Background(), pkg("new")); err != nil || len(obs) != 0 {
 		t.Errorf("unknown repository = %+v %v, want no versions and no error", obs, err)
 	}
-	if _, err := a.Versions(context.Background(), pkg("denied")); !platform.IsStatus(err, http.StatusForbidden) {
+	if _, err := a.Versions(context.Background(), pkg("denied")); !httpclient.IsStatus(err, http.StatusForbidden) {
 		t.Errorf("denied = %v, want the 403", err)
 	}
-	if _, err := a.Versions(context.Background(), pkg("other")); !platform.IsStatus(err, http.StatusNotFound) {
+	if _, err := a.Versions(context.Background(), pkg("other")); !httpclient.IsStatus(err, http.StatusNotFound) {
 		t.Errorf("plain 404 = %v, want the error (a wrong registry path is no empty repository)", err)
 	}
 }
@@ -125,7 +125,7 @@ func TestVersionsWithImageTags(t *testing.T) {
 		{Target: "ee", Coolify: &catalog.CoolifyApp{App: "b"}},
 		{Target: "prod-2", Coolify: &catalog.CoolifyApp{App: "c", Tag: "{version}-community"}},
 	}}
-	a := &Artifact{Client: platform.New("t", 5*time.Second)}
+	a := &Artifact{Client: httpclient.New("t", 5*time.Second)}
 	obs, err := a.Versions(context.Background(), pkg)
 	if err != nil {
 		t.Fatal(err)

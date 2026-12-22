@@ -1,8 +1,9 @@
-// Package platform is the HTTP client every adapter uses: conditional requests
-// (ETag / If-None-Match, so unchanged answers cost little and GitHub does not
-// count them), a rate-limit budget per host read from X-RateLimit-* headers,
-// bounded bodies, and errors that never contain credentials.
-package platform
+// Package httpclient is an HTTP client for polling other services' APIs:
+// conditional requests (ETag / If-None-Match, so unchanged answers cost little
+// and GitHub does not count them), a rate-limit budget per host read from
+// X-RateLimit-* headers, bounded bodies, and errors that never contain
+// credentials.
+package httpclient
 
 import (
 	"context"
@@ -18,7 +19,7 @@ import (
 )
 
 // ErrNotModified: a conditional request found nothing new since the last
-// successful one. The poll succeeded and has no observations.
+// successful one. The poll succeeded and there is nothing to read.
 var ErrNotModified = errors.New("not modified")
 
 // StatusError is a non-2xx answer.
@@ -48,18 +49,19 @@ func IsStatus(err error, codes ...int) bool {
 	return false
 }
 
-// maxBody caps a response that is read whole; streamed bodies (npm
-// packuments) are decoded as they arrive.
+// maxBody caps a response body, read whole or decoded as it arrives.
 const maxBody = 64 << 20
 
-// Client is safe for concurrent use.
+// Client sends requests, and remembers the ETag of each conditional one and
+// the rate-limit budget of each host. It keeps the ETags only, not the
+// answers, until ForgetETag. Make one with New. Safe for concurrent use.
 type Client struct {
 	HTTP      *http.Client
 	UserAgent string
 
 	mu      sync.Mutex
-	etags   map[string]string // URL → ETag of the last successful answer
-	budgets map[string]*Budget
+	etags   map[string]string  // URL → ETag of the last successful answer
+	budgets map[string]*Budget // host or Request.BudgetKey → budget
 }
 
 // New returns a client with a timeout per request.
@@ -84,6 +86,10 @@ type Request struct {
 	// their own key, or the second would see "not modified" without ever
 	// having read the answer.
 	ETagKey string
+	// BudgetKey scopes the rate-limit budget the answer updates (default: the
+	// URL's host). Callers whose credentials have separate limits on one host
+	// (two GitHub App installations) use a key for each.
+	BudgetKey string
 	// NoRedirect answers a redirect as it is (a StatusError whose Header has
 	// the Location) instead of following it, e.g. to fetch a signed URL
 	// without the credentials of the first request.
@@ -95,6 +101,13 @@ func (r Request) etagKey() string {
 		return r.ETagKey
 	}
 	return r.URL
+}
+
+func (r Request) budgetKey(host string) string {
+	if r.BudgetKey != "" {
+		return r.BudgetKey
+	}
+	return host
 }
 
 // Do sends r and hands a 2xx body to read. The ETag is remembered only when
@@ -132,7 +145,7 @@ func (c *Client) Do(ctx context.Context, r Request, read func(resp *http.Respons
 		return redact(err)
 	}
 	defer resp.Body.Close()
-	c.Budget(req.URL.Host).update(resp.Header)
+	c.Budget(r.budgetKey(req.URL.Host)).update(resp.Header)
 
 	switch {
 	case resp.StatusCode == http.StatusNotModified && etag != "":
@@ -165,14 +178,14 @@ func (c *Client) JSON(ctx context.Context, r Request, out any) error {
 	return c.Do(ctx, r, func(resp *http.Response) error { return json.NewDecoder(resp.Body).Decode(out) })
 }
 
-// Budget returns the rate-limit budget of a host.
-func (c *Client) Budget(host string) *Budget {
+// Budget returns the rate-limit budget of a host, or of a Request.BudgetKey.
+func (c *Client) Budget(key string) *Budget {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	b := c.budgets[host]
+	b := c.budgets[key]
 	if b == nil {
 		b = &Budget{}
-		c.budgets[host] = b
+		c.budgets[key] = b
 	}
 	return b
 }

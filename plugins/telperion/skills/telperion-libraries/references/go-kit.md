@@ -2,7 +2,7 @@
 
 # Go module `github.com/telperiontech/telperion/libs/go-kit`
 
-Package gokit is the root of Telperion's shared Go packages for small self-hosted services (frp-gate, Beacon): environment and *_FILE secrets, HTTP servers with graceful shutdown, the healthcheck subcommand, admin password sessions, SQLite with migrations, Prometheus text output, the audit actor context, an embedded single-page-app file server, bearer tokens for machine clients and a per-key rate limiter.
+Package gokit is the root of Telperion's shared Go packages for small self-hosted services (frp-gate, Beacon): environment and *_FILE secrets, HTTP servers with graceful shutdown, the healthcheck subcommand, admin password sessions, SQLite with migrations, Prometheus text output, the audit actor context, an embedded single-page-app file server, bearer tokens for machine clients, a per-key rate limiter, a polling HTTP client (ETags, rate-limit budget) and GitHub App tokens.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/go-kit
 
@@ -11,7 +11,9 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/go-
 - `github.com/telperiontech/telperion/libs/go-kit/apitoken` — Package apitoken is bearer tokens for machine clients (scripts, CI jobs, AI sessions): a prefixed random format that secret scanners can recognise, a hash to store instead of the token, and a guard that authenticates requests and carries the caller and its audit actor in the context.
 - `github.com/telperiontech/telperion/libs/go-kit/audit` — Package audit carries who performs an action through a context, so the code that makes a change can record it in the service's audit log.
 - `github.com/telperiontech/telperion/libs/go-kit/envx` — Package envx reads settings from the environment. Functions take a getenv (os.Getenv outside tests) so they stay pure.
+- `github.com/telperiontech/telperion/libs/go-kit/githubapp` — Package githubapp is access to GitHub as a GitHub App: installation tokens with chosen permissions (cached in memory, refreshed before they expire), the App's installations and the repos of each, and REST calls with a token through httpclient (conditional requests, rate-limit budget).
 - `github.com/telperiontech/telperion/libs/go-kit/health` — Package health implements a service's /healthz endpoint and the healthcheck subcommand that distroless images use for HEALTHCHECK (no curl there).
+- `github.com/telperiontech/telperion/libs/go-kit/httpclient` — Package httpclient is an HTTP client for polling other services' APIs: conditional requests (ETag / If-None-Match, so unchanged answers cost little and GitHub does not count them), a rate-limit budget per host read from X-RateLimit-* headers, bounded bodies, and errors that never contain credentials.
 - `github.com/telperiontech/telperion/libs/go-kit/httpserver` — Package httpserver runs a service's HTTP listeners side by side and shuts them down together.
 - `github.com/telperiontech/telperion/libs/go-kit/promtext` — Package promtext writes metrics in the Prometheus text exposition format, without a client library. Callers keep label values bounded.
 - `github.com/telperiontech/telperion/libs/go-kit/ratelimit` — Package ratelimit is a token bucket per key (a caller, a remote address), kept in memory. Buckets that have filled up again are dropped, so the memory follows the number of recently active keys.

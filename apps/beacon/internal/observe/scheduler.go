@@ -11,8 +11,8 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Scheduler polls jobs on an adaptive schedule. One goroutine (Run) owns the
@@ -20,7 +20,7 @@ import (
 // connections do not grow with the number of packages.
 type Scheduler struct {
 	Store   *store.Store
-	Client  *platform.Client // for the rate-limit budgets
+	Client  *httpclient.Client // for the rate-limit budgets
 	Build   func(catalog.Catalog) ([]Job, error)
 	Publish func(Notice)
 	OnPoll  func(layer, result string) // metrics; result ok, not_modified, error
@@ -229,7 +229,7 @@ func (l *loop) handle(ctx context.Context, r result) {
 	now := time.Now()
 	errMsg := ""
 	switch {
-	case errors.Is(r.err, platform.ErrNotModified):
+	case errors.Is(r.err, httpclient.ErrNotModified):
 		e.failures = 0
 		l.count(e.job.Layer, "not_modified")
 	case r.err != nil:

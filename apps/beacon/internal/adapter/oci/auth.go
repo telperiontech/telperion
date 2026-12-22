@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 var challengeParam = regexp.MustCompile(`(\w+)="([^"]*)"`)
@@ -48,7 +48,7 @@ func (r *registry) fetchToken(ctx context.Context, challenge string) (string, er
 		Token       string `json:"token"`
 		AccessToken string `json:"access_token"`
 	}
-	if err := r.client.JSON(ctx, platform.Request{URL: p["realm"] + "?" + q.Encode(), Header: h}, &tok); err != nil {
+	if err := r.client.JSON(ctx, httpclient.Request{URL: p["realm"] + "?" + q.Encode(), Header: h}, &tok); err != nil {
 		return "", err
 	}
 	if t := or(tok.Token, tok.AccessToken); t != "" {
@@ -57,7 +57,7 @@ func (r *registry) fetchToken(ctx context.Context, challenge string) (string, er
 	return "", errors.New("the token endpoint returned no token")
 }
 
-func asStatus(err error, target **platform.StatusError) bool {
+func asStatus(err error, target **httpclient.StatusError) bool {
 	return err != nil && errors.As(err, target)
 }
 

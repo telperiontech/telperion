@@ -17,13 +17,13 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Artifact implements adapter.Artifact.
 type Artifact struct {
-	Client *platform.Client
+	Client *httpclient.Client
 }
 
 var _ adapter.Artifact = Artifact{}
@@ -46,7 +46,7 @@ func (a Artifact) Versions(ctx context.Context, pkg catalog.Package) ([]model.Ob
 	u := n.Registry + "/" + strings.Replace(n.Name, "/", "%2F", 1)
 	var versions []string
 	var times map[string]time.Time
-	err = a.Client.Do(ctx, platform.Request{URL: u, Header: h, Conditional: true, ETagKey: pkg.Name + " " + u},
+	err = a.Client.Do(ctx, httpclient.Request{URL: u, Header: h, Conditional: true, ETagKey: pkg.Name + " " + u},
 		func(resp *http.Response) error {
 			var err error
 			versions, times, err = Decode(resp.Body)

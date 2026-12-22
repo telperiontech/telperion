@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // cacheSize bounds each cache; a full one starts over.
@@ -24,7 +24,7 @@ type conditional[T any] struct {
 func (c *conditional[T]) get(ctx context.Context, api githubapi.API, call githubapi.Call) (T, error) {
 	var out T
 	err := api.Do(ctx, call, &out)
-	if errors.Is(err, platform.ErrNotModified) {
+	if errors.Is(err, httpclient.ErrNotModified) {
 		if v, ok := c.load(call.ETagKey); ok {
 			return v, nil
 		}

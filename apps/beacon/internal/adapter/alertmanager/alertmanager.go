@@ -18,8 +18,8 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // AlertName is the alertname of every alert Beacon sends.
@@ -36,7 +36,7 @@ type Alert struct {
 
 // Sender posts alerts.
 type Sender struct {
-	Client *platform.Client
+	Client *httpclient.Client
 }
 
 // Send posts the alert of a finished run to am. webURL is Beacon's admin UI
@@ -51,7 +51,7 @@ func (s Sender) Send(ctx context.Context, am catalog.Alertmanager, run model.Run
 	if err := authorize(h, am); err != nil {
 		return err
 	}
-	return s.Client.Do(ctx, platform.Request{Method: http.MethodPost, URL: am.URL + "/api/v2/alerts", Header: h, Body: bytes.NewReader(body)},
+	return s.Client.Do(ctx, httpclient.Request{Method: http.MethodPost, URL: am.URL + "/api/v2/alerts", Header: h, Body: bytes.NewReader(body)},
 		func(resp *http.Response) error { _, err := io.Copy(io.Discard, resp.Body); return err })
 }
 

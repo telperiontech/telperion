@@ -11,7 +11,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 var failedRun = model.Run{
@@ -38,7 +38,7 @@ func TestSend(t *testing.T) {
 		Labels: map[string]string{"receiver": "ntfy"}, ResolveAfter: time.Hour,
 	}
 	now := time.Unix(1_800_000_000, 0).UTC()
-	err := Sender{Client: platform.New("test", time.Second)}.Send(context.Background(), am, failedRun, "https://beacon.example.com", now)
+	err := Sender{Client: httpclient.New("test", time.Second)}.Send(context.Background(), am, failedRun, "https://beacon.example.com", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestSendBasicAuth(t *testing.T) {
 	am := catalog.Alertmanager{
 		Name: "home", URL: srv.URL, Username: "beacon", Password: catalog.SecretRef{Env: "AM_PASSWORD"}, ResolveAfter: time.Hour,
 	}
-	if err := (Sender{Client: platform.New("test", time.Second)}).Send(context.Background(), am, failedRun, "", time.Now()); err != nil {
+	if err := (Sender{Client: httpclient.New("test", time.Second)}).Send(context.Background(), am, failedRun, "", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if !ok || user != "beacon" || pass != "pw" {
@@ -86,7 +86,7 @@ func TestSendError(t *testing.T) {
 	}))
 	defer srv.Close()
 	am := catalog.Alertmanager{Name: "home", URL: srv.URL, ResolveAfter: time.Hour}
-	err := Sender{Client: platform.New("test", time.Second)}.Send(context.Background(), am, failedRun, "", time.Now())
+	err := Sender{Client: httpclient.New("test", time.Second)}.Send(context.Background(), am, failedRun, "", time.Now())
 	if err == nil || !strings.Contains(err.Error(), "400") {
 		t.Fatalf("err = %v", err)
 	}

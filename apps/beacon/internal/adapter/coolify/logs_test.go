@@ -11,7 +11,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestDeployLog(t *testing.T) {
@@ -40,7 +40,7 @@ func TestDeployLog(t *testing.T) {
 	}))
 	defer srv.Close()
 	target := catalog.Target{Name: "main", Coolify: &catalog.Coolify{URL: srv.URL, Token: catalog.SecretRef{Env: "COOLIFY_TEST_TOKEN"}}}
-	rt := Runtime{Client: platform.New("t", 5*time.Second), Targets: func(string) (catalog.Target, bool) { return target, true }}
+	rt := Runtime{Client: httpclient.New("t", 5*time.Second), Targets: func(string) (catalog.Target, bool) { return target, true }}
 	d := catalog.Deploy{Target: "main", Coolify: &catalog.CoolifyApp{App: "app-1"}}
 	ctx := context.Background()
 

@@ -12,7 +12,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 type tokens struct{}
@@ -51,7 +51,7 @@ func TestFire(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	trig := Trigger{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
+	trig := Trigger{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
 	pkg := catalog.Package{Name: "js-utils", Repo: catalog.Repo{GitHub: "acme/libs"},
 		Release: &catalog.Release{GitHubRelease: &catalog.GitHubRelease{Notes: catalog.NotesGenerate}}}
 	req := adapter.ReleaseRequest{Package: pkg, Version: "1.1.0", Tag: "js-utils-v1.1.0", PreviousTag: "js-utils-v1.0.0", Branch: "main", Commit: "abcdef0123"}

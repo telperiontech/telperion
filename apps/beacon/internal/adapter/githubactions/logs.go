@@ -11,7 +11,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 var _ adapter.LogReader = CI{}
@@ -46,7 +46,7 @@ func (c CI) JobLog(ctx context.Context, pkg catalog.Package, job string, tail in
 	if from > 0 {
 		h.Set("Range", "bytes="+strconv.FormatInt(from, 10)+"-")
 	}
-	err = c.API.Client.Do(ctx, platform.Request{URL: blob, Header: h}, func(resp *http.Response) error {
+	err = c.API.Client.Do(ctx, httpclient.Request{URL: blob, Header: h}, func(resp *http.Response) error {
 		start, size := partOf(resp)
 		return read(adapter.LogPart{Start: start, Size: size, Body: resp.Body})
 	})
@@ -59,12 +59,12 @@ func (c CI) blobSize(ctx context.Context, blob string) (int64, error) {
 	h := http.Header{}
 	h.Set("Range", "bytes=0-0")
 	var size int64
-	err := c.API.Client.Do(ctx, platform.Request{URL: blob, Header: h}, func(resp *http.Response) error {
+	err := c.API.Client.Do(ctx, httpclient.Request{URL: blob, Header: h}, func(resp *http.Response) error {
 		_, size = partOf(resp)
 		_, err := io.Copy(io.Discard, resp.Body)
 		return err
 	})
-	if platform.IsStatus(err, http.StatusRequestedRangeNotSatisfiable) {
+	if httpclient.IsStatus(err, http.StatusRequestedRangeNotSatisfiable) {
 		return 0, nil // an empty log
 	}
 	return size, noLog(err)
@@ -88,7 +88,7 @@ func partOf(resp *http.Response) (start, size int64) {
 // noLog: GitHub has no log for a job that has not finished (the blob is
 // missing) or whose log has expired (gone).
 func noLog(err error) error {
-	if platform.IsStatus(err, http.StatusNotFound, http.StatusGone) {
+	if httpclient.IsStatus(err, http.StatusNotFound, http.StatusGone) {
 		return adapter.ErrNoLog
 	}
 	return err

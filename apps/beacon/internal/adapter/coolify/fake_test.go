@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // fakeCoolify serves one application (app-1) the way Coolify 4.7 does: the
@@ -43,7 +43,7 @@ func (f *fakeCoolify) runtime(t *testing.T) (Runtime, catalog.Deploy) {
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
 	target := catalog.Target{Name: "main", Coolify: &catalog.Coolify{URL: srv.URL, Token: catalog.SecretRef{Env: "COOLIFY_TEST_TOKEN"}}}
-	rt := Runtime{Client: platform.New("t", 5*time.Second), Targets: func(string) (catalog.Target, bool) { return target, true }}
+	rt := Runtime{Client: httpclient.New("t", 5*time.Second), Targets: func(string) (catalog.Target, bool) { return target, true }}
 	return rt, catalog.Deploy{Target: "main", Coolify: &catalog.CoolifyApp{App: "app-1"}}
 }
 

@@ -13,8 +13,8 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/semver"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func (pl *planner) release(ctx context.Context, p catalog.Package, ps model.PlanStep) {
@@ -149,7 +149,7 @@ func (pl *planner) countUnreleased(ctx context.Context, p catalog.Package, ps mo
 		case err == nil:
 			pl.unreleased[p.Name] = u
 			pl.counted = append(pl.counted, u)
-		case !errors.Is(err, platform.ErrNotModified):
+		case !errors.Is(err, httpclient.ErrNotModified):
 			pl.warn("%s: cannot count the unreleased commits of %s (the count shown may be old): %v", ps.Key, p.Name, err)
 		}
 	}

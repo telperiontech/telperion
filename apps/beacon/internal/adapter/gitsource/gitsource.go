@@ -18,13 +18,13 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Source implements adapter.Source.
 type Source struct {
-	Client *platform.Client
+	Client *httpclient.Client
 	GitHub adapter.GitHubTokens
 }
 
@@ -42,7 +42,7 @@ func (s Source) Refs(ctx context.Context, repo catalog.Repo) (adapter.Refs, erro
 		h.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(user+":"+pass)))
 	}
 	var refs adapter.Refs
-	err = s.Client.Do(ctx, platform.Request{
+	err = s.Client.Do(ctx, httpclient.Request{
 		URL: strings.TrimSuffix(repo.URL, "/") + "/info/refs?service=git-upload-pack", Header: h,
 	}, func(resp *http.Response) error {
 		var err error

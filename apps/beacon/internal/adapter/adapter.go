@@ -3,7 +3,7 @@
 // know nothing about plans. Write capabilities (triggers, re-runs, deploys)
 // are separate interfaces; the plan runner checks before every write whether
 // its result already exists. Implementations live in sub-packages and use
-// plain net/http (internal/platform), no vendor SDKs.
+// plain net/http (go-kit's httpclient), no vendor SDKs.
 package adapter
 
 import (
@@ -136,7 +136,7 @@ type Rerunner interface {
 }
 
 // JobLister lists the jobs of a CI run (the built stage's Ref), with their
-// steps. A conditional implementation returns platform.ErrNotModified when
+// steps. A conditional implementation returns httpclient.ErrNotModified when
 // nothing changed since its last answer.
 type JobLister interface {
 	Jobs(ctx context.Context, pkg catalog.Package, run string) ([]model.Job, error)
