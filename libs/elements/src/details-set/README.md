@@ -33,6 +33,12 @@ over the styling of the slotted `<details>` / `<summary>` markup.
   <details><summary>B</summary>...</details>
 </tp-details-set>
 
+<!-- Side by side, always one open -->
+<tp-details-set orientation="inline" min-open-items="1" max-open-items="1">
+  <details open><summary>Error</summary>...</details>
+  <details><summary>Hint</summary>...</details>
+</tp-details-set>
+
 <!-- Two-at-a-time, FIFO eviction -->
 <tp-details-set max-open-items="2">
   <details open><summary>A</summary>...</details>
@@ -46,6 +52,8 @@ over the styling of the slotted `<details>` / `<summary>` markup.
 | Attribute        | Type                       | Default     | Description                                                                                                            |
 | ---------------- | -------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `max-open-items` | number                     | `0`         | Max direct-child `<details>` allowed open at once. `0` (or missing) = unlimited.                                       |
+| `min-open-items` | number                     | `0`         | Min direct-child `<details>` that stay open. `0` (or missing) = all may be closed. See [Always one open](#always-one-open). |
+| `orientation`    | `"block"` \| `"inline"`   | `"block"`   | The axis along which children open. See [Side by side](#side-by-side). |
 | `toggle-on`      | `"summary"` \| `"marker"` | `"summary"` | Default trigger for toggling. `"marker"` requires a click on a `[tp-summary-marker]` element. See [Toggle trigger](#toggle-trigger). |
 
 ## Behavior
@@ -61,11 +69,33 @@ over the styling of the slotted `<details>` / `<summary>` markup.
 - Pre-opened (initially-`open`) children are seeded into the queue in document
   order.
 
+### Always one open
+
+`min-open-items="1"` keeps at least one child open, e.g. for a set that works like tabs (with
+`max-open-items="1"`):
+
+- Activating the summary of the last open child, by mouse or keyboard, does nothing.
+- When fewer are open for another reason, the set opens the first closed ones: at the start, or after
+  an open child was removed. A child that code closed is opened again, unless the same code opened
+  another one.
+- `max-open-items` wins when it is the smaller one.
+
+### Side by side
+
+With `orientation="inline"` the children sit in a row and open along it: the open ones fill the width
+the summaries leave, so opening one moves the next summaries along. Content wraps within that width.
+The names are CSS's: `block` and `inline` are the axes, whatever the writing mode.
+
+The row is a flex container (`tp-details-set` and each `<details>`), so `align-items` and `gap` on
+the set style it. With `prefers-reduced-motion: reduce` it opens without animation. Engines without
+`::details-content` (Firefox before 143) show the content under its summary instead of next to it; opening
+and closing work the same.
+
 ## Events
 
 | Event                    | Detail                                                          | Description                                       |
 | ------------------------ | --------------------------------------------------------------- | ------------------------------------------------- |
-| `tp-details-set-change`  | `{ opened: HTMLDetailsElement[]; closed: HTMLDetailsElement[] }` | Fires when the cap forces one or more closures. |
+| `tp-details-set-change`  | `{ opened: HTMLDetailsElement[]; closed: HTMLDetailsElement[] }` | Fires when `max-open-items` closes children or `min-open-items` opens them. |
 
 For ordinary open/close, listen to the native `toggle` event on the children.
 

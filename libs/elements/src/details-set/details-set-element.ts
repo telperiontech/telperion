@@ -43,7 +43,7 @@ declare global {
      *
      * Dispatches a bubbling `tp-details-set-change` `CustomEvent` whose
      * `detail` is `{ opened: HTMLDetailsElement[]; closed: HTMLDetailsElement[] }`
-     * whenever the cap forces one or more children to close. Listen to the
+     * whenever `max-open-items` closes children or `min-open-items` opens them. Listen to the
      * native `toggle` event on the children for ordinary open/close changes.
      *
      * @example Unlimited (the default)
@@ -59,6 +59,14 @@ declare global {
      * <tp-details-set max-open-items="1">
      *   <details><summary>One</summary>...</details>
      *   <details><summary>Two</summary>...</details>
+     * </tp-details-set>
+     * ```
+     *
+     * @example Side by side, always one open
+     * ```html
+     * <tp-details-set orientation="inline" min-open-items="1" max-open-items="1">
+     *   <details open><summary>Error</summary>...</details>
+     *   <details><summary>Hint</summary>...</details>
      * </tp-details-set>
      * ```
      *
@@ -94,6 +102,10 @@ declare global {
      *
      * @attr max-open-items - Maximum number of direct-child `<details>` allowed
      *   to be open simultaneously. `0` (or missing) means unlimited.
+     * @attr min-open-items - Minimum number of direct-child `<details>` that
+     *   stay open. `0` (or missing) means all may be closed.
+     * @attr orientation - The axis along which children open: `block`
+     *   (stacked, the default) or `inline` (side by side).
      * @fires tp-details-set-change - When the set of open children changes.
      */
     "tp-details-set": DetailsSetElement;
@@ -131,6 +143,59 @@ export class DetailsSetElement extends LitElement {
         block-size: auto;
       }
 
+      /* Panels side by side: the open ones share the space the summaries leave, so opening one moves
+         the next summaries along. Only flex-grow is animated, and it needs no interpolate-size. */
+      tp-details-set[orientation="inline"] {
+        display: flex;
+      }
+
+      tp-details-set[orientation="inline"] > details {
+        display: flex;
+        flex: 0 0 auto;
+        min-inline-size: 0;
+        transition: flex-grow var(--tp-details-set-transition-duration, 0.3s)
+                    var(--tp-details-set-transition-easing, ease);
+      }
+
+      tp-details-set[orientation="inline"] > details[open] {
+        flex: 1 1 0;
+      }
+
+      tp-details-set[orientation="inline"] > details > summary {
+        flex: none;
+      }
+
+      /* A panel that is not at its full width yet keeps its text on one line: wrapped into a narrow
+         column it would make the set grow and shrink again. */
+      tp-details-set[orientation="inline"] > details::details-content {
+        flex: 1 1 0;
+        inline-size: 0;
+        min-inline-size: 0;
+        block-size: auto;
+        text-wrap-mode: nowrap;
+        transition:
+          content-visibility var(--tp-details-set-transition-duration, 0.3s)
+                             var(--tp-details-set-transition-easing, ease)
+                             allow-discrete;
+      }
+
+      tp-details-set[orientation="inline"] > details[open]::details-content {
+        text-wrap-mode: wrap;
+        transition:
+          content-visibility var(--tp-details-set-transition-duration, 0.3s)
+                             var(--tp-details-set-transition-easing, ease)
+                             allow-discrete,
+          text-wrap-mode var(--tp-details-set-transition-duration, 0.3s) step-end allow-discrete;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        tp-details-set[orientation="inline"] > details,
+        tp-details-set[orientation="inline"] > details::details-content,
+        tp-details-set[orientation="inline"] > details[open]::details-content {
+          transition: none;
+        }
+      }
+
       /* Hide the native disclosure marker when the consumer has supplied at
          least one custom marker via <template summary-marker>. */
       tp-details-set > details > summary:has(> [tp-summary-marker]) {
@@ -154,6 +219,25 @@ export class DetailsSetElement extends LitElement {
    */
   @property({ type: Number, reflect: true, attribute: "max-open-items" })
   maxOpenItems = 0;
+
+  /**
+   * Minimum number of direct-child `<details>` that stay open. Closing one by its summary does
+   * nothing while no more than these are open; when fewer are open otherwise (at the start, after a
+   * child was closed by code or removed), the first closed ones are opened, a child that was just
+   * closed before them. `0` (the default) means all may be closed. `max-open-items` wins over it.
+   */
+  @property({ type: Number, reflect: true, attribute: "min-open-items" })
+  minOpenItems = 0;
+
+  /**
+   * The axis along which children open:
+   *
+   * - `"block"` (default): children are stacked, content opens below its summary.
+   * - `"inline"`: children sit side by side, content opens next to its summary and fills the width
+   *   the summaries leave.
+   */
+  @property({ reflect: true })
+  orientation: "block" | "inline" = "block";
 
   /**
    * Default trigger for toggling direct-child `<details>` elements:
@@ -240,6 +324,10 @@ export class DetailsSetElement extends LitElement {
     if (changed.has("maxOpenItems")) {
       this.#enforceLimit();
     }
+
+    if (changed.has("maxOpenItems") || changed.has("minOpenItems")) {
+      this.#enforceMinimum();
+    }
   }
 
   protected override render(): TemplateResult {
@@ -276,6 +364,7 @@ export class DetailsSetElement extends LitElement {
     }
 
     this.#enforceLimit();
+    this.#enforceMinimum();
     this.#syncMarkerTemplates();
     this.#syncAllMarkers();
   }
@@ -398,7 +487,8 @@ export class DetailsSetElement extends LitElement {
   };
 
   /**
-   * Capture-phase click handler that suppresses the native toggle when a
+   * Capture-phase click handler that suppresses the native toggle when it would
+   * close one of the last `min-open-items` open children, or when a
    * `<summary>` is clicked outside its marker(s) and the effective
    * `toggle-on` mode is `"marker"`.
    *
@@ -429,6 +519,13 @@ export class DetailsSetElement extends LitElement {
     // Only intercept clicks targeting the details' own first summary.
     if (summary !== details.querySelector(":scope > summary")) return;
 
+    // Also for the keyboard, whose activation arrives as a click: the last open ones stay open.
+    if (details.open && this.#openCount() <= this.#minimum()) {
+      event.preventDefault();
+
+      return;
+    }
+
     const mode = this.#resolveToggleOn(details);
     if (mode !== "marker") return;
 
@@ -458,7 +555,39 @@ export class DetailsSetElement extends LitElement {
       this.#enforceLimit();
     } else if (!child.open && inQueue) {
       this.#openOrder = this.#openOrder.filter((entry) => entry !== child);
+      this.#enforceMinimum(child);
     }
+  }
+
+  /** `min-open-items`, but never more than `max-open-items` or the children there are. */
+  #minimum(): number {
+    const cap = this.maxOpenItems > 0 ? this.maxOpenItems : Infinity;
+
+    return Math.min(this.minOpenItems || 0, cap, this.#directDetails().length);
+  }
+
+  /** Read from the children, not the queue, which hears of a change only later. */
+  #openCount(): number {
+    return this.#directDetails().filter((child) => child.open).length;
+  }
+
+  /** Opens closed children, `preferred` first, until `min-open-items` are open. */
+  #enforceMinimum(preferred?: HTMLDetailsElement): void {
+    const missing = this.#minimum() - this.#openCount();
+
+    if (missing <= 0) return;
+
+    const opened = this.#directDetails()
+      .filter((child) => !child.open)
+      .sort((a, b) => Number(b === preferred) - Number(a === preferred))
+      .slice(0, missing);
+
+    for (const child of opened) {
+      child.open = true;
+      this.#openOrder.push(child);
+    }
+
+    this.#dispatchChange({ opened, closed: [] });
   }
 
   #enforceLimit(): void {
@@ -476,13 +605,11 @@ export class DetailsSetElement extends LitElement {
     }
 
     if (closed.length > 0) {
-      this.dispatchEvent(
-        new CustomEvent("tp-details-set-change", {
-          bubbles: true,
-          composed: true,
-          detail: { opened: [], closed },
-        }),
-      );
+      this.#dispatchChange({ opened: [], closed });
     }
+  }
+
+  #dispatchChange(detail: { opened: HTMLDetailsElement[]; closed: HTMLDetailsElement[] }): void {
+    this.dispatchEvent(new CustomEvent("tp-details-set-change", { bubbles: true, composed: true, detail }));
   }
 }

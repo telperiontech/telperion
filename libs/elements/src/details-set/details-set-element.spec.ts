@@ -661,3 +661,93 @@ describe("<tp-details-set> toggle-on", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 });
+
+describe("<tp-details-set> min-open-items", () => {
+  const TWO = `<details><summary>A</summary>a</details><details><summary>B</summary>b</details>`;
+
+  function make(attributes: string, html = TWO) {
+    document.body.innerHTML = `<tp-details-set ${attributes}>${html}</tp-details-set>`;
+    const set = document.body.querySelector("tp-details-set") as DetailsSetElement;
+    const details = Array.from(set.querySelectorAll("details"));
+
+    return { set, details, open: () => details.map((d) => d.open) };
+  }
+
+  const settle = async (set: DetailsSetElement) => {
+    await set.updateComplete;
+    await flush();
+  };
+
+  const click = (details: HTMLDetailsElement, detail = 1) => {
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
+    details.querySelector("summary")!.dispatchEvent(event);
+
+    return event.defaultPrevented;
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("lets every child close by default", async () => {
+    const { set, details } = make("");
+    details[0].open = true;
+    await settle(set);
+
+    expect(click(details[0])).toBe(false);
+  });
+
+  it("opens the first children when too few are open at the start", async () => {
+    const { set, open } = make('min-open-items="1"');
+    await settle(set);
+
+    expect(open()).toEqual([true, false]);
+  });
+
+  it("does not close the last open child, by mouse or keyboard", async () => {
+    const { set, details } = make('min-open-items="1"');
+    await settle(set);
+
+    expect(click(details[0])).toBe(true);
+    expect(click(details[0], 0)).toBe(true);
+    expect(click(details[1])).toBe(false);
+  });
+
+  it("opens a child again that code closed, unless another one was opened", async () => {
+    const { set, details, open } = make('min-open-items="1" max-open-items="1"');
+    await settle(set);
+
+    details[0].open = false;
+    await settle(set);
+    expect(open()).toEqual([true, false]);
+
+    details[1].open = true;
+    await settle(set);
+    expect(open()).toEqual([false, true]);
+
+    details[1].open = false;
+    details[0].open = true;
+    await settle(set);
+    expect(open()).toEqual([true, false]);
+  });
+
+  it("opens another child when the open one is removed, and reports it", async () => {
+    const { set, details } = make('min-open-items="1"');
+    await settle(set);
+    const opened: HTMLDetailsElement[] = [];
+    set.addEventListener("tp-details-set-change", ({ detail }) => opened.push(...detail.opened));
+
+    details[0].remove();
+    await settle(set);
+
+    expect(opened).toEqual([details[1]]);
+    expect(details[1].open).toBe(true);
+  });
+
+  it("gives way to a smaller max-open-items", async () => {
+    const { set, open } = make('min-open-items="2" max-open-items="1"');
+    await settle(set);
+
+    expect(open()).toEqual([true, false]);
+  });
+});
