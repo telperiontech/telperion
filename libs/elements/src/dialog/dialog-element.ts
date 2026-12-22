@@ -54,6 +54,7 @@ declare global {
  *   the dialog's `returnValue`. Setting `open` to `false` from outside closes it silently.
  * - Slotted `form[method=dialog]` (and submitters with `formmethod="dialog"`) close it with the
  *   submitter's `value` as `returnValue`, like they close a native `<dialog>` they are inside of.
+ *   The submitter is a native `<button>` or a `<tp-button type="submit">`.
  *   A submission whose `submit` event is cancelled leaves it open.
  * - Every close (by the user or from outside) gives the focus back to the element that had it when
  *   the dialog opened. The native dialog does that itself, except when the focus was inside an

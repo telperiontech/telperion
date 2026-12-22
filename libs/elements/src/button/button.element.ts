@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
 import { ImplicitSubmissionController } from "./implicit-submission";
+import { NativeSubmitter } from "./native-submitter";
 
 /**
  * Visual treatment applied by `<tp-button>`.
@@ -19,8 +20,8 @@ export type ButtonVariant = "solid" | "outline" | "text" | "ghost";
  * Mirrors the native HTML `<button>` `type` attribute.
  *
  * - `button`: no implicit form behaviour (default).
- * - `submit`: clicks/Enter call `form.requestSubmit()` on the associated form. When it is the form's
- *   first submit button, `Enter` in one of the form's text fields clicks it (implicit submission).
+ * - `submit`: clicks/Enter submit the associated form (`form.requestSubmit()`) with the button as its
+ *   submitter. When it is the form's first submit button, `Enter` in one of the form's text fields clicks it (implicit submission).
  * - `reset`: clicks/Enter call `form.reset()` on the associated form.
  */
 export type ButtonType = "button" | "submit" | "reset";
@@ -67,6 +68,11 @@ declare global {
  * - Participates in the tab order (`tabindex="0"` on connect; `-1` while disabled).
  * - Activates on `Space` / `Enter`.
  * - With `type="submit"` calls `form.requestSubmit()`; with `type="reset"` calls `form.reset()`.
+ * - With `type="submit"` it is the submitter of the form: its `name` / `value` join the form data, its
+ *   `value` is the `returnValue` of the dialog a `form[method=dialog]` closes, and `formaction`,
+ *   `formenctype`, `formmethod`, `formnovalidate` and `formtarget` override the form's own. The browser
+ *   accepts only a native button there, so `SubmitEvent.submitter` is a hidden `<button>` with the same
+ *   attributes, next to the `<tp-button>` while the form is submitted (see {@link NativeSubmitter}).
  * - With `type="submit"` it is a default button for implicit submission: while it is the form's first
  *   submit button, `Enter` in a text field of the form clicks it, and submits nothing while it is
  *   disabled (see {@link ImplicitSubmissionController}).
@@ -102,6 +108,13 @@ declare global {
  * @attr {"solid" | "outline" | "ghost" | "text"} [variant="solid"] - Visual treatment.
  * @attr {"button" | "submit" | "reset"} [type="button"] - Native button semantics.
  * @attr {boolean} [disabled=false] - Disables interaction and removes the button from the tab order.
+ * @attr {string} [name] - Submit only: name of the button's entry in the form data. Without it, `value` is not in the data.
+ * @attr {string} [value] - Submit only: value of the button's entry in the form data, and `returnValue` of the dialog its `form[method=dialog]` closes.
+ * @attr {string} [formaction] - Submit only: overrides the form's `action`.
+ * @attr {string} [formenctype] - Submit only: overrides the form's `enctype`.
+ * @attr {string} [formmethod] - Submit only: overrides the form's `method` (`get`, `post`, `dialog`).
+ * @attr {boolean} [formnovalidate=false] - Submit only: submits without validating the form.
+ * @attr {string} [formtarget] - Submit only: overrides the form's `target`.
  * @attr {string} [href] - Makes it a link to this URL (see above).
  * @attr {string} [target] - Link only: where to open `href` (`_blank`, a frame name, &hellip;), as on `<a>`.
  * @attr {string} [rel] - Link only: the link types of `href` (`noopener`, `external`, &hellip;), as on `<a>`.
@@ -341,9 +354,9 @@ export class ButtonElement extends ShadeMixerLitElement {
   };
 
   /** What activating the button does to its form, per {@link ButtonSemantics.formType}. */
-  private static readonly formActions: Record<ButtonType, (form: HTMLFormElement) => void> = {
+  private static readonly formActions: Record<ButtonType, (form: HTMLFormElement, el: ButtonElement) => void> = {
     button: () => undefined,
-    submit: form => form.requestSubmit(),
+    submit: (form, el) => NativeSubmitter.submit(form, el),
     reset: form => form.reset(),
   };
 
@@ -361,8 +374,8 @@ export class ButtonElement extends ShadeMixerLitElement {
 
   /**
    * Native button semantics. Determines what happens to the associated form when
-   * the button is activated. `submit` calls `form.requestSubmit()`, `reset` calls
-   * `form.reset()`, and `button` (the default) does nothing implicit.
+   * the button is activated. `submit` calls `form.requestSubmit()` with the button
+   * as the submitter, `reset` calls `form.reset()`, and `button` (the default) does nothing implicit.
    */
   @property({ type: String, reflect: true })
   type: ButtonType = "button";
@@ -380,6 +393,37 @@ export class ButtonElement extends ShadeMixerLitElement {
    */
   @property({ reflect: true, converter: ButtonElement.pressedConverter })
   pressed: boolean | null = null;
+
+  /** Submit only: name of the button's entry in the form data, as `HTMLButtonElement.name`; `null` adds none. */
+  @property({ type: String, reflect: true })
+  name: string | null = null;
+
+  /**
+   * Submit only: value of the button's entry in the form data, and the `returnValue` of the dialog
+   * its `form[method=dialog]` closes, as `HTMLButtonElement.value`. `null` keeps the dialog's `returnValue`.
+   */
+  @property({ type: String, reflect: true })
+  value: string | null = null;
+
+  /** Submit only: overrides the form's `action`, as the `formaction` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formAction: string | null = null;
+
+  /** Submit only: overrides the form's `enctype`, as the `formenctype` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formEnctype: string | null = null;
+
+  /** Submit only: overrides the form's `method`, as the `formmethod` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formMethod: string | null = null;
+
+  /** Submit only: submits without validating the form, as `HTMLButtonElement.formNoValidate`. */
+  @property({ type: Boolean, reflect: true })
+  formNoValidate = false;
+
+  /** Submit only: overrides the form's `target`, as the `formtarget` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formTarget: string | null = null;
 
   /**
    * Makes the button a link to this URL: a real `<a href>` wraps the content, and the browser
@@ -481,7 +525,7 @@ export class ButtonElement extends ShadeMixerLitElement {
     const form = this.#internals.form;
 
     if (!form) return;
-    ButtonElement.formActions[this.#semantics.formType]?.(form);
+    ButtonElement.formActions[this.#semantics.formType]?.(form, this);
   };
 
   /**

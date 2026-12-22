@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import "../button/button.element";
 import "./dialog-element";
 import type { DialogCloseEventDetail, DialogElement } from "./dialog-element";
 
@@ -124,5 +125,64 @@ describe("<tp-dialog> with slotted forms", () => {
     expect(outer.open).toBe(true);
     // The inner close event bubbles through the outer host; the outer one fired none of its own.
     expect(outerEvents.map(event => event.target)).toEqual([inner]);
+  });
+
+  describe("submitted by <tp-button>", () => {
+    const pressKey = (target: Element, key: string): boolean =>
+      target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    const question = `
+      <tp-dialog open>
+        <form method="dialog">
+          <input name="reason" />
+          <tp-button id="delete" type="submit" value="delete">Delete</tp-button>
+          <tp-button id="keep" type="submit" value="keep">Keep</tp-button>
+        </form>
+      </tp-dialog>
+    `;
+
+    it.each<[string, string, () => void]>([
+      ["a click", "delete", () => document.getElementById("delete")!.click()],
+      ["a click on the other button", "keep", () => document.getElementById("keep")!.click()],
+      ["Space", "keep", () => pressKey(document.getElementById("keep")!, " ")],
+      ["Enter", "keep", () => pressKey(document.getElementById("keep")!, "Enter")],
+      ["Enter in a text field", "delete", () => pressKey(document.querySelector("input")!, "Enter")],
+    ])("closes with the button's value on %s", async (_, returnValue, activate) => {
+      const el = await setup(question);
+      const events = closeEvents(el);
+
+      activate();
+      await vi.waitFor(() => expect(events).toHaveLength(1));
+
+      expect(events[0].detail.returnValue).toBe(returnValue);
+    });
+
+    it("closes for formmethod=dialog, past validation with formnovalidate", async () => {
+      const el = await setup(`
+        <tp-dialog open>
+          <form method="post">
+            <input name="title" required />
+            <tp-button id="cancel" type="submit" formmethod="dialog" formnovalidate value="cancel">Cancel</tp-button>
+          </form>
+        </tp-dialog>
+      `);
+      const events = closeEvents(el);
+
+      document.getElementById("cancel")!.click();
+      await vi.waitFor(() => expect(events).toHaveLength(1));
+
+      expect(events[0].detail.returnValue).toBe("cancel");
+    });
+
+    it("keeps returnValue for a button without a value", async () => {
+      const el = await setup(`
+        <tp-dialog open><form method="dialog"><tp-button id="ok" type="submit">OK</tp-button></form></tp-dialog>
+      `);
+      const events = closeEvents(el);
+
+      document.getElementById("ok")!.click();
+      await vi.waitFor(() => expect(events).toHaveLength(1));
+
+      expect(events[0].detail.returnValue).toBe("");
+    });
   });
 });

@@ -6,6 +6,7 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 
 - Four visual variants: `solid` &middot; `outline` &middot; `ghost` &middot; `text`
 - Form-associated via `ElementInternals` &mdash; `type="submit"` calls `form.requestSubmit()`, `type="reset"` calls `form.reset()`, and `.form` mirrors `HTMLButtonElement.form`
+- The submitter of its form, like a native button: `name` / `value` and the `form*` attributes work, and `value` tells which button closed a dialog (see [The submitter](#the-submitter))
 - Tab-selectable out of the box (`tabindex="0"`, set as soon as it is connected, so `focus()` and `autofocus` work before the first render); `disabled` removes it from the tab order and blocks click + keyboard activation
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
@@ -36,6 +37,13 @@ A button with only text looks the same as an inline block: same size, no extra s
 | `type`     | `button` \| `submit` \| `reset`                                                               | `button`    | Native button semantics. `submit` / `reset` act on the associated `<form>`.                  |
 | `disabled` | boolean                                                                                       | `false`     | Removes the button from the tab order and blocks click/keyboard activation.                  |
 | `pressed`  | `"true"` \| `"false"` (property `boolean \| null`)                                            | _(none)_    | Makes it a toggle button (`aria-pressed`). `pressed` / `pressed="true"` is pressed, `pressed="false"` not pressed, no attribute is not a toggle button. Reflected. |
+| `name`     | string                                                                                        | _(none)_    | Submit only: name of the button's entry in the form data. Without it, `value` is not in the data. |
+| `value`    | string                                                                                        | _(none)_    | Submit only: value of that entry, and `returnValue` of the dialog a `form[method=dialog]` closes. |
+| `formaction` | URL                                                                                           | _(none)_    | Submit only: overrides the form's `action`.                                                  |
+| `formenctype` | as `enctype` on `<form>`                                                                      | _(none)_    | Submit only: overrides the form's `enctype`.                                                 |
+| `formmethod` | `get` \| `post` \| `dialog`                                                                   | _(none)_    | Submit only: overrides the form's `method`.                                                  |
+| `formnovalidate` | boolean                                                                                       | `false`     | Submit only: submits without validating the form.                                            |
+| `formtarget` | as `target` on `<form>`                                                                       | _(none)_    | Submit only: overrides the form's `target`.                                                  |
 | `href`     | URL                                                                                           | _(none)_    | Makes it a link to this URL (see [Links](#links)). Without it, it is a button.               |
 | `target`   | `_blank` \| `_self` \| frame name \| &hellip;                                                 | _(none)_    | Link only: where to open `href`, as on `<a>`.                                                |
 | `rel`      | link types                                                                                    | _(none)_    | Link only: e.g. `noopener`, `external`, as on `<a>`.                                         |
@@ -221,6 +229,30 @@ The associated form is also reachable in JS:
 const button = document.querySelector("tp-button");
 console.log(button.form); // -> <form> | null
 ```
+
+### The submitter
+
+A `<tp-button type="submit">` is the submitter of the form it submits, as a native `<button type="submit">` is, however it was pressed (click, `Space`, `Enter`, or `Enter` in a text field):
+
+```html
+<tp-dialog label="Delete item">
+  <form method="dialog">
+    <p>Delete this item?</p>
+    <tp-button type="submit" value="keep" variant="outline">Keep</tp-button>
+    <tp-button type="submit" value="delete" color="danger">Delete</tp-button>
+  </form>
+</tp-dialog>
+```
+
+- `value` is the `returnValue` of the dialog that a `method="dialog"` form closes (a native `<dialog>` or [`<tp-dialog>`](../dialog/README.md)). Without a `value` attribute the dialog keeps its `returnValue`.
+- With a `name`, `name` and `value` are in the submitted data, for the pressed button only.
+- `formaction`, `formenctype`, `formmethod`, `formnovalidate` and `formtarget` override the form's own attributes. The properties (`formAction`, …) hold the attribute as written, `null` without it; they do not resolve URLs or fill in defaults as those of `HTMLButtonElement` do.
+
+The browser accepts only a native submit button as a submitter, so `event.submitter` is not the `<tp-button>` itself but a hidden native `<button>` with the same attributes. It is the `<tp-button>`'s next sibling while the form is submitted, and it is gone when the click returns, also after a cancelled `submit` event or a failed validation. That means:
+
+- Tell buttons apart with `event.submitter.value` or `.name`, not by comparing `event.submitter` with the element. An `id`, class or `data-*` attribute is not copied.
+- Build `new FormData(form, event.submitter)` in the `submit` listener itself, before any `await`: afterwards the submitter is no longer in the form, and the constructor throws. Its `value` and `name` can be read at any time.
+- A `MutationObserver` on the form's children sees one node added and removed.
 
 ### Implicit submission (`Enter` in a field)
 
