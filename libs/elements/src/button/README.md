@@ -11,6 +11,7 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
 - Submits or resets after all `click` listeners, so `preventDefault()` in any of them stops it (see [Activation](#activation))
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
+- Opens and closes a popover through `popovertarget`, like a native button (see [Popovers](#popovers))
 - Announces `role="button"` and toggles `aria-disabled` automatically
 - Link mode through `href`: a real `<a href>` wraps the content, so it navigates like any link (middle-click, open in new tab, status bar URL, `target` / `rel` / `download`) and looks like any `<tp-button>` (see [Links](#links))
 - Toggle buttons through `pressed`: `aria-pressed` is announced through `ElementInternals`, with no ARIA attribute on the host
@@ -45,6 +46,8 @@ A button with only text looks the same as an inline block: same size, no extra s
 | `formmethod` | `get` \| `post` \| `dialog`                                                                   | _(none)_    | Submit only: overrides the form's `method`.                                                  |
 | `formnovalidate` | boolean                                                                                       | `false`     | Submit only: submits without validating the form.                                            |
 | `formtarget` | as `target` on `<form>`                                                                       | _(none)_    | Submit only: overrides the form's `target`.                                                  |
+| `popovertarget` | id                                                                                       | _(none)_    | The popover it opens and closes (see [Popovers](#popovers)).                                 |
+| `popovertargetaction` | `toggle` \| `show` \| `hide`                                                       | `toggle`    | What it does to that popover.                                                                |
 | `href`     | URL                                                                                           | _(none)_    | Makes it a link to this URL (see [Links](#links)). Without it, it is a button.               |
 | `target`   | `_blank` \| `_self` \| frame name \| &hellip;                                                 | _(none)_    | Link only: where to open `href`, as on `<a>`.                                                |
 | `rel`      | link types                                                                                    | _(none)_    | Link only: e.g. `noopener`, `external`, as on `<a>`.                                         |
@@ -281,6 +284,26 @@ Browsers only treat native `<button>` / `<input type="submit">` elements as a fo
 The button listens for `keydown` on its form owner only while it is connected and `type="submit"`, and follows it when it moves to another form (also through the `form` attribute). Fields outside the `<form>` element that join it through `form="…"` are not covered, because their key events do not reach the form. To keep `Enter` from submitting in one field, call `event.preventDefault()` in its `keydown` handler.
 
 The behaviour comes from `ImplicitSubmissionController` (exported from `@telperion/elements/button`), a Lit reactive controller that other form-associated custom buttons can reuse.
+
+## Popovers
+
+`popovertarget` makes the button the invoker of a popover, as on a native `<button>`: any element with a `popover` attribute, or a [`<tp-popover>`](../popover/README.md):
+
+```html
+<tp-button id="menu-button" popovertarget="menu">Menu</tp-button>
+<tp-popover id="menu" target="#menu-button" trigger="manual">…</tp-popover>
+```
+
+- `popovertargetaction` is `toggle` (the default), `show` or `hide`. An action that is already done does nothing.
+- `aria-expanded` is announced through `ElementInternals` and follows the popover, whatever opens or closes it.
+- The button is the popover's `source`: the popover is anchored to it by default, returns the focus to it, and one opened from inside another popover keeps that one open. Browsers without the `source` option open and close the popover without these.
+- Put the popover right after the button in the document. Browsers move `Tab` from a native button into its open popover wherever that is, but not from an element with a shadow root. `focus-on-open` on a `<tp-popover>` is the other way to get the focus in.
+- `popoverTargetElement` takes the popover itself, for one without an id or outside the button's shadow root.
+- It happens after all `click` listeners, and `preventDefault()` stops it (see [Activation](#activation)).
+- With `type="submit"` or `type="reset"` and a form, the button acts on the form only. `popovertarget` does not apply to a link.
+- With `<tp-popover>` set `trigger="manual"` when the button is also its `target`: its default `trigger="click"` would toggle it a second time.
+
+Unlike a native button it does not set `aria-details`, and `command` / `commandfor` are not supported.
 
 ## Links
 
