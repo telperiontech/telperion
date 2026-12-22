@@ -60,8 +60,8 @@ export class HistoryPage {
     ),
   });
 
-  /** While old runs are still looked up: the day reached so far, of the account that is the furthest behind. */
-  protected readonly readingSince = computed(() =>
+  /** While old runs are still read: the day that is at, of the account that is the furthest behind. */
+  protected readonly readingDay = computed(() =>
     this.sources()
       .flatMap(source => source.history ?? [])
       .sort()

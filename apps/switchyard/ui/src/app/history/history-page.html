@@ -1,8 +1,8 @@
 <header class="mb-4">
   <h1 class="text-xl font-semibold">History</h1>
-  @if (readingSince(); as day) {
+  @if (readingDay(); as day) {
     <p class="text-sm text-neutral-600" role="status">
-      Old runs are still being read, the newest first. All are here back to <tp-date format="D MMMM" time-zone="UTC" [attr.datetime]="day"></tp-date>.
+      Old runs are still being read, the newest first. It is at <tp-date format="D MMMM" time-zone="UTC" [attr.datetime]="day"></tp-date>.
     </p>
   }
 </header>

@@ -235,7 +235,7 @@ func (a *account) watch(ctx context.Context, found []github.Repo) error {
 // source is the account's state as the board shows it.
 func (a *account) source() jobs.Source {
 	now := a.now()
-	s := jobs.Source{Owner: a.gh.Owner, Repos: len(a.repos), Read: a.read, Problem: a.noAccess, History: a.historyFrom(now)}
+	s := jobs.Source{Owner: a.gh.Owner, Repos: len(a.repos), Read: a.read, Problem: a.noAccess, History: a.historyDay(now)}
 	if s.Problem == "" && now.Sub(a.read) > staleAfter {
 		s.Problem = a.problem // "" shortly after the start, before anything failed
 	}

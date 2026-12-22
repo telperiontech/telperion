@@ -20,8 +20,7 @@ type Source struct {
 	Problem string
 	// Failing are the repos that cannot be read although others can.
 	Failing []FailingRepo
-	// History is the day back to which old runs were looked up, while that
-	// still goes on; zero once it is done.
+	// History is the day the first read of old runs is at; zero once it is done.
 	History time.Time
 }
 

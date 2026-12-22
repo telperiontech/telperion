@@ -173,8 +173,9 @@ func TestFirstReadAndRestart(t *testing.T) {
 	if got < 500 || got > 700 {
 		t.Errorf("%d jobs in the first burst", got)
 	}
-	if from := f.source("acme").History; from.IsZero() {
-		t.Error("the page does not say that the history is still read")
+	// 288 runs a day were made up, so the burst ends within the third day.
+	if day, today := f.source("acme").History, f.time.UTC().Truncate(24*time.Hour); day.After(today.AddDate(0, 0, -1)) || day.Before(today.AddDate(0, 0, -3)) {
+		t.Errorf("the page says that the history is read at %v", day)
 	}
 
 	f.start("acme") // a restart in the middle
@@ -182,8 +183,8 @@ func TestFirstReadAndRestart(t *testing.T) {
 	if got := len(f.history()); got < want || got > want+3 {
 		t.Errorf("history has %d jobs, want %d", got, want)
 	}
-	if from := f.source("acme").History; !from.IsZero() {
-		t.Errorf("the history is still read, back to %v", from)
+	if day := f.source("acme").History; !day.IsZero() {
+		t.Errorf("the history is still read, at %v", day)
 	}
 
 	// While the server was away for half a day, 150 runs came and went and one

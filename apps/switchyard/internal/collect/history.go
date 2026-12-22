@@ -115,23 +115,19 @@ func (a *account) listDay(ctx context.Context, r *repo, now time.Time) error {
 	return nil
 }
 
-// historyFrom is the day back to which every repo was looked up, while that
-// goes on; zero once all is read.
-func (a *account) historyFrom(now time.Time) time.Time {
-	var from time.Time
+// historyDay is the day the first read is at, the newest one over all repos;
+// zero once all is read.
+func (a *account) historyDay(now time.Time) time.Time {
+	var day time.Time
 	for _, r := range a.repos {
-		if !a.listedAll(r, now) || r.hasOld() {
-			from = later(from, r.nextDay(now).AddDate(0, 0, 1))
+		if !a.listedAll(r, now) {
+			day = later(day, r.nextDay(now))
+		}
+		for _, t := range r.runs {
+			if !t.urgent && t.State == store.RunUnread {
+				day = later(day, t.Created.UTC().Truncate(24*time.Hour))
+			}
 		}
 	}
-	return from
-}
-
-func (r *repo) hasOld() bool {
-	for _, t := range r.runs {
-		if !t.urgent && t.State == store.RunUnread {
-			return true
-		}
-	}
-	return false
+	return day
 }

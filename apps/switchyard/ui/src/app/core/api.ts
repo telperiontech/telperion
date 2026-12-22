@@ -47,7 +47,7 @@ export interface GitHubSource {
   problem?: string;
   /** Repos that cannot be read although others can. */
   failing: { repo: string; problem: string }[];
-  /** While old runs are still looked up: the day that reached so far. */
+  /** While old runs are still read: the day that is at. */
   history?: string;
 }
 
