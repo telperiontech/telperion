@@ -26,10 +26,10 @@ COPY --from=workspace libs libs
 COPY ui apps/beacon/ui
 # Nx sees only beacon-ui and nx-utils (whose gzip-budget executor check-budget
 # runs): a plugin-free nx.json (the repo's plugins need projects this stage does
-# not copy) and no other project.json (the libraries' docs apps depend on osw
+# not copy) and no other project.json (the docs apps, nx-utils' too, depend on osw
 # projects). The libraries are compiled from source.
 RUN echo '{}' > nx.json \
-    && find libs -name project.json -not -path 'libs/nx-utils/*' -delete \
+    && find libs -name project.json -not -path libs/nx-utils/project.json -delete \
     && pnpm exec nx run beacon-ui:check-budget --skip-nx-cache
 
 FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS src
