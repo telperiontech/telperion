@@ -501,7 +501,9 @@ Helpers that keep template-driven form logic in the template.
 #### Key Features
 
 - ✅ `(tngValidSubmit)` — emits `NgForm.value` only on a valid submit, so templates stop repeating `form.valid && …`
-- 👆 Invalid submits mark every control as touched (fields show their errors) and focus the first invalid control
+- 👆 Submits mark every control as touched (fields show their errors); an invalid one focuses the first invalid control
+- 🚫 `[tngRejectValue]` — refuses given values, e.g. a key the server says is taken; the error goes once the value is edited
+- 📏 `[tngValidators]` — a list of `ValidatorFn`s on an `ngModel`, `ngModelGroup` or `<form>`
 - 🧹 `[tngResetOn]` — resets the form whenever an `Observable` emits (e.g. an action's successes); `tngResetTo="model"` resets to the `[ngModel]` values instead of `null`
 - ☑️ `tngCheckList` + `tngCheckOption` — checkboxes as one control whose value is the list of checked values (`required` = at least one)
 - 🔽 `SelectValueAccessorDirective` — `<tp-select>` and `<tp-fan>` (`@telperion/elements`) with `ngModel` / `formControl`: a string or `string[]` (any value with `<tp-option [ngValue]>`, `SelectOptionDirective`), dirty only on the user's picks; a `<tp-fan>`'s model follows the option it falls back to
