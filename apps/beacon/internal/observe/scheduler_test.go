@@ -12,8 +12,8 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestTiers(t *testing.T) {
@@ -62,7 +62,7 @@ func TestRunPollsStoresAndPublishes(t *testing.T) {
 	var polls atomic.Int32
 	published := make(chan Notice, 4)
 	s := &Scheduler{
-		Store: st, Client: platform.New("t", time.Second), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Store: st, Client: httpclient.New("t", time.Second), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Opt:     Options{Hot: time.Hour, Warm: time.Hour, Cold: time.Hour, WarmFor: time.Hour, Workers: 2, Reload: time.Hour, Timeout: time.Second},
 		Publish: func(n Notice) { published <- n },
 		Build: func(catalog.Catalog) ([]Job, error) {
@@ -121,13 +121,13 @@ func TestWakeAndIngest(t *testing.T) {
 	polled := make(chan struct{}, 4)
 	published := make(chan Notice, 4)
 	s := &Scheduler{
-		Store: st, Client: platform.New("t", time.Second), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Store: st, Client: httpclient.New("t", time.Second), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Opt:     Options{Hot: time.Hour, Warm: time.Hour, Cold: time.Hour, WarmFor: time.Hour, Workers: 1, Reload: time.Hour, Timeout: time.Second},
 		Publish: func(n Notice) { published <- n },
 		Build: func(catalog.Catalog) ([]Job, error) {
 			return []Job{{Key: "ci/x", Layer: "ci", Packages: []string{"x"}, Poll: func(context.Context) (Batch, error) {
 				polled <- struct{}{}
-				return Batch{}, platform.ErrNotModified
+				return Batch{}, httpclient.ErrNotModified
 			}}}, nil
 		},
 	}

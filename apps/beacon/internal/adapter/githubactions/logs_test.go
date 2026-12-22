@@ -15,7 +15,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 type tokens struct{}
@@ -81,7 +81,7 @@ func TestJobLog(t *testing.T) {
 		Name: "js-utils", Repo: catalog.Repo{GitHub: "acme/libs"},
 		CI: &catalog.CI{GitHubActions: &catalog.GitHubActions{Workflow: "js-utils.publish.yml"}},
 	}
-	ci := CI{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: api.URL, Tokens: tokens{}}}
+	ci := CI{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: api.URL, Tokens: tokens{}}}
 	ctx := context.Background()
 	read := func(job string, tail int64) (adapter.LogPart, string, error) {
 		var part adapter.LogPart

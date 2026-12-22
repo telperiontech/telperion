@@ -17,7 +17,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Committer implements adapter.Committer.
@@ -142,7 +142,7 @@ func (c Committer) branch(ctx context.Context, call githubapi.Call, head, base s
 	switch {
 	case err == nil:
 		return nil
-	case !platform.IsStatus(err, http.StatusNotFound):
+	case !httpclient.IsStatus(err, http.StatusNotFound):
 		return fmt.Errorf("look for the branch %s: %w", head, err)
 	}
 	create := call

@@ -16,7 +16,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 const baseWorkflow = `name: base
@@ -81,7 +81,7 @@ func (f *fakeGitHub) serve(t *testing.T) *httptest.Server {
 
 func (f *fakeGitHub) checker(t *testing.T) *Checker {
 	srv := f.serve(t)
-	return New(githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}})
+	return New(githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}})
 }
 
 func ahead(files []string, commits ...string) comparison {

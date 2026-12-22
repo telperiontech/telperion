@@ -12,7 +12,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/manifest"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // manifestPath is the package.json an update-deps step edits.
@@ -122,7 +122,7 @@ func (r *Runner) fireUpdateDeps(ctx context.Context, w *world, run *model.Run, p
 	}
 	commit, url, err := com.Commit(ctx, ch, f.SHA)
 	switch {
-	case platform.IsStatus(err, http.StatusConflict):
+	case httpclient.IsStatus(err, http.StatusConflict):
 		st.Detail = "the file changed while writing; trying again" // read again next pass
 		return nil
 	case err != nil:

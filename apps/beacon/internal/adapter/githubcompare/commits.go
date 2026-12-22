@@ -9,7 +9,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 var _ adapter.CommitLister = Changes{}
@@ -89,7 +89,7 @@ func (c Changes) history(ctx context.Context, pkg catalog.Package, to string, in
 		q.Set("page", strconv.Itoa(page))
 		var commits []listed
 		if err := c.API.Do(ctx, githubapi.Call{Repo: pkg.Repo.GitHub, Path: "/commits?" + q.Encode()}, &commits); err != nil {
-			if platform.IsStatus(err, 409) { // empty repository
+			if httpclient.IsStatus(err, 409) { // empty repository
 				return out, false, nil
 			}
 			return nil, false, err

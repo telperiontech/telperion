@@ -11,8 +11,8 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestFireSigns(t *testing.T) {
@@ -31,7 +31,7 @@ func TestFireSigns(t *testing.T) {
 	pkg := catalog.Package{Name: "site", Release: &catalog.Release{
 		Webhook: &catalog.Webhook{URL: srv.URL + "/release", Secret: catalog.SecretRef{Env: "HOOK_TEST_SECRET"}},
 	}}
-	_, err := Trigger{Client: platform.New("t", 5*time.Second)}.Fire(context.Background(),
+	_, err := Trigger{Client: httpclient.New("t", 5*time.Second)}.Fire(context.Background(),
 		adapter.ReleaseRequest{Package: pkg, Version: "1.3.0", Tag: "v1.3.0", Bump: "minor", Plan: 7})
 	if err != nil {
 		t.Fatal(err)

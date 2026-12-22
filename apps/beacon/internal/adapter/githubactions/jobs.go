@@ -36,7 +36,7 @@ type jobPage struct {
 }
 
 // Jobs lists the jobs of the latest attempt of a run, with their steps, in
-// one conditional request (platform.ErrNotModified when nothing changed). A
+// one conditional request (httpclient.ErrNotModified when nothing changed). A
 // workflow has at most 100 jobs per page; more are not reported.
 func (c CI) Jobs(ctx context.Context, pkg catalog.Package, run string) ([]model.Job, error) {
 	if pkg.CI == nil || pkg.CI.GitHubActions == nil {

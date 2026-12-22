@@ -12,7 +12,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func shas(cs []adapter.Commit) string {
@@ -52,7 +52,7 @@ func TestCommits(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	c := Changes{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}, WebURL: "https://github.example.com"}
+	c := Changes{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}, WebURL: "https://github.example.com"}
 	pkg := catalog.Package{Name: "js-utils", Repo: catalog.Repo{GitHub: "acme/libs"}, Path: "libs/js-utils"}
 	ctx := context.Background()
 
@@ -89,7 +89,7 @@ func TestCommitsOfALongRangeArePartial(t *testing.T) {
 		_, _ = w.Write([]byte(b.String()))
 	}))
 	defer srv.Close()
-	c := Changes{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}}
+	c := Changes{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}}
 	pkg := catalog.Package{Name: "app", Repo: catalog.Repo{GitHub: "acme/app"}}
 	got, err := c.Commits(context.Background(), pkg, "v1.0.0", "head")
 	if err != nil || !got.Partial || len(got.Commits) != maxPages*100 || got.Commits[0].SHA != "10-99" {

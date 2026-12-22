@@ -7,7 +7,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // watchJobs follows the jobs of the CI run of a release or re-run step's
@@ -41,7 +41,7 @@ func (r *Runner) watchJobs(ctx context.Context, w *world, run *model.Run, p cata
 	r.lastJobs[key] = w.now
 	jobs, err := jl.Jobs(ctx, p, built.Ref)
 	switch {
-	case errors.Is(err, platform.ErrNotModified):
+	case errors.Is(err, httpclient.ErrNotModified):
 		return nil
 	case err != nil:
 		r.Log.Warn("cannot read the CI jobs", "package", p.Name, "version", st.Version, "run", built.Ref, "err", err)

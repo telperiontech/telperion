@@ -12,7 +12,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // jobs is a trimmed answer of GET /repos/{o}/{r}/actions/runs/{id}/jobs.
@@ -49,7 +49,7 @@ func TestJobs(t *testing.T) {
 		Name: "js-utils", Repo: catalog.Repo{GitHub: "acme/libs"},
 		CI: &catalog.CI{GitHubActions: &catalog.GitHubActions{Workflow: "js-utils.publish.yml"}},
 	}
-	ci := CI{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}}
+	ci := CI{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: adapter.Anonymous{}}}
 	ctx := context.Background()
 
 	got, err := ci.Jobs(ctx, pkg, "77")
@@ -68,7 +68,7 @@ func TestJobs(t *testing.T) {
 		t.Errorf("queued job = %+v (no start, an empty step list)", q)
 	}
 
-	if _, err := ci.Jobs(ctx, pkg, "77"); !errors.Is(err, platform.ErrNotModified) {
+	if _, err := ci.Jobs(ctx, pkg, "77"); !errors.Is(err, httpclient.ErrNotModified) {
 		t.Errorf("second ask = %v, want not modified", err)
 	}
 	if _, err := ci.Jobs(ctx, pkg, "../../x"); err == nil || asks != 2 {

@@ -23,14 +23,14 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Runtime implements adapter.Runtime and adapter.Deployer for the targets of
 // a catalog.
 type Runtime struct {
-	Client  *platform.Client
+	Client  *httpclient.Client
 	Targets func(name string) (catalog.Target, bool)
 }
 
@@ -121,22 +121,22 @@ func (rt Runtime) call(ctx context.Context, d catalog.Deploy, method, path strin
 }
 
 // request is an API request on the deploy's target, with its token.
-func (rt Runtime) request(d catalog.Deploy, method, path string, body any) (platform.Request, error) {
+func (rt Runtime) request(d catalog.Deploy, method, path string, body any) (httpclient.Request, error) {
 	t, ok := rt.Targets(d.Target)
 	if !ok || t.Coolify == nil || d.Coolify == nil {
-		return platform.Request{}, fmt.Errorf("target %q is not a Coolify target", d.Target)
+		return httpclient.Request{}, fmt.Errorf("target %q is not a Coolify target", d.Target)
 	}
 	tok, err := secret.Value(t.Coolify.Token)
 	if err != nil {
-		return platform.Request{}, err
+		return httpclient.Request{}, err
 	}
 	h := http.Header{}
 	h.Set("Authorization", "Bearer "+tok)
-	r := platform.Request{Method: method, URL: t.Coolify.URL + "/api/v1" + path, Header: h}
+	r := httpclient.Request{Method: method, URL: t.Coolify.URL + "/api/v1" + path, Header: h}
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return platform.Request{}, err
+			return httpclient.Request{}, err
 		}
 		r.Body = bytes.NewReader(b)
 		h.Set("Content-Type", "application/json")

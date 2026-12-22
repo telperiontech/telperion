@@ -7,8 +7,8 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/semver"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // unreleased counts, for every package of a repo, the commits on its branch
@@ -28,7 +28,7 @@ func unreleased(ctx context.Context, a Adapters, g *repoGroup) (Batch, error) {
 		}
 		u, err := a.Changes.Unreleased(ctx, p, LatestTag(refs, g.matchers[i]), branch)
 		switch {
-		case errors.Is(err, platform.ErrNotModified):
+		case errors.Is(err, httpclient.ErrNotModified):
 			unchanged++
 		case err != nil:
 			return Batch{}, fmt.Errorf("%s: %w", p.Name, err)
@@ -37,7 +37,7 @@ func unreleased(ctx context.Context, a Adapters, g *repoGroup) (Batch, error) {
 		}
 	}
 	if unchanged == len(g.pkgs) {
-		return Batch{}, platform.ErrNotModified
+		return Batch{}, httpclient.ErrNotModified
 	}
 	return b, nil
 }

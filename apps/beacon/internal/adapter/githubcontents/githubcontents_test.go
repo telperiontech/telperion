@@ -13,7 +13,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 type tokens struct{}
@@ -88,7 +88,7 @@ func TestCommitAndPullRequest(t *testing.T) {
 	gh := &fakeGitHub{files: map[string]string{"main": `{"a":"^1.0.0"}`}, branches: map[string]string{}}
 	srv := httptest.NewServer(gh)
 	defer srv.Close()
-	c := Committer{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
+	c := Committer{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
 	ctx, repo := context.Background(), catalog.Repo{GitHub: "acme/libs"}
 	const path = "libs/ng-pack/package.json"
 
@@ -101,7 +101,7 @@ func TestCommitAndPullRequest(t *testing.T) {
 	if err != nil || commit != "c-main" || gh.files["main"] != `{"a":"^1.1.0"}` {
 		t.Fatalf("commit = %q %v, file %s", commit, err, gh.files["main"])
 	}
-	if _, _, err := c.Commit(ctx, ch, f.SHA); !platform.IsStatus(err, http.StatusConflict) {
+	if _, _, err := c.Commit(ctx, ch, f.SHA); !httpclient.IsStatus(err, http.StatusConflict) {
 		t.Errorf("a stale blob was overwritten: %v", err)
 	}
 

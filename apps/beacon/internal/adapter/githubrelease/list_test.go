@@ -11,7 +11,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestReleases(t *testing.T) {
@@ -36,7 +36,7 @@ func TestReleases(t *testing.T) {
 		_, _ = w.Write([]byte(b.String()))
 	}))
 	defer srv.Close()
-	l := Releases{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
+	l := Releases{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
 	rels, err := l.Releases(context.Background(), catalog.Repo{GitHub: "acme/libs"})
 	if err != nil {
 		t.Fatal(err)

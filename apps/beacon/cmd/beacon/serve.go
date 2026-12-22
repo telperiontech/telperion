@@ -22,12 +22,12 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/notify"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
 	"github.com/telperiontech/telperion/apps/beacon/internal/plan"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
 	"github.com/telperiontech/telperion/apps/beacon/internal/token"
 	"github.com/telperiontech/telperion/apps/beacon/internal/web"
 	"github.com/telperiontech/telperion/libs/go-kit/audit"
 	"github.com/telperiontech/telperion/libs/go-kit/health"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 	"github.com/telperiontech/telperion/libs/go-kit/httpserver"
 	"github.com/telperiontech/telperion/libs/go-kit/session"
 )
@@ -55,7 +55,7 @@ func serve() error {
 
 	met := metrics.New(version)
 	broker := &observe.Broker{}
-	client := platform.New("beacon/"+version, 30*time.Second)
+	client := httpclient.New("beacon/"+version, 30*time.Second)
 	binds := &bind.Cache{Client: client} // one adapter set (and GitHub App) per catalog, shared
 	sched := &observe.Scheduler{
 		Store: st, Client: client, Log: log, Opt: cfg.Poll, OnPoll: met.Poll, Publish: broker.Publish,

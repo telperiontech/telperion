@@ -8,7 +8,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/observe"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // noChanges reports whether a preview warns that the package has no changes.
@@ -57,7 +57,7 @@ func TestPreviewKeepsTheStoredCountWhenUnchangedOrUnreadable(t *testing.T) {
 	}
 	h.plat.changes = map[string]int{}
 
-	h.plat.changesErr = platform.ErrNotModified
+	h.plat.changesErr = httpclient.ErrNotModified
 	p, _ := h.r.Preview(h.ctx, Request{Kind: model.StepRelease, Package: "lib", Bump: "patch"})
 	if u := p.Steps[0].Unreleased; u == nil || *u != 4 || len(p.Warnings) > 0 {
 		t.Errorf("not modified: unreleased = %v, warnings %v; want the stored 4", u, p.Warnings)

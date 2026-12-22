@@ -10,8 +10,8 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 var _ adapter.VersionChecker = Artifact{}
@@ -36,12 +36,12 @@ func (a Artifact) HasVersion(ctx context.Context, pkg catalog.Package, version s
 		h.Set("Authorization", "Bearer "+tok)
 	}
 	u := n.Registry + "/" + strings.Replace(n.Name, "/", "%2F", 1) + "/" + url.PathEscape(version)
-	err = a.Client.Do(ctx, platform.Request{URL: u, Header: h}, func(resp *http.Response) error {
+	err = a.Client.Do(ctx, httpclient.Request{URL: u, Header: h}, func(resp *http.Response) error {
 		_, err := io.Copy(io.Discard, resp.Body) // the manifest is not needed, only that it exists
 		return err
 	})
 	switch {
-	case platform.IsStatus(err, http.StatusNotFound):
+	case httpclient.IsStatus(err, http.StatusNotFound):
 		return model.Obs{}, false, nil
 	case err != nil:
 		return model.Obs{}, false, err

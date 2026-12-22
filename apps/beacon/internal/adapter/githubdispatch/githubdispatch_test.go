@@ -11,7 +11,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 type tokens struct{}
@@ -41,7 +41,7 @@ func TestFire(t *testing.T) {
 		GitHubDispatch: &catalog.GitHubDispatch{Workflow: "release.yml", Inputs: map[string]string{"what": "{package}@{version}", "bump": "{bump}", "body": "{notes}"}},
 	}}
 	req := adapter.ReleaseRequest{Package: pkg, Version: "2.0.0", Tag: "app-v2.0.0", Bump: "major", Branch: "main", Notes: "- a change\n"}
-	trig := Trigger{API: githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
+	trig := Trigger{API: githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL, Tokens: tokens{}}}
 	if _, err := trig.Fire(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}

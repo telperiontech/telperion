@@ -15,13 +15,13 @@ import (
 	"net/url"
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Trigger implements adapter.Trigger.
 type Trigger struct {
-	Client *platform.Client
+	Client *httpclient.Client
 }
 
 var _ adapter.Trigger = Trigger{}
@@ -70,7 +70,7 @@ func (t Trigger) Fire(ctx context.Context, req adapter.ReleaseRequest) (adapter.
 	h.Set("X-Beacon-Event", "release")
 	h.Set("X-Beacon-Delivery", fmt.Sprintf("%d-%s-%s", req.Plan, req.Package.Name, req.Version))
 	h.Set("X-Beacon-Signature-256", secret.Sign([]byte(key), body))
-	err = t.Client.Do(ctx, platform.Request{Method: http.MethodPost, URL: hook.URL, Header: h, Body: bytes.NewReader(body)},
+	err = t.Client.Do(ctx, httpclient.Request{Method: http.MethodPost, URL: hook.URL, Header: h, Body: bytes.NewReader(body)},
 		func(resp *http.Response) error { _, err := io.Copy(io.Discard, resp.Body); return err })
 	return adapter.Fired{Detail: "sent the release request"}, err
 }

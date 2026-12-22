@@ -13,7 +13,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubapi"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // Changes implements adapter.ChangeLister.
@@ -30,7 +30,7 @@ type commit struct {
 
 // Unreleased compares tag...branch. The compare answer depends only on the two
 // commits, so it is a conditional request: when it is unchanged, so is the
-// count (platform.ErrNotModified). The compare lists up to 250 commits; a
+// count (httpclient.ErrNotModified). The compare lists up to 250 commits; a
 // package further ahead than that is counted within those.
 func (c Changes) Unreleased(ctx context.Context, pkg catalog.Package, tag, branch string) (model.Unreleased, error) {
 	repo := pkg.Repo.GitHub
@@ -74,7 +74,7 @@ func (c Changes) countPath(ctx context.Context, pkg catalog.Package, branch stri
 	}
 	var commits []commit
 	if err := c.API.Do(ctx, githubapi.Call{Repo: pkg.Repo.GitHub, Path: "/commits?" + q.Encode()}, &commits); err != nil {
-		if platform.IsStatus(err, 409) { // empty repository
+		if httpclient.IsStatus(err, 409) { // empty repository
 			return nil
 		}
 		return err

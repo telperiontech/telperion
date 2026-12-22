@@ -11,7 +11,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func pkt(s string) string { return fmt.Sprintf("%04x%s", len(s)+4, s) }
@@ -66,7 +66,7 @@ func TestRefsUsesAppToken(t *testing.T) {
 		_, _ = w.Write([]byte(advertisement()))
 	}))
 	defer srv.Close()
-	s := Source{Client: platform.New("test", 5*time.Second), GitHub: fixedToken("ghs_x")}
+	s := Source{Client: httpclient.New("test", 5*time.Second), GitHub: fixedToken("ghs_x")}
 	refs, err := s.Refs(context.Background(), catalog.Repo{GitHub: "acme/app", URL: srv.URL + "/acme/app.git"})
 	if err != nil || len(refs.Tags) != 2 {
 		t.Fatalf("refs = %v %v", refs, err)

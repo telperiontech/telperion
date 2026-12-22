@@ -9,7 +9,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 func TestHasVersion(t *testing.T) {
@@ -25,7 +25,7 @@ func TestHasVersion(t *testing.T) {
 	}))
 	defer srv.Close()
 	pkg := catalog.Package{Name: "js-utils", Artifact: &catalog.Artifact{NPM: &catalog.NPM{Name: "@telperion/js-utils", Registry: srv.URL}}}
-	a := Artifact{Client: platform.New("t", 5*time.Second)}
+	a := Artifact{Client: httpclient.New("t", 5*time.Second)}
 	ctx := context.Background()
 
 	obs, found, err := a.HasVersion(ctx, pkg, "1.1.0")

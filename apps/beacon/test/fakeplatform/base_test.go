@@ -12,7 +12,7 @@ import (
 	"github.com/telperiontech/telperion/apps/beacon/internal/adapter/githubworkflow"
 	beacon "github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
-	"github.com/telperiontech/telperion/apps/beacon/internal/platform"
+	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
 
 // TestBaseStates: Beacon's checker reads each state of the fake base
@@ -39,7 +39,7 @@ func TestBaseStates(t *testing.T) {
 			t.Fatalf("set %s: %v %v", state, resp, err)
 		}
 		_ = resp.Body.Close()
-		api := githubapi.API{Client: platform.New("t", 5*time.Second), URL: srv.URL + "/api", Tokens: adapter.Anonymous{}}
+		api := githubapi.API{Client: httpclient.New("t", 5*time.Second), URL: srv.URL + "/api", Tokens: adapter.Anonymous{}}
 		c, err := githubworkflow.New(api).Check(context.Background(), pkg, req, "main", mainHead)
 		if err != nil || c.State != st || c.Expected != (state == "expected") {
 			t.Errorf("%s: check = %+v %v, want %s", state, c, err, st)

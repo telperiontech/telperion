@@ -104,7 +104,7 @@ apps/beacon/
   internal/plan       DAG validation, step state machine, locks, concurrency limits, preview
   internal/action     one-click actions (built on plan: an action is a one-step plan)
   internal/declare    the YAML config: parse, validate, apply (one transaction), export
-  internal/secret     *_env / *_file / GitHub App token minting; nothing secret leaves this package
+  internal/secret     *_env / *_file / the scopes of GitHub App tokens (minted by go-kit's githubapp)
   internal/api        JSON API + SSE stream, shared Service (UI and API use the same code)
   internal/auth       admin login, session cookies, CSRF (like frp-gate)
   internal/audit      who did what (ui | api | apply | plan), carried in the context
@@ -136,7 +136,7 @@ Polling is adaptive per (adapter, package):
 - errors back off exponentially with jitter, up to the cold interval
 - conditional requests (`ETag` / `If-None-Match`) wherever the API offers them; GitHub does not count
   `304` answers against the rate limit. A per-platform budget reads `X-RateLimit-Remaining` and
-  stretches intervals before the limit is hit.
+  stretches intervals before the limit is hit. Both are go-kit's `httpclient`.
 
 One goroutine owns the schedule (a min-heap of next poll times) and a small worker pool (default 4)
 performs requests, so the number of goroutines and open connections does not grow with the number of
@@ -265,9 +265,10 @@ Code that could live in a Telperion library, to decide when it is written (nothi
   `user_version`, `*_FILE` environment loading, hand-written Prometheus text metrics, the
   `healthcheck` subcommand, the audit-actor context, the embedded SPA file server. Beacon uses it;
   frp-gate still has its own copies and switches over in a separate change.
-- **Go platform clients** (GitHub App token minting, npm registry, OCI distribution, Coolify API):
-  generic and reusable, but start inside Beacon (`internal/adapter/...`) and move to a Go library
-  only when a second consumer appears.
+- **Go platform clients** (npm registry, OCI distribution, Coolify API): generic and reusable, but
+  start inside Beacon (`internal/adapter/...`) and move to a Go library only when a second consumer
+  appears. GitHub App token minting and the polling HTTP client did: they are go-kit's `githubapp`
+  and `httpclient`.
 - **`@telperion/ng-ui`**: the DAG view and the stage pipeline ("tagged → built → published →
   deployed" with states) are generic display components.
 - **CDEvents/purl types** for TypeScript, if another TS project ever emits or consumes CDEvents
