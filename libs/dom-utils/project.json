@@ -37,6 +37,41 @@
         "coverage": true
       }
     },
+    "test/browser": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/libs/dom-utils-browser"],
+      "options": {
+        "configFile": "libs/dom-utils/vitest.browser.config.ts",
+        "passWithNoTests": true,
+        "coverage": false
+      },
+      "dependsOn": ["test/prepare/browser"]
+    },
+    "test/browser/firefox": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.browser.config.ts --browser.name=firefox --passWithNoTests",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["test/prepare/browser"]
+    },
+    "test/browser/webkit": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.browser.config.ts --browser.name=webkit --passWithNoTests",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["test/prepare/browser"]
+    },
+    "test/prepare/browser": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec playwright install chromium firefox webkit",
+        "cwd": "{projectRoot}"
+      },
+      "cache": true,
+      "outputs": []
+    },
     "lint": {
       "executor": "@nx/eslint:lint",
       "outputs": ["{options.outputFile}"]
