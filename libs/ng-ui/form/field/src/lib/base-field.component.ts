@@ -1,11 +1,13 @@
-import { Component, computed, contentChild, effect, input, signal, type Signal } from "@angular/core";
+import { Component, computed, contentChild, effect, inject, input, signal, type Signal } from "@angular/core";
+import { toObservable } from "@angular/core/rxjs-interop";
 import { AbstractControl, FormControl, NgModel, ValidationErrors } from "@angular/forms";
 import { mergeWith } from "rxjs";
 
+import type { FieldInfoUnit } from "./field-info-unit";
 import { FocusWatcher } from "./focus-watchers";
+import { FIELD_MESSAGE_SCOPE, FieldMessageScope, type FieldMessagesSource } from "./messages";
 
-/** What a field's length errors count: characters of a text, or checked choices of a group. */
-export type FieldInfoUnit = 'characters' | 'choices';
+export type { FieldInfoUnit } from "./field-info-unit";
 
 /**
  * The base of every field (`tui-field`, `tui-check-field`, `tui-check-group`, `tui-choice-field`): a
@@ -21,6 +23,15 @@ export type FieldInfoUnit = 'characters' | 'choices';
 export abstract class BaseFieldComponent {
   label = input("");
   hint = input("");
+  /**
+   * The texts of this field's validation errors, over those of `[tuiFieldMessages]` and
+   * `provideFieldMessages` around it: the messages, or a `Signal`, `Promise` or `Observable` of them.
+   */
+  readonly messages = input<FieldMessagesSource | null | undefined>(null);
+
+  /** The texts of the field's errors: {@link messages}, then those around the field. */
+  readonly messageScope = FieldMessageScope.from(toObservable(this.messages), inject(FIELD_MESSAGE_SCOPE));
+
   /**
    * Whether `control` is required: its validators report `required` for an empty value. Covers
    * `required` on text inputs and checkboxes alike, and is false for `[required]="false"`.
@@ -45,8 +56,14 @@ export abstract class BaseFieldComponent {
   readonly lengthUnit: FieldInfoUnit = 'characters';
 
   /**
-   * The id of the element whose text names the projected control, or `null` when the field does
-   * not name it (a check field wraps its control in a `<label>`; groups name their fieldset).
+   * Whether the info line takes no space while it has nothing to show. A field keeps the height of
+   * one line by default, so the page does not move when its error comes.
+   */
+  readonly compact: Signal<boolean> = signal(false);
+
+  /**
+   * The id of the element whose text names the projected control while the field has a `label`, or
+   * `null` when the field does not name it (a check field wraps its control in a `<label>`; groups name their fieldset).
    */
   readonly labelId: string | null = null;
 

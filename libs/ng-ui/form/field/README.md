@@ -165,10 +165,96 @@ the required marker come from that shared control. The option styles sit in
 All fields show the required `*` only when the control's validators report
 `required` for an empty value (`required`, but not `[required]="false"`).
 
-Error messages: `required`, `email`, `minlength`, `maxlength`, `pattern`, `min`
-and `max` read as text (`FieldInfoComponent.errorMessageMapper(name, value, unit)`);
-other errors show their name and value. In a check group, length errors count
-choices instead of characters.
+### `compact`: no space for an empty info line
+
+A field keeps the height of one line under its control, so the page does not move when its error
+comes. `<tui-field compact>` gives that line no height while it is empty, for a field in a list row
+or a toolbar. A hint or an error still shows, and the field grows by it.
+
+Without a `label` the field draws no legend and no `*`. Give the control a name of its own then:
+
+```html
+<!-- In a table row under a "Role" column -->
+<tui-field compact>
+  <select name="role" [attr.aria-label]="'Role of ' + member.name" [ngModel]="member.role">…</select>
+</tui-field>
+```
+
+`compact` is a boolean attribute and goes with `bare`.
+
+## Error messages
+
+The info line shows the first error of the control. `required`, `email`, `minlength`, `maxlength`,
+`pattern`, `min` and `max` have English texts; other errors show their name and value until you word
+them. `provideFieldMessages` sets the texts for the app, a route or a component:
+
+```ts
+import { provideFieldMessages } from '@telperion/ng-ui/form/field';
+
+provideFieldMessages({
+  required: 'Bu alan zorunlu',
+  email: 'Geçerli bir e-posta girin',
+  minlength: 'En az {requiredLength} karakter',
+  taken: ({ value }) => `${value} kullanılıyor`,
+  choices: { required: 'En az birini seçin', minlength: 'En az {requiredLength} seçim' },
+})
+```
+
+- A message is a text, with the error's values in braces, or a function of the error's value.
+- `choices` words the errors of a `tui-check-group` with `ngModel`, whose length errors count choices
+  instead of characters. An error missing there takes the text outside `choices` of the same source.
+
+In a template, `[tuiFieldMessages]` does the same for the fields inside an element, and `[messages]`
+for one field:
+
+```html
+<form [tuiFieldMessages]="{ required: 'Needed for the invoice' }">
+  <tui-field label="Key" [messages]="{ pattern: 'Lower case letters, digits and dashes' }">
+    <input name="key" ngModel required pattern="[a-z0-9-]+" />
+  </tui-field>
+</form>
+```
+
+Each text is looked up from the inside out: the field, the elements around it, the component, the
+route, the app, the English defaults. So each place gives only the texts that differ there.
+
+### Languages and loaded messages
+
+Everywhere messages are given, a `Signal`, `Promise` or `Observable` of them works too, and
+`provideFieldMessages` takes a function that may `inject()`:
+
+```ts
+@Injectable({ providedIn: 'root' })
+export class Translations {
+  readonly #http = inject(HttpClient);
+  readonly language = signal('tr');
+  readonly fieldMessages = toObservable(this.language).pipe(
+    switchMap(language => this.#http.get<FieldMessages>(`/i18n/${language}/fields.json`)),
+  );
+}
+
+// app.config.ts
+provideFieldMessages(() => inject(Translations).fieldMessages)
+```
+
+- Errors on the page follow a new language. The old texts stay until the new ones are there.
+- Until the first messages arrive, a field shows the texts of the next place around it, in the end
+  the English ones. The source is read once the first field needs it.
+- When the source fails, the texts stay as they are and Angular's `ErrorHandler` gets the error.
+- Braces fill in values only. For plural forms, use a function or the app's i18n library.
+
+### Errors only the server knows
+
+A value the server refused is a validation error like any other with `[tngRejectValue]` of
+`@telperion/ng-pack/forms`, which `FieldModule` exports:
+
+```html
+<tui-field label="Key" [messages]="{ taken: '{value} is taken' }">
+  <input name="key" ngModel required [tngRejectValue]="takenKeys()" tngRejectValueAs="taken" />
+</tui-field>
+```
+
+`(tngValidSubmit)` marks every control as touched, so the error also shows in a field nobody edited.
 
 `tui-field-input` is a plain styling hook, not a directive. Without `ngModel`
 the field still shows the label, hint and focus ring, but it cannot read
@@ -184,8 +270,8 @@ legend, so screen readers and axe-core read the field's label as the control's
 name. The required `*` is `aria-hidden`; the control's own `required` says it.
 
 - A control with its own static `aria-label` or `aria-labelledby` keeps that
-  name (a bound `[attr.aria-label]` is not seen, so prefer the static attribute
-  or the field label).
+  name. A bound `[attr.aria-label]` names the control in a field without a
+  `label`; next to a `label` it is not seen, and the label wins.
 - `tui-check-field` wraps its control in a `<label>`, and `tui-check-group` /
   `tui-choice-field` name their fieldset: their controls get no
   `aria-labelledby`.

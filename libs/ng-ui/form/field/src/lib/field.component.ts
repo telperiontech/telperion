@@ -16,6 +16,10 @@ import { FieldInfoComponent } from "./info.component";
  * no padding, for controls that are not a text box, such as `<tp-range>`: the label, the info line
  * and the error state stay, and the control shows its own focus.
  *
+ * With `compact` the info line takes no space until it has a hint or an error to show, for a field in
+ * a list row or a toolbar. Without a `label` the field draws none (and no `*`): give the control a
+ * name of its own then, e.g. `[attr.aria-label]="'Role of ' + member.name"`.
+ *
  * Accessibility (through {@link FieldLabelledControlDirective} and {@link FieldDescribedControlDirective}
  * on the projected control):
  * - The `label` names the control: `aria-labelledby` points at the legend. The required `*` is
@@ -31,12 +35,14 @@ import { FieldInfoComponent } from "./info.component";
   providers: [provideServiceDirective(FieldService, FieldComponent)],
   template: `
     <fieldset class="flex flex-col gap-1">
-      <legend class="text-sm font-medium mb-1" [id]="labelId">
-        {{ label() }}
-        @if (isRequired()) {
-          <span class="text-secondary-700" aria-hidden="true">*</span>
-        }
-      </legend>
+      @if (label()) {
+        <legend class="text-sm font-medium mb-1" [id]="labelId">
+          {{ label() }}
+          @if (isRequired()) {
+            <span class="text-secondary-700" aria-hidden="true">*</span>
+          }
+        </legend>
+      }
       <div field-input [class.bare]="bare()" class="
         flex bg-(--tui-field-background,Canvas) rounded-md border border-neutral outline outline-transparent transition
         group-[.focused]:outline-secondary group-[.focused]:border-secondary
@@ -69,4 +75,10 @@ export class FieldComponent extends BaseFieldComponent {
    * `<tp-range>`, which shows its own focus.
    */
   readonly bare = input(false, { transform: booleanAttribute });
+
+  /**
+   * Gives the info line no height while it is empty, so the field is as high as its control (and
+   * label). A hint or an error still shows, and makes the field grow.
+   */
+  override readonly compact = input(false, { transform: booleanAttribute });
 }

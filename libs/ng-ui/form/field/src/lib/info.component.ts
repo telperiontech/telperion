@@ -1,7 +1,8 @@
 import { Component, computed, inject } from "@angular/core";
 
-import type { FieldInfoUnit } from "./base-field.component";
+import type { FieldInfoUnit } from "./field-info-unit";
 import { FieldService } from "./field.service";
+import { FieldMessageScope } from "./messages";
 
 /**
  * The info line under a field: its hint, or its first error while the field shows its errors.
@@ -17,40 +18,21 @@ import { FieldService } from "./field.service";
     <span aria-live="polite">{{ showError() ? error() : "" }}</span>{{ showError() ? "" : hint() }}
   `,
   host: {
-    "class": "text-xs flex items-center h-5 text-neutral-600",
+    "class": "text-xs flex items-center text-neutral-600",
+    "[class.min-h-5]": "!field.compact()",
     "[attr.id]": "field.describedById",
     "[class.!text-danger-600]": "showError()",
   }
 })
 export class FieldInfoComponent {
   /**
-   * The message of one validation error. `unit` words length errors: characters of a text, or the
+   * The English default message of one validation error; what a field shows also follows its
+   * `messages` and `provideFieldMessages`. `unit` words length errors: characters of a text, or the
    * choices checked in a group (`tui-check-group` with `ngModel`).
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static errorMessageMapper(errorName: string, errorValue: any, unit: FieldInfoUnit = 'characters'): string {
-    switch (errorName) {
-      case "required":
-        return unit === 'choices' ? "Choose at least one" : "This field is required";
-      case "email":
-        return "Please enter a valid email address";
-      case "minlength":
-        return unit === 'choices'
-          ? `Choose at least ${errorValue['requiredLength']}`
-          : `At least ${errorValue['requiredLength']} characters are required`;
-      case "maxlength":
-        return unit === 'choices'
-          ? `Choose at most ${errorValue['requiredLength']}`
-          : `At most ${errorValue['requiredLength']} characters are allowed`;
-      case "pattern":
-        return "Please match the requested format";
-      case "min":
-        return `Must be at least ${errorValue['min']}`;
-      case "max":
-        return `Must be at most ${errorValue['max']}`;
-      default:
-        return `${errorName}: ${JSON.stringify(errorValue)}`;
-    }
+    return FieldMessageScope.defaults.message(errorName, errorValue, unit);
   }
 
   field = inject(FieldService);
@@ -63,6 +45,6 @@ export class FieldInfoComponent {
 
     if (!errorName) return null;
 
-    return FieldInfoComponent.errorMessageMapper(errorName, errorValue, this.field.lengthUnit);
+    return this.field.messageScope.message(errorName, errorValue, this.field.lengthUnit);
   });
 }

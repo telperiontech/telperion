@@ -4,9 +4,11 @@
 
 | Directive | What it does |
 | --- | --- |
-| `(tngValidSubmit)` | Emits the value on a valid submit; on an invalid one marks every control as touched (so each field shows its error) and focuses the first invalid control |
+| `(tngValidSubmit)` | Emits the value on a valid submit; marks every control as touched (so each field shows its error) and on an invalid submit focuses the first invalid control |
 | `(tngValueChange)` | Emits the value on every change, for forms that drive something as they are edited |
-| `[tngResetOn]` | Resets the form when a signal or observable emits, e.g. once a save succeeded |
+| `[tngResetOn]` | Resets the form when an observable emits, e.g. once a save succeeded |
+| `[tngRejectValue]` | Refuses given values, e.g. those the server said are taken, as a validation error of the field |
+| `[tngValidators]` | Applies a list of validator functions to a control or a group |
 | `tngModelArray` / `tngModelItem` | Rows of controls whose value is an array |
 | `tngCheckList` / `tngCheckOption` | A list of checked values (built into `tui-check-group`) |
 
@@ -37,6 +39,24 @@ export class InviteForm {
 ```
 
 <!-- demo: form -->
+
+## Errors only the server knows
+
+A value the server refused becomes an error of its field: collect the refused values from the action's failures and give them to `[tngRejectValue]`. The error goes once the value is edited. The demo above does it for an address that is a member already.
+
+```ts
+readonly takenEmails = foldActions<readonly string[]>([], [
+  onFailure(this.invite, (emails, error, { email }) => (isConflict(error) ? [...emails, email] : emails)),
+]);
+```
+
+```html
+<tui-field label="Email" [messages]="{ taken: '{value} is already a member' }">
+  <input type="email" name="email" ngModel required email [tngRejectValue]="takenEmails()" tngRejectValueAs="taken" />
+</tui-field>
+```
+
+Show other failures (no connection, a 500) next to the form: the user should be able to send the same value again.
 
 ## Rows
 

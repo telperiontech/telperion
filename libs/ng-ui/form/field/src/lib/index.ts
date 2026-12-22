@@ -8,4 +8,5 @@ export * from "./check-group.component";
 export * from "./choice-field.component";
 export * from "./info.component";
 export * from "./field.service";
+export * from "./messages";
 export * from "./focus-watchers";

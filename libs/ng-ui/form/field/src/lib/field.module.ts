@@ -5,7 +5,9 @@ import {
   CheckOptionDirective,
   ModelArrayDirective,
   ModelItemDirective,
+  RejectValueDirective,
   ResetOnDirective,
+  ValidatorsDirective,
   ValidSubmitDirective,
   ValueChangeDirective,
 } from "@telperion/ng-pack/forms";
@@ -17,16 +19,20 @@ import { FieldComponent } from "./field.component";
 import { FieldDescribedControlDirective } from "./field-described-control.directive";
 import { FieldLabelledControlDirective } from "./field-labelled-control.directive";
 import { NATIVE_FOCUS_WATCHERS } from "./focus-watchers";
+import { FieldMessagesDirective } from "./messages";
 
 const DIRECTIVES = [
   FormsModule,
   ValidSubmitDirective,
   ValueChangeDirective,
   ResetOnDirective,
+  RejectValueDirective,
+  ValidatorsDirective,
   CheckListDirective,
   CheckOptionDirective,
   ModelArrayDirective,
   ModelItemDirective,
+  FieldMessagesDirective,
   ...NATIVE_FOCUS_WATCHERS,
   FieldLabelledControlDirective,
   FieldDescribedControlDirective,
