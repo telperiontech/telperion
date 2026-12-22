@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/libs/go-kit/session"
 )
@@ -13,6 +14,8 @@ import (
 // AdminOptions configure the admin listener.
 type AdminOptions struct {
 	Registry *machines.Registry
+	Jobs     *jobs.Board // nil without a github section in the config
+	History  History     // with Jobs
 	Auth     *session.Auth
 	UI       http.Handler
 	Log      *slog.Logger
@@ -28,8 +31,12 @@ func NewAdmin(o AdminOptions) http.Handler {
 	api.HandleFunc("GET /api/machines", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, o.now()) })
 	api.HandleFunc("GET /api/events", o.stream)
 	api.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]any{"version": o.Version, "demo": o.Demo})
+		writeJSON(w, http.StatusOK, map[string]any{"version": o.Version, "demo": o.Demo, "jobs": o.Jobs != nil})
 	})
+	if o.Jobs != nil {
+		api.HandleFunc("GET /api/jobs", o.history)
+		api.HandleFunc("GET /api/jobs/filters", o.filters)
+	}
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
@@ -67,9 +74,10 @@ func readOnly(next http.Handler) http.Handler {
 // GET /api/events.
 type Now struct {
 	Machines []machines.View `json:"machines"`
+	Jobs     *JobsNow        `json:"jobs,omitempty"`
 }
 
-func (o AdminOptions) now() Now { return Now{Machines: o.Registry.Views()} }
+func (o AdminOptions) now() Now { return Now{Machines: o.Registry.Views(), Jobs: o.jobsNow()} }
 
 // login checks {"password": "..."} and sets the session cookie. A wrong
 // password waits a second (go-kit session).
