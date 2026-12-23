@@ -1257,6 +1257,22 @@ parseDuration('30d'); // 2592000000
 parseDuration('1.5h'); // throws: Invalid duration "1.5h", expected a whole number followed by ms, s, m, h, d or w (e.g. 15m or 30d)
 ```
 
+#### [Format Duration](https://open-source.telperion.tr/js-utils/time/format-duration)
+Formats milliseconds for people, the counterpart of `parseDuration`: days, hours, minutes and seconds, the largest first, at most two by default (`units`), zero ones left out. `format` is `'short'` (default, the same in every locale), `'long'` (the `locale`'s words and digits) or `'clock'` (hours go on past 24, `units` does not apply).
+
+Rounds to the nearest value of the smallest unit shown and carries over, so 59.6 seconds is `1m`, never `60s`; `rounding: 'down'` suits time that has passed, `'up'` time that is left. A negative duration gets a minus sign in front; `NaN` and infinite values throw a `RangeError`. To show a duration in a page, live or not, see `<tp-duration>` in `@telperion/elements/duration`.
+
+```typescript
+import { formatDuration } from "@telperion/js-utils/time";
+
+formatDuration(200_000); // '3m 20s'
+formatDuration(3_845_000); // '1h 4m'
+formatDuration(3_845_000, { units: 3 }); // '1h 4m 5s'
+formatDuration(200_000, { format: 'long', locale: 'tr' }); // '3 dakika 20 saniye'
+formatDuration(3_725_000, { format: 'clock' }); // '1:02:05'
+formatDuration(59_600, { rounding: 'down' }); // '59s'
+```
+
 #### [Exponential Backoff](https://open-source.telperion.tr/js-utils/time/exponential-backoff)
 Creates a retry delay function: `min(max, initial × factor^(attempt − 1))` milliseconds, with optional full jitter (`jitter: 'full'`, default `'none'`). It takes the attempt number first (`1` for the first retry; lower values wait as long as the first), so it plugs into js-utils `retry`, the `delay` of `@telperion/sse` and RxJS `retry`.
 

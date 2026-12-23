@@ -1,4 +1,4 @@
-import { relativeTimeFormat } from "./intl";
+import { relativeTimeFormat } from "../utils/time/intl";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

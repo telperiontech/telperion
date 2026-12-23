@@ -2,13 +2,14 @@ import { html, LitElement, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { formatDate, formatFull, resolveFormat, type FormatSpec } from "./format";
-import { resolveLocale } from "./locale";
-import { parseDate } from "./parse";
+import { resolveLocale } from "../utils/time/locale";
+import { parseDate } from "../utils/time/parse";
 import { tickPeriod } from "./resolution";
 import { dateStyles } from "./styles";
-import { subscribe } from "./ticker";
-import type { DateInput, DateInvalidEventDetail, DateStyleOverride } from "./types";
-import { isValidTimeZone } from "./zone";
+import { subscribe } from "../utils/time/ticker";
+import type { DateInvalidEventDetail, DateStyleOverride } from "./types";
+import type { DateInput } from "../utils/time/types";
+import { isValidTimeZone } from "../utils/time/zone";
 
 /** Lower bound for a custom `interval`, roughly one frame. */
 const MIN_INTERVAL = 16;

@@ -49,6 +49,7 @@
       "@telperion/elements/mermaid": ["libs/elements/src/mermaid/index.ts"],
       "@telperion/elements/qr": ["libs/elements/src/qr/index.ts"],
       "@telperion/elements/date": ["libs/elements/src/date/index.ts"],
+      "@telperion/elements/duration": ["libs/elements/src/duration/index.ts"],
       "@telperion/elements/copy": ["libs/elements/src/copy/index.ts"],
       "@telperion/elements/router": ["libs/elements/src/router/index.ts"],
       "@telperion/elements/icon": ["libs/elements/src/icon/index.ts"],

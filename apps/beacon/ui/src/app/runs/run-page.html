@@ -126,7 +126,7 @@
           </summary>
           @if (history?.jobs?.length) {
             <h3 class="mt-2 mb-1 text-xs font-medium tracking-wide text-neutral-500 uppercase">CI jobs</h3>
-            <bcn-ci-jobs [jobs]="history?.jobs ?? []" [now]="now()" [run]="r.id" [step]="s.key" />
+            <bcn-ci-jobs [jobs]="history?.jobs ?? []" [run]="r.id" [step]="s.key" />
             <h3 class="mt-3 mb-1 text-xs font-medium tracking-wide text-neutral-500 uppercase">Timeline</h3>
           }
           <bcn-step-timeline class="mt-2 block" [entries]="history?.entries ?? []" />

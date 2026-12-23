@@ -1,7 +1,7 @@
-import { dayPeriods, monthNames, weekdayNames } from "./names";
-import { tokenize, type Token } from "./tokens";
-import type { DateFields } from "./types";
-import { formatOffset, getFields, offsetMinutes, pad } from "./zone";
+import { dayPeriods, monthNames, weekdayNames } from "../utils/time/names";
+import { tokenize, type Token } from "../utils/time/tokens";
+import type { DateFields } from "../utils/time/types";
+import { formatOffset, getFields, offsetMinutes, pad } from "../utils/time/zone";
 
 interface Context {
   date: Date;

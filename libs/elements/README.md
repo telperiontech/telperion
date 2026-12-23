@@ -78,6 +78,9 @@ Use the **explicit `/iife/...` path** so the CDN serves the standalone bundle (s
 <!-- Or just the date module (TelperionElements.Date) -->
 <script src="https://unpkg.com/@telperion/elements/iife/date/index.js"></script>
 
+<!-- Or just the duration module (TelperionElements.Duration) -->
+<script src="https://unpkg.com/@telperion/elements/iife/duration/index.js"></script>
+
 <!-- The code module (TelperionElements.Code) — not included in elements.js; grammars load from jsDelivr -->
 <script src="https://unpkg.com/@telperion/elements/iife/code/cdn.js"></script>
 
@@ -564,6 +567,33 @@ import "@telperion/elements/date";
 ```
 
 [Date Documentation →](./src/date/README.md)
+
+---
+
+### Duration
+
+An amount of time (`3m 20s`): fixed, counting up or counting down. Formatting is `formatDuration` from `@telperion/js-utils`.
+
+**Features:**
+- `value` in milliseconds, or the time from `since` to `until`
+- `since` alone counts up; `until` alone is a countdown that stops at zero and fires `tp-duration-end` once
+- `format`: `short` (`3m 20s`), `long` (`3 minutes, 20 seconds`, in the nearest `lang`) or `clock` (`3:20`); `units` sets how many units show
+- Renders `<time datetime="PT3M20S">`; live durations are a `timer` to screen readers, not announced every second
+- Ticks on the clock shared with `<tp-date>`, paused while the tab is hidden; the end of a countdown is on time either way
+
+#### JS/TS
+```ts
+import "@telperion/elements/duration";
+```
+
+#### HTML
+```html
+<tp-duration value="200000"></tp-duration>
+<tp-duration since="2024-01-22T14:30:00Z"></tp-duration>
+<tp-duration until="2099-01-01T00:00:00Z" format="clock"></tp-duration>
+```
+
+[Duration Documentation →](./src/duration/README.md)
 
 ---
 
