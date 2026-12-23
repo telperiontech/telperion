@@ -47,5 +47,11 @@
     "reactive-chrome-session-storage",
     "reactive-indexed-db"
   ],
-  "sideEffects": false
+  "sideEffects": false,
+  "homepage": "https://open-source.telperion.tr/reactive-storage",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/reactive-storage"
+  }
 }

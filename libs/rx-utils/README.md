@@ -6,6 +6,8 @@
 
 Utility functions and operators for RxJS Observables.
 
+**Documentation:** [open-source.telperion.tr/rx-utils](https://open-source.telperion.tr/rx-utils)
+
 ## Installation
 
 ```bash

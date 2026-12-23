@@ -2,6 +2,8 @@
 
 Pre-built CSS Paint API worklets for modern web development.
 
+**Documentation:** [open-source.telperion.tr/paintlet](https://open-source.telperion.tr/paintlet)
+
 ## Overview
 
 `@telperion/paintlet` provides a collection of ready-to-use CSS Paint API (Houdini) worklets that enable powerful custom painting effects in CSS. These paintlets allow you to create complex visual effects that would be difficult or impossible with standard CSS.

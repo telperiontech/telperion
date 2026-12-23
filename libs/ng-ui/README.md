@@ -2,6 +2,8 @@
 
 Angular UI element library organized as ng-packagr secondary entry points.
 
+**Documentation:** [open-source.telperion.tr/ng-ui](https://open-source.telperion.tr/ng-ui)
+
 ## Installation
 
 ```bash

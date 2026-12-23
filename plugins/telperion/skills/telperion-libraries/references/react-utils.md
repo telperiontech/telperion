@@ -6,6 +6,8 @@ React hooks and components for fetching, forms and reactive storage
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/react-utils
 
+Keywords: react, react-hooks, hooks, fetch, bearer-token, refresh-token, react-hook-form, forms, rxjs, observable, localstorage, sessionstorage, typescript
+
 ## `@telperion/react-utils/form`
 
 - `Field` *function* — A field of the surrounding {@link Form }: registers a control in its `react-hook-form` context, with validation rules by name (`'email'`, `'required'`) or as `react-hook-form` rules.

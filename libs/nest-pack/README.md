@@ -8,6 +8,8 @@ NestJS utilities: auth and access guards, host resolution, rotating signing keys
 
 The NestJS counterpart of [`@telperion/ng-pack`](../ng-pack).
 
+**Documentation:** [open-source.telperion.tr/nest-pack](https://open-source.telperion.tr/nest-pack)
+
 ## Installation
 * npm: `npm install @telperion/nest-pack --save`
 * yarn: `yarn add @telperion/nest-pack`

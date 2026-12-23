@@ -5,6 +5,8 @@
 
 Reactive RxJS-based wrapper for browser storage APIs (localStorage, sessionStorage, cookies, IndexedDB and, in browser extensions, `chrome.storage`). Provides an Observable-based API for real-time storage updates with support for nested property access. Instances on the same data stay in step: in the same page, and across tabs, windows and frames.
 
+**Documentation:** [open-source.telperion.tr/reactive-storage](https://open-source.telperion.tr/reactive-storage)
+
 ## Features
 
 - 🔄 **Reactive API**: Built on RxJS Observables for automatic change detection

@@ -2,9 +2,11 @@
 
 # @telperion/ts-utils
 
-Decorators and helpers for TypeScript classes, built on top of [@telperion/js-utils](https://www.npmjs.com/package/@telperion/js-utils).
+Decorators and helpers for TypeScript classes, such as a first in, first out queue for async methods
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ts-utils
+
+Keywords: typescript, decorators, method-decorator, promise, queue, fifo, async, timeout
 
 ## `@telperion/ts-utils/fifo-promise`
 

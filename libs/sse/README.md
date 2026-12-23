@@ -5,6 +5,8 @@
 
 Server-Sent Events over `fetch`, framework-agnostic: a spec-compliant event stream parser and writer, a streamed `Response` for servers and workers, and a client with headers, interceptors, reconnection and `Last-Event-ID` resume. Streams are RxJS Observables that `for await` can read too.
 
+**Documentation:** [open-source.telperion.tr/sse](https://open-source.telperion.tr/sse)
+
 ```bash
 npm install @telperion/sse rxjs
 ```
