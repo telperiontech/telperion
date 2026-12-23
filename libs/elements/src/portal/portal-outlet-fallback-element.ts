@@ -23,6 +23,10 @@ declare global {
   }
 }
 
+/**
+ * `<tp-portal-outlet-fallback>` &mdash; the content of a `<tp-portal-outlet>` (as its direct child) while
+ * no portal projects into it.
+ */
 export class PortalOutletFallbackElement extends domGlobal("HTMLElement") {
   /** Whether the fallback is currently shown: it's in an outlet no portal projects into. */
   get shown(): boolean {

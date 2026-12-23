@@ -63,6 +63,24 @@ describe('actionSignal', () => {
       expect(outcomes).toEqual([{ input: 2, value: 4 }, { input: -1, error: new Error('negative') }]);
     });
 
+    it('emits the value of each success in succeeded and the error of each failure in failed', async () => {
+      const values: number[] = [];
+      const errors: unknown[] = [];
+      const double = actionSignal({
+        request: (value: number) => (value < 0 ? Promise.reject(new Error('negative')) : Promise.resolve(value * 2)),
+      }, injector);
+
+      double.succeeded.subscribe(value => values.push(value));
+      double.failed.subscribe(error => errors.push(error));
+      double.run(2);
+      await settle();
+      double.run(-1);
+      await settle();
+
+      expect(values).toEqual([4]);
+      expect(errors).toEqual([new Error('negative')]);
+    });
+
     it('runs a fetcher request and fails on the tuple error it throws', async () => {
       const remove = actionSignal({
         request: async (id: string, { fetcher }) => {

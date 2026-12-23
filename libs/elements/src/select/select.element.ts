@@ -189,6 +189,11 @@ declare global {
 }
 
 
+/**
+ * `<tp-select>` &mdash; a form-associated selectbox of `<tp-option>`s in a popover: a single select, or a
+ * multi-select with `max` (a number, or `infinite`). `placeholder` shows while nothing is selected, and
+ * the `button` slot replaces the trigger's content.
+ */
 @customElement("tp-select")
 export class SelectElement extends OptionHostElement {
   static styles = (() => {

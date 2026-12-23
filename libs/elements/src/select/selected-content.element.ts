@@ -53,6 +53,10 @@ declare global {
 }
 
 
+/**
+ * `<tp-selected-content>` &mdash; shows a copy of the selected `<tp-option>`s anywhere inside their
+ * `<tp-select>`, or its `placeholder` while nothing is selected. It is the default content of the trigger.
+ */
 @customElement("tp-selected-content")
 export class SelectedContentElement extends SignalWatcherLitElement {
   static styles = (() => {

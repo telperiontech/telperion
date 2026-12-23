@@ -5,7 +5,9 @@ Helpers that keep template-driven form logic in the template.
 ## Features
 
 - ✅ **`(tngValidSubmit)`** — emits the form's value only on a valid submit; templates stop repeating `form.valid && submits.next(form.value)`, and forgetting the check can no longer send invalid values
-- 👆 **Invalid submits reveal errors** — every control is marked as touched, so fields show their errors even when nothing was edited, and the first invalid control is focused
+- 👆 **Submits reveal errors** — every control is marked as touched, so fields show their errors even when nothing was edited, and an invalid submit focuses the first invalid control
+- 🚫 **`[tngRejectValue]`** — refuses given values, e.g. a key the server answered "already taken" for; the error goes once the value is edited
+- 📏 **`[tngValidators]`** — a list of `ValidatorFn`s on an `ngModel`, `ngModelGroup` or `<form>`, which Angular only offers for a `FormControl` in code
 - 🔁 **`(tngValueChange)`** — emits the form's value whenever it changes, for forms that drive something live (filters, search); no `(input)` handlers per control and no `NgForm` view query
 - 🧹 **`[tngResetOn]`** — resets the form whenever an `Observable` emits, e.g. after a successful `actionSignal` run; no `form.resetForm()` in the component. `tngResetTo="model"` brings back the `[ngModel]` values instead of `null`
 - ☑️ **`tngCheckList`** — a group of checkboxes as one control whose value is the list of the checked values (`['a', 'c']`, not `{ a: true, b: false, c: true }`); `required` means at least one checked
@@ -59,7 +61,7 @@ export class LoginPage {
 
 | Form status at submit | Result |
 | --- | --- |
-| `VALID` | `tngValidSubmit` emits `NgForm.value` once |
+| `VALID` | Every control is marked as touched, then `tngValidSubmit` emits `NgForm.value` once |
 | `INVALID` | Nothing is emitted. Every control is marked as touched and the first invalid, focusable control (in document order) is focused |
 | `PENDING` (async validators running) | Nothing happens |
 
@@ -152,12 +154,107 @@ If the bound values change after the reset (e.g. a reloaded record), `ngModel` w
 controls as usual. The directive finds the controls by a content query of `NgModel`, so controls
 inside child components' own templates get `null`.
 
+### Resets and `(ngModelChange)`
+
+| `tngResetTo` | The controls get | `(ngModelChange)` |
+| --- | --- | --- |
+| `'empty'` (default) | `null` | reports `null`, as `NgForm.resetForm()` does, so `[(ngModel)]` is cleared too |
+| `'model'` | their `[ngModel]` values | reports nothing: the model has these values already |
+
+So a control that saves on `(ngModelChange)` can go back to its value when saving failed, without
+saving again:
+
+```html
+<form [tngResetOn]="setRole.failed" tngResetTo="model">
+  <select name="role" [ngModel]="member().role" (ngModelChange)="setRole.run($event)">…</select>
+</form>
+```
+
+With `'empty'` the reported `null` would run the action again: don't reset a control to empty on the
+failures of an action its own `(ngModelChange)` runs.
+
 ### Inputs
 
 | Name | Type | Description |
 | --- | --- | --- |
 | `[tngResetOn]` | `Observable<unknown> \| null \| undefined` | Resets the form on each emission |
 | `tngResetTo` | `'empty' \| 'model'` | The values after a reset: `null` (default), or each control's `[ngModel]` value |
+
+## `RejectValueDirective`
+
+Selector: `[tngRejectValue]` (on a control with `ngModel`, `formControl` or `formControlName`). Exported as `tngRejectValue`.
+
+Makes the control invalid while it holds one of the listed values. Its main use is a value the
+server refused, which only the server can know:
+
+```typescript
+readonly create = actionSignal({
+  request: (role: NewRole, { http }) => http.post<Role>('/api/roles', role),
+});
+
+/** The keys the server answered 409 for. */
+readonly takenKeys = foldActions<string[]>([], [
+  onFailure(this.create, (keys, error, { key }) => (isConflict(error) ? [...keys, key] : keys)),
+]);
+```
+
+```html
+<form (tngValidSubmit)="create.run($event)">
+  <input name="key" ngModel required [tngRejectValue]="takenKeys()" tngRejectValueAs="taken" />
+</form>
+```
+
+- The error is `{ taken: { value: 'admin' } }`: it belongs to the value, so it goes once the value is
+  edited and comes back with the same value. In a `<tui-field>` it shows like any validation error,
+  worded by `provideFieldMessages({ taken: '"{value}" is taken' })`.
+- The refused value comes from the run's input, not from the control, so it is right even when the
+  user went on typing while the request ran.
+- The form is invalid while the value is there. List only values that stay refused: after a lost
+  connection or a 500 the user should be able to send the same value again, so show those next to the
+  form (`create.message()`).
+
+`RejectValueDirective.validator(values, errorName?)` gives the same rule as a `ValidatorFn`, for
+`[tngValidators]`, a `FormControl` or `addValidators`.
+
+### Inputs
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `[tngRejectValue]` | `readonly unknown[] \| null \| undefined` | The refused values, always a list (a control's value may be a list itself); compared as JSON |
+| `tngRejectValueAs` | `string` | The name of the error; default `'rejected'` |
+
+## `ValidatorsDirective`
+
+Selector: `[tngValidators]` (on a control, an `ngModelGroup` or a `<form>`). Exported as `tngValidators`.
+
+Applies a list of `ValidatorFn`s next to the control's own `required`, `minlength`, …
+
+```typescript
+readonly rangeRules = [
+  ({ value }: AbstractControl) => (value.start <= value.end ? null : { order: true }),
+];
+readonly codeRules = computed(() => [startsWith(this.prefix())]);
+```
+
+```html
+<input name="code" ngModel [tngValidators]="codeRules()" />
+
+<div ngModelGroup="range" [tngValidators]="rangeRules" #range="ngModelGroup">
+  <input type="date" name="start" ngModel required />
+  <input type="date" name="end" ngModel required />
+  @if (range.errors?.['order']) { <p role="alert">The end is before the start.</p> }
+</div>
+```
+
+The control is validated again whenever the list changes, so derive the list. A signal a rule depends
+on is read in the `computed` that makes the list, not inside the rule: reading it there does not
+validate again.
+
+### Inputs
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `[tngValidators]` | `readonly ValidatorFn[] \| null \| undefined` | The rules; `null` for none |
 
 ## `CheckListDirective` and `CheckOptionDirective`
 

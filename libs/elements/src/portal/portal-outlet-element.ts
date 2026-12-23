@@ -29,6 +29,10 @@ declare global {
   }
 }
 
+/**
+ * `<tp-portal-outlet>` &mdash; the place where the content of every `<tp-portal>` with the same `name`
+ * appears. `active` is reflected while there is any.
+ */
 export class PortalOutletElement extends domGlobal("HTMLElement") {
   static readonly observedAttributes = ["name"];
 

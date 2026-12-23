@@ -2,7 +2,7 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with minimum and maximum open panels, stacked or side by side, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
@@ -65,7 +65,7 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 ## `@telperion/elements/details-set`
 
-- `DetailsSetElement` *class*
+- `DetailsSetElement` *class* — `<tp-details-set>` &mdash; groups native `<details>` children, stacked or side by side (`orientation="block | inline"`), and limits how many are open (`max-open-items`, `min-open-items`): an accordion, or a set that always keeps one panel open.
 
 ## `@telperion/elements/dialog`
 
@@ -77,17 +77,17 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 - `DragDropEvent` *class* — The event type of every `tp-drag-*` / `tp-dropzone-*` event. It extends `DragEvent` (pointer coordinates, modifier keys, … come from the native event it wraps) and bubbles like the native drag events do.
 - `DragDropEventTypes` *type*
-- `DragElement` *class*
+- `DragElement` *class* — `<tp-drag>` &mdash; makes its content draggable: the element itself follows the pointer and, on release, animates back or into the `<tp-dropzone>` that accepted it. `name` is what drop zones filter by, `data-drag-*` attributes travel along as `event.dragData`.
 - `DragElementEventTypes` *type* — Events dispatched on the `<tp-drag>` element
-- `DragHandleElement` *class*
+- `DragHandleElement` *class* — `<tp-drag-handle>` &mdash; restricts where its nearest `<tp-drag>` ancestor can be grabbed: with at least one handle inside, a drag only starts from a handle.
 - `DropElementEventTypes` *type* — Events dispatched on the `<tp-dropzone>` element
-- `DropZoneElement` *class*
+- `DropZoneElement` *class* — `<tp-dropzone>` &mdash; a drop target for the `<tp-drag>` elements whose names its `accept` lists. It reports drags with events and reflected attributes; call `event.acceptDrop(rect?)` on `tp-dropzone-drop` to accept one, and move the element on `tp-dropzone-drop-end`.
 
 ## `@telperion/elements/fan`
 
 - `FanBox` *interface* — A box in viewport coordinates, as `getBoundingClientRect()` gives it.
 - `FanClosing` *interface* — Where a closing `<tp-fan>` moves its strip: the selected option back onto the anchor.
-- `FanElement` *class*
+- `FanElement` *class* — `<tp-fan>` &mdash; a form-associated single select of `<tp-option>`s that folds like a hand fan: closed it shows the selected option, opened the others spread out around it along `axis` (`inline` or `block`). It always has a selection.
 - `FanInsets` *interface* — Distances from each edge of the strip, as for `clip-path: inset()`.
 - `FanOpening` *interface* — Where an opening `<tp-fan>` puts its strip of options.
 - `FanPoint` *interface* — A point or a distance in CSS pixels: `x` to the right, `y` down.
@@ -100,14 +100,14 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `clearTheSvgCache` *function* — Drop every cached theSVG symbol and remove it from the sprite. Intended for test isolation; production code rarely needs to call this.
 - `getSimpleIconSymbolId` *function* — The DOM id used for the `<symbol>` of a Simple Icons slug. Exposed so `<tp-icon>` and tests can build matching `<use href>` references.
 - `getTheSvgSymbolId` *function* — The DOM id used for the `<symbol>` of a theSVG `(slug, variant)` pair. Exposed so `<tp-icon>` and tests can build matching `<use href>` references.
-- `IconElement` *class*
+- `IconElement` *class* — `<tp-icon>` &mdash; an icon of a `family`: Material Symbols by name (`<tp-icon>home</tp-icon>`, the default), brand icons of `simple-icons` or `thesvg` by `slug`, or a set registered with `IconSets`.
 - `IconMeta` *interface* — What a loaded icon reports (also the `tp-icon-load` event detail).
 - `IconSetDefinition` *interface* — How an icon set turns a slug (and variant) into SVG markup.
-- `IconSets` *class*
+- `IconSets` *class* — The icon sets `<tp-icon family="…" slug="…">` can show. `IconSets.register(name, { resolve })` adds your own, from a function that returns the SVG markup of a slug; each icon is loaded once per page.
 - `listLoadedTheSvgVariants` *function* — The variants of `slug` currently in the sprite. Does not hit the network and does not list variants that exist on the CDN but haven't been requested.
 - `loadSimpleIcon` *function* — Ensure the symbol of `slug` is in the shared sprite. Resolves once it is (immediately if it was already loaded). Safe to call repeatedly.
 - `loadTheSvgIcon` *function* — Ensure the symbol of `(slug, variant)` is in the shared sprite. Resolves once it is (immediately if it was already loaded). Safe to call repeatedly.
-- `MaterialSymbols` *class*
+- `MaterialSymbols` *class* — Where `<tp-icon>` loads the Material Symbols fonts from. `MaterialSymbols.setSource()` points it at your own font files or stylesheets; without it the app imports the CSS or ships an `@font-face` itself.
 - `MaterialSymbolsSource` *type* — Font files (`font`, any format the browser reads, woff2 recommended) or stylesheets declaring the `@font-face` (`css`), per variant.
 - `MaterialSymbolsVariant` *type* — The Material Symbols variants, as `<tp-icon variant="…">` names them.
 - `setSimpleIconsBaseUrl` *function* — Override the CDN base URL used by the loader. Useful for self-hosting, offline development, or pointing at a regional mirror. Trailing slashes are stripped. To serve the icons from files or the app bundle instead, register your own set with `IconSets.register`.
@@ -131,13 +131,13 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 ## `@telperion/elements/popover`
 
-- `PopoverElement` *class*
+- `PopoverElement` *class* — `<tp-popover>` &mdash; a native popover placed next to its `target` (a selector, by default its parent) with CSS anchor positioning. `position` says which points meet, e.g. `center to center / bottom to top`; `mode` is the native `popover` value.
 
 ## `@telperion/elements/portal`
 
-- `PortalElement` *class*
-- `PortalOutletElement` *class*
-- `PortalOutletFallbackElement` *class*
+- `PortalElement` *class* — `<tp-portal>` &mdash; renders its children inside the `<tp-portal-outlet>` of the same `name`, elsewhere in the document. The nodes themselves move, so listeners, state and framework bindings stay.
+- `PortalOutletElement` *class* — `<tp-portal-outlet>` &mdash; the place where the content of every `<tp-portal>` with the same `name` appears. `active` is reflected while there is any.
+- `PortalOutletFallbackElement` *class* — `<tp-portal-outlet-fallback>` &mdash; the content of a `<tp-portal-outlet>` (as its direct child) while no portal projects into it.
 
 ## `@telperion/elements/qr`
 
@@ -170,7 +170,7 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 ## `@telperion/elements/select`
 
-- `OptionElement` *class*
+- `OptionElement` *class* — `<tp-option>` &mdash; one selectable item of a `<tp-select>` or `<tp-fan>`, with its `value` and a visible label. `selected` is reflected and read-only: set the host's `value` instead.
 - `SelectChangeEvent` *class* — Dispatched by `<tp-select>` whenever its selected option set changes.
-- `SelectedContentElement` *class*
-- `SelectElement` *class*
+- `SelectedContentElement` *class* — `<tp-selected-content>` &mdash; shows a copy of the selected `<tp-option>`s anywhere inside their `<tp-select>`, or its `placeholder` while nothing is selected. It is the default content of the trigger.
+- `SelectElement` *class* — `<tp-select>` &mdash; a form-associated selectbox of `<tp-option>`s in a popover: a single select, or a multi-select with `max` (a number, or `infinite`). `placeholder` shows while nothing is selected, and the `button` slot replaces the trigger's content.

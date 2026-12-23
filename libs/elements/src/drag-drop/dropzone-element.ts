@@ -48,6 +48,11 @@ globalThis.document?.addEventListener('tp-drag-start', event => {
   LAST_DRAG_EVENT = event;
 });
 
+/**
+ * `<tp-dropzone>` &mdash; a drop target for the `<tp-drag>` elements whose names its `accept` lists.
+ * It reports drags with events and reflected attributes; call `event.acceptDrop(rect?)` on
+ * `tp-dropzone-drop` to accept one, and move the element on `tp-dropzone-drop-end`.
+ */
 @customElement('tp-dropzone')
 export class DropZoneElement extends LitElement {
   static override styles?: CSSResultGroup = css``;

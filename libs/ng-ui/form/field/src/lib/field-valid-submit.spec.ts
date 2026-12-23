@@ -48,7 +48,7 @@ describe('tui-field with tngValidSubmit', () => {
       emitted,
       input: (name: string) => element.querySelector<HTMLInputElement>(`[name="${name}"]`)!,
       invalidFields: () => fields().filter(field => field.classList.contains('invalid')).map(field => field.querySelector('input')!.name),
-      infos: () => fields().map(field => field.querySelector('tui-field-info')!.textContent!.trim()),
+      infos: () => fields().map(field => field.querySelector('tui-field-info > [id]')!.textContent!.trim()),
       type: async (name: string, value: string) => {
         const input = element.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
         input.value = value;
@@ -86,7 +86,7 @@ describe('tui-field with tngValidSubmit', () => {
 
     expect(emitted).toEqual([]);
     expect(invalidFields()).toEqual(['email', 'password']);
-    expect(infos()).toEqual(['This field is required', 'This field is required']);
+    expect(infos()).toEqual(['This field is required Your work address', 'This field is required']);
   });
 
   it('focuses the first invalid field on an invalid submit', async () => {
