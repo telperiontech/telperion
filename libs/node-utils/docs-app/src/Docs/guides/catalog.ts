@@ -1,4 +1,4 @@
-/** The guides, in sidebar order. React-free: the sitemap reads the ids */
+/** The guides, in sidebar order. React-free: the sitemap reads it */
 export const GUIDE_CATALOG = [
 	{ id: 'environment', title: 'Environment', summary: 'Validate the environment at startup into a typed config: required variables, weak secrets, typed fields and every problem in one error.' },
 	{ id: 'passwords', title: 'Password hashing', summary: 'Argon2id as PHC strings, scrypt, verifying bcrypt and legacy hashes, and rehashing them on the next sign-in.' },
@@ -17,5 +17,3 @@ export const GUIDE_CATALOG = [
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
-
-export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);

@@ -6,10 +6,13 @@
  *   PUBLIC_DIR    built app folder, e.g. `dist/osw/js-utils`
  *   CORS_ORIGIN   origin allowed to load the app's files (federated remotes); empty for the shell
  *   NO_CACHE      extra `|`-separated root files to revalidate on every load, e.g. `preview/index.html`
+ *   PAGES         `true` when the app has one HTML file per page (`<page>/index.html`): the shell
  *
  * Usage: SITE=… PUBLIC_DIR=… node apps/osw/kit/build/scripts/firebase-json.mjs > firebase.json
  */
-const { SITE, PUBLIC_DIR, CORS_ORIGIN = '', NO_CACHE = '' } = process.env;
+import { existsSync, readdirSync } from 'node:fs';
+
+const { SITE, PUBLIC_DIR, CORS_ORIGIN = '', NO_CACHE = '', PAGES = '' } = process.env;
 
 if (!SITE || !PUBLIC_DIR) {
 	console.error('SITE and PUBLIC_DIR are required');
@@ -38,12 +41,21 @@ const headers = [
 	},
 ].filter(Boolean);
 
+/**
+ * A path with a file is served from it; these cover the rest. A page below a library that has no file (a story,
+ * a page newer than the shell's build) gets the library's HTML rather than the site's; the scripts are the same.
+ */
+const pageFolders = PAGES === 'true' ? readdirSync(PUBLIC_DIR).filter((name) => existsSync(`${PUBLIC_DIR}/${name}/index.html`)) : [];
+const rewrites = [...pageFolders.map((name) => ({ source: `/${name}/**`, destination: `/${name}/index.html` })), { source: '**', destination: '/index.html' }];
+
 const config = {
 	hosting: {
 		site: SITE,
 		public: PUBLIC_DIR,
 		ignore: ['firebase.json', '**/.*', '**/node_modules/**'],
-		rewrites: [{ source: '**', destination: '/index.html' }],
+		// By default `/elements` redirects to `/elements/` to serve `elements/index.html`; page URLs have no trailing slash
+		...(PAGES === 'true' && { trailingSlash: false }),
+		rewrites,
 		headers,
 	},
 };

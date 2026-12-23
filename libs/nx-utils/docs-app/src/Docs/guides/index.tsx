@@ -49,4 +49,4 @@ export function guides(model: NxUtilsModel): readonly ApiGuide[] {
 	}));
 }
 
-export { GUIDE_CATALOG, GUIDE_IDS } from './catalog';
+export { GUIDE_CATALOG } from './catalog';

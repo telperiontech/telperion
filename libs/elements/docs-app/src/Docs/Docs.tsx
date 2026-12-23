@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { usePageMeta } from '@osw/docs';
+import { overviewTitle, pageTitle, plainText, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { EntryPage } from './entry';
 import { HomePage } from './home';
@@ -8,14 +8,14 @@ import { NotFoundPage } from './pages';
 import { PlaygroundPage } from './playground';
 import { resolveRoute, type Route } from './routing';
 
-function pageTitle(route: Route): string {
+function titleOf(route: Route): string {
 	switch (route.type) {
 		case 'entry':
-			return `${route.entry.title} · elements`;
+			return pageTitle(route.entry.title, 'elements');
 		case 'playground':
-			return `${route.story.name} · ${route.entry.title} · elements`;
+			return pageTitle(route.story.name, route.entry.title, 'elements');
 		default:
-			return 'elements · Telperion Open Source';
+			return overviewTitle('elements');
 	}
 }
 
@@ -45,7 +45,7 @@ export default function Docs() {
 	const pathname = usePathname();
 	const route = useMemo(() => resolveRoute(pathname), [pathname]);
 
-	usePageMeta(pageTitle(route), route);
+	usePageMeta(titleOf(route), route, 'entry' in route ? plainText(route.entry.summary) : undefined);
 
 	return (
 		<DocsLayout>

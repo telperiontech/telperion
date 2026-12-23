@@ -3,6 +3,13 @@ import { REPO_URL } from './library-urls';
 /** Shell path of the AI agents page (the home remote's route is `/{ai}?`) */
 export const AGENTS_PATH = '/ai';
 
+/** Title and meta description of the AI agents page */
+export const agentsPage = {
+	title: 'Use with AI agents',
+	description:
+		'Install the telperion Claude Code plugin: Claude learns every @telperion/* library and reuses them before writing helpers.',
+} as const;
+
 /** The Claude Code plugin this repository ships (see docs/CLAUDE-PLUGIN.md) */
 export const claudePlugin = {
 	marketplace: 'telperion',

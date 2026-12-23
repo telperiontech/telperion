@@ -1,4 +1,4 @@
-/** The guides, in sidebar order. React-free: the sitemap reads the ids */
+/** The guides, in sidebar order. React-free: the sitemap reads it */
 export const GUIDE_CATALOG = [
 	{ id: 'getting-started', title: 'Getting started', summary: 'Install ng-ui next to ng-pack, let Tailwind v4 scan it, and give it your theme colours.' },
 	{ id: 'fields', title: 'Fields', summary: 'tui-field: a label, a hint and the first error of its control, read from NgModel, with a live demo.' },
@@ -9,5 +9,3 @@ export const GUIDE_CATALOG = [
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
-
-export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);

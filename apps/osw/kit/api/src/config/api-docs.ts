@@ -24,7 +24,7 @@ export interface ApiDocsOptions {
 	libRoot: string;
 	/** Content of the overview page (`basePath` itself) */
 	overview: ComponentType;
-	/** Hand-written guides, in sidebar order. Pass their ids to `apiSitemap` too */
+	/** Hand-written guides, in sidebar order. Pass their catalog to `apiSitemap` too */
 	guides?: readonly ApiGuide[];
 	/**
 	 * Extra content under an entry page's header, e.g. an interactive demo. Rendered for every

@@ -79,6 +79,8 @@ jobs:
           PUBLIC_DIR: dist/${{ inputs.project }}
           CORS_ORIGIN: ${{ inputs.remote && 'https://open-source.telperion.tr' || '' }}
           NO_CACHE: ${{ inputs.no-cache }}
+          # Shell only: one HTML file per page, with its own title and link preview tags
+          PAGES: ${{ !inputs.remote }}
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
