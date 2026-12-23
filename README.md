@@ -84,6 +84,13 @@ Collection of custom web components built with Lit. Features a Material Symbols 
 
 **Highlights**: Material Symbols icons, Variable-font axes, Router components, Client-side routing, URLPattern matching, Signal-based reactivity, Drag & drop, Web Components, Drop zone validation, Details accordion, Summary markers, Popover API, CSS Anchor Positioning, Form-associated selectbox, Multi-select, Form-associated button, Cross-framework compatibility
 
+#### [@telperion/lit-kit](libs/lit-kit)
+[![npm](https://img.shields.io/npm/v/@telperion/lit-kit.svg)](https://www.npmjs.com/package/@telperion/lit-kit)
+
+Building blocks for Lit elements that keep their state in signals: a `LitElement` that updates when a signal changes and can be extended from a published library, and a controller that follows an Observable or an async iterable while the element is connected.
+
+**Highlights**: Lit, Signals, RxJS, Reactive controllers
+
 #### [@telperion/paintlet](https://www.npmjs.com/package/@telperion/paintlet)
 [![npm](https://img.shields.io/npm/v/@telperion/paintlet.svg)](https://www.npmjs.com/package/@telperion/paintlet)
 
@@ -304,6 +311,9 @@ npm install @telperion/rx-utils
 # Nx utilities (dev dependency)
 npm install -D @telperion/nx-utils
 
+# Building blocks for Lit elements
+npm install @telperion/lit-kit
+
 # Messenger (cross-context messaging)
 npm install @telperion/messenger
 
@@ -387,6 +397,7 @@ telperion/
 │   ├── analytics/             # Consent-gated analytics
 │   ├── dom-utils/             # DOM utilities
 │   ├── elements/              # Web components
+│   ├── lit-kit/               # Building blocks for Lit elements
 │   ├── paintlet/              # CSS Paint API worklets
 │   ├── mfe/                   # Micro frontend contract and mounting
 │   ├── palette/               # Colour palette (Sass mixin + TS)
