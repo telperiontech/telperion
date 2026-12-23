@@ -44,6 +44,10 @@ declare global {
   }
 }
 
+/**
+ * `<tp-portal>` &mdash; renders its children inside the `<tp-portal-outlet>` of the same `name`, elsewhere
+ * in the document. The nodes themselves move, so listeners, state and framework bindings stay.
+ */
 export class PortalElement extends domGlobal("HTMLElement") {
   static readonly observedAttributes = ["name"];
 

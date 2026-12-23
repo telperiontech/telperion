@@ -1,4 +1,4 @@
-import { Directive, HostAttributeToken, inject } from "@angular/core";
+import { computed, Directive, HostAttributeToken, inject } from "@angular/core";
 
 import { FieldService } from "./field.service";
 
@@ -8,7 +8,8 @@ import { FieldService } from "./field.service";
  * `<select>`, `<tp-select>`, `<tp-fan>` (both forward it to their combobox) and `<tp-range>`
  * (the slider itself).
  *
- * A control named by its own static `aria-label` or `aria-labelledby` keeps that name. Outside a
+ * A control named by its own static `aria-label` or `aria-labelledby` keeps that name; in a field
+ * without a `label` a bound one (`[attr.aria-label]`) names it as well. Outside a
  * `tui-field` (and in check fields and groups, which name their controls already) it does nothing.
  *
  * The field's description (hint or error) and invalid state come from
@@ -19,14 +20,17 @@ import { FieldService } from "./field.service";
   // eslint-disable-next-line @angular-eslint/directive-selector
   selector: "input,textarea,select,tp-select,tp-fan,tp-range",
   host: {
-    "[attr.aria-labelledby]": "labelledBy"
+    "[attr.aria-labelledby]": "labelledBy()"
   }
 })
 export class FieldLabelledControlDirective {
   readonly #ownLabel = inject(new HostAttributeToken("aria-label"), { optional: true });
   readonly #ownLabelledBy = inject(new HostAttributeToken("aria-labelledby"), { optional: true });
-  readonly #fieldLabelId = inject(FieldService, { optional: true })?.labelId ?? null;
+  readonly #field = inject(FieldService, { optional: true });
+
+  /** The id of the field's label, while it draws one. */
+  readonly #fieldLabelId = computed(() => this.#field?.label() ? this.#field.labelId : null);
 
   /** The control's own `aria-labelledby`, else the field's label unless it has an `aria-label`. */
-  protected readonly labelledBy = this.#ownLabelledBy ?? (this.#ownLabel === null ? this.#fieldLabelId : null);
+  protected readonly labelledBy = computed(() => this.#ownLabelledBy ?? (this.#ownLabel === null ? this.#fieldLabelId() : null));
 }

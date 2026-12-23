@@ -45,7 +45,7 @@ describe('tui-choice-field', () => {
       emitted,
       field,
       marked: (id: string) => Array.from(field(id).querySelectorAll('legend span')).some(s => s.textContent!.trim() === '*'),
-      info: (id: string) => field(id).querySelector('tui-field-info')!.textContent!.trim(),
+      info: (id: string) => field(id).querySelector('tui-field-info > [id]')!.textContent!.trim(),
       pick: async (value: string) => {
         Array.from(element.querySelectorAll('label')).find(l => l.textContent!.trim() === value)!.click();
         await fixture.whenStable();
@@ -73,7 +73,7 @@ describe('tui-choice-field', () => {
 
     expect(emitted).toEqual([]);
     expect(field('bump').classList.contains('invalid')).toBe(true);
-    expect(info('bump')).toBe('This field is required');
+    expect(info('bump')).toBe('This field is required The part of the version to raise');
 
     await pick('minor');
 

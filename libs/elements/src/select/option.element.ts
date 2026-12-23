@@ -58,12 +58,15 @@ declare global {
   }
 }
 
-@customElement("tp-option")
 /**
+ * `<tp-option>` &mdash; one selectable item of a `<tp-select>` or `<tp-fan>`, with its `value` and a
+ * visible label. `selected` is reflected and read-only: set the host's `value` instead.
+ *
  * A `ReactiveElement`, not a `LitElement`: it renders no template. Its copy in
  * `<tp-selected-content>` is kept in sync by `DomClone`, which rebuilds the copy's children from the
  * option's; Lit markers among them would be lost, and the copy's next update would throw.
  */
+@customElement("tp-option")
 export class OptionElement extends SignalWatcherReactiveElement {
   static styles = (() => {
     // Every `--tp-select-*` variable is read with its default as the fallback, so it can be set on the

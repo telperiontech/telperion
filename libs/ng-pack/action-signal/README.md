@@ -453,6 +453,7 @@ readonly project = foldActions<Project>(initialProject, [
 | `result` | `Signal<ActionResult \| null>` | `{ input, value }` or `{ input, error }` of the last run |
 | `started` | `Observable<Input>` | The input of each run as it starts (a run the `strategy` ignores never starts) |
 | `succeeded` | `Observable<Result>` | The result of each successful run |
+| `failed` | `Observable<unknown>` | The error of each failed run, e.g. for `[tngResetOn]`; with its input: `settled.pipe(filter(isActionFailure))` |
 | `settled` | `Observable<ActionResult>` | How each run ended |
 
 ### `foldActions<T>(initial, reducers, injector?): Signal<T>`

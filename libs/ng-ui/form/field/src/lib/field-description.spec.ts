@@ -76,7 +76,7 @@ describe('field descriptions', () => {
         .map(id => document.getElementById(id)!.textContent!.replace(/\s+/g, ' ').trim())
         .join(' | ')
       : null;
-    const info = (id: string) => field(id).querySelector<HTMLElement>(':scope > tui-field-info')!;
+    const info = (id: string) => field(id).querySelector<HTMLElement>(':scope > tui-field-info > [id]')!;
 
     return {
       fixture,
@@ -149,13 +149,13 @@ describe('field descriptions', () => {
       await submit();
 
       expect(control('hinted').getAttribute('aria-invalid')).toBe('true');
-      expect(describedBy(control('hinted'))).toBe('This field is required');
+      expect(describedBy(control('hinted'))).toBe('This field is required As on your passport');
       expect(control('plain').hasAttribute('aria-invalid')).toBe(false);
 
       await type('hinted', 'ab');
 
       expect(control('hinted').getAttribute('aria-invalid')).toBe('true');
-      expect(describedBy(control('hinted'))).toBe('At least 3 characters are required');
+      expect(describedBy(control('hinted'))).toBe('At least 3 characters are required As on your passport');
 
       await type('hinted', 'abc');
 
@@ -212,7 +212,7 @@ describe('field descriptions', () => {
 
       await submit();
 
-      expect(describedBy(control('check'))).toBe('This field is required');
+      expect(describedBy(control('check'))).toBe('This field is required Read the terms first');
       expect(control('check').getAttribute('aria-invalid')).toBe('true');
     });
   });
@@ -261,7 +261,7 @@ describe('field descriptions', () => {
 
       await submit();
 
-      expect(describedBy(fieldset)).toBe('This field is required');
+      expect(describedBy(fieldset)).toBe('This field is required The part to raise');
       expect(field('choice').querySelector('input[aria-describedby]')).toBeNull();
     });
   });

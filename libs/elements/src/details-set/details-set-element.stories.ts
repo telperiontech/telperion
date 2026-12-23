@@ -304,3 +304,26 @@ export const MixedToggleModes: Story = {
     </div>
   `,
 };
+
+export const Inline: Story = {
+  args: { maxOpenItems: 1 },
+  render: ({ maxOpenItems }) => html`
+    <style>
+      .inline > details > summary {
+        padding-inline: 0.5rem;
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+      }
+      .inline > details > summary::-webkit-details-marker { display: none; }
+      .inline > details, .inline > details > summary { border: 0; margin: 0; }
+    </style>
+    <div style="max-width: 32rem; font-family: system-ui, sans-serif;">
+      <p style="color:#52525b">Side by side, with one panel always open.</p>
+      <tp-details-set class="inline" orientation="inline" min-open-items="1" max-open-items=${maxOpenItems}>
+        <details open><summary>Error</summary>This key does not match the format.</details>
+        <details><summary>Hint</summary>Lower case letters, digits and dashes.</details>
+      </tp-details-set>
+    </div>
+  `,
+};

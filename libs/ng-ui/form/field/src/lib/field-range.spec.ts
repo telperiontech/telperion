@@ -68,7 +68,7 @@ describe('tui-field with tp-range', () => {
       field,
       boxed,
       range,
-      info: () => field.querySelector('tui-field-info')!,
+      info: () => field.querySelector('tui-field-info > [id]')!,
       slide: async (value: number) => {
         range.slide(value);
         await fixture.whenStable();
@@ -99,7 +99,7 @@ describe('tui-field with tp-range', () => {
 
     expect(field.classList.contains('invalid')).toBe(true);
     expect(range.getAttribute('aria-invalid')).toBe('true');
-    expect(info().textContent!.trim()).toBe('fits: "Too many for this screen"');
+    expect(info().textContent!.trim()).toBe('fits: "Too many for this screen" From 1 to 12');
   });
 
   it('knows while the slider has focus', async () => {

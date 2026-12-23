@@ -41,6 +41,19 @@ class NestedForm {
   readonly submits = new Subject<{ age: number | null; address: { city: string } }>();
 }
 
+@Component({
+  imports: [FormsModule, ValidSubmitDirective],
+  template: `
+    <form (tngValidSubmit)="submits.next($event)">
+      <input name="name" [ngModel]="'Ada'" />
+      <button type="submit">Save</button>
+    </form>
+  `,
+})
+class TouchForm {
+  readonly submits = new Subject<{ name: string }>();
+}
+
 /**
  * Stands in for `<tp-select>` (`@telperion/elements/select`): like the element (`delegatesFocus`), its
  * `focus()` moves focus to the combobox inside it, which jsdom does not do for a shadow root.
@@ -164,6 +177,23 @@ describe('ValidSubmitDirective', () => {
     expect(form.controls['password'].touched).toBe(true);
     expect(form.controls['email'].dirty).toBe(true);
     expect(form.controls['password'].dirty).toBe(false);
+  });
+
+  it('marks every control as touched on a valid submit, for errors that come after it', async () => {
+    const { submit, form } = await render(TouchForm);
+
+    await submit();
+
+    expect(form.controls['name'].touched).toBe(true);
+  });
+
+  it('leaves a form untouched that the receiver of the value resets', async () => {
+    const { submit, form, fixture } = await render(TouchForm);
+    fixture.componentInstance.submits.subscribe(() => form.resetForm());
+
+    await submit();
+
+    expect(form.controls['name'].touched).toBe(false);
   });
 
   it('focuses the first invalid control on an invalid submit', async () => {

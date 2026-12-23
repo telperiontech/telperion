@@ -3,6 +3,7 @@
   "compilerOptions": {
     "declarationMap": false,
     "paths": {
+      "@telperion/elements/*": ["dist/libs/elements/*"],
       "@telperion/ng-pack/*": ["libs/ng-pack/*"]
     },
     "rootDir": "."

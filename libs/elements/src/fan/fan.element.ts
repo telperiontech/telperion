@@ -84,6 +84,11 @@ declare global {
   }
 }
 
+/**
+ * `<tp-fan>` &mdash; a form-associated single select of `<tp-option>`s that folds like a hand fan: closed it
+ * shows the selected option, opened the others spread out around it along `axis` (`inline` or `block`). It
+ * always has a selection.
+ */
 @customElement("tp-fan")
 export class FanElement extends OptionHostElement {
   static styles = (() => {
