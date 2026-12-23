@@ -5,6 +5,8 @@ import { uniqueId } from "@telperion/js-utils/unique-id";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { DEFAULT_POSITION, parsePosition } from "./position";
 import { AnchorFallbackController } from "./anchor-fallback";
+import { PopoverTrigger } from "./trigger";
+import type { PopoverTriggerType } from "./trigger";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -171,9 +173,12 @@ export class PopoverElement extends LitElement {
   @property({ reflect: true })
   position: string | null = null;
 
-  /** How the resolved target opens the popover. */
+  /**
+   * How the resolved target opens the popover: `click` toggles it; `hover` shows it while the target or the
+   * popover is hovered or focused, and on touch screens a tap toggles it; `manual` leaves it to code.
+   */
   @property({ reflect: true })
-  trigger: "manual" | "click" | "hover" = "click";
+  trigger: PopoverTriggerType = "click";
 
   /**
    * When the popover opens, focus its first `[autofocus]` element, or its first focusable one.
@@ -205,8 +210,8 @@ export class PopoverElement extends LitElement {
   /** Whether we set `anchor-name` on the current anchor (so we clean up). */
   #anchorNameSet = false;
 
-  /** Bound trigger listener cleanups for the current anchor. */
-  #triggerCleanups: Array<() => void> = [];
+  /** Opens and closes the popover from the current anchor. */
+  #trigger: PopoverTrigger | null = null;
 
   protected override createRenderRoot(): HTMLElement {
     return this;
@@ -365,80 +370,12 @@ export class PopoverElement extends LitElement {
   // -- Trigger handling -----------------------------------------------------
 
   #clearTrigger(): void {
-    for (const fn of this.#triggerCleanups) fn();
-    this.#triggerCleanups = [];
+    this.#trigger?.release();
+    this.#trigger = null;
   }
 
   #syncTrigger(): void {
     this.#clearTrigger();
-    const anchor = this.#anchorEl;
-    if (!anchor) return;
-
-    if (this.trigger === "click") {
-      const onClick = (event: MouseEvent): void => {
-        // If the click bubbled up from inside the popover itself (which
-        // happens when the anchor is an ancestor of the popover), ignore
-        // it — otherwise the popover would close immediately on every
-        // interaction with its own content.
-        if (event.composedPath().includes(this)) return;
-        try {
-          this.togglePopover();
-        } catch {
-          /* not connected / unsupported */
-        }
-      };
-      anchor.addEventListener("click", onClick);
-      this.#triggerCleanups.push(() => anchor.removeEventListener("click", onClick));
-      return;
-    }
-
-    if (this.trigger === "hover") {
-      let hideTimer: ReturnType<typeof setTimeout> | null = null;
-      const cancelHide = (): void => {
-        if (hideTimer !== null) {
-          clearTimeout(hideTimer);
-          hideTimer = null;
-        }
-      };
-      const show = (): void => {
-        cancelHide();
-        try {
-          this.showPopover();
-        } catch {
-          /* already open / unsupported */
-        }
-      };
-      const scheduleHide = (): void => {
-        cancelHide();
-        hideTimer = setTimeout(() => {
-          try {
-            this.hidePopover();
-          } catch {
-            /* already closed / unsupported */
-          }
-        }, 120);
-      };
-
-      anchor.addEventListener("pointerenter", show);
-      anchor.addEventListener("pointerleave", scheduleHide);
-      anchor.addEventListener("focusin", show);
-      anchor.addEventListener("focusout", scheduleHide);
-      this.addEventListener("pointerenter", cancelHide);
-      this.addEventListener("pointerleave", scheduleHide);
-      this.addEventListener("focusin", cancelHide);
-      this.addEventListener("focusout", scheduleHide);
-
-      this.#triggerCleanups.push(() => {
-        cancelHide();
-        anchor.removeEventListener("pointerenter", show);
-        anchor.removeEventListener("pointerleave", scheduleHide);
-        anchor.removeEventListener("focusin", show);
-        anchor.removeEventListener("focusout", scheduleHide);
-        this.removeEventListener("pointerenter", cancelHide);
-        this.removeEventListener("pointerleave", scheduleHide);
-        this.removeEventListener("focusin", cancelHide);
-        this.removeEventListener("focusout", scheduleHide);
-      });
-    }
+    this.#trigger = this.#anchorEl && new PopoverTrigger(this, this.#anchorEl, this.trigger);
   }
 }
