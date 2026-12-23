@@ -1,7 +1,7 @@
 {
   "name": "@telperion/lit-kit",
   "version": "0.0.0",
-  "description": "Building blocks for Lit elements that keep their state in signals: a LitElement that updates when a signal changes and can be extended from a published library, and a controller that follows an Observable or an async iterable while the element is connected and holds its latest value as a signal",
+  "description": "Building blocks for Lit elements that keep their state in signals: a LitElement (or any element class) that updates when a signal changes and can be extended from a published library, a property decorator that holds its value in a signal, and a controller that follows an Observable or an async iterable while the element is connected and holds its latest value as a signal",
   "keywords": [
     "lit",
     "lit-element",
@@ -31,6 +31,8 @@
   },
   "_exports": [
     "observe-controller",
-    "signal-lit-element"
+    "signal-lit-element",
+    "signal-property",
+    "with-signals"
   ]
 }
