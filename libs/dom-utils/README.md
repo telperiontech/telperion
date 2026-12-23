@@ -8,6 +8,8 @@
 
 Lightweight DOM utility helpers for the modern web — tree-shakable, dependency-free, fully typed.
 
+**Documentation:** [open-source.telperion.tr/dom-utils](https://open-source.telperion.tr/dom-utils)
+
 **Part of the [Telperion](https://github.com/telperiontech/telperion) monorepo**
 
 ## Installation

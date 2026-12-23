@@ -1,4 +1,4 @@
-/** The guides, in sidebar order. React-free: the sitemap reads the ids */
+/** The guides, in sidebar order. React-free: the sitemap reads it */
 export const GUIDE_CATALOG = [
 	{ id: 'jwt-auth', title: 'JWT auth', summary: 'A global guard that requires a valid JWT, public routes, verifiers of your own and optional users on public routes.' },
 	{ id: 'bearer-token', title: 'Bearer token routes', summary: 'One fixed token for a metrics endpoint or a webhook, compared in constant time, and 404 while it is unset.' },
@@ -11,7 +11,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'relay', title: 'Outbox relay', summary: 'An outbox table handed to consumers in order, exactly once each, from bootstrap to shutdown and on every instance.' },
 	{ id: 'webhooks', title: 'Webhook routes', summary: 'The raw body and the parsed JSON of a webhook together, with a size limit, to check a signature over the exact bytes.' },
 	{ id: 'service-bootstrap', title: 'Service bootstrap', summary: 'One call in main.ts: helmet, signed cookies, CORS, validation, /health, the API document and the port.' },
-	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, assets cached for good.' },
+	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, hashed assets cached for good, a 404 page for browsers.' },
 	{ id: 'npm-registry', title: 'Private npm registry', summary: 'A product\'s private packages served from its own host, read with customers\' tokens and published once per version.' },
 	{ id: 'service-cli', title: 'Service CLI', summary: 'Commands that run against the service\'s module without HTTP, e.g. inside its container.' },
 	{ id: 'license-gate', title: 'License gate', summary: 'A service that starts only under a valid offline license, and closes when the license runs out.' },
@@ -19,5 +19,3 @@ export const GUIDE_CATALOG = [
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
-
-export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);

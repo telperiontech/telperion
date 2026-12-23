@@ -1,10 +1,12 @@
 import { LitElement, css, html } from "lit";
 import type { TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { uniqueId } from "@telperion/js-utils/unique-id";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { DEFAULT_POSITION, parsePosition } from "./position";
 import { AnchorFallbackController } from "./anchor-fallback";
+import { PopoverTrigger } from "./trigger";
+import type { PopoverTriggerType } from "./trigger";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -80,12 +82,20 @@ declare global {
      *   when none is marked. Use it for a popover that acts as a small dialog
      *   (`role="dialog"`): the native `autofocus` is blocked in cross-origin
      *   subframes. The native focus return on hide is unchanged.
+     * @attr open - Boolean. Whether the popover is shown. Setting it shows or
+     *   hides the popover; it follows the popover when a trigger or a light
+     *   dismiss opens or closes it. Reflected, so a framework can bind
+     *   `[open]` instead of calling `showPopover()` / `hidePopover()`.
      */
     "tp-popover": PopoverElement;
   }
 }
 
-@customElement("tp-popover")
+/**
+ * `<tp-popover>` &mdash; a native popover placed next to its `target` (a selector, by default its parent)
+ * with CSS anchor positioning. `position` says which points meet, e.g. `center to center / bottom to top`;
+ * `mode` is the native `popover` value.
+ */
 export class PopoverElement extends LitElement {
   // Pre-baked rules. Each instance gets:
   //   - data-pi/data-ti/data-pb/data-tb attributes set by JS,
@@ -171,9 +181,12 @@ export class PopoverElement extends LitElement {
   @property({ reflect: true })
   position: string | null = null;
 
-  /** How the resolved target opens the popover. */
+  /**
+   * How the resolved target opens the popover: `click` toggles it; `hover` shows it while the target or the
+   * popover is hovered or focused, and on touch screens a tap toggles it; `manual` leaves it to code.
+   */
   @property({ reflect: true })
-  trigger: "manual" | "click" | "hover" = "click";
+  trigger: PopoverTriggerType = "click";
 
   /**
    * When the popover opens, focus its first `[autofocus]` element, or its first focusable one.
@@ -182,6 +195,13 @@ export class PopoverElement extends LitElement {
    */
   @property({ type: Boolean, reflect: true, attribute: "focus-on-open" })
   focusOnOpen = false;
+
+  /**
+   * Whether the popover is shown. Setting it shows or hides the popover; a trigger, a light dismiss
+   * or a call to `showPopover()` / `hidePopover()` sets it in turn, so it always tells the state.
+   */
+  @property({ type: Boolean, reflect: true })
+  open = false;
 
   /** Per-instance anchor id (without the leading `--`). */
   readonly #anchorId = uniqueId("tp-popover");
@@ -205,8 +225,8 @@ export class PopoverElement extends LitElement {
   /** Whether we set `anchor-name` on the current anchor (so we clean up). */
   #anchorNameSet = false;
 
-  /** Bound trigger listener cleanups for the current anchor. */
-  #triggerCleanups: Array<() => void> = [];
+  /** Opens and closes the popover from the current anchor. */
+  #trigger: PopoverTrigger | null = null;
 
   protected override createRenderRoot(): HTMLElement {
     return this;
@@ -215,6 +235,7 @@ export class PopoverElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener("toggle", this.#onToggle);
+    this.addEventListener("toggle", this.#followToggle);
     this.#syncMode();
     this.#syncAnchor();
     this.#syncPosition();
@@ -224,6 +245,7 @@ export class PopoverElement extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener("toggle", this.#onToggle);
+    this.removeEventListener("toggle", this.#followToggle);
     this.#clearTrigger();
     this.#releaseAnchor();
   }
@@ -236,6 +258,7 @@ export class PopoverElement extends LitElement {
     }
     if (changed.has("position")) this.#syncPosition();
     if (changed.has("trigger")) this.#syncTrigger();
+    if (changed.has("open")) this.#syncOpen();
   }
 
   protected override render(): TemplateResult {
@@ -250,6 +273,24 @@ export class PopoverElement extends LitElement {
       this.setAttribute("popover", value);
     }
   }
+
+  // -- Open ------------------------------------------------------------------
+
+  /** Brings the native popover in line with `open`. */
+  #syncOpen(): void {
+    if (!this.isConnected || this.open === this.matches(":popover-open")) return;
+
+    try {
+      this.togglePopover(this.open);
+    } catch {
+      /* not a popover yet / unsupported */
+    }
+  }
+
+  /** The native popover opened or closed: `open` follows it. */
+  #followToggle = (event: Event): void => {
+    this.open = (event as ToggleEvent).newState === "open";
+  };
 
   // -- Focus on open -------------------------------------------------------
 
@@ -365,80 +406,14 @@ export class PopoverElement extends LitElement {
   // -- Trigger handling -----------------------------------------------------
 
   #clearTrigger(): void {
-    for (const fn of this.#triggerCleanups) fn();
-    this.#triggerCleanups = [];
+    this.#trigger?.release();
+    this.#trigger = null;
   }
 
   #syncTrigger(): void {
     this.#clearTrigger();
-    const anchor = this.#anchorEl;
-    if (!anchor) return;
-
-    if (this.trigger === "click") {
-      const onClick = (event: MouseEvent): void => {
-        // If the click bubbled up from inside the popover itself (which
-        // happens when the anchor is an ancestor of the popover), ignore
-        // it — otherwise the popover would close immediately on every
-        // interaction with its own content.
-        if (event.composedPath().includes(this)) return;
-        try {
-          this.togglePopover();
-        } catch {
-          /* not connected / unsupported */
-        }
-      };
-      anchor.addEventListener("click", onClick);
-      this.#triggerCleanups.push(() => anchor.removeEventListener("click", onClick));
-      return;
-    }
-
-    if (this.trigger === "hover") {
-      let hideTimer: ReturnType<typeof setTimeout> | null = null;
-      const cancelHide = (): void => {
-        if (hideTimer !== null) {
-          clearTimeout(hideTimer);
-          hideTimer = null;
-        }
-      };
-      const show = (): void => {
-        cancelHide();
-        try {
-          this.showPopover();
-        } catch {
-          /* already open / unsupported */
-        }
-      };
-      const scheduleHide = (): void => {
-        cancelHide();
-        hideTimer = setTimeout(() => {
-          try {
-            this.hidePopover();
-          } catch {
-            /* already closed / unsupported */
-          }
-        }, 120);
-      };
-
-      anchor.addEventListener("pointerenter", show);
-      anchor.addEventListener("pointerleave", scheduleHide);
-      anchor.addEventListener("focusin", show);
-      anchor.addEventListener("focusout", scheduleHide);
-      this.addEventListener("pointerenter", cancelHide);
-      this.addEventListener("pointerleave", scheduleHide);
-      this.addEventListener("focusin", cancelHide);
-      this.addEventListener("focusout", scheduleHide);
-
-      this.#triggerCleanups.push(() => {
-        cancelHide();
-        anchor.removeEventListener("pointerenter", show);
-        anchor.removeEventListener("pointerleave", scheduleHide);
-        anchor.removeEventListener("focusin", show);
-        anchor.removeEventListener("focusout", scheduleHide);
-        this.removeEventListener("pointerenter", cancelHide);
-        this.removeEventListener("pointerleave", scheduleHide);
-        this.removeEventListener("focusin", cancelHide);
-        this.removeEventListener("focusout", scheduleHide);
-      });
-    }
+    this.#trigger = this.#anchorEl && new PopoverTrigger(this, this.#anchorEl, this.trigger);
   }
 }
+
+if (!customElements.get("tp-popover")) customElements.define("tp-popover", PopoverElement);

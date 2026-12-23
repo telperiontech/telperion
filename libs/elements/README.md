@@ -6,6 +6,8 @@
 
 A collection of custom web components built with [Lit Elements](https://lit.dev/). This library provides a suite of reusable, framework-independent web components for modern web applications.
 
+**Documentation:** [open-source.telperion.tr/elements](https://open-source.telperion.tr/elements)
+
 ## ✨ Features
 
 - 🌐 **Framework Independent**: Built as custom web elements, works with any framework (React, Vue, Angular, Vanilla JS)
@@ -76,6 +78,9 @@ Use the **explicit `/iife/...` path** so the CDN serves the standalone bundle (s
 <!-- Or just the date module (TelperionElements.Date) -->
 <script src="https://unpkg.com/@telperion/elements/iife/date/index.js"></script>
 
+<!-- Or just the duration module (TelperionElements.Duration) -->
+<script src="https://unpkg.com/@telperion/elements/iife/duration/index.js"></script>
+
 <!-- The code module (TelperionElements.Code) — not included in elements.js; grammars load from jsDelivr -->
 <script src="https://unpkg.com/@telperion/elements/iife/code/cdn.js"></script>
 
@@ -87,6 +92,8 @@ Use the **explicit `/iife/...` path** so the CDN serves the standalone bundle (s
 ```
 
 Each per-module bundle is fully self-contained: side-effect imports register the custom elements as soon as the script is evaluated. jsDelivr (`https://cdn.jsdelivr.net/npm/@telperion/elements/iife/...`) and other npm CDNs work the same way.
+
+A page may load the package more than once, e.g. a micro frontend host and its remotes with a copy each. The copy that loads first registers a tag and the others leave it alone, so every part of the page gets that version: keep the host's up to date.
 
 > The package also declares a non-standard `"script"` export condition pointing at these files for tooling that wants to discover them programmatically, but no browser or major CDN currently resolves it &mdash; always use the full `/iife/...` path in `<script src>`.
 
@@ -154,14 +161,16 @@ A complete client-side routing solution for single-page applications, built with
 
 ### Details Set
 
-A grouping element for native `<details>` that caps how many can be open at
-once, supports cloned summary markers, and offers marker-only toggling.
+A grouping element for native `<details>` that limits how many are open at
+once, stacks them or puts them side by side, supports cloned summary markers, and offers marker-only toggling.
 
 **Includes:**
 - `<tp-details-set>` &mdash; manages direct-child `<details>` elements
 
 **Features:**
 - `max-open-items` attribute &mdash; FIFO eviction when the cap is exceeded (`0` = unlimited)
+- `min-open-items` attribute &mdash; keeps at least this many children open (`0` = all may be closed)
+- `orientation="block" | "inline"` &mdash; content opens below its summary, or next to it with the children side by side
 - Declarative summary markers via `<template summary-marker index="…">` direct children &mdash; cloned into every direct-child `<summary>` at the requested splice index; multiple templates and dynamic add/remove supported
 - Cloned marker elements are auto-tagged with `tp-summary-marker` so the native disclosure triangle is hidden and CSS can style markers state-aware (`details[open] > summary > [tp-summary-marker]`)
 - `toggle-on="summary" | "marker"` (set-level + per-`<details>` override) &mdash; restrict toggling to clicks on the marker (keyboard activation always works; falls back to summary-toggle when no marker is present)
@@ -280,7 +289,7 @@ Form-associated, framework-agnostic selectbox built on `<tp-popover>`. Single-se
 - Auto-closes the popover when a selection fills the quota; stays open while accumulating in multi-select
 - Three slots: `slot="button"` (replace trigger), `slot="popover"` (replace panel content while keeping `<tp-option>` children registered for selection / validation / submission), and the default slot (option list)
 - `<tp-selected-content>` works anywhere in the descendant composed tree &mdash; including across shadow DOM boundaries
-- Signal-driven re-rendering via the `SignalWatcher` mixin &mdash; no manual change listeners
+- Signal-driven re-rendering via `withSignals` of `@telperion/lit-kit` &mdash; no manual change listeners
 - Palette-driven selection highlight via the shared shade-mixer mixin: pick a `color` token (`primary`, `secondary`, `success`, &hellip;) and tune intensity with `shade` (`0`&ndash;`1000`); tints the selected option (`--tp-select-selection-color`)
 - Framed default look (full-width trigger, panel at least as wide as the trigger), every value a `--tp-select-*` variable in `@layer base`, so variables, `::part()` and plain `tp-option` rules override it without `!important`
 
@@ -355,8 +364,10 @@ Framework-agnostic, form-associated button built with Lit. Behaves like the nati
 **Features:**
 - Four variants: `solid` &middot; `outline` &middot; `ghost` &middot; `text` (`ghost` is `outline` without the border)
 - Form-associated via `ElementInternals` &mdash; `type="submit"` calls `form.requestSubmit()`, `type="reset"` calls `form.reset()`, and `.form` mirrors `HTMLButtonElement.form`
+- The submitter of its form, like a native button: `name` / `value` join the form data, `value` is the `returnValue` of a dialog closed by `form[method=dialog]`, and `formaction`, `formenctype`, `formmethod`, `formnovalidate` and `formtarget` work
 - Tab-selectable out of the box (`tabindex="0"`); `disabled` removes the button from the tab order, blocks click/keyboard activation, and sets `aria-disabled`
-- `Space` / `Enter` activation matching native button semantics
+- `Space` / `Enter` activation matching native button semantics (`Enter` on press, `Space` on release)
+- Submits or resets after all `click` listeners, so `preventDefault()` in any of them stops it; a disabled `<fieldset>` disables the button
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">` (and submits nothing while it is disabled), as browsers do for native buttons
 - Announces `role="button"` to assistive technology through element internals
 - Link mode with `href` (plus `target`, `rel`, `download`): a real `<a href>` wraps the content and covers the button, so it is a link to the browser and assistive technology (middle-click, open in new tab, works under `form-action 'self'` for URLs that redirect elsewhere) while it looks like any `<tp-button>`; `type` does not apply
@@ -434,7 +445,7 @@ A modal dialog whose state is the `open` property, built on the native `<dialog>
 - `open` shows it as a modal (`showModal()`) and closes it; reflected as an attribute
 - When the user closes it (`Esc`, the backdrop with `closedby="any"`, a `form[method=dialog]` in its content) `open` turns `false` and `tp-dialog-close` fires with `{ returnValue }`; closing it from outside fires nothing
 - `closedby` (`any` / `closerequest` / `none`) forwarded to the native dialog
-- Slotted `form[method=dialog]` closes it with the submitter's `value`, as with a native dialog
+- Slotted `form[method=dialog]` closes it with the `value` of the submitter (a native `<button>` or a `<tp-button type="submit">`), as with a native dialog
 - Every close gives the focus back to the element that had it on open, also when that was an `<iframe>` (where the native dialog leaves the focus on `body`)
 - Confirm dialogs are plain content plus buttons; themed through `--tp-dialog-*` variables and `::part(dialog)`
 
@@ -558,6 +569,33 @@ import "@telperion/elements/date";
 ```
 
 [Date Documentation →](./src/date/README.md)
+
+---
+
+### Duration
+
+An amount of time (`3m 20s`): fixed, counting up or counting down. Formatting is `formatDuration` from `@telperion/js-utils`.
+
+**Features:**
+- `value` in milliseconds, or the time from `since` to `until`
+- `since` alone counts up; `until` alone is a countdown that stops at zero and fires `tp-duration-end` once
+- `format`: `short` (`3m 20s`), `long` (`3 minutes, 20 seconds`, in the nearest `lang`) or `clock` (`3:20`); `units` sets how many units show
+- Renders `<time datetime="PT3M20S">`; live durations are a `timer` to screen readers, not announced every second
+- Ticks on the clock shared with `<tp-date>`, paused while the tab is hidden; the end of a countdown is on time either way
+
+#### JS/TS
+```ts
+import "@telperion/elements/duration";
+```
+
+#### HTML
+```html
+<tp-duration value="200000"></tp-duration>
+<tp-duration since="2024-01-22T14:30:00Z"></tp-duration>
+<tp-duration until="2099-01-01T00:00:00Z" format="clock"></tp-duration>
+```
+
+[Duration Documentation →](./src/duration/README.md)
 
 ---
 

@@ -1,8 +1,4 @@
-import { LitElement } from "lit";
-import { customElement } from "lit/decorators.js";
-import { noop } from "@telperion/js-utils/function/noop";
-
-import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
 import { GLOBAL_HISTORY_TYPE } from "./history";
 import { HISTORY_TYPE, HistoryManaged } from "./history-managed";
 
@@ -202,15 +198,7 @@ declare global {
  * </tp-router-config>
  * ```
  */
-@customElement('tp-router-config')
-export class RouterConfigElement extends HistoryManaged(SignalWatcherLitElement) {
-  /**
-   * Cleanup function for the global history effect.
-   * Only used when the element is placed in `<head>`.
-   * @private
-   */
-  #globalHistoryUnsubscribe = noop;
-
+export class RouterConfigElement extends HistoryManaged(SignalLitElement) {
   /**
    * Called when the element is connected to the DOM.
    *
@@ -222,25 +210,10 @@ export class RouterConfigElement extends HistoryManaged(SignalWatcherLitElement)
 
     if (!document.head.contains(this)) return;
 
-    console.log('RouterConfigElement: Setting global history type to', this[HISTORY_TYPE].get());
-
     // Set the global history type when this element is connected in <head>
-    this.#globalHistoryUnsubscribe = this.updateEffect(() => {
+    this.updateEffect(() => {
       GLOBAL_HISTORY_TYPE.set(this[HISTORY_TYPE].get()!);
     });
-  }
-
-  /**
-   * Called when the element is disconnected from the DOM.
-   *
-   * Cleans up the global history effect if it was set up.
-   */
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-
-    try {
-      this.#globalHistoryUnsubscribe();
-    } catch {}
   }
 
   /**
@@ -253,3 +226,5 @@ export class RouterConfigElement extends HistoryManaged(SignalWatcherLitElement)
     return this;
   }
 }
+
+if (!customElements.get('tp-router-config')) customElements.define('tp-router-config', RouterConfigElement);

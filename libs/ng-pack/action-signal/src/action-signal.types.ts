@@ -159,6 +159,7 @@ export type ActionResult<Input, Result> = ActionSuccess<Input, Result> | ActionF
  * - `result` — how the last run ended, or `null`
  * - `started` — emits the input of each run as it starts, before its request is sent
  * - `succeeded` — emits the result of each successful run
+ * - `failed` — emits the error of each failed run, e.g. for `[tngResetOn]`; its input is in `settled`
  * - `settled` — emits how each run ended
  */
 export type ActionSignal<Input, Result> = Signal<Result | undefined> & {
@@ -171,6 +172,7 @@ export type ActionSignal<Input, Result> = Signal<Result | undefined> & {
   readonly result: Signal<ActionResult<Input, Result> | null>;
   readonly started: Observable<Input>;
   readonly succeeded: Observable<Result>;
+  readonly failed: Observable<unknown>;
   readonly settled: Observable<ActionResult<Input, Result>>;
 };
 

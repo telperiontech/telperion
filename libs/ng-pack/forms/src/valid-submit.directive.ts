@@ -1,7 +1,7 @@
 import { Directive, ElementRef, inject } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgForm } from '@angular/forms';
-import { filter, map, share } from 'rxjs';
+import { filter, map, share, tap } from 'rxjs';
 
 /**
  * Emits a template-driven form's value on each **valid** submit, so the template does not repeat
@@ -20,8 +20,10 @@ import { filter, map, share } from 'rxjs';
  * On each submit (`NgForm.ngSubmit`):
  *
  * - **valid** form: `tngValidSubmit` emits `NgForm.value`, once;
- * - **invalid** form: nothing is emitted; every control is marked as touched, so fields show their
- *   errors even when nothing was edited, and the first invalid control (in document order) is focused;
+ * - **invalid** form: nothing is emitted, and the first invalid control (in document order) is focused;
+ * - **both**: every control is marked as touched first, so fields show their errors even when nothing
+ *   was edited, also an error that comes after a valid submit (e.g. `[tngRejectValue]` with a value
+ *   the server refused);
  * - **pending** form (async validators still running): nothing happens.
  *
  * The value is `NgForm.value` as it is (typed `any`, like `NgForm.value`): the component that
@@ -64,16 +66,17 @@ export class ValidSubmitDirective {
   readonly validSubmit = outputFromObservable(this.#validValues, { alias: 'tngValidSubmit' });
 
   constructor() {
+    // Subscribed before the output, so a form reset by its receiver stays untouched
     this.#submits.pipe(
+      filter(status => status !== 'PENDING'),
+      tap(() => this.#form.form.markAllAsTouched()),
       filter(status => status === 'INVALID'),
       takeUntilDestroyed(),
-    ).subscribe(() => this.#revealErrors());
+    ).subscribe(() => this.#focusInvalid());
   }
 
-  /** Marks every control as touched, so fields show their errors, and focuses the first invalid one. */
-  #revealErrors(): void {
-    this.#form.form.markAllAsTouched();
-
+  /** Focuses the first invalid control. */
+  #focusInvalid(): void {
     const control = this.#element.querySelector<HTMLElement>(ValidSubmitDirective.INVALID_CONTROL);
 
     (control && ValidSubmitDirective.focusTarget(control))?.focus();

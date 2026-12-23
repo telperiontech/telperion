@@ -1,4 +1,4 @@
-/** The guides, in sidebar order. React-free: the sitemap reads the ids */
+/** The guides, in sidebar order. React-free: the sitemap reads it */
 export const GUIDE_CATALOG = [
 	{ id: 'concepts', title: 'Concepts', summary: 'Clients, hosts and paths: how a messenger request travels and is answered.' },
 	{ id: 'requests', title: 'Requests and responses', summary: 'Eager requests, streams of responses, single responses and errors.' },
@@ -11,5 +11,3 @@ export const GUIDE_CATALOG = [
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
-
-export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);

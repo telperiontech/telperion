@@ -1,6 +1,6 @@
 import { ReactiveElement, css } from "lit";
 import type { PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { adoptStyles } from "@telperion/dom-utils/style/adopt-styles";
@@ -59,7 +59,10 @@ const HOST_CLASSES = [
   "select-none",
 ];
 
-@customElement("tp-icon")
+/**
+ * `<tp-icon>` &mdash; an icon of a `family`: Material Symbols by name (`<tp-icon>home</tp-icon>`, the
+ * default), brand icons of `simple-icons` or `thesvg` by `slug`, or a set registered with `IconSets`.
+ */
 export class IconElement extends ReactiveElement {
   /** Document-level styles, adopted once as a constructed stylesheet. */
   private static readonly GLOBAL_STYLE = css`
@@ -368,3 +371,5 @@ export class IconElement extends ReactiveElement {
     this.#symbolId = null;
   }
 }
+
+if (!customElements.get("tp-icon")) customElements.define("tp-icon", IconElement);

@@ -55,6 +55,11 @@ flags:
       - libs/dom-utils/src/
     carryforward: true
 
+  charts:
+    paths:
+      - libs/charts/src/
+    carryforward: true
+
   elements:
     paths:
       - libs/elements/src/
@@ -65,9 +70,19 @@ flags:
       - libs/extra-ts-types/src/
     carryforward: true
 
+  lit-kit:
+    paths:
+      - libs/lit-kit/src/
+    carryforward: true
+
   paintlet:
     paths:
       - libs/paintlet/src/
+    carryforward: true
+
+  mfe:
+    paths:
+      - libs/mfe/src/
     carryforward: true
 
   palette:

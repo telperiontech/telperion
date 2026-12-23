@@ -15,6 +15,12 @@
       "@telperion/analytics/*": [
         "dist/libs/analytics/*"
       ],
+      "@telperion/mfe": [
+        "dist/libs/mfe/index.d.ts"
+      ],
+      "@telperion/mfe/*": [
+        "dist/libs/mfe/*"
+      ],
       "@telperion/dom-utils/*": [
         "dist/libs/dom-utils/*"
       ],

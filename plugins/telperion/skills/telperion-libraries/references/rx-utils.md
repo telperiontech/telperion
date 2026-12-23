@@ -2,9 +2,15 @@
 
 # @telperion/rx-utils
 
-Utility functions and operators for RxJS Observables.
+Utility functions and operators for RxJS Observables
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-utils
+
+Keywords: rxjs, rxjs-operators, observable, operators, reactive, reactive-programming, async-iterator, readable-stream, abort-signal, cache, queue, typescript
+
+## `@telperion/rx-utils/acquire`
+
+- `acquire` *function* — Creates an Observable that holds an asynchronously created resource for as long as it is subscribed.
 
 ## `@telperion/rx-utils/cache-by-key`
 

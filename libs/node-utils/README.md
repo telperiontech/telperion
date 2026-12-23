@@ -8,6 +8,8 @@ Utility functions for Node.js development
 
 > Formerly published as `@thalesrc/node-utils`. Replace the dependency and imports: the API is the same.
 
+**Documentation:** [open-source.telperion.tr/node-utils](https://open-source.telperion.tr/node-utils)
+
 ## Installation
 * npm: `npm install @telperion/node-utils --save`
 * yarn: `yarn add @telperion/node-utils`

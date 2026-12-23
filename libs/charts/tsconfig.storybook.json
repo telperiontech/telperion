@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src/**/*.stories.ts", ".storybook/*.ts", "vite.config.storybook.ts", "vite-ts-sources.plugin.ts"]
+}

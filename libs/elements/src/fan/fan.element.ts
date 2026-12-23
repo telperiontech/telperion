@@ -1,6 +1,6 @@
 import { provide } from "@lit/context";
 import { html, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { type LogicalAxis, LogicalAxes } from "@telperion/dom-utils/event/logical-axes";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
@@ -84,9 +84,13 @@ declare global {
   }
 }
 
-@customElement("tp-fan")
+/**
+ * `<tp-fan>` &mdash; a form-associated single select of `<tp-option>`s that folds like a hand fan: closed it
+ * shows the selected option, opened the others spread out around it along `axis` (`inline` or `block`). It
+ * always has a selection.
+ */
 export class FanElement extends OptionHostElement {
-  static styles = (() => {
+  static override styles = (() => {
     adoptDocumentStyles(fanDocumentStyles);
 
     return fanStyles;
@@ -417,3 +421,5 @@ export class FanElement extends OptionHostElement {
     FanElement.setProperties(strip, FanElement.closedProperties(closing.clip, closing.translate));
   }
 }
+
+if (!customElements.get("tp-fan")) customElements.define("tp-fan", FanElement);

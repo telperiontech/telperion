@@ -1,6 +1,6 @@
 import type { FormatSpec } from "./format";
 import { relativePeriod } from "./relative";
-import { tokenize, type Token } from "./tokens";
+import { tokenize, type Token } from "../utils/time/tokens";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

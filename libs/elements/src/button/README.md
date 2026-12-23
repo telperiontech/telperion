@@ -6,9 +6,12 @@ Framework-agnostic, form-associated button web component built with [Lit](https:
 
 - Four visual variants: `solid` &middot; `outline` &middot; `ghost` &middot; `text`
 - Form-associated via `ElementInternals` &mdash; `type="submit"` calls `form.requestSubmit()`, `type="reset"` calls `form.reset()`, and `.form` mirrors `HTMLButtonElement.form`
+- The submitter of its form, like a native button: `name` / `value` and the `form*` attributes work, and `value` tells which button closed a dialog (see [The submitter](#the-submitter))
 - Tab-selectable out of the box (`tabindex="0"`, set as soon as it is connected, so `focus()` and `autofocus` work before the first render); `disabled` removes it from the tab order and blocks click + keyboard activation
 - Keyboard activation on `Space` / `Enter`, just like native `<button>`
+- Submits or resets after all `click` listeners, so `preventDefault()` in any of them stops it (see [Activation](#activation))
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">`, and submits nothing while it is disabled
+- Opens and closes a popover through `popovertarget`, like a native button (see [Popovers](#popovers))
 - Announces `role="button"` and toggles `aria-disabled` automatically
 - Link mode through `href`: a real `<a href>` wraps the content, so it navigates like any link (middle-click, open in new tab, status bar URL, `target` / `rel` / `download`) and looks like any `<tp-button>` (see [Links](#links))
 - Toggle buttons through `pressed`: `aria-pressed` is announced through `ElementInternals`, with no ARIA attribute on the host
@@ -36,6 +39,15 @@ A button with only text looks the same as an inline block: same size, no extra s
 | `type`     | `button` \| `submit` \| `reset`                                                               | `button`    | Native button semantics. `submit` / `reset` act on the associated `<form>`.                  |
 | `disabled` | boolean                                                                                       | `false`     | Removes the button from the tab order and blocks click/keyboard activation.                  |
 | `pressed`  | `"true"` \| `"false"` (property `boolean \| null`)                                            | _(none)_    | Makes it a toggle button (`aria-pressed`). `pressed` / `pressed="true"` is pressed, `pressed="false"` not pressed, no attribute is not a toggle button. Reflected. |
+| `name`     | string                                                                                        | _(none)_    | Submit only: name of the button's entry in the form data. Without it, `value` is not in the data. |
+| `value`    | string                                                                                        | _(none)_    | Submit only: value of that entry, and `returnValue` of the dialog a `form[method=dialog]` closes. |
+| `formaction` | URL                                                                                           | _(none)_    | Submit only: overrides the form's `action`.                                                  |
+| `formenctype` | as `enctype` on `<form>`                                                                      | _(none)_    | Submit only: overrides the form's `enctype`.                                                 |
+| `formmethod` | `get` \| `post` \| `dialog`                                                                   | _(none)_    | Submit only: overrides the form's `method`.                                                  |
+| `formnovalidate` | boolean                                                                                       | `false`     | Submit only: submits without validating the form.                                            |
+| `formtarget` | as `target` on `<form>`                                                                       | _(none)_    | Submit only: overrides the form's `target`.                                                  |
+| `popovertarget` | id                                                                                       | _(none)_    | The popover it opens and closes (see [Popovers](#popovers)).                                 |
+| `popovertargetaction` | `toggle` \| `show` \| `hide`                                                       | `toggle`    | What it does to that popover.                                                                |
 | `href`     | URL                                                                                           | _(none)_    | Makes it a link to this URL (see [Links](#links)). Without it, it is a button.               |
 | `target`   | `_blank` \| `_self` \| frame name \| &hellip;                                                 | _(none)_    | Link only: where to open `href`, as on `<a>`.                                                |
 | `rel`      | link types                                                                                    | _(none)_    | Link only: e.g. `noopener`, `external`, as on `<a>`.                                         |
@@ -202,6 +214,18 @@ tp-button[color="danger"][disabled] {
 }
 ```
 
+## Activation
+
+A press does what it does on a native button, in the same order:
+
+- The form is submitted or reset after **every** `click` listener has run, on the button, its content and its ancestors. `event.preventDefault()` in any of them stops it, and what they change counts: a listener that sets `disabled`, changes `type` or removes the button prevents the submission.
+- `Enter` clicks when it is pressed, `Space` when it is released: once however long it is held, and not at all when the button loses the focus first. `preventDefault()` on the `keydown` (or the `keyup` of `Space`) prevents the click.
+- Inside a `<fieldset disabled>` the button is disabled as with its own `disabled` attribute: look, tab order, `aria-disabled` and activation. The `disabled` property stays `false`. A link (`href`) is not affected, like `<a>`.
+
+The submission is part of the same task as the `click` (after `button.click()` returns it has happened). Only when a listener calls `stopPropagation()` it follows in a task of its own right after. A `click` listener that stops the event in the *capture* phase, above the button, keeps it from the button altogether, and nothing is submitted.
+
+In a test, send `keydown` **and** `keyup` for `Space`.
+
 ## Form participation
 
 `<tp-button>` is a form-associated custom element (`static formAssociated = true`). Place it inside a `<form>` and the relevant `type` triggers the same behaviour as a native button:
@@ -222,6 +246,30 @@ const button = document.querySelector("tp-button");
 console.log(button.form); // -> <form> | null
 ```
 
+### The submitter
+
+A `<tp-button type="submit">` is the submitter of the form it submits, as a native `<button type="submit">` is, however it was pressed (click, `Space`, `Enter`, or `Enter` in a text field):
+
+```html
+<tp-dialog label="Delete item">
+  <form method="dialog">
+    <p>Delete this item?</p>
+    <tp-button type="submit" value="keep" variant="outline">Keep</tp-button>
+    <tp-button type="submit" value="delete" color="danger">Delete</tp-button>
+  </form>
+</tp-dialog>
+```
+
+- `value` is the `returnValue` of the dialog that a `method="dialog"` form closes (a native `<dialog>` or [`<tp-dialog>`](../dialog/README.md)). Without a `value` attribute the dialog keeps its `returnValue`.
+- With a `name`, `name` and `value` are in the submitted data, for the pressed button only.
+- `formaction`, `formenctype`, `formmethod`, `formnovalidate` and `formtarget` override the form's own attributes. The properties (`formAction`, …) hold the attribute as written, `null` without it; they do not resolve URLs or fill in defaults as those of `HTMLButtonElement` do.
+
+The browser accepts only a native submit button as a submitter, so `event.submitter` is not the `<tp-button>` itself but a hidden native `<button>` with the same attributes. It is the `<tp-button>`'s next sibling while the form is submitted, and it is gone when the click returns, also after a cancelled `submit` event or a failed validation. That means:
+
+- Tell buttons apart with `event.submitter.value` or `.name`, not by comparing `event.submitter` with the element. An `id`, class or `data-*` attribute is not copied.
+- Build `new FormData(form, event.submitter)` in the `submit` listener itself, before any `await`: afterwards the submitter is no longer in the form, and the constructor throws. Its `value` and `name` can be read at any time.
+- A `MutationObserver` on the form's children sees one node added and removed.
+
 ### Implicit submission (`Enter` in a field)
 
 Browsers only treat native `<button>` / `<input type="submit">` elements as a form's default button, so on its own a form whose only submit control is a custom element either submits without asking the button (one text field, even while the button is disabled) or ignores `Enter` (two or more text fields). `<tp-button type="submit">` takes the default button's role itself, following the [HTML spec](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission):
@@ -236,6 +284,26 @@ Browsers only treat native `<button>` / `<input type="submit">` elements as a fo
 The button listens for `keydown` on its form owner only while it is connected and `type="submit"`, and follows it when it moves to another form (also through the `form` attribute). Fields outside the `<form>` element that join it through `form="…"` are not covered, because their key events do not reach the form. To keep `Enter` from submitting in one field, call `event.preventDefault()` in its `keydown` handler.
 
 The behaviour comes from `ImplicitSubmissionController` (exported from `@telperion/elements/button`), a Lit reactive controller that other form-associated custom buttons can reuse.
+
+## Popovers
+
+`popovertarget` makes the button the invoker of a popover, as on a native `<button>`: any element with a `popover` attribute, or a [`<tp-popover>`](../popover/README.md):
+
+```html
+<tp-button id="menu-button" popovertarget="menu">Menu</tp-button>
+<tp-popover id="menu" target="#menu-button" trigger="manual">…</tp-popover>
+```
+
+- `popovertargetaction` is `toggle` (the default), `show` or `hide`. An action that is already done does nothing.
+- `aria-expanded` is announced through `ElementInternals` and follows the popover, whatever opens or closes it.
+- The button is the popover's `source`: the popover is anchored to it by default, returns the focus to it, and one opened from inside another popover keeps that one open. Browsers without the `source` option open and close the popover without these.
+- Put the popover right after the button in the document. Browsers move `Tab` from a native button into its open popover wherever that is, but not from an element with a shadow root. `focus-on-open` on a `<tp-popover>` is the other way to get the focus in.
+- `popoverTargetElement` takes the popover itself, for one without an id or outside the button's shadow root.
+- It happens after all `click` listeners, and `preventDefault()` stops it (see [Activation](#activation)).
+- With `type="submit"` or `type="reset"` and a form, the button acts on the form only. `popovertarget` does not apply to a link.
+- With `<tp-popover>` set `trigger="manual"` when the button is also its `target`: its default `trigger="click"` would toggle it a second time.
+
+Unlike a native button it does not set `aria-details`, and `command` / `commandfor` are not supported.
 
 ## Links
 
@@ -260,7 +328,7 @@ With `href`, `<tp-button>` is a link that looks like a button. Use it for naviga
 
 - The element exposes `role="button"` through `ElementInternals`; with `href` it is a link instead, through a real `<a href>` (see [Links](#links)).
 - Disabled buttons set `aria-disabled="true"` and receive `tabindex="-1"`, so screen readers and keyboard users skip them.
-- Activation via `Space` and `Enter` matches native button behaviour and dispatches a regular `click` event.
+- Activation via `Space` and `Enter` matches native button behaviour and dispatches a regular `click` event (see [Activation](#activation)).
 - `pressed` makes it a toggle button: `aria-pressed` comes through `ElementInternals` (`true` / `false`, none while `pressed` is `null`). The button does not flip it; set it from your state, e.g. on `click` (see [Toggle buttons](#toggle-buttons)).
 - `Enter` in a text field submits the form through its first submit button, as with native buttons (see [Implicit submission](#implicit-submission-enter-in-a-field)).
 

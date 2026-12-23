@@ -6,7 +6,7 @@ Javascript utility functions for web development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/js-utils
 
-Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility, concurrency, concurrency limit, p-limit, graph, reachable, connected, breadth-first search, keyed map, value keys, grid, grid map, 2d grid, neighbours, oklab, color mix, rgb to hex
+Keywords: predicate, rules, filter, condition, query, standard schema, lattice, meet, join, layered settings, limits, entitlements, object, json equal, changed properties, money, currency, format money, minor units, diff, patch, deep clone, array, async, map, find by key, try catch, compact, cond, difference, intersecion, promise, defer, open, is truthy, is falsy, math, min max, noop, unique id, replace, remove, deepest, never, arrayize, gather, retry, duration, parse duration, format duration, elapsed time, error message, describe error, catch instance, catch error class, url, open redirect, safe redirect, trailing slash, escape html, html escape, xss, rank, fractional indexing, ordering, bytes, base64, base64url, hex, uint8array, constant time compare, timing safe equal, crypto, web crypto, subtle crypto, hmac, hmac sha256, sha256, sha-256, streaming hash, incremental hash, file hash, checksum, jwt, jwt chain, ed25519, eddsa, fold, webhook signature, exponential backoff, jitter, add years, add months, calendar, abort signal, abort controller, async iterator, for await, nice number, axis, format bytes, file size, immutable map, persistent map, structural sharing, sharded map, fnv-1a, chosen or first, selection fallback, color, hex color, contrast ratio, relative luminance, wcag, accessibility, concurrency, concurrency limit, p-limit, graph, reachable, connected, breadth-first search, keyed map, value keys, grid, grid map, 2d grid, neighbours, oklab, color mix, oklch, delta e, color blindness, color vision deficiency, rgb to hex
 
 ## `@telperion/js-utils/abort-signal`
 
@@ -60,12 +60,26 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 ## `@telperion/js-utils/color`
 
+- `COLOR_VISION_MATRICES` *const* — The linear-sRGB matrix of each {@link ColorVision}: Machado, Oliveira and Fernandes (2009) at severity 1, and the identity for `normal`
+- `ColorVision` *type* — How a reader sees colour: `normal`, or one of the three dichromacies (no red, green or blue cones): `protan` (protanopia), `deutan` (deuteranopia) and `tritan` (tritanopia)
 - `contrastRatio` *function* — The WCAG 2 contrast ratio of two colours, from `1` (the same luminance) to `21` (black and white)
+- `deltaE` *function* — How far apart two colours look: their distance in OKLab, ×100, for a reader with the given colour vision
+- `fromLinearRgb` *function* — Linear-light sRGB channels as hex, clipped to `0`–`1` and rounded to 8 bits a channel
+- `fromOklab` *function* — An OKLab colour as hex, clipped to sRGB and rounded to 8 bits a channel, as a browser shows it
 - `hexToRgb` *function* — The red, green and blue channels of a hex colour
+- `LinearRgb` *type* — A colour as linear-light sRGB channels, each `0`–`1`
+- `linearToOklab` *function* — Linear-light sRGB in OKLab, without rounding: for distances between colours that were computed, not written
 - `mixOklab` *function* — Two colours mixed in OKLab, as CSS `color-mix(in oklab, first <weight>, second)` computes them
+- `Oklab` *type* — A colour in OKLab: lightness (`0`–`1`), then the green–red and blue–yellow axes
+- `Oklch` *type* — A colour in OKLCH: lightness (`0`–`1`), chroma (`0` is grey) and hue in degrees (`0`–`360`)
 - `relativeLuminance` *function* — The relative luminance of a colour, as WCAG 2 defines it: `0` for black, `1` for white
 - `Rgb` *type* — A colour as its red, green and blue channels, each `0`–`255`
 - `rgbToHex` *function* — The `#rrggbb` hex of a colour's red, green and blue channels
+- `seenLinearRgb` *function* — A colour as a reader with a colour-vision deficiency sees it, in linear-light sRGB (`0`–`1`, clipped)
+- `simulateColorVision` *function* — A colour as a reader with a colour-vision deficiency sees it (Machado et al. 2009, severity 1)
+- `toLinearRgb` *function* — The linear-light sRGB channels of a hex colour, each `0`–`1`: the space colour-vision matrices and OKLab work in
+- `toOklab` *function* — A hex colour in OKLab, by Björn Ottosson's matrices
+- `toOklch` *function* — A hex colour in OKLCH: the lightness, chroma and hue of {@link toOklab}
 - `WCAG_CONTRAST` *const* — The least contrast ratios WCAG 2 asks for, to compare with {@link contrastRatio }
 - `WcagContrastLevel` *type* — A level of {@link WCAG_CONTRAST}
 
@@ -227,9 +241,13 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `addMonths` *function* — Moves a date by whole calendar months in UTC, keeping the time of day. When the target month is shorter, the day clamps to its last day (31 January + 1 month → 28 or 29 February), instead of rolling over into the next month as `Date#setUTCMonth` does. Returns a new `Date` and leaves the input unchanged.
 - `addYears` *function* — Moves a date by whole calendar years in UTC, keeping the time of day; it does not add 365-day blocks. 29 February clamps to 28 February in a common year (not 1 March, as `Date#setUTCFullYear` gives). Returns a new `Date` and leaves the input unchanged.
 - `days` *function* — Converts days to milliseconds
+- `DurationFormat` *type* — How {@link formatDuration} writes a duration: `'short'` (`3m 20s`), `'long'` (`3 minutes, 20 seconds`, localized) or `'clock'` (`3:20`)
+- `DurationRounding` *type* — How {@link formatDuration} rounds to the smallest unit it shows: to the `'nearest'` one, `'down'` (time that has fully passed) or `'up'` (time left, so nothing reads as zero before it is over)
 - `DurationUnit` *type* — A unit {@link parseDuration} accepts: `ms`, `s`, `m`, `h`, `d` or `w`
 - `exponentialBackoff` *function* — Creates a delay function for retries: `min(max, initial × factor^(attempt − 1))` milliseconds, optionally with jitter.
 - `ExponentialBackoffOptions` *interface* — Options of {@link exponentialBackoff}
+- `formatDuration` *function* — Formats an amount of time in milliseconds for people, the counterpart of `parseDuration`: `3m 20s`, `25d 15h`.
+- `FormatDurationOptions` *interface* — Options of {@link formatDuration}
 - `fromLocalDateTimeInput` *function* — The instant of an `<input type="datetime-local">` value: its wall-clock time read in the runtime's time zone (or `timeZone`), as a `Date` (call `toISOString()` on it for a server).
 - `hours` *function* — Converts hours to milliseconds
 - `LocalDateTimeInputOptions` *interface* — Options of {@link toLocalDateTimeInput} and {@link fromLocalDateTimeInput}

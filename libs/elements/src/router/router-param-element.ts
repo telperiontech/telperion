@@ -7,8 +7,8 @@
  * @module router/tp-router-param
  */
 
-import { customElement, property } from "lit/decorators.js";
-import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
+import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { computed, html, signal } from "@lit-labs/signals";
 import { PARAMS, type RouterOutletElement } from "./router-outlet-element";
 
@@ -187,8 +187,7 @@ declare global {
  * </tp-route>
  * ```
  */
-@customElement('tp-router-param')
-export class RouterParamElement extends SignalWatcherLitElement {
+export class RouterParamElement extends SignalLitElement {
   /**
    * Signal holding reference to the parent outlet.
    * Set during connectedCallback.
@@ -196,16 +195,10 @@ export class RouterParamElement extends SignalWatcherLitElement {
   #outlet = signal<RouterOutletElement>(null!);
 
   /**
-   * Signal tracking the parameter name to display.
-   * Updated when the 'name' attribute changes.
-   */
-  #name = signal<string>('');
-
-  /**
    * Computed signal that extracts the parameter value.
    * Reactively updates when the outlet's params or name changes.
    */
-  #value = computed(() => this.#outlet.get()?.[PARAMS]?.get()[this.#name.get()]);
+  #value = computed(() => this.#outlet.get()?.[PARAMS]?.get()[this.name]);
 
   /**
    * The name of the route parameter to display.
@@ -216,7 +209,7 @@ export class RouterParamElement extends SignalWatcherLitElement {
    * @attr name
    * @type {string}
    */
-  @property({ type: String })
+  @signalProperty<string>({ type: String, normalize: name => name ?? '' })
   name: string = '';
 
   /**
@@ -240,26 +233,6 @@ export class RouterParamElement extends SignalWatcherLitElement {
   }
 
   /**
-   * Lifecycle callback when observed attributes change.
-   *
-   * Updates the internal name signal when the 'name' attribute changes,
-   * which triggers the computed value signal to recalculate and re-render.
-   *
-   * @param name - The attribute name that changed
-   * @param _old - Previous attribute value (unused)
-   * @param value - New attribute value
-   */
-  override attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, _old, value);
-
-    switch (name) {
-      case 'name':
-        this.#name.set(value ?? '');
-        break;
-    }
-  }
-
-  /**
    * Renders the parameter value.
    *
    * The value is extracted from the outlet's params signal and
@@ -272,3 +245,5 @@ export class RouterParamElement extends SignalWatcherLitElement {
     return html`${this.#value}`;
   }
 }
+
+if (!customElements.get('tp-router-param')) customElements.define('tp-router-param', RouterParamElement);

@@ -4,7 +4,7 @@ The `@telperion/ng-pack/forms` directives sit on a template-driven `<form>` (`Fo
 
 ## Valid submits: `(tngValidSubmit)`
 
-Emits `NgForm.value` once on a valid submit. On an invalid one it emits nothing, marks every control as touched so the errors show, and focuses the first invalid control.
+Emits `NgForm.value` once on a valid submit. On an invalid one it emits nothing and focuses the first invalid control. Either way every control is marked as touched, so errors show, also one that comes after the submit.
 
 ```ts
 @Component({
@@ -46,6 +46,38 @@ Resets the form on every emission of an `Observable`, e.g. an [`actionSignal`](.
 <form (tngValidSubmit)="save.run($event)" [tngResetOn]="save.succeeded" tngResetTo="model">
   <input name="name" [ngModel]="board().name" required />
 </form>
+```
+
+`'empty'` reports `null` to `(ngModelChange)`, so a two-way binding is cleared too; `'model'` reports nothing. A control that saves at once can so go back to its value when saving failed:
+
+```html
+<form [tngResetOn]="setRole.failed" tngResetTo="model">
+  <select name="role" [ngModel]="member().role" (ngModelChange)="setRole.run($event)">…</select>
+</form>
+```
+
+## Values the server refused: `[tngRejectValue]`
+
+Makes a control invalid while it holds one of the listed values. The error goes once the value is edited, and comes back with the same value.
+
+```ts
+readonly takenKeys = foldActions<string[]>([], [
+  onFailure(this.create, (keys, error, { key }) => (isConflict(error) ? [...keys, key] : keys)),
+]);
+```
+
+```html
+<input name="key" ngModel required [tngRejectValue]="takenKeys()" tngRejectValueAs="taken" />
+```
+
+The form is invalid while the value is there, so list only values that stay refused, and show other failures (no connection, a 500) next to the form.
+
+## Rules of your own: `[tngValidators]`
+
+A list of `ValidatorFn`s on an `ngModel`, an `ngModelGroup` or a `<form>`. The control is validated again when the list changes.
+
+```html
+<div ngModelGroup="range" [tngValidators]="[endAfterStart]">…</div>
 ```
 
 ## Checkbox lists: `tngCheckList`

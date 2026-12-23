@@ -1,11 +1,11 @@
-import { css, type PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { css, type PropertyValues, ReactiveElement } from "lit";
+import { property, state } from "lit/decorators.js";
 import { consume, ContextRoot } from "@lit/context";
 
 import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SCROLLS_ACTIVE_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
 import { type OptionHost, optionHostContext } from "./option-host";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
-import { SignalWatcherReactiveElement } from "../utils/signal-watcher-lit-element";
+import { withSignals } from "@telperion/lit-kit/with-signals";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -58,14 +58,16 @@ declare global {
   }
 }
 
-@customElement("tp-option")
 /**
+ * `<tp-option>` &mdash; one selectable item of a `<tp-select>` or `<tp-fan>`, with its `value` and a
+ * visible label. `selected` is reflected and read-only: set the host's `value` instead.
+ *
  * A `ReactiveElement`, not a `LitElement`: it renders no template. Its copy in
  * `<tp-selected-content>` is kept in sync by `DomClone`, which rebuilds the copy's children from the
  * option's; Lit markers among them would be lost, and the copy's next update would throw.
  */
-export class OptionElement extends SignalWatcherReactiveElement {
-  static styles = (() => {
+export class OptionElement extends withSignals(ReactiveElement) {
+  static override styles = (() => {
     // Every `--tp-select-*` variable is read with its default as the fallback, so it can be set on the
     // option, the select or any ancestor. In `@layer base`, so a consumer's unlayered rules win.
     // The option is transparent by default: the panel's background shows through, and the hover and
@@ -209,9 +211,8 @@ export class OptionElement extends SignalWatcherReactiveElement {
 
   /**
    * Reflect `selected` state by reading the parent's signal during the
-   * normal Lit update. `SignalWatcher` auto-tracks signal access here, so
-   * the option will re-render whenever the selection changes — without
-   * the disposal-race that `updateEffect` exposes.
+   * normal Lit update. `withSignals` tracks signal access here, so
+   * the option updates whenever the selection changes.
    */
   protected override willUpdate(_changed: PropertyValues): void {
     // Mirrors in `<tp-selected-content>` show the value inside the combobox: they are no options.
@@ -276,3 +277,5 @@ export class OptionElement extends SignalWatcherReactiveElement {
   }
 
 }
+
+if (!customElements.get("tp-option")) customElements.define("tp-option", OptionElement);

@@ -1,5 +1,5 @@
 import { formatPattern } from "./format-pattern";
-import { dateTimeFormat } from "./intl";
+import { dateTimeFormat } from "../utils/time/intl";
 import { formatRelative } from "./relative";
 import type { DateStyle, DateStyleOverride } from "./types";
 

@@ -1,6 +1,21 @@
 {
   "name": "@telperion/rx-utils",
   "version": "0.0.0",
+  "description": "Utility functions and operators for RxJS Observables",
+  "keywords": [
+    "rxjs",
+    "rxjs-operators",
+    "observable",
+    "operators",
+    "reactive",
+    "reactive-programming",
+    "async-iterator",
+    "readable-stream",
+    "abort-signal",
+    "cache",
+    "queue",
+    "typescript"
+  ],
   "dependencies": {
     "@telperion/extra-ts-types": "^1.6.0",
     "tslib": "*",
@@ -12,6 +27,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "_exports": [
+    "acquire",
     "to-async-iteratable",
     "to-readable-stream",
     "from-callback",
@@ -36,5 +52,11 @@
     "operators/subscribe-when",
     "operators/until-last",
     "serial-queue"
-  ]
+  ],
+  "homepage": "https://open-source.telperion.tr/rx-utils",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/rx-utils"
+  }
 }

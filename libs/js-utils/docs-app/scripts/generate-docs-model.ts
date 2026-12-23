@@ -36,7 +36,7 @@ generateApiModel({
 		math: { title: 'Math', description: 'Clamping numbers and rounding them to nice axis values.' },
 		rank: { title: 'Rank', description: 'Fractional ranks for user-defined order, where a new rank always fits between two others.' },
 		string: { title: 'String', description: 'Limiting length, escaping HTML and formatting byte sizes.' },
-		time: { title: 'Time', description: 'Readable durations in milliseconds, and parsing duration strings like 15m.' },
+		time: { title: 'Time', description: 'Readable durations in milliseconds, parsing duration strings like 15m and formatting them as 3m 20s.' },
 		class: { title: 'Class', description: 'Class composition helpers.' },
 		color: { title: 'Color', description: 'Hex colours, OKLab mixing as CSS color-mix() does, relative luminance and WCAG contrast ratios.' },
 		boolean: { title: 'Boolean', description: 'Truthiness checks.' },

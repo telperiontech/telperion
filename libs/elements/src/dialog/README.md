@@ -56,8 +56,9 @@ applies (`Esc` closes, the backdrop does not).
 Setting `open` to `false` from outside closes the dialog **without** the event, so a state that
 drives `open` and also listens to `tp-dialog-close` never loops.
 
-`returnValue` is the `value` of the button that submitted a `form[method=dialog]`, and `""` when
-the dialog was dismissed (it is reset each time the dialog opens).
+`returnValue` is the `value` of the button that submitted a `form[method=dialog]` (a native
+`<button>` or a `<tp-button type="submit">`), and `""` when the button has no `value` or the dialog was
+dismissed (it is reset each time the dialog opens).
 
 ## Focus
 
@@ -78,7 +79,8 @@ not close it for a `method="dialog"` form on its own. `<tp-dialog>` does it inst
 browser closes a native dialog:
 
 - A `form[method=dialog]`, or a submitter with `formmethod="dialog"`, closes the dialog with the
-  submitter's `value` as `returnValue`.
+  submitter's `value` as `returnValue`. The submitter is a native `<button>` or a
+  [`<tp-button type="submit">`](../button/README.md#the-submitter).
 - Native validation runs first: an invalid form is not submitted, so the dialog stays open
   (`formnovalidate` on a Cancel button skips it).
 - A `submit` event that is cancelled (`preventDefault()`) leaves the dialog open.

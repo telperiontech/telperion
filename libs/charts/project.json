@@ -1,0 +1,127 @@
+{
+  "name": "charts",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/charts/src",
+  "projectType": "library",
+  "tags": [
+    "publish:npm"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@telperion/nx-utils:ts-builder",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "tsConfigPath": "libs/charts/tsconfig.lib.json",
+        "outputPath": "dist/libs/charts",
+        "name": "charts",
+        "entry": {
+          "index": "src/index.ts",
+          "columns/index": "src/columns/index.ts",
+          "bars/index": "src/bars/index.ts",
+          "line/index": "src/line/index.ts",
+          "area/index": "src/area/index.ts",
+          "sparkline/index": "src/sparkline/index.ts",
+          "meter/index": "src/meter/index.ts",
+          "colors/index": "src/colors/index.ts",
+          "scene/index": "src/scene/index.ts",
+          "engine/canvas-worker": "src/engine/canvas-worker.ts"
+        },
+        "formats": {
+          "esm": {
+            "perFile": true,
+            "flat": false
+          },
+          "cjs": {
+            "perFile": true,
+            "flat": false
+          },
+          "types": {
+            "dts": true,
+            "dcts": true
+          }
+        }
+      }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": [
+        "{workspaceRoot}/coverage/{projectRoot}"
+      ],
+      "options": {
+        "configFile": "libs/charts/vite.config.ts",
+        "passWithNoTests": true
+      }
+    },
+    "test/browser": {
+      "executor": "@nx/vite:test",
+      "outputs": [
+        "{workspaceRoot}/coverage/libs/charts-browser"
+      ],
+      "options": {
+        "configFile": "libs/charts/vitest.browser.config.ts",
+        "passWithNoTests": true,
+        "coverage": false
+      },
+      "dependsOn": [
+        "test/prepare/browser"
+      ]
+    },
+    "test/browser/firefox": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.browser.config.ts --browser.name=firefox --passWithNoTests",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": [
+        "test/prepare/browser"
+      ]
+    },
+    "test/browser/webkit": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.browser.config.ts --browser.name=webkit --passWithNoTests",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": [
+        "test/prepare/browser"
+      ]
+    },
+    "test/prepare/browser": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec playwright install chromium firefox webkit",
+        "cwd": "{projectRoot}"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": [
+        "{options.outputFile}"
+      ]
+    },
+    "storybook": {
+      "executor": "@nx/storybook:storybook",
+      "options": {
+        "configDir": "libs/charts/.storybook",
+        "port": 10563,
+        "ci": true,
+        "quiet": false,
+        "uiFramework": "@storybook/web-components"
+      }
+    },
+    "publish/prepare/fill-package-json": {
+      "options": {
+        "sideEffects": [
+          "**/*-element.js",
+          "**/*-element.cjs",
+          "**/engine/canvas-worker.js",
+          "**/engine/canvas-worker.cjs"
+        ]
+      }
+    }
+  }
+}

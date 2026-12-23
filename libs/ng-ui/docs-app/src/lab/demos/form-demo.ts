@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import '@telperion/elements/button';
-import { actionSignal } from '@telperion/ng-pack/action-signal';
+import { actionSignal, foldActions, onFailure } from '@telperion/ng-pack/action-signal';
 import { FieldModule } from '@telperion/ng-ui/form/field';
 import { scan } from 'rxjs';
 import type { Member, MemberInvite } from '../../demos';
@@ -9,7 +10,8 @@ import { ServerLog } from '../server-log';
 
 /**
  * A form with no form code in the component: the valid value goes to an action, whose state drives
- * the button, the error and the reset. Invite an existing address to see the server refuse it.
+ * the button, the error and the reset. Invite an existing address: the server's refusal becomes an
+ * error of the email field.
  */
 @Component({
 	selector: 'lab-form-demo',
@@ -19,8 +21,8 @@ import { ServerLog } from '../server-log';
 		<div class="lab-grid">
 			<form class="lab-card" (tngValidSubmit)="invite.run($event)" [tngResetOn]="invite.succeeded">
 				<tui-field label="Name"><input name="name" ngModel required minlength="2" autocomplete="off" /></tui-field>
-				<tui-field label="Email" hint="ada.lovelace@example.com is taken">
-					<input type="email" name="email" ngModel required email autocomplete="off" />
+				<tui-field label="Email" [messages]="{ taken: '{value} is already a member' }" hint="ada.lovelace@example.com is taken">
+					<input type="email" name="email" ngModel required email autocomplete="off" [tngRejectValue]="takenEmails()" tngRejectValueAs="taken" />
 				</tui-field>
 				<tui-choice-field label="Role">
 					@for (role of roles; track role) {
@@ -34,7 +36,7 @@ import { ServerLog } from '../server-log';
 				</tui-check-group>
 				<div class="flex items-center gap-3">
 					<tp-button type="submit" color="primary" [disabled]="invite.pending()">{{ invite.pending() ? 'Inviting…' : 'Invite' }}</tp-button>
-					@if (invite.message(); as message) {
+					@if (failure(); as message) {
 						<p class="text-danger" role="alert">{{ message }}</p>
 					}
 				</div>
@@ -59,12 +61,24 @@ import { ServerLog } from '../server-log';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormDemo {
+	private static isConflict(error: unknown): boolean {
+		return error instanceof HttpErrorResponse && error.status === 409;
+	}
+
 	protected readonly roles = ['viewer', 'editor', 'owner'];
 	protected readonly teams = ['Design', 'Platform', 'Research', 'Support'];
 
 	protected readonly invite = actionSignal({
 		request: (invite: MemberInvite, { http }) => http.post<Member>('api/members', invite),
 	});
+
+	/** The addresses the server refused: each is an error of the email field while it holds one */
+	protected readonly takenEmails = foldActions<readonly string[]>([], [
+		onFailure(this.invite, (emails, error, { email }) => (FormDemo.isConflict(error) ? [...emails, email] : emails)),
+	]);
+
+	/** What went wrong apart from a taken address, which the email field shows */
+	protected readonly failure = computed(() => (FormDemo.isConflict(this.invite.error()) ? null : this.invite.message()));
 
 	/** Who this frame invited, newest first */
 	protected readonly invited = toSignal(this.invite.succeeded.pipe(scan((members, member: Member) => [member, ...members], [] as Member[])), {

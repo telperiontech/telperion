@@ -43,4 +43,4 @@ export const guides: readonly ApiGuide[] = GUIDE_CATALOG.map(({ id, title, summa
 	page: () => <GuideArticle title={title} summary={summary} {...CONTENT[id]} />,
 }));
 
-export { GUIDE_CATALOG, GUIDE_IDS } from './catalog';
+export { GUIDE_CATALOG } from './catalog';

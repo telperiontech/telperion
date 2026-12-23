@@ -1,5 +1,5 @@
 import { CSSResultGroup, LitElement, css, html, type TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 
 import { DragElementEventTypes, DropElementEventTypes, DragDropEvent } from "./drag-drop-event";
 
@@ -48,7 +48,11 @@ globalThis.document?.addEventListener('tp-drag-start', event => {
   LAST_DRAG_EVENT = event;
 });
 
-@customElement('tp-dropzone')
+/**
+ * `<tp-dropzone>` &mdash; a drop target for the `<tp-drag>` elements whose names its `accept` lists.
+ * It reports drags with events and reflected attributes; call `event.acceptDrop(rect?)` on
+ * `tp-dropzone-drop` to accept one, and move the element on `tp-dropzone-drop-end`.
+ */
 export class DropZoneElement extends LitElement {
   static override styles?: CSSResultGroup = css``;
 
@@ -152,3 +156,5 @@ export class DropZoneElement extends LitElement {
     dragTarget.deref()?.dispatchEvent(new DragDropEvent(counterEventName, { dragTarget, dropzoneTarget }, event));
   }
 }
+
+if (!customElements.get('tp-dropzone')) customElements.define('tp-dropzone', DropZoneElement);

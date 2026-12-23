@@ -1,31 +1,23 @@
 import { useEffect, useMemo } from 'react';
 import { navigate } from '@osw/core';
-import { NotFound, plainText, usePageMeta } from '@osw/docs';
+import { NotFound, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { ApiDocsContext, type ApiDocs } from './config';
 import { ApiLayout } from './layout';
 import { CategoryPage, EntryPage } from './pages';
-import { resolveRoute, type ApiRoute } from './routing';
+import { pageMeta, resolveRoute, type ApiRoute, type PageMeta } from './routing';
 
-function pageTitle(route: ApiRoute, name: string): string {
-	if (route.type === 'entry') return `${route.entry.primary.name} · ${name}`;
-
-	if (route.type === 'category') return `${route.category.title} · ${name}`;
-
-	if (route.type === 'guide') return `${route.guide.title} · ${name}`;
-
-	return `${name} · Telperion Open Source`;
-}
-
-/** Meta description: the entry's summary, the category's description or the guide's summary; the shell's default otherwise */
-function pageDescription(route: ApiRoute): string | undefined {
-	if (route.type === 'entry') return plainText(route.entry.primary.summary) || undefined;
-
-	if (route.type === 'category') return route.category.description || undefined;
-
-	if (route.type === 'guide') return route.guide.summary || undefined;
-
-	return undefined;
+function metaOf(route: ApiRoute, name: string): PageMeta {
+	switch (route.type) {
+		case 'entry':
+			return pageMeta.entry(name, route.entry);
+		case 'category':
+			return pageMeta.category(name, route.category);
+		case 'guide':
+			return pageMeta.guide(name, route.guide);
+		default:
+			return pageMeta.overview(name);
+	}
 }
 
 function activeId(route: ApiRoute): string | undefined {
@@ -65,7 +57,9 @@ export function ApiDocsRoot({ docs }: { docs: ApiDocs }) {
 		if (route.type === 'redirect') navigate(route.to, { replace: true });
 	}, [route]);
 
-	usePageMeta(pageTitle(route, docs.name), route, pageDescription(route));
+	const meta = metaOf(route, docs.name);
+
+	usePageMeta(meta.title, route, meta.description);
 
 	if (route.type === 'redirect') return null;
 

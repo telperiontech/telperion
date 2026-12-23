@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import type { Request } from 'express';
 
 import { createSpaController } from './create-spa-controller';
+import type { SpaAssetOptions } from './spa-controller-options';
 
 /** A provider `transform` and `unavailable` receive */
 @Injectable()
@@ -46,6 +47,7 @@ describe('createSpaController', () => {
     await writeFile(join(root, 'index.html'), '<!doctype html><html><head><title>App</title></head><body><app-root></app-root></body></html>');
     await writeFile(join(root, 'main-ABCD1234.js'), 'console.log(1)');
     await writeFile(join(root, 'about.html'), '<p>about</p>');
+    await writeFile(join(root, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   });
 
   afterEach(async () => {
@@ -70,7 +72,7 @@ describe('createSpaController', () => {
     }
   });
 
-  it('serves assets as immutable for a year, and .html assets with the page headers', async () => {
+  it('serves hashed assets as immutable for a year, and .html assets with the page headers', async () => {
     await start(WebController());
 
     const script = await fetch(`${base}/main-ABCD1234.js`);
@@ -83,6 +85,36 @@ describe('createSpaController', () => {
     expect(html.headers.get('cache-control')).toBe('no-store');
     expect(html.headers.get('referrer-policy')).toBe('no-referrer');
     expect(html.headers.get('content-security-policy')).toBe(createSpaController.CONTENT_SECURITY_POLICY);
+  });
+
+  it('has files without a hash in their name revalidated', async () => {
+    await start(WebController());
+
+    const icon = await fetch(`${base}/icon.svg`);
+    expect(icon.headers.get('cache-control')).toBe('no-cache');
+
+    const again = await fetch(`${base}/icon.svg`, { headers: { 'If-None-Match': String(icon.headers.get('etag')), 'Cache-Control': 'max-age=0' } });
+    expect(again.status).toBe(304);
+  });
+
+  it('lets the app decide which files are hashed, by their path in the build', async () => {
+    await mkdir(join(root, 'fonts', 'v2'), { recursive: true });
+    await writeFile(join(root, 'fonts', 'v2', 'inter.woff2'), 'font');
+
+    const isHashed = vi.fn((file: string) => file.startsWith('fonts/v2/'));
+    await start(createSpaController({ root, paths: 'sign-in', isHashed }));
+
+    expect((await fetch(`${base}/fonts/v2/inter.woff2`)).headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect((await fetch(`${base}/main-ABCD1234.js`)).headers.get('cache-control')).toBe('no-cache');
+    expect(isHashed.mock.calls).toEqual([['fonts/v2/inter.woff2'], ['main-ABCD1234.js']]);
+  });
+
+  it("runs the app's setHeaders last, for every file", async () => {
+    const assets: SpaAssetOptions = { setHeaders: (response, path) => void (path.endsWith('.svg') && response.setHeader('Cache-Control', 'max-age=60')) };
+    await start(createSpaController({ root, paths: 'sign-in', assets }));
+
+    expect((await fetch(`${base}/icon.svg`)).headers.get('cache-control')).toBe('max-age=60');
+    expect((await fetch(`${base}/main-ABCD1234.js`)).headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
   });
 
   it('never serves index.html for a folder, and leaves other paths to the routes', async () => {

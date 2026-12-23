@@ -1,8 +1,23 @@
 {
   "name": "@telperion/react-utils",
   "version": "0.0.0",
+  "keywords": [
+    "react",
+    "react-hooks",
+    "hooks",
+    "fetch",
+    "bearer-token",
+    "refresh-token",
+    "react-hook-form",
+    "forms",
+    "rxjs",
+    "observable",
+    "localstorage",
+    "sessionstorage",
+    "typescript"
+  ],
   "description": "React hooks and components for fetching, forms and reactive storage",
-  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/react-utils#readme",
+  "homepage": "https://open-source.telperion.tr/react-utils",
   "repository": {
     "type": "git",
     "url": "https://github.com/telperiontech/telperion.git",

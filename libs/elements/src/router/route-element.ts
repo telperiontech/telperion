@@ -1,7 +1,8 @@
 import { computed, signal } from "@lit-labs/signals";
 import type { URLPattern } from "@telperion/extra-ts-types/polyfills/url-pattern";
+import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { LitElement, PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { createRouteSourceEvent, ROUTE_ERROR_EVENT, ROUTE_LOAD_EVENT } from "./route-events";
 import {
   defaultRouteSourceLoader,
@@ -84,7 +85,6 @@ const STATUS_ATTRIBUTES = ['loading', 'loaded', 'error'] as const satisfies read
  * </tp-router>
  * ```
  */
-@customElement('tp-route')
 export class RouteElement extends LitElement {
   /** The route's `<template>` children, grouped by role. */
   #templates = signal(readRouteTemplates(this));
@@ -121,11 +121,26 @@ export class RouteElement extends LitElement {
    */
   [SOURCE_STATUS] = computed<RouteSourceStatus>(() => this.#source.state.get().status);
 
+  /** The URLPattern of `path`; an invalid one is reported and matches nothing. */
+  #pattern = computed<URLPattern | null>(() => {
+    if (!this.path) return null;
+
+    try {
+      return new URLPattern({ pathname: this.path });
+    } catch (error) {
+      reportError(error);
+
+      return null;
+    }
+  });
+
   /**
    * URLPattern instance for matching the current URL against this route's path.
    * @internal
    */
-  [PATH_PATTERN]: URLPattern | null = null;
+  get [PATH_PATTERN](): URLPattern | null {
+    return this.#pattern.get();
+  }
 
   /**
    * The URL pattern to match for this route.
@@ -135,7 +150,7 @@ export class RouteElement extends LitElement {
    * @example "/users/:id"
    * @example "/blog/*"
    */
-  @property({ type: String })
+  @signalProperty({ type: String })
   path: string | null = null;
 
   /**
@@ -180,8 +195,7 @@ export class RouteElement extends LitElement {
 
   /**
    * Lifecycle callback when an attribute changes.
-   * Updates the URLPattern when the path attribute changes, and the content
-   * source when the src attribute changes.
+   * Updates the content source when the src attribute changes.
    *
    * @param name - The attribute name that changed
    * @param _old - The old attribute value
@@ -191,10 +205,6 @@ export class RouteElement extends LitElement {
     super.attributeChangedCallback(name, _old, value);
 
     switch (name) {
-      case 'path':
-        this[PATH_PATTERN] = value ? new URLPattern({ pathname: value }) : null;
-
-        break;
       case 'src':
         this.#syncSource();
 
@@ -258,3 +268,5 @@ export class RouteElement extends LitElement {
     this.#source.abort();
   }
 }
+
+if (!customElements.get('tp-route')) customElements.define('tp-route', RouteElement);

@@ -1,9 +1,8 @@
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import type { RouterElement } from "./router-element";
 import { FRAGMENT, PATH_PATTERN, RouteElement, SOURCE_STATUS } from "./route-element";
 import { computed, signal } from "@lit-labs/signals";
-import { noop } from "@telperion/js-utils/function/noop";
-import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
 import { HISTORY } from "./history-managed";
 import { defer } from "@telperion/js-utils/function/defer";
 
@@ -53,8 +52,7 @@ export const PARAMS = Symbol('RouterOutletElement:params');
  * <tp-router-outlet for="main-router"></tp-router-outlet>
  * ```
  */
-@customElement("tp-router-outlet")
-export class RouterOutletElement extends SignalWatcherLitElement {
+export class RouterOutletElement extends SignalLitElement {
   /** Weak reference to the bound router instance */
   #boundRouter = signal<WeakRef<RouterElement> | undefined>(undefined);
   /** Signal containing weak reference to the route to render */
@@ -87,11 +85,6 @@ export class RouterOutletElement extends SignalWatcherLitElement {
 
   /** Nodes inserted for the current route (elements and text alike) */
   #renderedNodes: Node[] = [];
-  /** Cleanup function for the fragment update effect */
-  #fragmentUpdateCleaner = noop;
-  /** Cleanup function for the attribute update effect */
-  #attrUpdateCleaner = noop;
-  #paramsUpdateCleaner = noop;
 
   /**
    * The ID of a specific tp-router element to bind to.
@@ -133,7 +126,7 @@ export class RouterOutletElement extends SignalWatcherLitElement {
       this.bindToRouter();
     });
 
-    this.#fragmentUpdateCleaner = this.updateEffect(() => {
+    this.updateEffect(() => {
       this.#renderedNodes.forEach(node => node.parentNode?.removeChild(node));
       this.#renderedNodes = [];
 
@@ -146,7 +139,7 @@ export class RouterOutletElement extends SignalWatcherLitElement {
       this.renderRoot.appendChild(clone);
     });
 
-    this.#attrUpdateCleaner = this.updateEffect(() => {
+    this.updateEffect(() => {
       const route = this.#routeToRender.get()?.deref() ?? null;
       this.routePath = route?.getAttribute('path') ?? null;
       this.routeID = route?.id ? route?.id : undefined;
@@ -156,7 +149,7 @@ export class RouterOutletElement extends SignalWatcherLitElement {
       this.toggleAttribute('route-error', status === 'error');
     });
 
-    this.#paramsUpdateCleaner = this.updateEffect(() => {
+    this.updateEffect(() => {
       const params = this[PARAMS].get();
 
       Array.from(this.attributes)
@@ -221,18 +214,12 @@ export class RouterOutletElement extends SignalWatcherLitElement {
 
   /**
    * Lifecycle callback when the element is disconnected from the DOM.
-   * Unbinds from the router and cleans up effects.
+   * Unbinds from the router; the effects end by themselves.
    */
   override disconnectedCallback(): void {
     super.disconnectedCallback();
 
     this.#boundRouter?.get()?.deref()?.assignOutlet(null);
-
-    try {
-      this.#fragmentUpdateCleaner();
-      this.#attrUpdateCleaner();
-      this.#paramsUpdateCleaner();
-    } catch { /* no-op */ }
   }
 
   /**
@@ -245,3 +232,5 @@ export class RouterOutletElement extends SignalWatcherLitElement {
     return this;
   }
 }
+
+if (!customElements.get("tp-router-outlet")) customElements.define("tp-router-outlet", RouterOutletElement);

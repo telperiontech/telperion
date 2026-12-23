@@ -14,16 +14,26 @@ Keywords: angular, angular-ui, ui, components, forms, tailwind, tailwindcss, sec
 - `CheckFieldComponent` *class* — A checkbox (or radio) with its label text next to it, and an info line under it.
 - `CheckGroupComponent` *class* — Labelled group of `tui-check-field`s: a fieldset whose legend looks like the label of a `tui-field`, with an optional hint under the group.
 - `ChoiceFieldComponent` *class* — Labelled field for one choice among a few: a segmented control of radios.
+- `DEFAULT_FIELD_MESSAGES` *const* — The texts of fields without any other message.
+- `FIELD_MESSAGE_SCOPE` *const* — The messages where a field is: set with `provideFieldMessages` or `[tuiFieldMessages]`.
 - `FieldComponent` *class* — Labelled field wrapper for a single control (`ngModel`, or `tui-field-input` without one).
 - `FieldDescribedControlDirective` *class* — Describes a control projected into a field by the field's info line, and marks it invalid while the field shows its error. Works for `<input>`, `<textarea>`, `<select>`, `<tp-select>`, `<tp-fan>` (both forward `aria-describedby` to their combobox) and `<tp-range>` (the slider itself) in `tui-field` and `tui-check-field`.
-- `FieldInfoComponent` *class* — The info line under a field: its hint, or its first error while the field shows its errors.
+- `FieldErrorMessages` *interface* — Texts by error name, for the errors of Angular's own validators and any other.
+- `FieldInfoComponent` *class* — The info line under a field: its hint, or its first error while the field shows its errors. With both, it stays one line: the error is open and the hint a button next to it, which swaps them (`<tp-details-set>`). A new error opens the error again.
+- `FieldInfoLabels` *interface* — The names of the two parts of an info line that shows an error and a hint, on their buttons.
 - `FieldInfoUnit` *type* — What a field's length errors count: characters of a text, or checked choices of a group.
 - `FieldLabelledControlDirective` *class* — Names a control projected into a `tui-field` by the field's label: `aria-labelledby` points at the field's legend, which names only the group otherwise. Works for `<input>`, `<textarea>`, `<select>`, `<tp-select>`, `<tp-fan>` (both forward it to their combobox) and `<tp-range>` (the slider itself).
+- `FieldMessage` *type* — The text of one validation error: a text, with the error's values in braces (`'At least {requiredLength} characters'`), or a function of the error's value. A text can come from a translation file; a function can do more (plural forms, formatted numbers).
+- `FieldMessages` *interface* — The texts of fields: by error name, and in `choices` those of a group whose value is a list of choices (`tui-check-group` with `ngModel`), where `minlength` counts choices instead of characters. `labels` names the buttons that switch between the error and the hint.
+- `FieldMessageScope` *class* — The messages of one place (the app, a route, a component, a form, a field) over those of the place around it: a text its own messages lack is looked up in the next one, up to the English defaults.
+- `FieldMessagesDirective` *class* — Sets the texts of the validation errors of every field inside an element, e.g. a form: the template's `provideFieldMessages`. Texts it does not give stay as they are around it. For a single field, use the field's `[messages]`.
+- `FieldMessagesSource` *type* — Where messages come from: the messages, or a `Signal`, `Promise` or `Observable` of them, so they can follow the app's language and load later. Until the first messages are there, and for each text they lack, a field shows those of the next source around it, in the end the English defaults.
 - `FieldModule` *class* — Everything a template-driven form with fields needs, in one import: the fields, `FormsModule`, the directives of `@telperion/ng-pack/forms` (`tngValidSubmit`, `tngValueChange`, `tngResetOn`, `tngCheckList`, `tngModelArray`, …) and the directives that wire controls to their field.
 - `FieldService` *const* — The field a control is inside: the directives on projected controls inject it to label and describe their control. Each field provides itself under this token.
 - `FocusWatcher` *class* — Tells a field whether its control has focus, so the field can style itself. A directive on each kind of control provides itself as one ({@link provideFocusWatcher}); a custom control can do the same.
 - `InputFocusWatcherDirective` *class* — Tells a field when its native `<input>`, `<textarea>` or `<select>` has focus, or its `<tp-range>` (`@telperion/elements/range`), which takes the focus on its host like a native control.
 - `NATIVE_FOCUS_WATCHERS` *const*
+- `provideFieldMessages` *function* — Sets the texts of the fields' validation errors in this injector and below (the app, a route, a component), in place of the English defaults. Texts it does not give stay as they are around it.
 - `provideFocusWatcher` *function* — Provides `directive` as the {@link FocusWatcher} of the control it sits on
 - `SelectFocusWatcherDirective` *class* — Tells a field when a `<tp-select>` (`@telperion/elements/select`) or a `<tp-fan>` (`@telperion/elements/fan`) has focus. Their focus sits on the combobox inside the element's shadow root, so the host sees `focusin` / `focusout` (which bubble out of it) rather than its own `focus` / `blur`.
 

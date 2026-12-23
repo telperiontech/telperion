@@ -1,10 +1,20 @@
 import { Compilation, sources, type Compiler, type Configuration } from 'webpack';
 import { REMOTE_ROBOTS_TXT, renderSitemap, shellOrigin } from './render';
 
+/** One indexable page: its entry in the sitemap, and the head of the HTML the shell serves for it */
+export interface SitemapPage {
+	/** Path on the shell, e.g. `/js-utils/array/difference` */
+	path: string;
+	/** Document title, the same one the page sets in the browser */
+	title: string;
+	/** Meta description; the library's own when empty or missing */
+	description?: string;
+}
+
 export interface SitemapOptions {
-	/** Shell paths of the remote's indexable pages, e.g. `['/js-utils', '/js-utils/array/difference']` */
-	paths: () => Iterable<string>;
-	/** Files `paths` reads (e.g. a generated docs model), so watch mode re-emits when they change */
+	/** The remote's indexable pages; when two share a path, the first one wins */
+	pages: () => Iterable<SitemapPage>;
+	/** Files `pages` reads (e.g. a generated docs model), so watch mode re-emits when they change */
 	dependencies?: string[];
 }
 
@@ -25,7 +35,9 @@ export class SitemapPlugin {
 			this.options.dependencies?.forEach((file) => compilation.fileDependencies.add(file));
 
 			compilation.hooks.processAssets.tap({ name: PLUGIN_NAME, stage: Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL }, () => {
-				compilation.emitAsset('sitemap.xml', new sources.RawSource(renderSitemap(shellOrigin(), this.options.paths())));
+				const paths = Array.from(this.options.pages(), (page) => page.path);
+
+				compilation.emitAsset('sitemap.xml', new sources.RawSource(renderSitemap(shellOrigin(), paths)));
 				compilation.emitAsset('robots.txt', new sources.RawSource(REMOTE_ROBOTS_TXT));
 			});
 		});

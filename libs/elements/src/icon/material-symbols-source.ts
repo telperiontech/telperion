@@ -21,6 +21,10 @@ export type MaterialSymbolsSource =
   | { font: (variant: MaterialSymbolsVariant) => string }
   | { css: (variant: MaterialSymbolsVariant) => string };
 
+/**
+ * Where `<tp-icon>` loads the Material Symbols fonts from. `MaterialSymbols.setSource()` points it at your
+ * own font files or stylesheets; without it the app imports the CSS or ships an `@font-face` itself.
+ */
 export class MaterialSymbols {
   /** The `font-family` the element uses for each variant. */
   static readonly FAMILIES: Readonly<Record<MaterialSymbolsVariant, string>> = {

@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
-import { ImageSources, NotFound, usePageMeta } from '@osw/docs';
+import { ImageSources, NotFound, overviewTitle, pageTitle, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { DocsLayout } from './layout';
 import { imageUrl, model } from './model';
 import { DocPage, OverviewPage } from './pages';
 import { homePath, resolveRoute, type Route } from './routing';
 
-function pageTitle(route: Route): string {
-	if (route.type === 'page') return `${route.page.title} · ${model.name}`;
+function titleOf(route: Route): string {
+	if (route.type === 'page') return pageTitle(route.page.title, model.name);
 
-	return `${model.name} · Telperion Open Source`;
+	return overviewTitle(model.name);
 }
 
 function activeSlug(route: Route): string | undefined {
@@ -33,7 +33,7 @@ export default function Docs() {
 	const pathname = usePathname();
 	const route = useMemo(() => resolveRoute(pathname), [pathname]);
 
-	usePageMeta(pageTitle(route), route);
+	usePageMeta(titleOf(route), route, route.type === 'page' ? route.page.summary : undefined);
 
 	return (
 		<ImageSources.Provider value={imageUrl}>

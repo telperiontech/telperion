@@ -377,7 +377,7 @@ console.log(user.getAge()); // Time since creation
 
 ### Color
 
-Hex colours, their OKLab mixes and the WCAG 2 contrast between them, e.g. to check that text stays readable on a brand colour or one of its shades.
+Hex colours, their OKLab mixes, the WCAG 2 contrast between them and how far apart they look, also to colour-blind readers, e.g. to check that text stays readable on a brand colour or that chart colours stay apart.
 
 #### [Hex To RGB](https://open-source.telperion.tr/js-utils/color/hex-to-rgb)
 The red, green and blue channels (`0`–`255`) of a `#rrggbb` or `#rgb` colour, in any case. Anything else throws a `RangeError`.
@@ -425,6 +425,35 @@ import { contrastRatio, WCAG_CONTRAST } from "@telperion/js-utils/color";
 
 contrastRatio('#0f766e', '#ffffff'); // ≈ 5.47
 const readable = contrastRatio(brandColor, '#ffffff') >= WCAG_CONTRAST.AA;
+```
+
+#### [OKLab](https://open-source.telperion.tr/js-utils/color/oklab)
+A hex colour in OKLab (`toOklab`) and OKLCH (`toOklch`: lightness, chroma, hue in degrees), and back (`fromOklab`, clipped to sRGB and rounded). OKLab is perceptually uniform, so distances in it say how alike two colours look.
+
+```typescript
+import { fromOklab, toOklab, toOklch } from "@telperion/js-utils/color";
+
+toOklch('#257de0'); // ≈ [0.592, 0.171, 255]
+fromOklab(toOklab('#257de0')); // '#257de0'
+```
+
+#### [Color Vision](https://open-source.telperion.tr/js-utils/color/color-vision)
+A colour as a reader with protanopia, deuteranopia or tritanopia sees it (`'protan'`, `'deutan'`, `'tritan'`; `'normal'` leaves it alone), by the Machado, Oliveira and Fernandes (2009) matrices at severity 1.
+
+```typescript
+import { simulateColorVision } from "@telperion/js-utils/color";
+
+simulateColorVision('#d9302f', 'deutan'); // the dull olive a deuteranope sees
+```
+
+#### [Delta E](https://open-source.telperion.tr/js-utils/color/delta-e)
+How far apart two colours look: their OKLab distance ×100 (`0` the same, about `100` black to white), for normal vision or after simulating a colour-vision deficiency. Chart colours want neighbours at least `15` apart, and `8` for colour-blind readers.
+
+```typescript
+import { deltaE } from "@telperion/js-utils/color";
+
+deltaE('#d9302f', '#008a17'); // well apart…
+deltaE('#d9302f', '#008a17', 'deutan'); // …much closer for a deuteranope
 ```
 
 ### Crypto
@@ -1226,6 +1255,22 @@ import { parseDuration } from "@telperion/js-utils/time";
 parseDuration('15m'); // 900000
 parseDuration('30d'); // 2592000000
 parseDuration('1.5h'); // throws: Invalid duration "1.5h", expected a whole number followed by ms, s, m, h, d or w (e.g. 15m or 30d)
+```
+
+#### [Format Duration](https://open-source.telperion.tr/js-utils/time/format-duration)
+Formats milliseconds for people, the counterpart of `parseDuration`: days, hours, minutes and seconds, the largest first, at most two by default (`units`), zero ones left out. `format` is `'short'` (default, the same in every locale), `'long'` (the `locale`'s words and digits) or `'clock'` (hours go on past 24, `units` does not apply).
+
+Rounds to the nearest value of the smallest unit shown and carries over, so 59.6 seconds is `1m`, never `60s`; `rounding: 'down'` suits time that has passed, `'up'` time that is left. A negative duration gets a minus sign in front; `NaN` and infinite values throw a `RangeError`. To show a duration in a page, live or not, see `<tp-duration>` in `@telperion/elements/duration`.
+
+```typescript
+import { formatDuration } from "@telperion/js-utils/time";
+
+formatDuration(200_000); // '3m 20s'
+formatDuration(3_845_000); // '1h 4m'
+formatDuration(3_845_000, { units: 3 }); // '1h 4m 5s'
+formatDuration(200_000, { format: 'long', locale: 'tr' }); // '3 dakika 20 saniye'
+formatDuration(3_725_000, { format: 'clock' }); // '1:02:05'
+formatDuration(59_600, { rounding: 'down' }); // '59s'
 ```
 
 #### [Exponential Backoff](https://open-source.telperion.tr/js-utils/time/exponential-backoff)
