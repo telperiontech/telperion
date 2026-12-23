@@ -18,7 +18,7 @@
     "streaming",
     "real-time"
   ],
-  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/sse#readme",
+  "homepage": "https://open-source.telperion.tr/sse",
   "repository": {
     "type": "git",
     "url": "https://github.com/telperiontech/telperion.git",

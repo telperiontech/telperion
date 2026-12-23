@@ -80,7 +80,7 @@
     "tarball",
     "dist-tags"
   ],
-  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#readme",
+  "homepage": "https://open-source.telperion.tr/nest-pack",
   "repository": {
     "type": "git",
     "url": "https://github.com/telperiontech/telperion.git",

@@ -83,10 +83,9 @@ faceted low-poly art using the CSS Paint API.
 
 ## Browser Support
 
-CSS Paint API is supported in:
-- Chrome/Edge 65+
-- Opera 52+
-- Safari 15.4+
+Needs the CSS Paint API and CSS custom functions (@function): Chrome 139+ and Chromium browsers built on that version or later, such as Edge.
+
+Firefox and Safari do not support the Paint API, so nothing is drawn there. Set a background-color as a fallback.
         `,
       },
     },

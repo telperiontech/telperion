@@ -1,6 +1,17 @@
 {
   "name": "@telperion/ts-utils",
   "version": "0.0.0",
+  "description": "Decorators and helpers for TypeScript classes, such as a first in, first out queue for async methods",
+  "keywords": [
+    "typescript",
+    "decorators",
+    "method-decorator",
+    "promise",
+    "queue",
+    "fifo",
+    "async",
+    "timeout"
+  ],
   "dependencies": {
     "tslib": "*",
     "@telperion/js-utils": "^4.1.0"
@@ -11,5 +22,11 @@
   "typings": "./index.d.ts",
   "_exports": [
     "fifo-promise"
-  ]
+  ],
+  "homepage": "https://open-source.telperion.tr/ts-utils",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/ts-utils"
+  }
 }

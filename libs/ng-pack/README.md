@@ -6,6 +6,8 @@
 
 A collection of Angular utilities and libraries
 
+**Documentation:** [open-source.telperion.tr/ng-pack](https://open-source.telperion.tr/ng-pack)
+
 ## Installation
 
 ```bash

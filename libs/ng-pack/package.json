@@ -113,5 +113,11 @@
     "@angular/cli": "*",
     "@types/chrome": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "homepage": "https://open-source.telperion.tr/ng-pack",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/ng-pack"
+  }
 }
