@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
+import '@telperion/elements/duration';
 
 import { TimelineEntry } from '../core/api';
-import { formatDuration } from '../shared/duration';
 import { StateBadge } from '../shared/state-badge';
 import { StateChip } from '../shared/state-chip';
 
@@ -21,7 +21,11 @@ import { StateChip } from '../shared/state-chip';
           <time class="font-mono text-xs text-neutral-500" [attr.datetime]="row.entry.at" [title]="row.entry.at | date: 'medium'">
             {{ row.entry.at | date: 'HH:mm:ss' }}
           </time>
-          <span class="font-mono text-xs text-neutral-400">{{ row.offset }}</span>
+          <span class="font-mono text-xs text-neutral-400">
+            @if (row.offset > 0) {
+              +<tp-duration [value]="row.offset"></tp-duration>
+            }
+          </span>
           @if (row.entry.kind === 'step') {
             <bcn-state-badge [state]="row.entry.state" />
           } @else {
@@ -40,6 +44,7 @@ import { StateChip } from '../shared/state-chip';
       }
     </ol>
   `,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StepTimeline {
@@ -85,15 +90,11 @@ export class StepTimeline {
     const entries = this.entries();
     const start = entries.length ? Date.parse(entries[0].at) : 0;
 
-    return entries.map(entry => {
-      const since = Date.parse(entry.at) - start;
-
-      return {
-        entry,
-        offset: since > 0 ? `+${formatDuration(since)}` : '',
-        label: StepTimeline.label(entry),
-        text: StepTimeline.text(entry),
-      };
-    });
+    return entries.map(entry => ({
+      entry,
+      offset: Date.parse(entry.at) - start,
+      label: StepTimeline.label(entry),
+      text: StepTimeline.text(entry),
+    }));
   });
 }

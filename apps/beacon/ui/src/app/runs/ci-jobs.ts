@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, input } from '@angular/core';
+import '@telperion/elements/duration';
 import '@telperion/elements/icon';
 
 import { CiJob, State } from '../core/api';
-import { formatDuration } from '../shared/duration';
 import { StateChip } from '../shared/state-chip';
 import { JobLog } from './job-log';
 
 /**
  * The CI jobs of a release's version, as last reported, each folding out to its steps with their
  * state and duration, and, once finished, its log (loaded when opened). Running and failed jobs are
- * open. Durations of what still runs grow with `now`.
+ * open. Durations of what still runs keep counting.
  */
 @Component({
   selector: 'bcn-ci-jobs',
@@ -30,14 +30,22 @@ import { JobLog } from './job-log';
               @if (job.attempt > 1) {
                 <span class="text-xs text-neutral-500">attempt {{ job.attempt }}</span>
               }
-              <span class="ml-auto font-mono text-xs text-neutral-500">{{ job.duration }}</span>
+              <span class="ml-auto font-mono text-xs text-neutral-500">
+                @if (job.started) {
+                  <tp-duration [since]="job.started" [until]="job.completed"></tp-duration>
+                }
+              </span>
             </summary>
             <ol class="mt-1 mb-2 ml-6 flex flex-col gap-0.5">
               @for (step of job.steps; track step.number) {
                 <li class="flex items-center gap-2">
                   <tp-icon aria-hidden="true" class="text-base!" [class]="step.iconClass">{{ step.icon }}</tp-icon>
                   <span class="min-w-0 truncate" [class.text-neutral-400]="step.status === 'queued'">{{ step.name }}</span>
-                  <span class="ml-auto font-mono text-xs text-neutral-500">{{ step.duration }}</span>
+                  <span class="ml-auto font-mono text-xs text-neutral-500">
+                    @if (step.started) {
+                      <tp-duration [since]="step.started" [until]="step.completed"></tp-duration>
+                    }
+                  </span>
                 </li>
               } @empty {
                 <li class="text-neutral-500">No steps yet.</li>
@@ -80,24 +88,13 @@ export class CiJobs {
     missing: ['radio_button_unchecked', 'text-neutral-400'],
   };
 
-  /** How long something ran: until it completed, or until now while it runs; "" before it started. */
-  private static duration(started: string | undefined, completed: string | undefined, now: number): string {
-    if (!started) return '';
-
-    return formatDuration((completed ? Date.parse(completed) : now) - Date.parse(started));
-  }
-
   readonly jobs = input.required<CiJob[]>();
-  /** The clock, in ms. */
-  readonly now = input.required<number>();
   /** The plan run and step the jobs are shown for (their logs are read through them). */
   readonly run = input.required<number>();
   readonly step = input.required<string>();
 
-  protected readonly rows = computed(() => {
-    const now = this.now();
-
-    return this.jobs().map(job => {
+  protected readonly rows = computed(() =>
+    this.jobs().map(job => {
       const state = CiJobs.state(job.status, job.conclusion);
 
       return {
@@ -109,7 +106,8 @@ export class CiJobs {
         status: job.conclusion || job.status.replace('_', ' '),
         open: state !== 'ok',
         done: job.status === 'completed',
-        duration: CiJobs.duration(job.started, job.completed, now),
+        started: job.started,
+        completed: job.completed,
         steps: job.steps.map(step => {
           const key =
             step.status === 'queued' ? 'queued'
@@ -123,10 +121,11 @@ export class CiJobs {
             status: step.status,
             icon,
             iconClass,
-            duration: CiJobs.duration(step.started, step.completed, now),
+            started: step.started,
+            completed: step.completed,
           };
         }),
       };
-    });
-  });
+    }),
+  );
 }
