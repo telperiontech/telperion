@@ -1,17 +1,19 @@
+import { computed, Signal } from "@lit-labs/signals";
 import { formatDuration, type DurationFormat, type FormatDurationOptions } from "@telperion/js-utils/time/format-duration";
-import { html, LitElement, nothing } from "lit";
+import { ObserveController } from "@telperion/lit-kit/observe-controller";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
+import { signalProperty } from "@telperion/lit-kit/signal-property";
+import { html, nothing } from "lit";
 import { property } from "lit/decorators.js";
+import { BehaviorSubject, distinctUntilChanged, filter, startWith, switchMap } from "rxjs";
 
 import { resolveLocale } from "../utils/time/locale";
-import { subscribe } from "../utils/time/ticker";
 import type { DateInput } from "../utils/time/types";
-import { onDeadline } from "./deadline";
+import { clock } from "./clock";
 import { isoDuration } from "./iso-duration";
-import { resolveSpan, type Span } from "./span";
+import { resolveSpan } from "./span";
 import { durationStyles } from "./styles";
 
-/** How often a live duration updates, in ms. */
-const TICK = 1000;
 const FORMATS: DurationFormat[] = ["short", "long", "clock"];
 const UNITS = [1, 2, 3, 4] as const;
 
@@ -71,19 +73,31 @@ declare global {
  *
  * @cssprop --tp-duration-numeric - `font-variant-numeric` of the output. Defaults to `tabular-nums`.
  */
-export class DurationElement extends LitElement {
+export class DurationElement extends SignalLitElement {
   static override styles = durationStyles;
 
-  /** The duration in milliseconds. Wins over `since` and `until`. */
-  @property({ converter: value => (value?.trim() ? Number(value) : undefined) })
+  /**
+   * The duration in milliseconds. Wins over `since` and `until`.
+   *
+   * @attr value
+   */
+  @signalProperty<number | null | undefined>({ converter: value => (value?.trim() ? Number(value) : undefined) })
   value?: number | null;
 
-  /** Start of the duration, as a `Date`, epoch ms or string. Without `until` the duration counts up. */
-  @property()
+  /**
+   * Start of the duration, as a `Date`, epoch ms or string. Without `until` the duration counts up.
+   *
+   * @attr since
+   */
+  @signalProperty()
   since?: DateInput | null;
 
-  /** End of the duration, as a `Date`, epoch ms or string. Without `since` the duration counts down. */
-  @property()
+  /**
+   * End of the duration, as a `Date`, epoch ms or string. Without `since` the duration counts down.
+   *
+   * @attr until
+   */
+  @signalProperty()
   until?: DateInput | null;
 
   /** `short` (default, `3m 20s`), `long` (`3 minutes, 20 seconds`) or `clock` (`3:20`). */
@@ -94,38 +108,69 @@ export class DurationElement extends LitElement {
   @property({ type: Number })
   units: 1 | 2 | 3 | 4 = 2;
 
-  /** BCP 47 locale. Defaults to the nearest `lang` attribute, then the browser. */
-  @property()
+  /**
+   * BCP 47 locale. Defaults to the nearest `lang` attribute, then the browser.
+   *
+   * @attr locale
+   */
+  @signalProperty()
   locale = "";
 
-  #span?: Span;
-  #stopTicking?: () => void;
-  #cancelDeadline?: () => void;
-  #deadline?: number;
-  /** The `until` whose end has been announced with `tp-duration-end`. */
-  #ended?: number;
+  /** What to show, derived anew from the current time on every tick and whenever an input changes. */
+  readonly #span = computed(() => {
+    this.#ticked.get();
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    // Re-subscribe to the ticker after a reconnect.
-    this.requestUpdate();
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.#tick(false);
-    this.#waitFor(undefined);
-  }
-
-  protected override willUpdate(): void {
-    this.#span = resolveSpan(
+    return resolveSpan(
       { value: this.value, since: this.since, until: this.until, locale: resolveLocale(this, this.locale) },
       Date.now(),
     );
+  });
+  /** The `until` of a countdown that is over. */
+  readonly #ended = computed(() => {
+    const span = this.#span.get();
+
+    return span?.length === 0 ? span.endsAt : undefined;
+  });
+  /** Until when the duration changes by itself, see {@link clock}. */
+  readonly #liveUntil = computed(() => {
+    const span = this.#span.get();
+
+    return span?.live && this.#ended.get() === undefined ? (span.endsAt ?? Infinity) : undefined;
+  });
+
+  readonly #liveUntil$ = new BehaviorSubject<number | undefined>(undefined);
+  readonly #ended$ = new BehaviorSubject<number | undefined>(undefined);
+  /** When the duration was last due for an update, while connected. */
+  readonly #ticked = new ObserveController(
+    this,
+    () => this.#liveUntil$.pipe(distinctUntilChanged(), switchMap(clock), startWith(Date.now())),
+    0,
+  );
+
+  constructor() {
+    super();
+    // Outlives a disconnect, so a countdown that has ended does not end again when the element is moved.
+    this.#ended$
+      .pipe(
+        distinctUntilChanged(),
+        filter(until => until !== undefined),
+      )
+      .subscribe(() => this.dispatchEvent(new CustomEvent<void>("tp-duration-end", { bubbles: true, composed: true })));
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.updateEffect(() => this.#liveUntil$.next(this.#liveUntil.get()));
+    this.updateEffect(() => {
+      const ended = this.#ended.get();
+
+      // Listeners of `tp-duration-end` run in here; what they read is not the effect's.
+      Signal.subtle.untrack(() => this.#ended$.next(ended));
+    });
   }
 
   protected override render(): unknown {
-    const span = this.#span;
+    const span = this.#span.get();
 
     if (!span) return html`<slot></slot>`;
 
@@ -148,35 +193,6 @@ export class DurationElement extends LitElement {
       title=${live ? nothing : words}
       >${formatDuration(length, options)}</time
     >`;
-  }
-
-  protected override updated(): void {
-    const span = this.#span;
-    const over = span?.endsAt !== undefined && span.length === 0;
-
-    this.#tick(this.isConnected && !!span?.live && !over);
-    this.#waitFor(this.isConnected && !over ? span?.endsAt : undefined);
-
-    if (over && this.#ended !== span.endsAt) {
-      this.#ended = span.endsAt;
-      this.dispatchEvent(new CustomEvent<void>("tp-duration-end", { bubbles: true, composed: true }));
-    }
-  }
-
-  #tick(on: boolean): void {
-    if (on === !!this.#stopTicking) return;
-
-    this.#stopTicking?.();
-    this.#stopTicking = on ? subscribe(TICK, () => this.requestUpdate()) : undefined;
-  }
-
-  /** Renders zero exactly when the countdown ends, between two ticks and in hidden tabs too. */
-  #waitFor(deadline: number | undefined): void {
-    if (deadline === this.#deadline) return;
-
-    this.#cancelDeadline?.();
-    this.#deadline = deadline;
-    this.#cancelDeadline = deadline === undefined ? undefined : onDeadline(deadline, () => this.requestUpdate());
   }
 }
 

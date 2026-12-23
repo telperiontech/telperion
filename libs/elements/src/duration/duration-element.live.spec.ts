@@ -179,6 +179,36 @@ describe("live <tp-duration>", () => {
       expect(ended).toHaveBeenCalledTimes(2);
     });
 
+    it("can be started again by a listener of its end", async () => {
+      const element = await mount(`<tp-duration until="2024-06-15T09:00:01Z"></tp-duration>`);
+      const restart = vi.fn(() => {
+        element.until = Date.now() + 3000;
+      });
+
+      element.addEventListener("tp-duration-end", restart, { once: true });
+      await vi.advanceTimersByTimeAsync(1000);
+      await element.updateComplete;
+      expect(restart).toHaveBeenCalledTimes(1);
+      expect(text(element)).toBe("3s");
+
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(text(element)).toBe("0s");
+      expect(ended).toHaveBeenCalledTimes(2);
+    });
+
+    it("goes on when it is moved within the document, and ends once", async () => {
+      const element = await mount(`<tp-duration until="2024-06-15T09:00:02Z"></tp-duration><p></p>`);
+
+      document.querySelector("p")!.append(element);
+      await element.updateComplete;
+      expect(vi.getTimerCount()).toBe(2);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(text(element)).toBe("0s");
+      expect(ended).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     it("does not end after it was moved further away", async () => {
       const element = await mount(`<tp-duration until="2024-06-15T09:00:01Z"></tp-duration>`);
 

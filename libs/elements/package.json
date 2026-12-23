@@ -82,6 +82,7 @@
     "lit": "*",
     "mermaid": "*",
     "qrcode": "*",
+    "rxjs": "*",
     "shiki": "*",
     "tslib": "*"
   },
