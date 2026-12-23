@@ -39,7 +39,7 @@ func newFixture() fixture {
 			UI:   http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ui") }),
 			Auth: &session.Auth{Password: password, Key: []byte("key"), Cookie: "s", AllowBasic: true, Sleep: func(time.Duration) {}},
 		}),
-		internal: NewInternal(reg, "1.2.3"),
+		internal: NewInternal(reg, nil, "1.2.3"),
 	}
 }
 
@@ -198,7 +198,7 @@ func TestMetrics(t *testing.T) {
 	reg := machines.New(machines.Options{Names: []string{"laptop", "desktop"}, Now: func() time.Time { return now }})
 	reg.Report("laptop", machines.Report{Power: machines.AC, Busy: 3, Capacity: 8})
 	scrape := func() string {
-		return call(NewInternal(reg, "1.2.3"), http.MethodGet, "/metrics", "").Body.String()
+		return call(NewInternal(reg, nil, "1.2.3"), http.MethodGet, "/metrics", "").Body.String()
 	}
 	body := scrape()
 	for _, want := range []string{

@@ -39,7 +39,7 @@ func newYard(t *testing.T) *yard {
 		Registry: reg, Log: slog.New(slog.DiscardHandler),
 		ByToken: func(got string) (string, bool) { return "laptop", got == token },
 	}))
-	y.internal = httptest.NewServer(api.NewInternal(reg, "test"))
+	y.internal = httptest.NewServer(api.NewInternal(reg, nil, "test"))
 	t.Cleanup(y.agents.Close)
 	t.Cleanup(y.internal.Close)
 	return y

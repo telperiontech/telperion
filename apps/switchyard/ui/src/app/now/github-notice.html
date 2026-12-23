@@ -1,0 +1,32 @@
+@if (silent().length || failing().length) {
+  <ul class="mb-6 flex flex-col gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm" role="status">
+    @for (source of silent(); track source.owner) {
+      <li class="flex gap-2">
+        <tp-icon family="yard" slug="warning" aria-hidden="true" class="mt-0.5 shrink-0 text-base! text-warning-700"></tp-icon>
+        <div class="min-w-0">
+          <p>
+            GitHub cannot be read for <strong class="font-medium">{{ source.owner }}</strong
+            >.
+            @if (source.read; as read) {
+              What is known of its jobs is from <tp-date format="relative" [attr.datetime]="read"></tp-date>.
+            } @else {
+              It was never read.
+            }
+          </p>
+          <p class="text-xs break-words text-neutral-600">{{ source.problem }}</p>
+        </div>
+      </li>
+    }
+    @for (repo of failing(); track repo.repo) {
+      <li class="flex gap-2">
+        <tp-icon family="yard" slug="warning" aria-hidden="true" class="mt-0.5 shrink-0 text-base! text-warning-700"></tp-icon>
+        <div class="min-w-0">
+          <p>
+            The jobs of <strong class="font-medium">{{ repo.repo }}</strong> cannot be read.
+          </p>
+          <p class="text-xs break-words text-neutral-600">{{ repo.problem }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+}

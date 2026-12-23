@@ -55,11 +55,18 @@
         "coverage": true
       }
     },
+    "e2e": {
+      "executor": "@nx/vite:test",
+      "dependsOn": ["publish/prepare"],
+      "options": {
+        "configFile": "libs/nx-utils/e2e/vitest.config.ts"
+      }
+    },
     "publish/prepare": {
       "options": {
         "commands": [
           "nx run nx-utils:build",
-          "nx run nx-utils:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run nx-utils:publish/prepare/fill-package-json",
           "nx run nx-utils:publish/verify-file-names"
         ]
       }

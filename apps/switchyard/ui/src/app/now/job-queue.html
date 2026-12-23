@@ -1,0 +1,18 @@
+<ul class="divide-y divide-neutral-120 rounded-lg border border-neutral-120 bg-white">
+  @for (job of jobs(); track job.id) {
+    <li class="grid gap-x-6 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem] sm:items-center">
+      <app-job-title [job]="job" />
+      <div class="min-w-0">
+        <p>{{ job.place | place }}</p>
+        <ul class="mt-1 flex flex-wrap gap-1" aria-label="Labels it waits for">
+          @for (label of job.labels; track label) {
+            <li class="max-w-full truncate rounded-sm bg-neutral-120 px-1.5 py-0.5 text-xs">{{ label }}</li>
+          }
+        </ul>
+      </div>
+      <p class="text-neutral-600 sm:text-right"><span class="sm:sr-only">Queued </span><tp-date format="relative" [attr.datetime]="job.created"></tp-date></p>
+    </li>
+  } @empty {
+    <li class="px-4 py-3 text-sm text-neutral-600">Nothing waits for a runner.</li>
+  }
+</ul>

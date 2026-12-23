@@ -6,22 +6,26 @@
 
 > Formerly published as `@thalesrc/nx-utils`. Replace the dependency and the `@thalesrc/nx-utils:` executor prefixes in `project.json` files: the executors and their options are the same.
 
-> **2.0 breaking:** the `-v2` executor names are gone. `ts-builder` is now the Rollup-based builder that was `ts-builder-v2`, and `fill-package-json` is the former `fill-package-json-v2`. The old gulp-based `ts-builder` and the v1 `fill-package-json` were removed. To upgrade, rename `@telperion/nx-utils:ts-builder-v2` to `@telperion/nx-utils:ts-builder` and `@telperion/nx-utils:fill-package-json-v2` to `@telperion/nx-utils:fill-package-json` in your `project.json` files; the options are the same. `@nx/devkit` and `typescript` are now peer dependencies.
+> **2.0 breaking:** the `-v2` executor names are gone. `ts-builder` is now the Rollup-based builder that was `ts-builder-v2`, and `fill-package-json` is the former `fill-package-json-v2`. The old gulp-based `ts-builder` and the v1 `fill-package-json` were removed. To upgrade, rename `@telperion/nx-utils:ts-builder-v2` to `@telperion/nx-utils:ts-builder` and `@telperion/nx-utils:fill-package-json-v2` to `@telperion/nx-utils:fill-package-json` in your `project.json` files; the options are the same. `typescript` is now a peer dependency.
 
-A collection of powerful Nx executors for monorepo projects, providing enhanced build tooling, file operations, and task management capabilities.
+Build and publish TypeScript libraries with Nx: a Rollup library builder, a `package.json` writer with a correct `exports` map, publish targets inferred for every library, and checks that catch a broken package before it reaches npm. Small task executors (`copy`, `run-parallel`, `watch`, …) come with it.
+
+Works with Nx 22, 23 and 24.
+
+**Documentation:** [open-source.telperion.tr/nx-utils](https://open-source.telperion.tr/nx-utils): guides and the reference of every executor.
 
 ## Installation
 
 ```bash
-npm install @telperion/nx-utils
+npm install -D @telperion/nx-utils
 ```
 
 ```bash
-yarn add @telperion/nx-utils
+yarn add -D @telperion/nx-utils
 ```
 
 ```bash
-pnpm add @telperion/nx-utils
+pnpm add -D @telperion/nx-utils
 ```
 
 ## Executors
@@ -119,12 +123,12 @@ Write the publishable `package.json` into the build output: `*` versions resolve
 }
 ```
 
-Pass the version on the command line when you publish: `nx run my-lib:publish/prepare/fill-package-json --packageVersion=1.2.3`.
+Give the version when you publish: in the `PACKAGE_VERSION` environment variable, or as `--packageVersion=1.2.3`.
 
 **Options:**
 
 - `outputPath` (required): Folder to write `package.json` to (workspace-relative or absolute). The build output must already be there.
-- `packageVersion`: Version to set. Overrides the project's `version`.
+- `packageVersion`: Version to set. Default: the `PACKAGE_VERSION` environment variable, else the project's `version`.
 - `sideEffects`: Value of the `sideEffects` field. Default: the project's value, else `false`.
 - `topLevelFields` (default `true`): Add `main`, `module`, `types` and `typings` from the `.` export when the project does not set them.
 - `cdn`: A path (relative to `outputPath`) for `unpkg` and `jsdelivr`, or `{ unpkg?, jsdelivr?, browser? }`.
@@ -455,7 +459,7 @@ local script, stylesheet and `modulepreload` that `index.html` references, each 
 ### 🔗 Verify Exports
 
 Fail when a built package imports a subpath of a workspace package (e.g.
-`@telperion/ts-utils/fifo-promise`) that the target package does not export, so a release can't
+`@acme/utils/array`) that the target package does not export, so a release can't
 ship imports its consumers can't resolve. Every `.js`, `.cjs`, `.mjs` and declaration file in the
 output is scanned.
 
@@ -492,7 +496,7 @@ at a file that is not in the output, so `_exports` is a reliable contract.
 **Options:**
 
 - `outputPath` (required): The built package's output directory, relative to the workspace root
-- `scope`: npm scope of the workspace packages to check (default: `@telperion`)
+- `scope`: npm scope whose packages must be in the workspace or installed (default: the scope of the project's own package name)
 
 ---
 
@@ -554,7 +558,7 @@ copied files are the project's `README.md`, `LICENSE` and `LICENSE.md`, those th
 | Target | What it runs |
 | --- | --- |
 | `publish` | `publish/prepare`, then `publish/to-npm` |
-| `publish/prepare` | `build`, `publish/prepare/copy`, `publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION`, `publish/verify-exports`, `publish/verify-file-names` |
+| `publish/prepare` | `build`, `publish/prepare/copy`, `publish/prepare/fill-package-json`, `publish/verify-exports`, `publish/verify-file-names` |
 | `publish/prepare/copy` | `copy` of the README and license into the output folder |
 | `publish/prepare/fill-package-json` | `fill-package-json` with `populateExports: {}` |
 | `publish/verify-exports` | `verify-exports` on the output folder |
@@ -594,6 +598,15 @@ nx build nx-utils
 
 ```bash
 nx test nx-utils
+```
+
+### Running the E2E Tests
+
+Installs the built package from its npm tarball into a new Nx workspace and runs its targets there. `E2E_NX_VERSION`
+picks the Nx version (default: `latest`):
+
+```bash
+E2E_NX_VERSION=23 nx run nx-utils:e2e
 ```
 
 ## Support this project

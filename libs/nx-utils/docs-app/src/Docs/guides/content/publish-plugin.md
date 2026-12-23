@@ -28,14 +28,14 @@ The paths come from the project: the output folder is the build target's `output
 | Target | What it runs |
 | --- | --- |
 | `publish` | `publish/prepare`, then `publish/to-npm` |
-| `publish/prepare` | `build`, `publish/prepare/copy`, `publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION`, `publish/verify-exports`, `publish/verify-file-names`, one after another |
+| `publish/prepare` | `build`, `publish/prepare/copy`, `publish/prepare/fill-package-json`, `publish/verify-exports`, `publish/verify-file-names`, one after another |
 | `publish/prepare/copy` | `copy` of the README and license into the output folder |
 | `publish/prepare/fill-package-json` | `fill-package-json` with `populateExports: {}` |
 | `publish/verify-exports` | `verify-exports` on the output folder |
 | `publish/verify-file-names` | `verify-file-names` on the output folder |
 | `publish/to-npm` | `npm publish --access public` in the output folder |
 
-Release with the version in `PACKAGE_VERSION`:
+Release with the version in `PACKAGE_VERSION`, which `fill-package-json` reads:
 
 ```bash
 PACKAGE_VERSION=1.2.3 nx run my-lib:publish
@@ -63,7 +63,7 @@ Targets in `project.json` are merged over the inferred ones: an option you give 
           "nx run my-lib:build",
           "nx run my-lib:build/worklets",
           "nx run my-lib:publish/prepare/copy",
-          "nx run my-lib:publish/prepare/fill-package-json --packageVersion=$PACKAGE_VERSION",
+          "nx run my-lib:publish/prepare/fill-package-json",
           "nx run my-lib:publish/verify-exports",
           "nx run my-lib:publish/verify-file-names"
         ]

@@ -1,23 +1,50 @@
-@if (now(); as state) {
-  <header class="mb-4">
-    <h1 class="text-xl font-semibold">Machines</h1>
-    <p class="text-sm text-neutral-600">
-      {{ totals().online }} of {{ state.machines.length }} online, {{ totals().busy }} of {{ totals().capacity }} slots busy
-    </p>
-  </header>
-  @if (!live()) {
+@if (live.now(); as state) {
+  @if (!live.connected()) {
     <p class="mb-4 flex gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm" role="status">
       <tp-icon family="yard" slug="warning" aria-hidden="true" class="mt-0.5 shrink-0 text-base! text-warning-700"></tp-icon>
       The connection to the server is lost. This is what it said last; trying again.
     </p>
   }
-  <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 transition-opacity" [class.opacity-60]="!live()">
-    @for (machine of state.machines; track machine.name) {
-      <li class="flex"><app-machine-card class="min-w-0 flex-1" [machine]="machine" /></li>
-    } @empty {
-      <li class="text-sm text-neutral-600">The config has no machine that reports.</li>
+  @if (state.jobs; as jobs) {
+    <app-github-notice [sources]="jobs.github" />
+  }
+  <div class="flex flex-col gap-8 transition-opacity" [class.opacity-60]="!live.connected()">
+    <section aria-labelledby="machines">
+      <header class="mb-4">
+        <h1 id="machines" class="text-xl font-semibold">Machines</h1>
+        <p class="text-sm text-neutral-600">
+          {{ totals().online }} of {{ state.machines.length }} online, {{ totals().busy }} of {{ totals().capacity }} slots busy
+        </p>
+      </header>
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4">
+        @for (card of cards(); track card.machine.name) {
+          <li class="flex"><app-machine-card class="min-w-0 flex-1" [machine]="card.machine" [jobs]="card.jobs" /></li>
+        } @empty {
+          <li class="text-sm text-neutral-600">The config has no machine that reports.</li>
+        }
+      </ul>
+    </section>
+    @if (state.jobs; as jobs) {
+      <section aria-labelledby="queue">
+        <header class="mb-4">
+          <h2 id="queue" class="text-lg font-semibold">Queue</h2>
+          <p class="text-sm text-neutral-600">{{ jobs.queued.length }} waiting for a runner, the longest wait first</p>
+        </header>
+        <app-job-queue [jobs]="jobs.queued" />
+      </section>
+      @if (elsewhere().length) {
+        <div class="grid gap-8 md:grid-cols-2">
+          @for (place of elsewhere(); track place.title) {
+            <section class="min-w-0">
+              <h2 class="text-lg font-semibold">{{ place.title }}</h2>
+              <p class="mb-4 text-sm text-neutral-600">{{ place.hint }}</p>
+              <app-running-jobs class="block rounded-lg border border-neutral-120 bg-white px-4 py-3" [jobs]="place.jobs" />
+            </section>
+          }
+        </div>
+      }
     }
-  </ul>
+  </div>
 } @else {
-  <p class="text-sm text-neutral-600" role="status">{{ waiting() }}</p>
+  <p class="text-sm text-neutral-600" role="status">{{ live.waiting() }}</p>
 }

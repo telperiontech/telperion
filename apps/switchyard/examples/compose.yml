@@ -25,6 +25,8 @@ services:
     volumes:
       - ./switchyard.yaml:/config/switchyard.yaml:ro
       - switchyard_data:/data
+      # The GitHub App's private key, for github in switchyard.yaml; readable by user 65532.
+      # - ./github-app.pem:/run/secrets/github-app.pem:ro
     ports:
       # The internal listener (status, metrics) has no login: this host only.
       # A runner-route runner on this host reads http://127.0.0.1:7802/status/laptop.json;

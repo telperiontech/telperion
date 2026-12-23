@@ -1,0 +1,69 @@
+<header class="mb-4">
+  <h1 class="text-xl font-semibold">History</h1>
+  @if (readingDay(); as day) {
+    <p class="text-sm text-neutral-600" role="status">
+      Old runs are still being read, the newest first. It is at <tp-date format="D MMMM" time-zone="UTC" [attr.datetime]="day"></tp-date>.
+    </p>
+  }
+</header>
+
+<app-github-notice [sources]="sources()" />
+
+<form class="mb-4 grid gap-3 sm:grid-cols-3" (tngValueChange)="query.searches.next($event)" aria-label="Filter the history">
+  <tui-field label="Repo">
+    <select name="repo" [ngModel]="''">
+      <option value="">All repos</option>
+      @for (repo of filters().repos; track repo) {
+        <option [value]="repo">{{ repo }}</option>
+      }
+    </select>
+  </tui-field>
+  <tui-field label="Machine">
+    <select name="machine" [ngModel]="''">
+      <option value="">All machines</option>
+      @for (machine of filters().machines; track machine) {
+        <option [value]="machine">{{ machine | place }}</option>
+      }
+    </select>
+  </tui-field>
+  <tui-field label="Result">
+    <select name="result" [ngModel]="''">
+      <option value="">All results</option>
+      @for (result of results; track result.value) {
+        <option [value]="result.value">{{ result.label }}</option>
+      }
+    </select>
+  </tui-field>
+</form>
+
+@if (page(); as history) {
+  <ul class="divide-y divide-neutral-120 rounded-lg border border-neutral-120 bg-white" [attr.aria-busy]="page.loading()">
+    @for (job of history.items; track job.id) {
+      @let result = job.conclusion | result;
+      <li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 px-4 py-3 text-sm md:grid-cols-[8rem_minmax(0,1fr)_minmax(0,11rem)_12rem] md:items-center">
+        <span class="inline-flex items-center gap-1.5 font-medium" [class]="result.colour">
+          <tp-icon family="yard" [attr.slug]="result.icon" aria-hidden="true" class="text-base!"></tp-icon>
+          {{ result.label }}
+        </span>
+        <app-job-title class="max-md:order-1 max-md:col-span-2" [job]="job" />
+        <div class="min-w-0 max-md:order-2">
+          <p class="truncate">{{ job.place | place }}</p>
+          @if (job.runner) {
+            <p class="truncate text-xs text-neutral-600" [title]="job.runner">{{ job.runner }}</p>
+          }
+        </div>
+        <div class="text-right max-md:contents">
+          <p><tp-date format="relative" [attr.datetime]="job.completed"></tp-date></p>
+          @if (job.started && job.completed) {
+            <p class="text-xs text-neutral-600 max-md:order-3 max-md:self-end">ran {{ job.started | duration: job.completed }}, waited {{ job.created | duration: job.started }}</p>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="px-4 py-3 text-sm text-neutral-600">No finished job fits.</li>
+    }
+  </ul>
+  <tui-pager class="mt-4" [query]="query" [page]="history" />
+} @else {
+  <p class="text-sm text-neutral-600" role="status">{{ page.error() ? 'The history could not be read. Trying again when the next job ends.' : 'Loading…' }}</p>
+}

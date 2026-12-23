@@ -1,14 +1,29 @@
 {
   "name": "@telperion/nx-utils",
   "version": "0.0.0",
-  "description": "Nx executors for monorepo projects",
-  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/nx-utils#readme",
+  "description": "Build and publish TypeScript libraries with Nx: inferred publish targets, a correct exports map, and checks that catch broken packages before they reach npm",
+  "keywords": [
+    "nx",
+    "nx-plugin",
+    "nx-executor",
+    "monorepo",
+    "typescript",
+    "library",
+    "rollup",
+    "build",
+    "publish",
+    "npm",
+    "package-json",
+    "exports"
+  ],
+  "homepage": "https://open-source.telperion.tr/nx-utils",
   "repository": {
     "type": "git",
     "url": "https://github.com/telperiontech/telperion.git",
     "directory": "libs/nx-utils"
   },
   "dependencies": {
+    "@nx/devkit": "^23.3.3",
     "@rollup/plugin-alias": "*",
     "@rollup/plugin-commonjs": "*",
     "@rollup/plugin-json": "*",
@@ -30,7 +45,6 @@
     "tslib": "*"
   },
   "peerDependencies": {
-    "@nx/devkit": "*",
     "typescript": ">=5.0.0"
   },
   "type": "commonjs",

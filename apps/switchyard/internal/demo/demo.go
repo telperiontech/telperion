@@ -1,9 +1,10 @@
-// Package demo makes up machines for the demo mode: for UI work, screenshots
+// Package demo makes up machines and jobs for the demo mode: for UI work, screenshots
 // and a first look, without a config or an agent.
 package demo
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
@@ -42,15 +43,20 @@ func Past(now time.Time) map[string]machines.Past {
 	}
 }
 
-// Run reports the machines to reg until ctx ends.
-func Run(ctx context.Context, reg *machines.Registry, version string) {
+// Run reports the machines to reg, and moves the jobs along, until ctx ends.
+func Run(ctx context.Context, reg *machines.Registry, d *Jobs, version string, log *slog.Logger) {
 	t := time.NewTicker(Step)
 	defer t.Stop()
 	for i := 0; ; i++ {
+		reports := map[string]machines.Report{}
 		for name, script := range scripts {
 			rep := script[i%len(script)]
 			rep.Version = version
+			reports[name] = rep
 			reg.Report(name, rep)
+		}
+		if err := d.step(ctx, reports, time.Now()); err != nil && ctx.Err() == nil {
+			log.Error("demo jobs not updated", "err", err)
 		}
 		select {
 		case <-ctx.Done():

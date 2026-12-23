@@ -1,18 +1,33 @@
 package config
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 )
 
 const tokenA, tokenB = "token-a-of-the-tests-0123456789", "token-b-of-the-tests-0123456789"
 
+// testKey is a private key made for this run.
+var testKey = sync.OnceValue(func() string {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		panic(err)
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)}))
+})
+
 func testEnv() Env {
 	return Env{
 		Getenv: func(k string) string {
-			return map[string]string{"A": tokenA, "A2": tokenA, "B": tokenB + "\n", "SHORT": "abc"}[k]
+			return map[string]string{"A": tokenA, "A2": tokenA, "B": tokenB + "\n", "SHORT": "abc",
+				"KEY": testKey(), "KEY_LINE": strings.ReplaceAll(testKey(), "\n", `\n`)}[k]
 		},
 		ReadFile: func(p string) ([]byte, error) {
 			if p == "/b" {
@@ -43,6 +58,43 @@ machines:
 	}
 }
 
+func TestGitHub(t *testing.T) {
+	const laptop = "machines: { laptop: { labels: [laptop-box], token_env: A } }\n"
+	c, err := Parse([]byte(laptop+`
+github:
+  - { owner: acme, app_id: 7, private_key_env: KEY }
+  - { owner: alice, app_id: 7, private_key_env: KEY_LINE }
+`), testEnv())
+	if err != nil || len(c.GitHub) != 2 || c.GitHub[1].Owner != "alice" || !c.GitHub[0].Key.Equal(c.GitHub[1].Key) {
+		t.Errorf("github = %+v, %v", c.GitHub, err)
+	}
+	if c, err = Parse([]byte(laptop), testEnv()); err != nil || len(c.GitHub) != 0 {
+		t.Errorf("without github = %+v, %v", c.GitHub, err)
+	}
+	_, err = Parse([]byte(laptop+`
+github:
+  - { owner: acme, app_id: 7, private_key_env: A }
+  - { owner: Acme, private_key_env: KEY }
+  - { owner: "a/b", app_id: 7 }
+  - { owner: bob, app_id: 7, private_key_file: /gone }
+`), testEnv())
+	for _, want := range []string{
+		"github[0]: private_key_env: A: not PEM",
+		"github[1]: app_id:",
+		"github[1]: owner: Acme is listed twice",
+		"github[2]: owner: the login",
+		"github[2]: set private_key_env or private_key_file",
+		"github[3]: private_key_file: open /gone",
+	} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("no %q in:\n%v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), tokenA) {
+		t.Errorf("a secret is in the error:\n%v", err)
+	}
+}
+
 // Every mistake is in the one error.
 func TestProblems(t *testing.T) {
 	_, err := Parse([]byte(`
@@ -58,12 +110,14 @@ machines:
   router: { labels: [z], role: router, token_env: B }
   cook: { labels: [w], role: cook }
   typo: { lables: [v], token_env: B }
+  hosted: { labels: [u], token_env: B }
 `), testEnv())
 	if err == nil {
 		t.Fatal("no error")
 	}
 	for _, want := range []string{
-		"line 2: field github not found",
+		"line 2: cannot unmarshal !!map", // one App for all, as in an early design
+		`machines.hosted: "hosted" is taken`,
 		"field lables not found",
 		"history_days: 1 to 3650",
 		"machines.Laptop: a name is",

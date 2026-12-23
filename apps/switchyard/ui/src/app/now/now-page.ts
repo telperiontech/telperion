@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import '@telperion/elements/icon';
-import { sseStateSignal } from '@telperion/ng-pack/sse-client';
 
-import { Machine, Now } from '../core/api';
+import { Job, Machine } from '../core/api';
+import { Live } from '../core/live';
+import { GitHubNotice } from './github-notice';
+import { JobQueue } from './job-queue';
 import { MachineCard } from './machine-card';
+import { RunningJobs } from './running-jobs';
 
-/** The machines, live: every message of the event stream is the whole state. */
+/** What runs where, and what waits. */
 @Component({
   selector: 'app-now-page',
-  imports: [MachineCard],
+  imports: [GitHubNotice, JobQueue, MachineCard, RunningJobs],
+  providers: [Live],
   templateUrl: './now-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,21 +21,10 @@ export class NowPage {
   private static readonly sum = (machines: Machine[], of: (m: Machine) => number): number =>
     machines.reduce((total, m) => total + of(m), 0);
 
-  readonly #stream = sseStateSignal('/api/events', { keep: 1 });
-  readonly #message = computed(() => this.#stream().events.at(0)?.data);
-
-  protected readonly live = computed(() => this.#stream().status.type === 'open');
-  protected readonly waiting = computed(() => (['connecting', 'open'].includes(this.#stream().status.type) ? 'Loading…' : 'The server does not answer. Trying again.'));
-
-  /** The latest state; null until the first message. A lost connection keeps it. */
-  protected readonly now = computed(() => {
-    const message = this.#message();
-
-    return message ? (JSON.parse(message) as Now) : null;
-  });
+  protected readonly live = inject(Live);
 
   protected readonly totals = computed(() => {
-    const machines = this.now()?.machines ?? [];
+    const machines = this.live.now()?.machines ?? [];
 
     return {
       online: machines.filter(m => m.presence === 'online').length,
@@ -39,4 +32,33 @@ export class NowPage {
       capacity: NowPage.sum(machines, m => m.capacity),
     };
   });
+
+  /** The running jobs of each place; undefined when the server reads no jobs. */
+  readonly #running = computed(() => {
+    const running = this.live.now()?.jobs?.running;
+
+    return running && Map.groupBy(running, job => job.place);
+  });
+
+  protected readonly cards = computed(() =>
+    (this.live.now()?.machines ?? []).map(machine => ({ machine, jobs: this.#jobsAt(machine.name) })),
+  );
+
+  /** The running jobs that are on none of the machines. */
+  protected readonly elsewhere = computed(() =>
+    [
+      { title: 'GitHub-hosted', hint: 'On runners of GitHub.', jobs: this.#jobsAt('hosted') ?? [] },
+      {
+        title: 'Unknown machine',
+        hint: 'On self-hosted runners whose labels fit none of the machines, or more than one.',
+        jobs: this.#jobsAt('unknown') ?? [],
+      },
+    ].filter(place => place.jobs.length > 0),
+  );
+
+  #jobsAt(place: string): Job[] | undefined {
+    const running = this.#running();
+
+    return running && (running.get(place) ?? []);
+  }
 }

@@ -1,15 +1,29 @@
 <header class="border-b border-neutral-120 bg-white">
-  <div class="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-    <a routerLink="/" class="inline-flex items-center gap-2 font-semibold">
+  <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
+    <a routerLink="/" class="inline-flex shrink-0 items-center gap-2 font-semibold">
       <img src="favicon.svg" alt="" width="22" height="22" />
       Switchyard
     </a>
     @if (info(); as server) {
       @if (server.demo) {
         <span class="shrink-0 rounded-full border border-neutral-200 px-2 py-0.5 text-xs text-neutral-600">
-          Demo<span class="max-sm:sr-only">: made-up machines</span>
+          Demo<span class="max-sm:sr-only">: all made up</span>
         </span>
       }
+    }
+    @if (info()?.jobs) {
+      <nav class="flex gap-1 text-sm max-sm:order-last max-sm:-ml-2.5 max-sm:w-full font-medium" aria-label="Pages">
+        @for (page of pages; track page.path) {
+          <a
+            [routerLink]="page.path"
+            routerLinkActive="bg-neutral-120"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            class="rounded-md px-2.5 py-1.5 hover:bg-neutral-120"
+            >{{ page.label }}</a
+          >
+        }
+      </nav>
     }
     @if (loggedIn()) {
       <tp-button variant="ghost" class="ml-auto" [disabled]="logout.pending()" (click)="logout.run()">Log out</tp-button>

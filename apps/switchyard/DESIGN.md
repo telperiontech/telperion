@@ -5,8 +5,8 @@ their own. It shows what runs where right now, what waits, and how well the mach
 also gives [`runner-route`](../../actions/runner-route) the machine status it routes by. In a
 railway switchyard, trains are sorted onto the right track; the name is a working name.
 
-This is the design plan. Phase 1 (machines) is built, the jobs from GitHub are not; the
-[roadmap](ROADMAP.md) lists the phases.
+This is the design plan. Phases 1 (machines) and 2 (jobs from GitHub) are built, the use page and the
+switch of `runner-route` are not; the [roadmap](ROADMAP.md) lists the phases.
 
 ## Why another runner dashboard
 
@@ -92,29 +92,46 @@ it posts one report:
 
 ## Jobs from GitHub
 
-**Access is a read-only GitHub App** (Actions: read, Metadata: read). One App can be installed on
-organizations and on personal accounts. **The repos it is installed on are the repos Switchyard
-watches**, so there is no second list to keep. No personal token that expires, no
-self-hosted-runner or administration permission.
+**Access is a read-only GitHub App** (Actions: read, Metadata: read). **The repos it is installed on
+are the repos Switchyard watches**, so there is no second list to keep. No personal token that
+expires, no self-hosted-runner or administration permission.
+
+**The config has one entry per account** (owner, App, key), and only that owner's installation is
+read. The first plan was one App for all accounts, but a private App can only be installed on the
+account that owns it. An organization and a personal account would need a public App, which anybody
+can install, and strangers' repos must never show up. So each account has its own private App. Two
+entries may still name the same App; an installation on an account that is not listed is ignored.
+Accounts are read independently: each has its own rate limit, and one that fails stops no other.
 
 GitHub has no endpoint that lists jobs across repos, so each repo is polled:
 
 | Poll | When | Request |
 | --- | --- | --- |
 | Newest runs | every 60 s; every 15 s while the repo has unfinished runs | `/actions/runs?per_page=100` |
-| Jobs of a run | every 15 s while it is unfinished, once more after it finished | `/actions/runs/{id}/jobs` |
+| Jobs of a run | every 15 s while it is unfinished, once more after it finished; every 5 min if nothing happened in it for 10 min | `/actions/runs/{id}/jobs?filter=all` |
 | Re-runs of old runs | every 5 min | `/actions/runs?status=queued` and `in_progress` |
-| Installed repos | every 10 min | `/installation/repositories` |
+| Installed repos | every 10 min; every minute while the App has no access | `/installation/repositories` |
 
 - **Agents make it faster.** When a machine's `busy` goes up, all repos are polled at once instead
-  of at their next turn.
+  of at their next turn. Repos polled in the last 5 s are left out, and so are all while the
+  budget is low.
 - **Cost.** Requests are conditional (`ETag`); GitHub does not count an authorized `304` against
   the rate limit. Even if every answer were new, 20 quiet repos cost about 1,700 requests of the
-  5,000 an hour. Intervals stretch as the remaining budget shrinks.
+  5,000 an hour. Intervals stretch as the remaining budget shrinks. Requests of one account go out
+  one after the other, as GitHub asks for.
 - **Webhooks are not needed.** They want a public address, and GitHub does not redeliver failed
   ones, so polling would stay anyway. They can come later, only to wake a poll.
-- **First start** reads the last 30 days, one day per query, because a filtered list stops at 1,000
-  results.
+- **First start** reads the last `history_days`, one day per query, because a filtered list stops at
+  1,000 results. The newest come first, over all repos. After a burst of 600 requests it is slowed
+  to one every 2 s, and it rests while the budget is low, so the live polls always have room. A
+  restart goes on where it was.
+- **Failures.** A repo or run that cannot be read is tried again after 15 s, then after twice as long
+  each time, up to 2 min; the others go on. The page names it once that has lasted 2 min.
+- **All attempts of a run are read** (`filter=all`), since a re-run can begin and end between two
+  polls. When only failed jobs are run again, GitHub copies the others into the new attempt with new
+  ids. A copy was created after it had completed; those are dropped, or jobs would count twice.
+- **A finished run can keep unfinished jobs** at GitHub. After five more tries they are closed as
+  `stale`, so they do not wait in the queue forever.
 
 ### Which machine ran a job
 
@@ -174,8 +191,12 @@ listener, which is never published.
 
 ```yaml
 github:
-  app_id: 123456
-  private_key_file: /run/secrets/github-app.pem
+  - owner: your-org
+    app_id: 123456
+    private_key_file: /run/secrets/github-your-org.pem
+  - owner: alice
+    app_id: 234567
+    private_key_file: /run/secrets/github-alice.pem
 
 machines:
   laptop:
@@ -193,7 +214,9 @@ history_days: 30
 
 The file is `SWITCHYARD_CONFIG` (`/config/switchyard.yaml`). Applied at start; a mistake stops the
 start with every problem listed. Secrets are references (`*_env`, `*_file`), never values. Two
-machines whose labels cover each other are an error, since their jobs could not be told apart.
+machines whose labels cover each other are an error, since their jobs could not be told apart. A
+machine cannot be called `hosted` or `unknown`: the filters and metrics use these for jobs without a
+machine. Without `github` there are no jobs, and everything else works.
 
 ## Data model
 
@@ -201,11 +224,13 @@ SQLite, one file in `/data`:
 
 - `jobs`: id, run id and attempt, repo, workflow, name, branch, labels, runner name and group,
   status, conclusion, created / started / completed, URL. Upserted by job id.
+- `runs`: id, repo, attempt, created, updated, and how far it was read (going on, jobs not read yet,
+  done). So a restart neither forgets a run that was going on nor reads finished ones again.
 - `machine_states`: machine, since, until, online, power, busy, capacity. A new row only when
   something changed, not one per report. `until` of the current row moves on every minute, so a gap
   between two rows means the server itself was down. A machine's time online survives such a gap of
   up to a minute.
-- `repos`: name, installation, last successful poll.
+- `repos`: id, name, last successful poll, the day back to which its runs were listed.
 
 Rows older than `history_days` are deleted daily. A machine is offline after 60 s without a report.
 In the first 60 s after a start, a machine that was not heard from yet is `waiting`: neither online
@@ -252,8 +277,9 @@ If GitHub cannot be reached, the page says how old the job data is and keeps sho
 
 `switchyard_machine_online`, `_busy`, `_capacity` (by machine, the last two only while it is
 online); `switchyard_jobs_queued` and `switchyard_oldest_queued_seconds` (by machine, `hosted` or
-`unknown`); `switchyard_jobs_total` (by machine and conclusion);
-`switchyard_github_last_success_seconds`. The README has example alert rules: a job waits too long,
+`unknown`; 0 when none waits); `switchyard_jobs_total` (by machine and conclusion, since the server's
+start, without the router's); `switchyard_github_last_success_seconds` (of the account where that is
+longest ago). The README has example alert rules: a job waits too long,
 a machine is gone, GitHub data is stale.
 
 ## Code
@@ -264,29 +290,28 @@ apps/switchyard/
   cmd/switchyard-agent  the agent
   internal/agent      capacity source, power per OS, report loop
   internal/machines   last report per machine, online rule, status JSON
-  internal/github     App tokens, runs and jobs
+  internal/github     one account's repos, runs and jobs; githubtest is a made-up GitHub
   internal/collect    poll schedule, wake-up, first read
+  internal/jobs       the unfinished jobs, in memory
   internal/match      job labels → machine
-  internal/stats      the numbers above
+  internal/notify     tells the event streams that something changed
+  internal/stats      the numbers above (phase 3)
   internal/config     YAML
   internal/store      SQLite, migrations
   internal/api        JSON API, SSE
   internal/metrics    /metrics
-  internal/demo       made-up machines
+  internal/demo       made-up machines and jobs
   internal/web        embedded UI
   ui/                 Angular app (Nx project switchyard-ui)
   test/contract       the real runner-route against the status answers
+  test/fakegithub     serves githubtest to a running server
   test/rss            memory check
   examples/           compose file, config, agent as a service
 ```
 
-`github`, `collect`, `match` and `stats` come with phase 2 and 3. go-kit gives `apitoken`, `envx`,
-`httpserver`, `health`, `session`, `ratelimit`, `sqlitex`, `promtext` and `spa`.
-
-**Proposed go-kit addition: `githubapp`.** Beacon already has App tokens (`internal/secret`), and
-an HTTP client with ETags and a rate-limit budget (`internal/platform`). Go's `internal` rule keeps
-Switchyard from importing them. Move the generic part to go-kit and let both use it, instead of
-copying it. This changes Beacon, so it is its own change with Beacon's tests.
+go-kit gives `apitoken`, `envx`, `httpserver`, `health`, `session`, `ratelimit`, `sqlitex`,
+`promtext`, `spa`, and for GitHub `githubapp` (App tokens) and `httpclient` (ETags, rate-limit
+budget), which Beacon uses too.
 
 ## Open questions
 

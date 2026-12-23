@@ -6,9 +6,10 @@ export interface VerifyExportsExecutorSchema {
   outputPath: string;
 
   /**
-   * npm scope of the workspace packages to check
+   * npm scope whose packages must be in the workspace or installed; subpath
+   * imports of workspace packages are checked whatever their scope
    *
-   * Default: @telperion
+   * Default: the scope of the project's own package name
    */
   scope?: string;
 }
