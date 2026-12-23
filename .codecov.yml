@@ -55,6 +55,11 @@ flags:
       - libs/dom-utils/src/
     carryforward: true
 
+  charts:
+    paths:
+      - libs/charts/src/
+    carryforward: true
+
   elements:
     paths:
       - libs/elements/src/
