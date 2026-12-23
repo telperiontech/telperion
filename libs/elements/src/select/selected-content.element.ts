@@ -1,6 +1,6 @@
 import { consume } from "@lit/context";
 import { css, html } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { state } from "lit/decorators.js";
 import { DomClone } from '@telperion/dom-utils/element/dom-clone';
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
@@ -57,7 +57,6 @@ declare global {
  * `<tp-selected-content>` &mdash; shows a copy of the selected `<tp-option>`s anywhere inside their
  * `<tp-select>`, or its `placeholder` while nothing is selected. It is the default content of the trigger.
  */
-@customElement("tp-selected-content")
 export class SelectedContentElement extends SignalLitElement {
   static override styles = (() => {
     const style = css`
@@ -116,3 +115,5 @@ export class SelectedContentElement extends SignalLitElement {
     });
   }
 }
+
+if (!customElements.get("tp-selected-content")) customElements.define("tp-selected-content", SelectedContentElement);

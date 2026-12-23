@@ -93,6 +93,8 @@ Use the **explicit `/iife/...` path** so the CDN serves the standalone bundle (s
 
 Each per-module bundle is fully self-contained: side-effect imports register the custom elements as soon as the script is evaluated. jsDelivr (`https://cdn.jsdelivr.net/npm/@telperion/elements/iife/...`) and other npm CDNs work the same way.
 
+A page may load the package more than once, e.g. a micro frontend host and its remotes with a copy each. The copy that loads first registers a tag and the others leave it alone, so every part of the page gets that version: keep the host's up to date.
+
 > The package also declares a non-standard `"script"` export condition pointing at these files for tooling that wants to discover them programmatically, but no browser or major CDN currently resolves it &mdash; always use the full `/iife/...` path in `<script src>`.
 
 ## 📚 Components

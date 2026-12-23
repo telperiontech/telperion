@@ -1,7 +1,7 @@
 import { domGlobal } from "../utils/dom-global";
 import { defer } from "@telperion/js-utils/function/defer";
 import { LitElement, css, html, type CSSResultGroup, type TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import type { DropZoneElement } from "./dropzone-element";
@@ -59,7 +59,6 @@ declare global {
  * release, animates back or into the `<tp-dropzone>` that accepted it. `name` is what drop zones
  * filter by, `data-drag-*` attributes travel along as `event.dragData`.
  */
-@customElement('tp-drag')
 export class DragElement extends LitElement {
   /**
    * A transparent image used as a drag image to prevent flickering during drag operations.
@@ -538,3 +537,5 @@ export class DragElement extends LitElement {
     return false;
   }
 }
+
+if (!customElements.get('tp-drag')) customElements.define('tp-drag', DragElement);

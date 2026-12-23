@@ -1,5 +1,5 @@
 import { css, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
@@ -157,7 +157,6 @@ declare global {
  * </tp-button>
  * ```
  */
-@customElement("tp-button")
 export class ButtonElement extends ShadeMixerLitElement {
   /** Marks the element as form-associated so `attachInternals().form` is populated. */
   static formAssociated = true;
@@ -599,3 +598,5 @@ export class ButtonElement extends ShadeMixerLitElement {
     ><slot></slot></a>`;
   }
 }
+
+if (!customElements.get("tp-button")) customElements.define("tp-button", ButtonElement);

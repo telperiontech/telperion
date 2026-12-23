@@ -1,5 +1,4 @@
 import { css } from "lit";
-import { customElement } from "lit/decorators.js";
 import { PATH_PATTERN, RouteElement, SET_ACTIVE } from "./route-element";
 import { signal } from '@lit-labs/signals';
 import { RENDER_ROUTE, RouterOutletElement } from "./router-outlet-element";
@@ -46,7 +45,6 @@ declare global {
  * </tp-router>
  * ```
  */
-@customElement("tp-router")
 export class RouterElement extends HistoryManaged(SignalLitElement) {
   /**
    * Injects global styles for tp-router elements to hide non-outlet children.
@@ -199,3 +197,5 @@ export class RouterElement extends HistoryManaged(SignalLitElement) {
     return this;
   }
 }
+
+if (!customElements.get("tp-router")) customElements.define("tp-router", RouterElement);

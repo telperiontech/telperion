@@ -7,7 +7,6 @@
  * @module router/tp-router-param
  */
 
-import { customElement } from "lit/decorators.js";
 import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
 import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { computed, html, signal } from "@lit-labs/signals";
@@ -188,7 +187,6 @@ declare global {
  * </tp-route>
  * ```
  */
-@customElement('tp-router-param')
 export class RouterParamElement extends SignalLitElement {
   /**
    * Signal holding reference to the parent outlet.
@@ -247,3 +245,5 @@ export class RouterParamElement extends SignalLitElement {
     return html`${this.#value}`;
   }
 }
+
+if (!customElements.get('tp-router-param')) customElements.define('tp-router-param', RouterParamElement);

@@ -1,4 +1,4 @@
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import type { RouterElement } from "./router-element";
 import { FRAGMENT, PATH_PATTERN, RouteElement, SOURCE_STATUS } from "./route-element";
 import { computed, signal } from "@lit-labs/signals";
@@ -52,7 +52,6 @@ export const PARAMS = Symbol('RouterOutletElement:params');
  * <tp-router-outlet for="main-router"></tp-router-outlet>
  * ```
  */
-@customElement("tp-router-outlet")
 export class RouterOutletElement extends SignalLitElement {
   /** Weak reference to the bound router instance */
   #boundRouter = signal<WeakRef<RouterElement> | undefined>(undefined);
@@ -233,3 +232,5 @@ export class RouterOutletElement extends SignalLitElement {
     return this;
   }
 }
+
+if (!customElements.get("tp-router-outlet")) customElements.define("tp-router-outlet", RouterOutletElement);

@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import type { TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
@@ -124,7 +124,6 @@ declare global {
  * (`orientation="block | inline"`), and limits how many are open (`max-open-items`,
  * `min-open-items`): an accordion, or a set that always keeps one panel open.
  */
-@customElement("tp-details-set")
 export class DetailsSetElement extends LitElement {
   /** Document-level defaults, adopted once as a constructed stylesheet. */
   private static readonly GLOBAL_STYLE = css`
@@ -618,3 +617,5 @@ export class DetailsSetElement extends LitElement {
     this.dispatchEvent(new CustomEvent("tp-details-set-change", { bubbles: true, composed: true, detail }));
   }
 }
+
+if (!customElements.get("tp-details-set")) customElements.define("tp-details-set", DetailsSetElement);

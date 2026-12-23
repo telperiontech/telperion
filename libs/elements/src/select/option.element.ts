@@ -1,5 +1,5 @@
 import { css, type PropertyValues, ReactiveElement } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import { consume, ContextRoot } from "@lit/context";
 
 import { ACTIVE_OPTION, ACTIVE_VISIBLE, REGISTER_OPTION, SCROLLS_ACTIVE_OPTION, SHOULD_REGISTER_TO_SELECT, UNREGISTER_OPTION } from "./internal-props";
@@ -66,7 +66,6 @@ declare global {
  * `<tp-selected-content>` is kept in sync by `DomClone`, which rebuilds the copy's children from the
  * option's; Lit markers among them would be lost, and the copy's next update would throw.
  */
-@customElement("tp-option")
 export class OptionElement extends withSignals(ReactiveElement) {
   static override styles = (() => {
     // Every `--tp-select-*` variable is read with its default as the fallback, so it can be set on the
@@ -278,3 +277,5 @@ export class OptionElement extends withSignals(ReactiveElement) {
   }
 
 }
+
+if (!customElements.get("tp-option")) customElements.define("tp-option", OptionElement);
