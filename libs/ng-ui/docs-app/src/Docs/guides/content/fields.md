@@ -75,7 +75,7 @@ A control outside the form's value, such as a search box that drives a list, opt
 
 ## Sliders and other controls without a box
 
-`<tp-range>` from `@telperion/elements/range` is a field control too, bound with `RangeValueAccessorDirective` from `@telperion/ng-pack/forms`. A slider is not a text box, so give the field `bare`: it draws no border, background or focus ring and no padding, and keeps the label, the hint and the error. The slider shows its own focus.
+`<tp-range>` from `@telperion/elements/range` is a field control too, bound with `ngModel` through `FieldModule` alone. A slider is not a text box, so give the field `bare`: it draws no border, background or focus ring and no padding, and keeps the label, the hint and the error. The slider shows its own focus.
 
 ```html
 <tui-field label="Columns" hint="From 1 to 12" bare>

@@ -21,7 +21,7 @@ install them automatically when they are missing.
 | `@telperion/ng-ui`              | Library version constant                 |
 | `@telperion/ng-ui/form`         | (placeholder for future form-level APIs) |
 | `@telperion/ng-ui/pager`        | `PagerComponent` (`tui-pager`): previous / next buttons for a `PagedQuery` of `@telperion/ng-pack/pagination` |
-| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `provideFieldMessages`, `FieldMessagesDirective`, `FieldModule` (also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`: `ValidSubmitDirective`, `ValueChangeDirective`, `ResetOnDirective`, `RejectValueDirective`, `ValidatorsDirective`, `CheckListDirective`, `CheckOptionDirective`, `ModelArrayDirective`, `ModelItemDirective`) |
+| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `provideFieldMessages`, `FieldMessagesDirective`, `FieldModule` (also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`: `ValidSubmitDirective`, `ValueChangeDirective`, `ResetOnDirective`, `RejectValueDirective`, `ValidatorsDirective`, `CheckListDirective`, `CheckOptionDirective`, `ModelArrayDirective`, `ModelItemDirective`, `SelectValueAccessorDirective`, `SelectOptionDirective`, `RangeValueAccessorDirective`) |
 
 ## Usage
 

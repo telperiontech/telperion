@@ -39,9 +39,10 @@ utility class on the control overrides them without `!important`:
 </tui-field>
 ```
 
-`<tp-select>` from `@telperion/elements/select` is a field control too. Import
-`SelectValueAccessorDirective` from `@telperion/ng-pack/forms` (6.4+) next to `FieldModule` to
-bind it with `ngModel`; the field reads its validation like any control and draws its focus ring
+`<tp-select>` from `@telperion/elements/select` is a field control too. `FieldModule`
+brings the directive that binds it with `ngModel` (`SelectValueAccessorDirective` of
+`@telperion/ng-pack/forms`) and the one for options with a value of any type
+(`<tp-option [ngValue]>`), so there is nothing else to import; the field reads its validation like any control and draws its focus ring
 while the select's combobox has focus. Like every field control, it is named by the field's label
 (see [Labelling](#labelling)):
 
@@ -55,8 +56,7 @@ while the select's combobox has focus. Like every field control, it is named by 
 </tui-field>
 ```
 
-`<tp-fan>` from `@telperion/elements/fan` works the same way, with the same directive (from the
-`@telperion/ng-pack` release that adds it). It always has a selection, so its model takes the
+`<tp-fan>` from `@telperion/elements/fan` works the same way. It always has a selection, so its model takes the
 option it falls back to:
 
 ```html
@@ -68,9 +68,8 @@ option it falls back to:
 </tui-field>
 ```
 
-`<tp-range>` from `@telperion/elements/range` (9.14+) is a field control as well. Import
-`RangeValueAccessorDirective` from `@telperion/ng-pack/forms` (6.21+) next to `FieldModule` to
-bind it with `ngModel`. The slider is the element itself (`role="slider"`), so it takes the
+`<tp-range>` from `@telperion/elements/range` (9.14+) is a field control as well, bound
+with `ngModel` through `FieldModule` alone (`RangeValueAccessorDirective` of `@telperion/ng-pack/forms`). The slider is the element itself (`role="slider"`), so it takes the
 field's `aria-labelledby`, `aria-describedby` and `aria-invalid` on its host, and the field knows
 while it has focus. A slider is not a text box: give the field `bare` to drop the box.
 
