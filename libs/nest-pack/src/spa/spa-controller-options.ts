@@ -9,7 +9,7 @@ import type { InjectedDependencies } from '../access/access-guard-options';
  */
 export interface SpaControllerOptions<Tokens extends readonly InjectionToken[]> {
   /**
-   * The folder of the app's build: its `index.html` and its content-hashed scripts, styles, fonts and images
+   * The folder of the app's build: its `index.html` and its scripts, styles, fonts and images
    */
   root: string;
 
@@ -67,7 +67,23 @@ export interface SpaControllerOptions<Tokens extends readonly InjectionToken[]> 
   decorators?: readonly ClassDecorator[];
 
   /**
-   * Options of `express.static` for the assets, over the defaults (`index: false`, `immutable`, `maxAge: '365d'`)
+   * Whether a file's name changes with its content, so browsers may keep it: these files get the caching of `assets`
+   * (`immutable` for a year), all others `Cache-Control: no-cache`, i.e. they are revalidated on each use.
+   * `() => true` gives every file the caching of `assets`.
+   *
+   * ```typescript
+   * isHashed: file => createSpaController.isHashed(file) || file.startsWith('fonts/v2/'),
+   * ```
+   *
+   * @param file The file's path in `root`, with `/` between folders, e.g. `media/inter-GST6CRB7.woff2`
+   * @default {@link createSpaController.isHashed}: the names Angular, esbuild, Vite, Rollup and webpack give
+   */
+  isHashed?: (file: string) => boolean;
+
+  /**
+   * Options of `express.static` for the assets, over the defaults (`index: false`, `immutable`, `maxAge: '365d'`).
+   * `immutable` and `maxAge` apply to the files `isHashed` recognises; `setHeaders` runs last, for every file, so it
+   * can change any header.
    */
   assets?: SpaAssetOptions;
 }
@@ -87,9 +103,9 @@ export interface SpaControllerType extends Type<unknown> {
   readonly headers: Readonly<Record<string, string>>;
 
   /**
-   * Serves the build's files with `express.static`: cached for a year as `immutable` (their names carry a content
-   * hash), never a folder's `index.html`, and `.html` files with the page {@link headers}. Requests for other
-   * paths go on to the routes. Use it before the routes, e.g. in `handlers` of `bootstrapService` or with
+   * Serves the build's files with `express.static`: names with a content hash cached for a year as `immutable`, others
+   * revalidated (`no-cache`), never a folder's `index.html`, and `.html` files with the page {@link headers}.
+   * Requests for other paths go on to the routes. Use it before the routes, e.g. in `handlers` of `bootstrapService` or with
    * `app.use()`.
    */
   assets(): RequestHandler;

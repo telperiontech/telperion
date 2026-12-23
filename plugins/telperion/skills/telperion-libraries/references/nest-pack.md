@@ -6,7 +6,7 @@ NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, 
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags
 
 ## `@telperion/nest-pack/access`
 
@@ -139,7 +139,9 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 ## `@telperion/nest-pack/spa`
 
+- `createNotFoundFilter` *function* — Creates an exception filter that answers a **404** with an HTML page when a browser opens the address, and with Nest's JSON for everyone else:
 - `createSpaController` *function* — Creates a controller that serves a single-page app's build (Angular, React, …) from the service's own origin, the NestJS counterpart of go-kit's `spa`:
+- `NotFoundFilterOptions` *interface* — Options of {@link createNotFoundFilter }
 - `SpaAssetOptions` *type* — Options of `express.static`, for the assets of {@link createSpaController }
 - `SpaControllerOptions` *interface* — Options of {@link createSpaController }
 - `SpaControllerType` *interface* — The controller class {@link createSpaController } returns, with the handler of the app's assets
