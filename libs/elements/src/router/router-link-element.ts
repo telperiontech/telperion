@@ -1,10 +1,11 @@
-import { css, LitElement } from "lit";
+import { css, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { computed, signal } from "@lit-labs/signals";
+import { computed } from "@lit-labs/signals";
 import { compact } from '@telperion/js-utils/array/compact';
-import { noop } from "@telperion/js-utils/function/noop";
-import { HISTORY, HISTORY_TYPE, HistoryManaged } from "./history-managed";
-import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
+import { signalProperty } from "@telperion/lit-kit/signal-property";
+import { locationOf } from "./history";
+import { HISTORY, HistoryManaged } from "./history-managed";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
 declare global {
@@ -54,7 +55,7 @@ type LinkType = LinkSymbol | AbsolutePath | RelativePath;
  * ```
  */
 @customElement("tp-router-link")
-export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
+export class RouterLinkElement extends HistoryManaged(SignalLitElement) {
   /** Injects global styles for tp-router-link elements to show pointer cursor */
   private static readonly GLOBAL_STYLE = css`
     tp-router-link {
@@ -74,7 +75,7 @@ export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
    *
    * @attr to
    */
-  @property({ type: String })
+  @signalProperty({ type: String })
   to: LinkType | null = null;
 
   /**
@@ -87,16 +88,9 @@ export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
   @property({ type: Boolean, reflect: true })
   active = false;
 
-  /** Cleanup function for the active state effect */
-  #activeStateEffectCleaner = noop;
-  /** Cleanup function to remove history listener */
-  #historyListenerRemover = noop;
-
-  /** Signal containing the current 'to' value */
-  #to = signal<LinkType | null>(null);
   /** Computed URLPattern for matching against the current route */
   #urlPattern = computed(() => {
-    const to = this.#to.get();
+    const { to } = this;
     if (!to || to === 'back' || to === 'forward') return null;
 
     try {
@@ -105,44 +99,25 @@ export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
       return null;
     }
   });
+  /** Whether the target matches the current location */
+  #matches = computed(() => this.#urlPattern.get()?.test({ pathname: locationOf(this[HISTORY].get()).pathname }) ?? false);
 
   /**
    * Lifecycle callback when the element is connected to the DOM.
-   * Sets up click listener and active state tracking effect.
+   * Sets up the click listener.
    */
   override connectedCallback(): void {
     super.connectedCallback();
 
     this.addEventListener('click', this.#handleClick);
-
-    this.#activeStateEffectCleaner = (this as any).updateEffect(() => {
-      const history = this[HISTORY].get();
-      const pattern = this.#urlPattern.get();
-
-      this.active = pattern?.test({ pathname: history?.location.pathname ?? '' }) ?? false;
-
-      this.#historyListenerRemover = history?.listen(() => {
-        this.active = pattern?.test({ pathname: history.location.pathname }) ?? false;
-      }) ?? noop;
-    });
   }
 
   /**
-   * Lifecycle callback when an attribute changes.
-   * Updates signals when history or to attributes change.
-   *
-   * @param name - The attribute name that changed
-   * @param _old - The old attribute value
-   * @param value - The new attribute value
+   * Follows the location, the target and the history: all of them are signals read here.
    */
-  override attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, _old, value);
-
-    switch (name) {
-      case 'to':
-        this.#to.set(value as LinkType | null);
-        break;
-    }
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    this.active = this.#matches.get();
   }
 
   /**
@@ -158,8 +133,6 @@ export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
    */
   #handleClick = (event: MouseEvent) => {
     const history = this[HISTORY].get();
-
-    console.log(this[HISTORY_TYPE].get());
 
     if (this.to === 'back') return history.back();
     if (this.to === 'forward') return history.forward();
@@ -189,16 +162,11 @@ export class RouterLinkElement extends HistoryManaged(SignalWatcherLitElement) {
 
   /**
    * Lifecycle callback when the element is disconnected from the DOM.
-   * Cleans up effects, listeners, and event handlers.
+   * Removes the click listener.
    */
   override disconnectedCallback(): void {
     super.disconnectedCallback();
 
-    try {
-      this.#activeStateEffectCleaner();
-    } catch {}
-
-    this.#historyListenerRemover();
     this.removeEventListener('click', this.#handleClick);
   }
 

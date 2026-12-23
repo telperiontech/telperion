@@ -62,6 +62,8 @@ export function tagNameMapDocsPlugin() {
 		packageLinkPhase({ customElementsManifest }) {
 			for (const moduleDoc of customElementsManifest.modules) {
 				for (const declaration of moduleDoc.declarations ?? []) {
+					linkAttributes(declaration);
+
 					const docs = collected.get(`${moduleDoc.path}::${declaration.name}`);
 
 					if (!docs || !declaration.customElement) continue;
@@ -71,6 +73,18 @@ export function tagNameMapDocsPlugin() {
 			}
 		},
 	};
+}
+
+/**
+ * Writes the attribute's name on the member it sets. The analyzer does it for `@property`; for
+ * `@signalProperty` (`@telperion/lit-kit`) it only knows the attribute, from the field's `@attr`.
+ */
+function linkAttributes({ attributes = [], members = [] }) {
+	for (const { name, fieldName } of attributes) {
+		const member = members.find((candidate) => candidate.kind === 'field' && candidate.name === fieldName);
+
+		if (member) member.attribute ??= name;
+	}
 }
 
 function mergeNamed(target = [], additions, toEntry) {

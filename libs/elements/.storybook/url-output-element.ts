@@ -1,8 +1,8 @@
 import { customElement } from "lit/decorators.js";
-import { html, signal, watch } from "@lit-labs/signals";
+import { computed, html, signal } from "@lit-labs/signals";
 import { HISTORY, HistoryManaged } from "../src/router/history-managed";
-import { SignalWatcherLitElement } from "../src/utils/signal-watcher-lit-element";
-import { noop } from "@telperion/js-utils/function/noop";
+import { locationOf } from "../src/router/history";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -37,12 +37,13 @@ declare global {
  * ```
  */
 @customElement('url-output-element')
-export class UrlOutputElement extends HistoryManaged(SignalWatcherLitElement) {
-  #historyChangeUnsubscribe = noop;
-  #historyEventsUnsubscribe = noop;
-
+export class UrlOutputElement extends HistoryManaged(SignalLitElement) {
   #browserUrl = signal(location.href);
-  #historyUrl = signal(this[HISTORY].get()!.location.pathname + this[HISTORY].get()!.location.search + this[HISTORY].get()!.location.hash);
+  #historyUrl = computed(() => {
+    const { pathname, search, hash } = locationOf(this[HISTORY].get());
+
+    return pathname + search + hash;
+  });
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -50,17 +51,6 @@ export class UrlOutputElement extends HistoryManaged(SignalWatcherLitElement) {
     addEventListener('popstate', this.#onLocationChange);
     addEventListener('pushstate', this.#onLocationChange);
     addEventListener('hashchange', this.#onLocationChange);
-
-    this.#historyChangeUnsubscribe = this.updateEffect(() => {
-      const history = this[HISTORY].get();
-
-      this.#historyUrl.set(history.location.pathname + history.location.search + history.location.hash);
-
-      this.#historyEventsUnsubscribe();
-      this.#historyEventsUnsubscribe = history.listen(({ location }) => {
-        this.#historyUrl.set(location.pathname + location.search + location.hash);
-      });
-    })
   }
 
   protected override render() {
@@ -84,11 +74,5 @@ export class UrlOutputElement extends HistoryManaged(SignalWatcherLitElement) {
     removeEventListener('popstate', this.#onLocationChange);
     removeEventListener('pushstate', this.#onLocationChange);
     removeEventListener('hashchange', this.#onLocationChange);
-
-    this.#historyEventsUnsubscribe();
-
-    try {
-      this.#historyChangeUnsubscribe();
-    } catch {}
   }
 }
