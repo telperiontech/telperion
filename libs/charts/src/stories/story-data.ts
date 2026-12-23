@@ -1,4 +1,4 @@
-import { formatMoney } from '@telperion/js-utils/string';
+import { formatMoney } from '@telperion/js-utils/string/format-money';
 
 /** Shared sample data for the stories: a year of monthly figures in the currency's minor unit */
 export class StoryData {
