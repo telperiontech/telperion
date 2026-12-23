@@ -6,6 +6,10 @@ Utility functions and operators for RxJS Observables.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-utils
 
+## `@telperion/rx-utils/acquire`
+
+- `acquire` *function* — Creates an Observable that holds an asynchronously created resource for as long as it is subscribed.
+
 ## `@telperion/rx-utils/cache-by-key`
 
 - `cacheByKey` *function* — A lazily filled cache of Observables by key: each entry is created once with `create`, shared and replayed (`shareReplay(1)`), and dropped when it fails, so the next caller retries instead of getting the cached error. Useful for expensive lookups per key, such as the discovery of an OIDC client per identity provider or a connection per database URL.

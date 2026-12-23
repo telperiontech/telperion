@@ -1,6 +1,6 @@
 # @telperion/ng-pack/router
 
-Parameters and the pattern of the current route as Angular signals, view transition types by route, and a router history kept in memory instead of the address bar.
+Parameters and the pattern of the current route as Angular signals, view transition types by route, a router history kept in memory instead of the address bar, and a router that stays below a base path.
 
 ## Motivation
 
@@ -114,6 +114,26 @@ bootstrapApplication(App, {
 - **`MemoryPlatformLocation`** is the `PlatformLocation` behind it, exported for `{ provide: PlatformLocation, useClass: MemoryPlatformLocation }` (it starts at `'/'`) or for use in tests.
 
 Angular's `MockPlatformLocation` (`@angular/common/testing`) works in a similar way, but it is a testing utility: it also simulates a host, and it is not meant for production code.
+
+## `provideBasePathRouting`
+
+Runs the router below a base path and keeps it away from every other URL. For a page that holds more than one router: an Angular app nested in another app, or in a site that changes pages without a reload.
+
+```typescript
+import { provideRouter } from '@angular/router';
+import { provideBasePathRouting } from '@telperion/ng-pack/router';
+
+bootstrapApplication(Calendar, {
+  providers: [provideRouter(routes), provideBasePathRouting('/app/calendar')],
+});
+```
+
+`provideBasePathRouting(basePath: string): EnvironmentProviders`
+
+- **Why not only `APP_BASE_HREF`.** It puts the base path in front of the app's URLs, but the router still hears every `popstate`. When Back leaves the app (`/app/calendar` → `/app`) while it is still on the page, it takes `/app` for a page of its own, shows its not-found route and writes `/app/calendar/app` into the address bar. With this, it skips the navigation and leaves the URL alone.
+- **Whole segments.** `/app/calendar` and `/app/calendar/42` belong to the app, `/app/calendars` does not. `'/'` leaves every URL to it.
+- **Any `PlatformLocation`.** It reads the URL through Angular, so it also works with `provideMemoryLocation` (start it at a `url` below the base path).
+- It provides `APP_BASE_HREF` and Angular's `UrlHandlingStrategy`. [`createNgMfe`](../mfe/README.md) includes it.
 
 ## Notes
 

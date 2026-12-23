@@ -91,7 +91,7 @@ declare global {
  */
 @customElement("tp-fan")
 export class FanElement extends OptionHostElement {
-  static styles = (() => {
+  static override styles = (() => {
     adoptDocumentStyles(fanDocumentStyles);
 
     return fanStyles;

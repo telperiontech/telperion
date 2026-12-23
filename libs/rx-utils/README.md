@@ -26,6 +26,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **fromCallback**: Convert callback-based functions into Observables
 - **fromMaybeAsync** / **deferMaybeAsync**: Lift a value, a Promise or an Observable into one Observable (arrays and strings stay whole), eagerly or per subscription
 - **fromAbortable**: Convert an abortable async iterable into an Observable that aborts it on unsubscribe
+- **acquire**: Hold an asynchronously created resource (a mounted app, a camera track, a wake lock) while subscribed and release it exactly once, even when it arrives too late
 - **collectByKey**: RxJS operator that keeps a keyed collection (`ReadonlyMap`) from snapshots, upserts and removals
 - **replayByKey**: Split a stream by key and replay the latest values of each key, like a `ReplaySubject` per key
 - **cacheByKey**: A lazily filled cache of shared Observables by key that drops failed entries, so the next caller retries
@@ -398,6 +399,36 @@ const devices$ = fromAbortable(signal => mediaDevices({ signal }));
 
 **Returns:**
 - `Observable<T>`
+
+### acquire
+
+Holds an asynchronously created resource for as long as the Observable is subscribed. It emits the resource once it is there and stays open; when the subscriber leaves, `release` gets the resource exactly once: at once when it is there, or as soon as it arrives when the subscriber left while it was being created.
+
+RxJS `using` needs its resource synchronously, and `from(promise).pipe(finalize(…))` runs its finalizer before a late resource exists, so nothing would release it.
+
+```typescript
+import { acquire } from '@telperion/rx-utils/acquire';
+
+const lock$ = acquire(
+  () => navigator.wakeLock.request('screen'),
+  lock => lock.release(),
+);
+
+// Held while the video plays
+playing$.pipe(switchMap(playing => (playing ? lock$ : EMPTY))).subscribe();
+```
+
+**Parameters:**
+- `create: (signal: AbortSignal) => T | Promise<T>` - Creates the resource for one subscription; the signal aborts when the subscriber leaves
+- `release: (resource: T) => unknown` - Closes the resource; may return a Promise
+
+**Returns:**
+- `Observable<T>` that emits the resource and never completes on its own
+
+**Notes:**
+- When `create` throws or rejects, the Observable errors with it and nothing is released. A failure after the subscriber left is dropped.
+- An error of `release` is reported as an unhandled RxJS error (`config.onUnhandledError`); catch it inside `release` to handle it.
+- Nothing waits for an asynchronous `release`: with `switchMap`, the next resource is created while the previous one may still be closing.
 
 ### fromMaybeAsync
 

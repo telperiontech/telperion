@@ -84,12 +84,26 @@ Collection of custom web components built with Lit. Features a Material Symbols 
 
 **Highlights**: Material Symbols icons, Variable-font axes, Router components, Client-side routing, URLPattern matching, Signal-based reactivity, Drag & drop, Web Components, Drop zone validation, Details accordion, Summary markers, Popover API, CSS Anchor Positioning, Form-associated selectbox, Multi-select, Form-associated button, Cross-framework compatibility
 
+#### [@telperion/lit-kit](libs/lit-kit)
+[![npm](https://img.shields.io/npm/v/@telperion/lit-kit.svg)](https://www.npmjs.com/package/@telperion/lit-kit)
+
+Building blocks for Lit elements that keep their state in signals: a `LitElement` that updates when a signal changes and can be extended from a published library, and a controller that follows an Observable or an async iterable while the element is connected.
+
+**Highlights**: Lit, Signals, RxJS, Reactive controllers
+
 #### [@telperion/paintlet](https://www.npmjs.com/package/@telperion/paintlet)
 [![npm](https://img.shields.io/npm/v/@telperion/paintlet.svg)](https://www.npmjs.com/package/@telperion/paintlet)
 
 Pre-built CSS Paint API (Houdini) worklets for modern web development. Create stunning visual effects like ripples, rain animations, and organic gradients using the CSS Paint API.
 
 **Highlights**: CSS Houdini, Paint worklets, Visual effects, Animated gradients
+
+#### [@telperion/mfe](libs/mfe)
+[![npm](https://img.shields.io/npm/v/@telperion/mfe.svg)](https://www.npmjs.com/package/@telperion/mfe)
+
+Framework-agnostic micro frontends: the contract between a shell and its remotes, and one RxJS stream that loads a remote, mounts it into an element, reports loading, ready and error, and takes it down on unsubscribe, however late it starts. Works with Native Federation, Module Federation or a plain `import()`.
+
+**Highlights**: Micro frontends, Any framework, Any loader, RxJS
 
 #### [@telperion/palette](https://www.npmjs.com/package/@telperion/palette)
 [![npm](https://img.shields.io/npm/v/@telperion/palette.svg)](https://www.npmjs.com/package/@telperion/palette)
@@ -297,8 +311,14 @@ npm install @telperion/rx-utils
 # Nx utilities (dev dependency)
 npm install -D @telperion/nx-utils
 
+# Building blocks for Lit elements
+npm install @telperion/lit-kit
+
 # Messenger (cross-context messaging)
 npm install @telperion/messenger
+
+# Micro frontends
+npm install @telperion/mfe
 
 # Paint API worklets
 npm install @telperion/paintlet
@@ -377,7 +397,9 @@ telperion/
 │   ├── analytics/             # Consent-gated analytics
 │   ├── dom-utils/             # DOM utilities
 │   ├── elements/              # Web components
+│   ├── lit-kit/               # Building blocks for Lit elements
 │   ├── paintlet/              # CSS Paint API worklets
+│   ├── mfe/                   # Micro frontend contract and mounting
 │   ├── palette/               # Colour palette (Sass mixin + TS)
 │   ├── ng-pack/               # Angular utilities
 │   ├── ng-ui/                 # Angular UI building blocks

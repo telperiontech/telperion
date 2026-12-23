@@ -11,7 +11,8 @@ import { type OptionHost, optionHostContext } from "./option-host";
 import { OptionElement } from "./option.element";
 import { SelectChangeEvent } from "./select-change-event";
 import { SelectKeyboard, type SelectKeyIntent } from "./select-keyboard";
-import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { withSignals } from "@telperion/lit-kit/with-signals";
+import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
 
 /**
  * The form-associated core of an element that holds `<tp-option>`s in a listbox popover:
@@ -23,7 +24,7 @@ import { ShadeMixerSignalWatcherLitElement } from "../utils/signal-watcher-lit-e
  * `role="combobox"` trigger and a `role="listbox"` popover, binds the `handle*` listeners to them,
  * and says how many options may be selected ({@link selectionMax}, {@link selectionMin}).
  */
-export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElement implements OptionHost {
+export abstract class OptionHostElement extends withSignals(ShadeMixerLitElement) implements OptionHost {
   /**
    * Fired (not bubbling) once the value has settled: after a write to `value` has been applied to the
    * options there are (options that register together count as one batch), and after every other
@@ -39,7 +40,7 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   static formAssociated = true;
 
   /** Focusing the host (e.g. by clicking its `<label>`) focuses the combobox inside. */
-  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+  static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   private static OPTION_ELEMENTS = [OptionElement];
 
@@ -269,8 +270,8 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
   /**
    * Keep `ElementInternals` in sync with the current value and validity.
    * Reading `this.value` here transitively reads `selectedOptions`, so the
-   * `SignalWatcher` base auto-tracks it and re-runs `willUpdate` whenever
-   * the selection changes — no `updateEffect` (and no microtask race) needed.
+   * `withSignals` base tracks it and re-runs `willUpdate` whenever
+   * the selection changes — no `updateEffect` needed.
    */
   protected override willUpdate(changed: Map<string, unknown>): void {
     // The shade mixer derives `mixer` and `--tp-shade` from `shade` here.
@@ -652,15 +653,6 @@ export abstract class OptionHostElement extends ShadeMixerSignalWatcherLitElemen
     if (this.hostLabel) return this.hostLabel;
 
     return OptionHostElement.textOf([...this.#internals.labels] as Element[], this);
-  }
-
-  /** Sets a signal behind a reactive property and asks Lit for the update it would have made. */
-  protected signalSetter<T>(signal: Signal.State<T>, propName: string, newValue: T): void {
-    const previous = signal.get();
-
-    if (previous === newValue) return;
-    signal.set(newValue);
-    this.requestUpdate(propName, previous);
   }
 
   /**
