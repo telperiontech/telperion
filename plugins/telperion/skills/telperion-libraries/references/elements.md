@@ -2,11 +2,11 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, a duration that is fixed, counts up or counts down, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
-Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, segmented-control, fan, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
+Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, segmented-control, fan, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, duration, elapsed-time, countdown, timer, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
 
 ## `@telperion/elements/announcer`
 
@@ -50,7 +50,7 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 ## `@telperion/elements/date`
 
 - `DateElement` *class* — `<tp-date>` &mdash; a localized, optionally live date/time.
-- `DateInput` *type* — Accepted by the `value` property. Strings are parsed like the text content.
+- `DateInput` *type* — A date given to an element: a `Date`, epoch milliseconds, or a string parsed like `<tp-date>`'s text content.
 - `DateInvalidEventDetail` *interface* — `detail` of the `tp-date-invalid` event.
 - `DateStyle` *type* — `Intl.DateTimeFormat` style used by the preset formats (`short`, `medium`, `long`, `full`).
 - `DateStyleOverride` *type* — Per-part override for presets: a style, or `none` to omit that part.
@@ -82,6 +82,10 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 - `DragHandleElement` *class*
 - `DropElementEventTypes` *type* — Events dispatched on the `<tp-dropzone>` element
 - `DropZoneElement` *class*
+
+## `@telperion/elements/duration`
+
+- `DurationElement` *class* — `<tp-duration>` &mdash; an amount of time (`3m 20s`), fixed or live.
 
 ## `@telperion/elements/fan`
 

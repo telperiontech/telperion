@@ -42,6 +42,9 @@ export * from './announcer';
 // Date components
 export * from './date';
 
+// Amounts of time: fixed, counting up or counting down
+export * from './duration';
+
 // `<tp-code>` is intentionally NOT re-exported here: its bundled loader pulls in
 // every Shiki grammar via `import()`, which the self-contained root IIFE would
 // inline (~8 MB). Import it from `@telperion/elements/code` (bundlers, every
