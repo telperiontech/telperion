@@ -75,6 +75,11 @@ flags:
       - libs/paintlet/src/
     carryforward: true
 
+  mfe:
+    paths:
+      - libs/mfe/src/
+    carryforward: true
+
   palette:
     paths:
       - libs/palette/src/

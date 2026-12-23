@@ -23,6 +23,7 @@ body:
         - extra-ts-types
         - js-utils
         - messenger
+        - mfe
         - ng-pack
         - nest-pack
         - ng-ui
