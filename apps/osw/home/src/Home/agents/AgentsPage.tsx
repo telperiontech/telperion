@@ -1,5 +1,6 @@
-import { usePageMeta } from '@osw/docs';
+import { pageTitle, SITE_TITLE, usePageMeta } from '@osw/docs';
 import { AgentsHero } from './AgentsHero';
+import { agentsPage } from '../data';
 import { HowItStaysFresh } from './HowItStaysFresh';
 import { InstallSteps } from './InstallSteps';
 import { KeepUpdated } from './KeepUpdated';
@@ -7,13 +8,9 @@ import { PluginAnatomy } from './PluginAnatomy';
 import { UpcomingAgents } from './UpcomingAgents';
 import { WhatItDoes } from './WhatItDoes';
 
-const TITLE = 'Use with AI agents · Telperion Open Source';
-const DESCRIPTION =
-	'Install the telperion Claude Code plugin: Claude learns every @telperion/* library and reuses them before writing helpers.';
-
 /** `/ai`: how to use the libraries with AI coding agents (Claude Code today) */
 export function AgentsPage() {
-	usePageMeta(TITLE, AgentsPage, DESCRIPTION);
+	usePageMeta(pageTitle(agentsPage.title, SITE_TITLE), AgentsPage, agentsPage.description);
 
 	return (
 		<>

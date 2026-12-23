@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SitemapOptions } from '@osw/build';
+// Relative: `@osw/docs` also exports React components, which don't load in the webpack config's Node context
+import { overviewTitle, pageTitle } from '../../../apps/osw/kit/docs/src/meta/page-title';
 // Relative: `@osw/stories/core` also exports lit renderers, which don't load in the webpack config's Node context
 import { titleLeaf, toSlug } from '../../../apps/osw/kit/stories/src/core/naming';
 
@@ -26,13 +28,16 @@ const storyFiles = (dir: string = LIBRARY_SRC): string[] =>
  * are left out: they are variations of the paintlet's page.
  */
 export const sitemap: SitemapOptions = {
-	paths: () => {
-		const ids = storyFiles().flatMap((file) => {
+	pages: () => {
+		const names = storyFiles().flatMap((file) => {
 			const title = TITLE_PATTERN.exec(readFileSync(file, 'utf8'))?.[2];
 
-			return title ? [toSlug(titleLeaf(title))] : [];
+			return title ? [titleLeaf(title)] : [];
 		});
 
-		return [BASE_PATH, ...ids.map((id) => `${BASE_PATH}/${id}`)];
+		return [
+			{ path: BASE_PATH, title: overviewTitle('paintlet') },
+			...names.map((name) => ({ path: `${BASE_PATH}/${toSlug(name)}`, title: pageTitle(name, 'paintlet') })),
+		];
 	},
 };

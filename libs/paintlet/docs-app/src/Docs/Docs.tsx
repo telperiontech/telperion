@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { usePageMeta } from '@osw/docs';
+import { overviewTitle, pageTitle, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { HomePage } from './home';
 import { DocsLayout } from './layout';
@@ -7,10 +7,10 @@ import { NotFoundPage } from './pages';
 import { PlaygroundPage } from './playground';
 import { resolveRoute, type Route } from './routing';
 
-function pageTitle(route: Route): string {
-	if (route.type === 'playground') return `${route.story.name} · ${route.paintlet.title} · paintlet`;
+function titleOf(route: Route): string {
+	if (route.type === 'playground') return pageTitle(route.story.name, route.paintlet.title, 'paintlet');
 
-	return 'paintlet · Telperion Open Source';
+	return overviewTitle('paintlet');
 }
 
 function Page({ route }: { route: Route }) {
@@ -29,7 +29,7 @@ export default function Docs() {
 	const pathname = usePathname();
 	const route = useMemo(() => resolveRoute(pathname), [pathname]);
 
-	usePageMeta(pageTitle(route), route);
+	usePageMeta(titleOf(route), route);
 
 	return (
 		<DocsLayout>

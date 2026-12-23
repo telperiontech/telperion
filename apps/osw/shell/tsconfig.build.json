@@ -2,9 +2,9 @@
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"types": ["node", "webpack-dev-server"],
-		"rootDir": "..",
+		"rootDir": "../../..",
 		"module": "preserve",
 		"moduleResolution": "node"
 	},
-	"include": ["webpack.config.ts", "../kit/build/src/**/*.ts"]
+	"include": ["webpack.config.ts", "scripts/**/*.ts", "../kit/build/src/**/*.ts"]
 }

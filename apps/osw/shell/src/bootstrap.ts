@@ -10,7 +10,7 @@ import { REMOTES } from './remotes';
 defineOswElements();
 interceptLinks();
 
-// Canonical URL and default description per page, before remotes mount and override the description
+// Canonical URL, default title and description per page, before remotes mount and override them
 trackPageHead();
 
 // Page views and 404s; remotes report their own events through `trackEvent` from `@osw/core`

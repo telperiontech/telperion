@@ -1,4 +1,4 @@
-/** The guides, in sidebar order. React-free: the sitemap reads the ids */
+/** The guides, in sidebar order. React-free: the sitemap reads it */
 export const GUIDE_CATALOG = [
 	{ id: 'jwt-auth', title: 'JWT auth', summary: 'A global guard that requires a valid JWT, public routes, verifiers of your own and optional users on public routes.' },
 	{ id: 'bearer-token', title: 'Bearer token routes', summary: 'One fixed token for a metrics endpoint or a webhook, compared in constant time, and 404 while it is unset.' },
@@ -19,5 +19,3 @@ export const GUIDE_CATALOG = [
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
-
-export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);

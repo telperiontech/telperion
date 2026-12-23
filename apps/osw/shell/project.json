@@ -43,7 +43,8 @@
         "production": {
           "commands": [
             "nx run osw/shell:generate-remotes",
-            "nx run osw/shell:build/app:production"
+            "nx run osw/shell:build/app:production",
+            "nx run osw/shell:build/page-heads"
           ]
         },
         "development": {
@@ -104,6 +105,15 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "sass apps/osw/kit/tokens/tailwind.config.scss apps/osw/shell/src/styles/tailwind.config.css"
+      }
+    },
+    "build/page-heads": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [{ "projects": ["tag:type:docs-app"], "target": "generate-model" }],
+      "options": {
+        "command": "node -r @swc-node/register apps/osw/shell/scripts/page-heads/main.ts",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.base.json" }
       }
     },
     "generate-remotes": {

@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
-import { NotFound, usePageMeta } from '@osw/docs';
+import { NotFound, overviewTitle, pageTitle, usePageMeta } from '@osw/docs';
 import { usePathname } from '@osw/react';
 import { DocsLayout } from './layout';
 import { DocPage, OverviewPage } from './pages';
 import { homePath, resolveRoute, type Route } from './routing';
 
-function pageTitle(route: Route): string {
-	if (route.type === 'page') return `${route.page.title} · frp-gate`;
+function titleOf(route: Route): string {
+	if (route.type === 'page') return pageTitle(route.page.title, 'frp-gate');
 
-	return 'frp-gate · Telperion Open Source';
+	return overviewTitle('frp-gate');
 }
 
 function activeSlug(route: Route): string | undefined {
@@ -32,7 +32,7 @@ export default function Docs() {
 	const pathname = usePathname();
 	const route = useMemo(() => resolveRoute(pathname), [pathname]);
 
-	usePageMeta(pageTitle(route), route);
+	usePageMeta(titleOf(route), route, route.type === 'page' ? route.page.summary : undefined);
 
 	return (
 		<DocsLayout activeSlug={activeSlug(route)}>

@@ -19,7 +19,5 @@ export const GUIDE_CATALOG = [
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];
 
-export const GUIDE_IDS: readonly GuideId[] = GUIDE_CATALOG.map((guide) => guide.id);
-
 /** Every executor a guide documents, in guide order */
 export const DOCUMENTED_EXECUTORS: readonly string[] = GUIDE_CATALOG.flatMap((guide) => guide.executors);
