@@ -1,5 +1,5 @@
 import { css, type PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { computed } from "@lit-labs/signals";
 import { compact } from '@telperion/js-utils/array/compact';
 import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
@@ -54,7 +54,6 @@ type LinkType = LinkSymbol | AbsolutePath | RelativePath;
  * <tp-router-link to="forward">Forward →</tp-router-link>
  * ```
  */
-@customElement("tp-router-link")
 export class RouterLinkElement extends HistoryManaged(SignalLitElement) {
   /** Injects global styles for tp-router-link elements to show pointer cursor */
   private static readonly GLOBAL_STYLE = css`
@@ -180,3 +179,5 @@ export class RouterLinkElement extends HistoryManaged(SignalLitElement) {
     return this;
   }
 }
+
+if (!customElements.get("tp-router-link")) customElements.define("tp-router-link", RouterLinkElement);

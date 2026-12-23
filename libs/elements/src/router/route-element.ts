@@ -2,7 +2,7 @@ import { computed, signal } from "@lit-labs/signals";
 import type { URLPattern } from "@telperion/extra-ts-types/polyfills/url-pattern";
 import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { LitElement, PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { createRouteSourceEvent, ROUTE_ERROR_EVENT, ROUTE_LOAD_EVENT } from "./route-events";
 import {
   defaultRouteSourceLoader,
@@ -85,7 +85,6 @@ const STATUS_ATTRIBUTES = ['loading', 'loaded', 'error'] as const satisfies read
  * </tp-router>
  * ```
  */
-@customElement('tp-route')
 export class RouteElement extends LitElement {
   /** The route's `<template>` children, grouped by role. */
   #templates = signal(readRouteTemplates(this));
@@ -269,3 +268,5 @@ export class RouteElement extends LitElement {
     this.#source.abort();
   }
 }
+
+if (!customElements.get('tp-route')) customElements.define('tp-route', RouteElement);

@@ -1,6 +1,5 @@
 import { getParents } from "@telperion/dom-utils/element/get-parents";
 import { html, LitElement, type TemplateResult } from "lit";
-import { customElement } from "lit/decorators.js";
 
 import { DragElement } from "./drag-element";
 import { REGISTER_HANDLE_PROP, UNREGISTER_HANDLE_PROP } from "./private-props";
@@ -28,7 +27,6 @@ declare global {
  * `<tp-drag-handle>` &mdash; restricts where its nearest `<tp-drag>` ancestor can be grabbed: with
  * at least one handle inside, a drag only starts from a handle.
  */
-@customElement("tp-drag-handle")
 export class DragHandleElement extends LitElement {
   get #parent(): DragElement | null {
     for (const parent of getParents(this)) {
@@ -57,3 +55,5 @@ export class DragHandleElement extends LitElement {
     return html`<slot></slot>`;
   }
 }
+
+if (!customElements.get("tp-drag-handle")) customElements.define("tp-drag-handle", DragHandleElement);

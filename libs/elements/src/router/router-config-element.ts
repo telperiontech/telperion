@@ -1,5 +1,3 @@
-import { customElement } from "lit/decorators.js";
-
 import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
 import { GLOBAL_HISTORY_TYPE } from "./history";
 import { HISTORY_TYPE, HistoryManaged } from "./history-managed";
@@ -200,7 +198,6 @@ declare global {
  * </tp-router-config>
  * ```
  */
-@customElement('tp-router-config')
 export class RouterConfigElement extends HistoryManaged(SignalLitElement) {
   /**
    * Called when the element is connected to the DOM.
@@ -229,3 +226,5 @@ export class RouterConfigElement extends HistoryManaged(SignalLitElement) {
     return this;
   }
 }
+
+if (!customElements.get('tp-router-config')) customElements.define('tp-router-config', RouterConfigElement);

@@ -1,7 +1,7 @@
 import { provide } from "@lit/context";
 import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { css, html, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 
 import { OptionHostElement } from "./option-host-element";
@@ -194,7 +194,6 @@ declare global {
  * multi-select with `max` (a number, or `infinite`). `placeholder` shows while nothing is selected, and
  * the `button` slot replaces the trigger's content.
  */
-@customElement("tp-select")
 export class SelectElement extends OptionHostElement {
   static override styles = (() => {
     // The `--tp-select-*` variables are not declared here: every use reads them with its default as
@@ -429,3 +428,5 @@ export class SelectElement extends OptionHostElement {
     }
   }
 }
+
+if (!customElements.get("tp-select")) customElements.define("tp-select", SelectElement);
