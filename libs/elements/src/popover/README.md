@@ -20,7 +20,7 @@ Framework-agnostic popover element built on the native [Popover API](https://dev
 | `mode`          | `auto` \| `manual`                                | `auto`                             | Mirrored to the native `popover` attribute.                                |
 | `target`        | querySelector string                              | _(parent element)_                 | Anchor element. Falls back to `parentElement` if missing/unresolved.       |
 | `position`      | `<p-inl> to <t-inl> / <p-blk> to <t-blk>`         | `center to center / bottom to top` | Placement spec. See grammar below.                                         |
-| `trigger`       | `manual` \| `click` \| `hover`                    | `click`                            | How the resolved target opens the popover. `hover` also opens on focus.    |
+| `trigger`       | `manual` \| `click` \| `hover`                    | `click`                            | How the resolved target opens the popover. See [Triggers](#triggers).      |
 | `focus-on-open` | boolean                                           | `false`                            | On open, focus the first `[autofocus]` element inside, else the first focusable one. See [Focus on open](#focus-on-open). |
 | `open`          | boolean                                           | `false`                            | Whether it is shown. Setting it shows or hides it; triggers, light dismiss and `showPopover()`/`hidePopover()` set it back. |
 
@@ -121,6 +121,12 @@ where it is. Hiding the popover returns the focus to where it was before, as nat
 
 With `trigger="hover"` the popover also opens on focus of its anchor, so `focus-on-open` moves the
 focus away from the anchor as soon as it is reached; use it with `click` or `manual`.
+
+## Triggers
+
+- `click`: a click on the anchor opens the popover, the next one closes it.
+- `hover`: the popover is open while the anchor or the popover is hovered or focused. A finger cannot hover, so on touch screens a tap on the anchor opens it, and another tap on the anchor or one elsewhere closes it, also with `mode="manual"`. An anchor that does something of its own when it is clicked does that on the tap too.
+- `manual`: the anchor does nothing; open it with `open`, `showPopover()` or a `popovertarget` button.
 
 ## Examples
 
