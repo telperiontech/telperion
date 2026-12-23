@@ -102,6 +102,16 @@
         "{options.outputFile}"
       ]
     },
+    "storybook": {
+      "executor": "@nx/storybook:storybook",
+      "options": {
+        "configDir": "libs/charts/.storybook",
+        "port": 10563,
+        "ci": true,
+        "quiet": false,
+        "uiFramework": "@storybook/web-components"
+      }
+    },
     "publish/prepare/fill-package-json": {
       "options": {
         "sideEffects": [
