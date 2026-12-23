@@ -1,5 +1,7 @@
+import { formatDuration } from '@telperion/js-utils/time/format-duration';
+import { seconds } from '@telperion/js-utils/time/seconds';
+
 import { JobNumbers, MachineTime, Spread } from '../core/api';
-import { DurationPipe } from '../jobs/duration.pipe';
 
 /** One number in words, and what it is made of. */
 export interface Figure {
@@ -27,7 +29,7 @@ export class Figures {
 
   static jobs(jobs: JobNumbers): Figure[] {
     return [
-      { label: 'Jobs', value: Figures.count(jobs.finished), detail: jobs.seconds ? `ran ${DurationPipe.words(jobs.seconds)}` : '' },
+      { label: 'Jobs', value: Figures.count(jobs.finished), detail: jobs.seconds ? `ran ${formatDuration(seconds(jobs.seconds))}` : '' },
       { label: 'Wait', ...Figures.spread(jobs.wait) },
       { label: 'Duration', ...Figures.spread(jobs.duration) },
       { label: 'Failed', value: Figures.share(jobs.failed, jobs.judged), detail: jobs.judged ? `${Figures.count(jobs.failed)} of ${Figures.count(jobs.judged)}` : '' },
@@ -36,7 +38,7 @@ export class Figures {
 
   /** How long a machine was there, of the time that is known. */
   static online(time: MachineTime): string {
-    return time.known ? `online ${DurationPipe.words(time.online)} of ${DurationPipe.words(time.known)}` : 'nothing recorded';
+    return time.known ? `online ${formatDuration(seconds(time.online))} of ${formatDuration(seconds(time.known))}` : 'nothing recorded';
   }
 
   /** A part of a whole as a percentage: one decimal where it matters, and never a 0% that hides something. */
@@ -47,9 +49,10 @@ export class Figures {
     return whole ? words : Figures.NONE;
   }
 
+  /** The end is rounded down: the slowest took at least that long. */
   private static spread(times?: Spread): Pick<Figure, 'value' | 'detail'> {
     return times
-      ? { value: DurationPipe.words(times.median), detail: `slowest 5%: ${DurationPipe.words(times.slowest)}+` }
+      ? { value: formatDuration(seconds(times.median)), detail: `slowest 5%: ${formatDuration(seconds(times.slowest), { rounding: 'down' })}+` }
       : { value: Figures.NONE, detail: '' };
   }
 
