@@ -156,14 +156,16 @@ A complete client-side routing solution for single-page applications, built with
 
 ### Details Set
 
-A grouping element for native `<details>` that caps how many can be open at
-once, supports cloned summary markers, and offers marker-only toggling.
+A grouping element for native `<details>` that limits how many are open at
+once, stacks them or puts them side by side, supports cloned summary markers, and offers marker-only toggling.
 
 **Includes:**
 - `<tp-details-set>` &mdash; manages direct-child `<details>` elements
 
 **Features:**
 - `max-open-items` attribute &mdash; FIFO eviction when the cap is exceeded (`0` = unlimited)
+- `min-open-items` attribute &mdash; keeps at least this many children open (`0` = all may be closed)
+- `orientation="block" | "inline"` &mdash; content opens below its summary, or next to it with the children side by side
 - Declarative summary markers via `<template summary-marker index="…">` direct children &mdash; cloned into every direct-child `<summary>` at the requested splice index; multiple templates and dynamic add/remove supported
 - Cloned marker elements are auto-tagged with `tp-summary-marker` so the native disclosure triangle is hidden and CSS can style markers state-aware (`details[open] > summary > [tp-summary-marker]`)
 - `toggle-on="summary" | "marker"` (set-level + per-`<details>` override) &mdash; restrict toggling to clicks on the marker (keyboard activation always works; falls back to summary-toggle when no marker is present)
@@ -282,7 +284,7 @@ Form-associated, framework-agnostic selectbox built on `<tp-popover>`. Single-se
 - Auto-closes the popover when a selection fills the quota; stays open while accumulating in multi-select
 - Three slots: `slot="button"` (replace trigger), `slot="popover"` (replace panel content while keeping `<tp-option>` children registered for selection / validation / submission), and the default slot (option list)
 - `<tp-selected-content>` works anywhere in the descendant composed tree &mdash; including across shadow DOM boundaries
-- Signal-driven re-rendering via the `SignalWatcher` mixin &mdash; no manual change listeners
+- Signal-driven re-rendering via `withSignals` of `@telperion/lit-kit` &mdash; no manual change listeners
 - Palette-driven selection highlight via the shared shade-mixer mixin: pick a `color` token (`primary`, `secondary`, `success`, &hellip;) and tune intensity with `shade` (`0`&ndash;`1000`); tints the selected option (`--tp-select-selection-color`)
 - Framed default look (full-width trigger, panel at least as wide as the trigger), every value a `--tp-select-*` variable in `@layer base`, so variables, `::part()` and plain `tp-option` rules override it without `!important`
 

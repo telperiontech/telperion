@@ -16,7 +16,7 @@ Framework-agnostic, form-associated selectbox built on top of [`<tp-popover>`](.
   - `slot="popover"` — replace the panel rendering while keeping `<tp-option>` children registered in the select context.
   - default slot — projects `<tp-option>` children into the popover.
 - `<tp-selected-content>` — drop-in mirror of the current selection, usable anywhere in the descendant composed tree (works across shadow boundaries).
-- Light, signal-driven re-rendering via the `SignalWatcher` mixin — no manual change listeners.
+- Light, signal-driven re-rendering via `withSignals` of `@telperion/lit-kit` — no manual change listeners.
 - Accessible: the WAI-ARIA APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) pattern, full keyboard support with type-ahead, named by `<label>` / `aria-label` / `aria-labelledby`, and checked with axe-core — see [Accessibility](#accessibility).
 - Angular: `ngModel` / `formControl` through `SelectValueAccessorDirective` from [`@telperion/ng-pack/forms`](../../../ng-pack/forms/README.md#selectvalueaccessordirective) — see [Angular forms](#angular-forms).
 

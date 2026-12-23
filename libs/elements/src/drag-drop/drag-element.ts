@@ -54,6 +54,11 @@ declare global {
   }
 }
 
+/**
+ * `<tp-drag>` &mdash; makes its content draggable: the element itself follows the pointer and, on
+ * release, animates back or into the `<tp-dropzone>` that accepted it. `name` is what drop zones
+ * filter by, `data-drag-*` attributes travel along as `event.dragData`.
+ */
 @customElement('tp-drag')
 export class DragElement extends LitElement {
   /**

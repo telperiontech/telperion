@@ -27,6 +27,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "_exports": [
+    "acquire",
     "to-async-iteratable",
     "to-readable-stream",
     "from-callback",

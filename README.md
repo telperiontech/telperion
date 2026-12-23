@@ -77,12 +77,19 @@ Collection of custom web components built with Lit. Features a Material Symbols 
 - **icon**: `<tp-icon>` icon element supporting three families &mdash; Material Symbols (all four variable-font axes: `filled`, `grade`, `weight`, `optical-size`; three variants: outlined/round/sharp), Simple Icons brand icons (`family="simple-icons" slug="facebook"`) loaded on demand from `cdn.simpleicons.org`, and theSVG (`family="thesvg" slug="google" variant="wordmark"`) multi-color brand icons from `thesvg.org`. Each remote family lives in its own shared `<svg>` sprite. Light-DOM rendering and auto-rotating Google Fonts CSS API URLs (self-host friendly)
 - **router**: Client-side routing with router, route definitions, outlets, navigation links, and global configuration with support for multiple history strategies and reactive updates
 - **drag-drop**: Drag-and-drop web components with extended drag-drop events, smart drop zones, drag handles, and multiple dragging strategies
-- **details-set**: `<tp-details-set>` groups native `<details>` elements with a `max-open-items` FIFO cap, declarative `<template summary-marker index="…">` markers cloned into every summary, and a `toggle-on="summary" | "marker"` attribute (per-element overridable) for marker-only disclosure
+- **details-set**: `<tp-details-set>` groups native `<details>` elements with a `max-open-items` FIFO cap and a `min-open-items` minimum, stacked or side by side (`orientation="block" | "inline"`), declarative `<template summary-marker index="…">` markers cloned into every summary, and a `toggle-on="summary" | "marker"` attribute (per-element overridable) for marker-only disclosure
 - **popover**: `<tp-popover>` framework-agnostic popover built on the native Popover API and CSS Anchor Positioning. Auto-applies the `popover` attribute, resolves its anchor from a `target` querySelector (or `parentElement`), and is positioned **entirely in CSS** via `anchor()`. Declarative `position` syntax with shorthands (`center / top`, `start`, `top to bottom`, …) and automatic edge-flipping via `position-try-fallbacks` &mdash; no JS positioning loop. Optional `click` / `hover` triggers, and `focus-on-open` to move the focus into the popover when it opens
 - **select**: `<tp-select>` form-associated selectbox built on `<tp-popover>` with `<tp-option>` items and a live `<tp-selected-content>` mirror. Single-select by default; multi-select via `max` (positive integer with FIFO eviction, or `infinite` for unbounded) plus a `min` floor that blocks user-driven deselection below the limit. Full `<form>` integration via `ElementInternals` (`name`, `disabled`, `required`, validity, reset/restore). Slots for `button` (custom trigger) and `popover` (replace the option list while keeping `<tp-option>`s registered in context). Selection state is signal-backed and propagates across nested shadow DOM boundaries via `@lit/context`. Selection highlight is palette-driven via the shared shade-mixer (`color` + `shade` 0&ndash;1000)
 - **button**: `<tp-button>` form-associated button with `solid` / `outline` / `ghost` / `text` variants and `type="button" | "submit" | "reset"`. Tab-selectable, activates on `Space` / `Enter`, calls `form.requestSubmit()` / `form.reset()` like a native button, announces `role="button"` via `ElementInternals`, and toggles `aria-disabled` and tab-order on `disabled`; `pressed` makes it a toggle button (`aria-pressed` through `ElementInternals`). Palette-driven color via the shared shade-mixer (`color` + `shade` 0&ndash;1000)
 
 **Highlights**: Material Symbols icons, Variable-font axes, Router components, Client-side routing, URLPattern matching, Signal-based reactivity, Drag & drop, Web Components, Drop zone validation, Details accordion, Summary markers, Popover API, CSS Anchor Positioning, Form-associated selectbox, Multi-select, Form-associated button, Cross-framework compatibility
+
+#### [@telperion/lit-kit](libs/lit-kit)
+[![npm](https://img.shields.io/npm/v/@telperion/lit-kit.svg)](https://www.npmjs.com/package/@telperion/lit-kit)
+
+Building blocks for Lit elements that keep their state in signals: a `LitElement` that updates when a signal changes and can be extended from a published library, and a controller that follows an Observable or an async iterable while the element is connected.
+
+**Highlights**: Lit, Signals, RxJS, Reactive controllers
 
 #### [@telperion/paintlet](https://www.npmjs.com/package/@telperion/paintlet)
 [![npm](https://img.shields.io/npm/v/@telperion/paintlet.svg)](https://www.npmjs.com/package/@telperion/paintlet)
@@ -90,6 +97,13 @@ Collection of custom web components built with Lit. Features a Material Symbols 
 Pre-built CSS Paint API (Houdini) worklets for modern web development. Create stunning visual effects like ripples, rain animations, and organic gradients using the CSS Paint API.
 
 **Highlights**: CSS Houdini, Paint worklets, Visual effects, Animated gradients
+
+#### [@telperion/mfe](libs/mfe)
+[![npm](https://img.shields.io/npm/v/@telperion/mfe.svg)](https://www.npmjs.com/package/@telperion/mfe)
+
+Framework-agnostic micro frontends: the contract between a shell and its remotes, and one RxJS stream that loads a remote, mounts it into an element, reports loading, ready and error, and takes it down on unsubscribe, however late it starts. Works with Native Federation, Module Federation or a plain `import()`.
+
+**Highlights**: Micro frontends, Any framework, Any loader, RxJS
 
 #### [@telperion/palette](https://www.npmjs.com/package/@telperion/palette)
 [![npm](https://img.shields.io/npm/v/@telperion/palette.svg)](https://www.npmjs.com/package/@telperion/palette)
@@ -297,8 +311,14 @@ npm install @telperion/rx-utils
 # Nx utilities (dev dependency)
 npm install -D @telperion/nx-utils
 
+# Building blocks for Lit elements
+npm install @telperion/lit-kit
+
 # Messenger (cross-context messaging)
 npm install @telperion/messenger
+
+# Micro frontends
+npm install @telperion/mfe
 
 # Paint API worklets
 npm install @telperion/paintlet
@@ -377,7 +397,9 @@ telperion/
 │   ├── analytics/             # Consent-gated analytics
 │   ├── dom-utils/             # DOM utilities
 │   ├── elements/              # Web components
+│   ├── lit-kit/               # Building blocks for Lit elements
 │   ├── paintlet/              # CSS Paint API worklets
+│   ├── mfe/                   # Micro frontend contract and mounting
 │   ├── palette/               # Colour palette (Sass mixin + TS)
 │   ├── ng-pack/               # Angular utilities
 │   ├── ng-ui/                 # Angular UI building blocks

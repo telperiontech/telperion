@@ -1,3 +1,4 @@
+export * from './acquire';
 export * from './from-abortable';
 export * from './defer-maybe-async';
 export * from './from-callback';

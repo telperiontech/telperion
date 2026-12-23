@@ -1,5 +1,5 @@
 import { provide } from "@lit/context";
-import { signal } from "@lit-labs/signals";
+import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
@@ -189,9 +189,14 @@ declare global {
 }
 
 
+/**
+ * `<tp-select>` &mdash; a form-associated selectbox of `<tp-option>`s in a popover: a single select, or a
+ * multi-select with `max` (a number, or `infinite`). `placeholder` shows while nothing is selected, and
+ * the `button` slot replaces the trigger's content.
+ */
 @customElement("tp-select")
 export class SelectElement extends OptionHostElement {
-  static styles = (() => {
+  static override styles = (() => {
     // The `--tp-select-*` variables are not declared here: every use reads them with its default as
     // the fallback, so a consumer can set them on the select or on any ancestor (e.g. `:root`).
     const variables = css`
@@ -290,14 +295,13 @@ export class SelectElement extends OptionHostElement {
   @provide({ context: selectContext })
   readonly self: SelectElement = this;
 
-  readonly #placeholder = signal("Select an option");
-  @property({ type: String, reflect: true, noAccessor: true })
-  get placeholder(): string {
-    return this.#placeholder.get();
-  }
-  set placeholder(next: string) {
-    this.signalSetter(this.#placeholder, "placeholder", next);
-  }
+  /**
+   * The text shown while nothing is selected.
+   *
+   * @attr placeholder
+   */
+  @signalProperty({ type: String, reflect: true, useDefault: true })
+  placeholder: string = "Select an option";
 
   /**
    * Maximum number of options that can be selected at once.

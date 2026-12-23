@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import { applyDecorators, Controller, Get, HttpStatus, type InjectionToken, Logger, Req, Res } from '@nestjs/common';
 import { describeError } from '@telperion/js-utils/error/describe-error';
@@ -7,7 +7,9 @@ import express, { type Request, type RequestHandler, type Response } from 'expre
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { SpaControllerOptions, SpaControllerType } from './spa-controller-options';
+import { HASHED_FILE_NAMES } from '../internal/hashed-file-names';
 import { injectDependencies } from '../internal/inject-dependencies';
+import { pageHeaders } from '../internal/page-headers';
 
 /**
  * #### Create SPA Controller
@@ -18,9 +20,11 @@ import { injectDependencies } from '../internal/inject-dependencies';
  * - the app's pages (`paths`) answer with the build's `index.html`, never cached (`no-store`), with a strict
  *   `Content-Security-Policy` and `Referrer-Policy: no-referrer`; `transform` may change the HTML per request
  * - while the build has no `index.html`, the pages answer **503** (`unavailable`) and the error is logged
- * - `assets()` serves the build's content-hashed files, cached for a year as `immutable`
+ * - `assets()` serves the build's files: names with a content hash (`isHashed`) are cached for a year as `immutable`,
+ *   others (`icon.svg`, `main.js` of a development build) are revalidated on each use (`no-cache`)
  *
  * `transform` and `unavailable` receive the `inject` providers, like a factory provider's `useFactory`. Express only.
+ * For a 404 page at unknown addresses, add a `createNotFoundFilter`.
  *
  * * * *
  * Example:
@@ -53,17 +57,13 @@ export function createSpaController<const Tokens extends readonly InjectionToken
     transform = html => html,
     unavailable = () => createSpaController.UNAVAILABLE,
     decorators = [],
+    isHashed = createSpaController.isHashed,
   } = options;
 
   @Controller()
   @applyDecorators(...decorators)
   class SpaController {
-    static readonly headers: Readonly<Record<string, string>> = Object.freeze({
-      'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': contentSecurityPolicy,
-      ...options.headers,
-    });
+    static readonly headers: Readonly<Record<string, string>> = pageHeaders(contentSecurityPolicy, options.headers);
 
     private static readonly logger = new Logger('SpaController');
 
@@ -83,7 +83,10 @@ export function createSpaController<const Tokens extends readonly InjectionToken
         maxAge: '365d',
         ...options.assets,
         setHeaders: (response, path, stat) => {
-          response.set(path.endsWith('.html') ? SpaController.headers : {});
+          response.set({
+            ...(isHashed(relative(root, path).split(sep).join('/')) ? {} : { 'Cache-Control': 'no-cache' }),
+            ...(path.endsWith('.html') ? SpaController.headers : {}),
+          });
           options.assets?.setHeaders?.(response, path, stat);
         },
       });
@@ -132,3 +135,12 @@ createSpaController.CONTENT_SECURITY_POLICY = [
  * The default page of {@link createSpaController} while the build is missing
  */
 createSpaController.UNAVAILABLE = '<!doctype html><title>Unavailable</title><p>This page is not available right now.</p>';
+
+/**
+ * The default `isHashed` of {@link createSpaController}: whether a file's name carries a content hash as Angular and
+ * esbuild (`chunk-GST6CRB7.js`), Vite and Rollup (`index-BkX3_a9Z.js`) or webpack (`main.8d3f1a2b.js`) write it.
+ * In doubt it answers `false`: a few of Vite's hashes (about 7%) look like words and are revalidated instead of kept.
+ *
+ * @param file The file's path in the build, with `/` between folders
+ */
+createSpaController.isHashed = (file: string): boolean => HASHED_FILE_NAMES.some(name => name.test(file));

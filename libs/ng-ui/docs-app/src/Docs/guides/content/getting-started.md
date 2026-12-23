@@ -1,10 +1,10 @@
 ## Install
 
 ```sh
-pnpm add @telperion/ng-ui @telperion/ng-pack
+pnpm add @telperion/ng-ui @telperion/ng-pack @telperion/elements
 ```
 
-`@telperion/ng-pack` is a peer dependency, so the app and ng-ui share one copy of its injection tokens and form directives. The other peers are `@angular/core`, `@angular/common`, `@angular/forms` and `rxjs`.
+`@telperion/ng-pack` and `@telperion/elements` are peer dependencies, so the app and ng-ui share one copy of their injection tokens, form directives and custom elements. The other peers are `@angular/core`, `@angular/common`, `@angular/forms` and `rxjs`.
 
 Each part is a secondary entry point, imported from its own path:
 

@@ -1,0 +1,45 @@
+{
+  "name": "lit-kit",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/lit-kit/src",
+  "projectType": "library",
+  "tags": ["publish:npm"],
+  "// targets": "to see all targets run: nx show project lit-kit --web",
+  "targets": {
+    "build": {
+      "executor": "@telperion/nx-utils:ts-builder",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "tsConfigPath": "libs/lit-kit/tsconfig.lib.json",
+        "outputPath": "dist/libs/lit-kit",
+        "name": "lit-kit",
+        "formats": {
+          "esm": { "perFile": true, "flat": true },
+          "cjs": { "perFile": true, "flat": false },
+          "types": { "dts": true, "dcts": true }
+        }
+      }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "configFile": "libs/lit-kit/vitest.config.ts",
+        "passWithNoTests": true
+      }
+    },
+    "test/coverage": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "configFile": "libs/lit-kit/vitest.config.ts",
+        "passWithNoTests": true,
+        "coverage": true
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"]
+    }
+  }
+}

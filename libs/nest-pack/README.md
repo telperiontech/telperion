@@ -30,7 +30,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/relay` | `PgRelayModule`, `PgRelayRunner`, types `PgRelayConsumer`, `PgRelayModuleOptions` | `@nestjs/typeorm`, `typeorm` and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/nest-pack/signing-keys/testing` | `TestSigningKeys` | as `signing-keys` |
 | `@telperion/nest-pack/bootstrap` | `bootstrapService` | `@nestjs/platform-express`, `@nestjs/swagger`, `helmet` and `cookie-parser` (optional peer dependencies) |
-| `@telperion/nest-pack/spa` | `createSpaController` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
+| `@telperion/nest-pack/spa` | `createSpaController`, `createNotFoundFilter` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry` | `createNpmRegistry`, `FilesystemArtifactStorage`, `NpmRegistryError`, `NpmVersionExistsError`, types `NpmPackageStore`, `NpmVersion`, `ArtifactStorage`, `NpmRegistryOptions`, `NpmRegistryConfigured`, `NpmUnauthorizedMessages`, `NpmRegistryMiddleware`, `NpmPrincipal`, `NpmClient`, `NpmDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry/testing` | `MemoryNpmPackageStore`, `MemoryArtifactStorage` | as `npm-registry` |
 | `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
@@ -716,7 +716,10 @@ await bootstrapService(AppModule, {
 - the app's pages (`paths`, as `@Get()` takes them) answer with the build's `index.html`, with `Cache-Control: no-store`, a strict `Content-Security-Policy` (`contentSecurityPolicy`, default `createSpaController.CONTENT_SECURITY_POLICY`) and `Referrer-Policy: no-referrer`; `headers` adds or changes headers
 - `transform(html, request, ...dependencies)` changes the HTML per request, e.g. adds a tenant's colours before `</head>`; `index.html` is read on each request, so a new build needs no restart
 - while the build has no `index.html`, the pages answer **503** with the `unavailable` page and the error is logged
-- `assets()` serves the build's files with `express.static`: cached for a year as `immutable` (content-hashed names), no folder `index.html`, `.html` files with the page headers; `assets` changes the `express.static` options
+- `assets()` serves the build's files with `express.static`, no folder `index.html`, `.html` files with the page headers; `assets` changes the `express.static` options
+  - names with a content hash, as Angular (`chunk-GST6CRB7.js`), Vite (`index-BkX3_a9Z.js`) and webpack (`main.8d3f1a2b.js`) write them, are cached for a year as `immutable`
+  - other files (`icon.svg`, `main.js` of a development build) get `Cache-Control: no-cache`: browsers revalidate them on each use
+  - `isHashed(file)` decides which are which; the default is `createSpaController.isHashed`
 
 `transform` and `unavailable` receive the `inject` providers. `decorators` adds decorators to the controller, e.g. `ApiExcludeController()` of `@nestjs/swagger`.
 
@@ -736,6 +739,28 @@ export class AppModule {}
 
 // main.ts: the assets before the routes
 await bootstrapService(AppModule, { title: 'Accounts', description: '…', defaultPort: 3000, handlers: [WebController.assets()] });
+```
+
+### Create Not Found Filter
+`createNotFoundFilter(options)` answers a **404** with an HTML page when a browser opens the address, and with Nest's JSON for everyone else:
+
+- a request that prefers HTML to JSON (`Accept: text/html,…`) gets `page(request, ...dependencies)` with status 404 and the headers of the SPA controller's pages; `contentSecurityPolicy` and `headers` change them for this page
+- scripts (`*/*`, `application/json`, no `Accept`) keep the JSON they got before, also a route's own `NotFoundException` body
+- both answers carry `Vary: Accept`; when `page` fails, the error is logged and the browser gets the JSON
+
+`page` receives the `inject` providers. Without options the page is a short plain one (`createNotFoundFilter.PAGE`). It also works without a SPA controller.
+
+```typescript
+import { APP_FILTER } from '@nestjs/core';
+import { createNotFoundFilter } from '@telperion/nest-pack/spa';
+
+export const NotFoundFilter = createNotFoundFilter({
+  inject: [Pages],
+  page: (request, pages: Pages) => pages.notFound(),
+});
+
+@Module({ providers: [Pages, { provide: APP_FILTER, useClass: NotFoundFilter }] })
+export class AppModule {}
 ```
 
 ## npm Registry

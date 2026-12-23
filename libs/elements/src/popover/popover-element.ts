@@ -91,6 +91,11 @@ declare global {
   }
 }
 
+/**
+ * `<tp-popover>` &mdash; a native popover placed next to its `target` (a selector, by default its parent)
+ * with CSS anchor positioning. `position` says which points meet, e.g. `center to center / bottom to top`;
+ * `mode` is the native `popover` value.
+ */
 @customElement("tp-popover")
 export class PopoverElement extends LitElement {
   // Pre-baked rules. Each instance gets:

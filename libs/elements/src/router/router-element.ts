@@ -1,4 +1,4 @@
-import { css, LitElement } from "lit";
+import { css } from "lit";
 import { customElement } from "lit/decorators.js";
 import { PATH_PATTERN, RouteElement, SET_ACTIVE } from "./route-element";
 import { signal } from '@lit-labs/signals';
@@ -6,7 +6,7 @@ import { RENDER_ROUTE, RouterOutletElement } from "./router-outlet-element";
 import { noop } from "@telperion/js-utils/function/noop";
 import { Update } from 'history';
 import { defer } from "@telperion/js-utils/function/defer";
-import { SignalWatcherLitElement } from "../utils/signal-watcher-lit-element";
+import { SignalLitElement } from "@telperion/lit-kit/signal-lit-element";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { HISTORY, HistoryManaged } from "./history-managed";
 
@@ -47,7 +47,7 @@ declare global {
  * ```
  */
 @customElement("tp-router")
-export class RouterElement extends HistoryManaged(SignalWatcherLitElement) {
+export class RouterElement extends HistoryManaged(SignalLitElement) {
   /**
    * Injects global styles for tp-router elements to hide non-outlet children.
    * Ensures that only tp-router-outlet elements are visible within the router.
@@ -78,10 +78,6 @@ export class RouterElement extends HistoryManaged(SignalWatcherLitElement) {
     );
   });
 
-  /** Cleanup function for the route children rendering effect */
-  #routeChildrenEffectCleaner = noop;
-  /** Cleanup function for the history type change effect */
-  #historyTypeEffectCleaner = noop;
   /** Cleanup function to remove history listener */
   #historyListenerRemover = noop;
 
@@ -105,7 +101,7 @@ export class RouterElement extends HistoryManaged(SignalWatcherLitElement) {
     this.#routeChildObserver.observe(this, { childList: true});
 
     // Effect to render the active route in the assigned outlet
-    this.#routeChildrenEffectCleaner = this.updateEffect(() => {
+    this.updateEffect(() => {
       const activeRoute = this.#activeRoute.get()?.deref() ?? null;
       const outlet = this.#outlet.get()?.deref() ?? null;
 
@@ -113,7 +109,7 @@ export class RouterElement extends HistoryManaged(SignalWatcherLitElement) {
     });
 
     // Effect to handle history type changes
-    this.#historyTypeEffectCleaner = this.updateEffect(() => {
+    this.updateEffect(() => {
       const history = this[HISTORY].get();
 
       this.#historyListenerRemover();
@@ -184,15 +180,10 @@ export class RouterElement extends HistoryManaged(SignalWatcherLitElement) {
 
   /**
    * Lifecycle callback when the element is disconnected from the DOM.
-   * Cleans up all observers, effects, and listeners.
+   * Cleans up the observer and the history listener; the effects end by themselves.
    */
   override disconnectedCallback() {
     super.disconnectedCallback();
-
-    try {
-      this.#routeChildrenEffectCleaner();
-      this.#historyTypeEffectCleaner();
-    } catch { /* no-op */ }
 
     this.#routeChildObserver.disconnect();
     this.#historyListenerRemover();

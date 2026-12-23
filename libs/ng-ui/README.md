@@ -7,11 +7,12 @@ Angular UI element library organized as ng-packagr secondary entry points.
 ## Installation
 
 ```bash
-pnpm add @telperion/ng-ui @telperion/ng-pack
+pnpm add @telperion/ng-ui @telperion/ng-pack @telperion/elements
 ```
 
-`@telperion/ng-pack` (`^6.5.0`) is a peer dependency, so the app and `ng-ui` share one copy of
-its injection tokens and directives. npm 7+ and pnpm install it automatically when it is missing.
+`@telperion/ng-pack` (`^6.23.0`) and `@telperion/elements` (`^9.18.0`) are peer dependencies, so the app
+and `ng-ui` share one copy of their injection tokens, directives and custom elements. npm 7+ and pnpm
+install them automatically when they are missing.
 
 ## Entry points
 
@@ -20,7 +21,7 @@ its injection tokens and directives. npm 7+ and pnpm install it automatically wh
 | `@telperion/ng-ui`              | Library version constant                 |
 | `@telperion/ng-ui/form`         | (placeholder for future form-level APIs) |
 | `@telperion/ng-ui/pager`        | `PagerComponent` (`tui-pager`): previous / next buttons for a `PagedQuery` of `@telperion/ng-pack/pagination` |
-| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `FieldModule` (also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`: `ValidSubmitDirective`, `ValueChangeDirective`, `ResetOnDirective`, `CheckListDirective`, `CheckOptionDirective`, `ModelArrayDirective`, `ModelItemDirective`) |
+| `@telperion/ng-ui/form/field`   | `FieldComponent`, `CheckFieldComponent`, `CheckGroupComponent`, `ChoiceFieldComponent`, `provideFieldMessages`, `FieldMessagesDirective`, `FieldModule` (also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`: `ValidSubmitDirective`, `ValueChangeDirective`, `ResetOnDirective`, `RejectValueDirective`, `ValidatorsDirective`, `CheckListDirective`, `CheckOptionDirective`, `ModelArrayDirective`, `ModelItemDirective`) |
 
 ## Usage
 
@@ -51,8 +52,8 @@ export class AppModule {}
 
 `FieldModule` also exports `FormsModule` and the directives of `@telperion/ng-pack/forms`, so one
 import covers a whole template-driven form. `(tngValidSubmit)` emits the form's value only on a valid
-submit; on an invalid submit it marks every control as touched, so each `<tui-field>` shows its error,
-and focuses the first invalid control:
+submit; each submit marks every control as touched, so each `<tui-field>` shows its error, and an
+invalid one focuses the first invalid control:
 
 ```html
 <form (tngValidSubmit)="submits.next($event)">
@@ -67,7 +68,7 @@ and focuses the first invalid control:
 ```
 
 A field shows its error once its control is invalid and was edited or touched (left after focusing,
-or marked as touched by an invalid submit).
+or marked as touched by a submit).
 
 Lists stay in the template too: a `<tui-check-group>` with `ngModel` yields the checked values, and
 `tngModelArray` yields rows as an array, so the component receives arrays and converts nothing:
@@ -99,7 +100,8 @@ Lists stay in the template too: a `<tui-check-group>` with `ngModel` yields the 
 ```
 
 Errors read as text for `required`, `email`, `minlength`, `maxlength`, `pattern`, `min` and `max`; in
-a check group, `required` reads "Choose at least one" and length errors count choices. See [`@telperion/ng-pack/forms`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms) for the typing of the emitted value.
+a check group, `required` reads "Choose at least one" and length errors count choices. Set these texts,
+in any language, with `provideFieldMessages` (see [./form/field/README.md](./form/field/README.md)). See [`@telperion/ng-pack/forms`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/forms) for the typing of the emitted value.
 
 ## Tailwind v4
 

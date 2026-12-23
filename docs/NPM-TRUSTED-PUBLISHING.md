@@ -35,7 +35,9 @@ Not yet confirmed:
 | @telperion/elements | elements.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/extra-ts-types | extra-ts-types.publish.yml | tag | v4 | telperiontech/telperion |
 | @telperion/js-utils | js-utils.publish.yml | tag | v6 | telperiontech/telperion |
+| @telperion/lit-kit | lit-kit.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/messenger | messenger.publish.yml | tag | v4 | telperiontech/telperion |
+| @telperion/mfe | mfe.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/ng-pack | ng-pack.publish.yml | tag | v6 | missing |
 | @telperion/nest-pack | nest-pack.publish.yml | tag | v6 | missing |
 | @telperion/ng-ui | ng-ui.publish.yml | tag | v6 | missing |
