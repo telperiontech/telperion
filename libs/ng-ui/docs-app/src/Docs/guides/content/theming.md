@@ -49,7 +49,7 @@ Fields fill with `--tui-field-background`, falling back to `Canvas`, the page co
 }
 ```
 
-A `<tp-select>` or `<tp-fan>` inside a `tui-field` is labelled, described and focus-tracked like a native control; bind it with `SelectValueAccessorDirective` of `@telperion/ng-pack/forms`.
+A `<tp-select>` or `<tp-fan>` inside a `tui-field` is labelled, described and focus-tracked like a native control, and `FieldModule` lets it take `ngModel`.
 
 ## Overriding one instance
 

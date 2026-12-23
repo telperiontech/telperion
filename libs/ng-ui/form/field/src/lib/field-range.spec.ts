@@ -2,8 +2,6 @@ import { Component, Directive, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type AbstractControl, NG_VALIDATORS, type ValidationErrors, type Validator } from '@angular/forms';
 
-import { RangeValueAccessorDirective } from '@telperion/ng-pack/forms';
-
 import { FieldModule } from './field.module';
 
 /**
@@ -34,7 +32,7 @@ class FitsScreenDirective implements Validator {
 }
 
 @Component({
-  imports: [FieldModule, RangeValueAccessorDirective, FitsScreenDirective],
+  imports: [FieldModule, FitsScreenDirective],
   template: `
     <form>
       <tui-field label="Columns" hint="From 1 to 12" bare>

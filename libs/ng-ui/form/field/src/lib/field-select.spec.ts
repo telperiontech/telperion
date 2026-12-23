@@ -1,8 +1,6 @@
-import { Component, Directive, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Directive, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type AbstractControl, NG_VALIDATORS, type ValidationErrors, type Validator } from '@angular/forms';
-
-import { SelectValueAccessorDirective } from '@telperion/ng-pack/forms';
 
 import { FieldModule } from './field.module';
 
@@ -26,6 +24,8 @@ class FakeSelect extends HTMLElement {
 
 if (!customElements.get('tp-select')) customElements.define('tp-select', FakeSelect);
 
+if (!customElements.get('tp-option')) customElements.define('tp-option', class extends HTMLElement {});
+
 /** A custom error, as an app would add one: the virtual camera is not allowed. */
 @Directive({
   selector: '[tuiNoVirtualCamera]',
@@ -38,7 +38,7 @@ class NoVirtualCameraDirective implements Validator {
 }
 
 @Component({
-  imports: [FieldModule, SelectValueAccessorDirective, NoVirtualCameraDirective],
+  imports: [FieldModule, NoVirtualCameraDirective],
   template: `
     <form>
       <tui-field label="Camera">
@@ -49,6 +49,22 @@ class NoVirtualCameraDirective implements Validator {
 })
 class CameraForm {
   readonly selected = signal('front');
+}
+
+@Component({
+  imports: [FieldModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <tui-field label="State">
+      <tp-select name="archived" [ngModel]="true" (ngModelChange)="picks.push($event)">
+        <tp-option [ngValue]="false">Active</tp-option>
+        <tp-option [ngValue]="true">Archived</tp-option>
+      </tp-select>
+    </tui-field>
+  `,
+})
+class StateField {
+  readonly picks: unknown[] = [];
 }
 
 describe('tui-field with tp-select', () => {
@@ -101,6 +117,20 @@ describe('tui-field with tp-select', () => {
 
     expect(field.classList.contains('invalid')).toBe(true);
     expect(info()).toBe('virtual: "Pick a real camera"');
+  });
+
+  it('takes options with a value of any type', async () => {
+    const fixture = TestBed.createComponent(StateField);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const select = element.querySelector<FakeSelect>('tp-select')!;
+    const [active, archived] = [...element.querySelectorAll('tp-option')].map(option => option.getAttribute('value')!);
+
+    expect(select.value).toBe(archived);
+
+    select.pick(active);
+    expect(fixture.componentInstance.picks).toEqual([false]);
   });
 
   it('draws the focus ring while the select has focus', async () => {

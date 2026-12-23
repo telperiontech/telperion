@@ -2,8 +2,6 @@ import { Component, Directive, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type AbstractControl, NG_VALIDATORS, NgForm, type ValidationErrors, type Validator } from '@angular/forms';
 
-import { SelectValueAccessorDirective } from '@telperion/ng-pack/forms';
-
 import { FieldModule } from './field.module';
 
 /**
@@ -50,7 +48,7 @@ class NoTeamPlanDirective implements Validator {
 }
 
 @Component({
-  imports: [FieldModule, SelectValueAccessorDirective, NoTeamPlanDirective],
+  imports: [FieldModule, NoTeamPlanDirective],
   template: `
     <form #form="ngForm">
       <tui-field label="Plan">

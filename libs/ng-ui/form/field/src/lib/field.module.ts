@@ -5,8 +5,11 @@ import {
   CheckOptionDirective,
   ModelArrayDirective,
   ModelItemDirective,
+  RangeValueAccessorDirective,
   RejectValueDirective,
   ResetOnDirective,
+  SelectOptionDirective,
+  SelectValueAccessorDirective,
   ValidatorsDirective,
   ValidSubmitDirective,
   ValueChangeDirective,
@@ -32,6 +35,9 @@ const DIRECTIVES = [
   CheckOptionDirective,
   ModelArrayDirective,
   ModelItemDirective,
+  SelectValueAccessorDirective,
+  SelectOptionDirective,
+  RangeValueAccessorDirective,
   FieldMessagesDirective,
   ...NATIVE_FOCUS_WATCHERS,
   FieldLabelledControlDirective,
@@ -45,7 +51,7 @@ const DIRECTIVES = [
 /**
  * Everything a template-driven form with fields needs, in one import: the fields, `FormsModule`, the
  * directives of `@telperion/ng-pack/forms` (`tngValidSubmit`, `tngValueChange`, `tngResetOn`,
- * `tngCheckList`, `tngModelArray`, …) and the directives that wire controls to their field.
+ * `tngCheckList`, `tngModelArray`, `ngModel` on `<tp-select>`, `<tp-fan>` and `<tp-range>`, …) and the directives that wire controls to their field.
  *
  * `FieldComponent` is not standalone: use it through this module.
  *

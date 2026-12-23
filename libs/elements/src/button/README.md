@@ -64,7 +64,7 @@ A button with only text looks the same as an inline block: same size, no extra s
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `--tp-button-color`                   | `var(--tp-calc-element-color)`                                                                            | Background color for `solid`, foreground for the others.                                                                               |
 | `--tp-button-contrast-color`          | `var(--tp-calc-contrast-color)`                                                                           | Text color used by `solid`.                                                                                                            |
-| `--tp-button-active-mixer-color`      | `transparent` (`outline` / `ghost`)<br>`light-dark(var(--tp-color-black), var(--tp-color-white))` (`solid` / `text`) | Color blended into `--tp-button-color` to compute the hover/active color.                                                   |
+| `--tp-button-active-mixer-color`      | `transparent` (`outline` / `ghost`)<br>`CanvasText` (`text`)<br>the inverse of `--tp-button-contrast-color` (`solid`)<br>`var(--tp-button-contrast-color)` (`solid` with `color="contrast"`) | Color blended into `--tp-button-color` to compute the hover/active color.                                                   |
 | `--tp-button-active-mixer-percentage` | `10%` (`outline` / `ghost`)<br>`80%` (`solid` / `text`)                                                   | Amount of `--tp-button-color` retained in the mix. Lower values produce a stronger hover effect.                                       |
 | `--tp-button-active-color`            | `color-mix(in oklab, var(--tp-button-color) var(--tp-button-active-mixer-percentage), var(--tp-button-active-mixer-color) calc(100% - var(--tp-button-active-mixer-percentage)))` | Final hover/active color. Override directly to bypass the mixer math entirely. |
 | `--tp-button-disabled-mixer-color`      | `Canvas`                                                                                                | Color a disabled button fades into: the page color of the used `color-scheme`.                                                         |
@@ -168,9 +168,11 @@ Hover (on devices that can hover) and the pressed `:active` state (everywhere, i
 | Variant            | `--tp-button-active-mixer-color` | `--tp-button-active-mixer-percentage` | Effect                        |
 | ------------------ | -------------------------------- | ------------------------------------- | ----------------------------- |
 | `outline` / `ghost`| `transparent`                    | `10%`                                 | Subtle tint of the base color |
-| `solid` / `text`   | `light-dark(var(--tp-color-black), var(--tp-color-white))` | `80%`       | Slightly darker on a light page, slightly lighter on a dark one |
+| `text`             | `CanvasText`                     | `80%`                                 | Away from the page: slightly darker on a light page, slightly lighter on a dark one |
+| `solid`            | the inverse of `--tp-button-contrast-color` | `80%`                      | Away from its text: slightly darker under white text, slightly lighter under black text |
+| `solid` with `color="contrast"` | `var(--tp-button-contrast-color)` | `80%`                   | Slightly towards its text: the fill is already at the end of the scale |
 
-The `solid` / `text` mixer follows the used [`color-scheme`](https://developer.mozilla.org/docs/Web/CSS/color-scheme): set `color-scheme: light dark` (or `dark`) on the page and a hovered button moves away from the page's color, so the text on a solid button keeps its contrast in both schemes. Without a `color-scheme` the page is light and the mixer is black, as before. Browsers without `light-dark()` (Safari before 17.5) always mix with black.
+So the hovered button keeps the contrast it has to keep. A `text` button follows the used [`color-scheme`](https://developer.mozilla.org/docs/Web/CSS/color-scheme): set `color-scheme: light dark` (or `dark`) on the page. A `solid` button does not depend on the page. Neither depends on the palette's `--tp-color-black` / `--tp-color-white`, so a dark theme that swaps those two (`$dark: swap-ends` of `@telperion/palette`) does not turn the hover around. Browsers without relative colors (e.g. Safari 17) mix a `solid` button with black in a light scheme and with white in a dark one.
 
 Override either variable to tune the hover effect without touching the rest of the cascade:
 
@@ -180,8 +182,8 @@ tp-button[variant="outline"] {
   --tp-button-active-mixer-percentage: 25%;
 }
 
-/* Always lighten, e.g. on a dark panel of a light page */
-.dark-panel tp-button[variant="solid"] {
+/* Always lighten, e.g. on a dark panel of a light page (or set `color-scheme: dark` on the panel) */
+.dark-panel tp-button[variant="text"] {
   --tp-button-active-mixer-color: var(--tp-color-white);
   --tp-button-active-mixer-percentage: 85%;
 }

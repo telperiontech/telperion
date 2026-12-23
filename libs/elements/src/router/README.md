@@ -151,10 +151,19 @@ Renders the content of the active route.
 
 Navigation link that performs client-side routing without page reloads.
 
+Its content is slotted into a real `<a href>` in the shadow root, so it is a native link: it is in the tab order, `Enter` follows it, a screen reader announces a link, and the browser shows its URL. A plain click navigates through the history. A click with a modifier key, a middle click and the context menu are left to the browser, so the link opens in a new tab like any other. A `click` listener on the content that calls `preventDefault()` stops the navigation.
+
 **Attributes:**
 - `to` (required): Navigation target - absolute path (`/about`), relative path (`./details`, `../users`), or history symbol (`back`, `forward`)
 - `history` (optional): Specific history instance to use
 - `active` (readonly): Reflects whether the link matches the current route
+
+**Parts:**
+- `link`: the `<a>` around the content. It inherits the color, text decoration, cursor and layout (flex, grid, gap, …) of `<tp-router-link>`, so style the element itself
+
+A relative path is appended to the current pathname, without its query and hash: on `/users?page=2`, `./42` leads to `/users/42`. The URL follows the location.
+
+`back`, `forward` and the links of a `memory` history have no URL a new tab could open. They have no `href`, but they are announced as links, take the focus and follow `Enter` too.
 
 **Example:**
 ```html

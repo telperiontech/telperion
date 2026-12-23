@@ -132,7 +132,7 @@ declare global {
  *
  * @cssprop --tp-button-color - Resolved background/text color (defaults to the calculated palette color).
  * @cssprop --tp-button-contrast-color - Resolved contrast color used for `solid` text.
- * @cssprop --tp-button-active-mixer-color - Color blended into `--tp-button-color` to compute the hover/active color. Defaults to `transparent` for `outline` / `ghost` (subtle tint) and, for `solid` / `text`, `light-dark(var(--tp-color-black), var(--tp-color-white))`: darker in a light color scheme, lighter in a dark one (`var(--tp-color-black)` where `light-dark()` is missing).
+ * @cssprop --tp-button-active-mixer-color - Color blended into `--tp-button-color` to compute the hover/active color. Defaults to `transparent` for `outline` / `ghost` (subtle tint), to `CanvasText` for `text` (away from the page) and, for `solid`, to the inverse of `--tp-button-contrast-color` (away from its text: darker under white text, lighter under black text). A `solid` button with `color="contrast"` is at the end of the scale already and mixes `--tp-button-contrast-color` itself.
  * @cssprop --tp-button-active-mixer-percentage - Amount of `--tp-button-color` retained when blending against the mixer color. Defaults to `10%` for `outline` / `ghost` and `80%` for `solid` / `text`. Lower values produce a stronger hover effect.
  * @cssprop --tp-button-disabled-mixer-color - Color a disabled button fades into. Defaults to `Canvas`, the page color of the used `color-scheme`.
  * @cssprop --tp-button-disabled-mixer-percentage - Amount of the color a disabled button keeps. Defaults to `65%` (`outline` / `ghost` / `text`) and `50%` (`solid`).
@@ -246,13 +246,31 @@ export class ButtonElement extends ShadeMixerLitElement {
 
           &[variant="solid"],
           &[variant="text"] {
-            --tp-button-active-mixer-color: var(--tp-color-black);
             --tp-button-active-mixer-percentage: 80%;
+          }
 
-            /* Away from the page: darker in a light scheme, lighter in a dark one, so the text on a
-               solid button and a text button on the page keep their contrast while hovered. */
+          /* Away from what the variant has to stay readable against: the page for a text button. A system
+             color follows color-scheme alone, so a palette that swaps its ends in the dark does not flip it. */
+          &[variant="text"] {
+            --tp-button-active-mixer-color: CanvasText;
+          }
+
+          /* And its own text for a solid one: darker under white text, lighter under black text. */
+          &[variant="solid"] {
+            --tp-button-active-mixer-color: var(--tp-color-black);
+
+            /* Engines without relative color syntax cannot invert the text color: by the scheme there. */
             @supports (color: light-dark(black, white)) {
               --tp-button-active-mixer-color: light-dark(var(--tp-color-black), var(--tp-color-white));
+            }
+
+            @supports (color: color(from red xyz-d65 x y z)) {
+              --tp-button-active-mixer-color: color(from var(--tp-button-contrast-color) srgb calc(1 - r) calc(1 - g) calc(1 - b) / 1);
+            }
+
+            /* Already the far end of the scale: the only visible change is towards the text. */
+            &[color="contrast"] {
+              --tp-button-active-mixer-color: var(--tp-button-contrast-color);
             }
           }
 

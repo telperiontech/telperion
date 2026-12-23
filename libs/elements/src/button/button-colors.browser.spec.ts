@@ -96,14 +96,48 @@ describe("<tp-button> disabled and hover colors", () => {
     expect(getComputedStyle(el).color).toBe("rgb(1, 2, 3)");
   });
 
-  it.each([
-    ["light", "rgb(0 0 0)"],
-    ["dark", "rgb(255 255 255)"],
-  ] as const)("mixes the hover color of a solid button away from a %s page", async (scheme, mixer) => {
-    const el = await setup(`<tp-button color="primary">Save</tp-button>`, scheme);
-
-    expect(resolveVar(el, "--tp-button-active-color")).toBe(
-      resolve(`color-mix(in oklab, hsl(220 90% 56%) 80%, ${mixer} 20%)`),
+  describe("hover", () => {
+    /** The ends of a palette whose dark theme swaps them, as `@telperion/palette` with `$dark: swap-ends`. */
+    const SWAPPED_ENDS = "--tp-color-black: light-dark(#1a1a1a, #fff); --tp-color-white: light-dark(#fff, #1a1a1a)";
+    const button = (attributes: string, style: string) => `<tp-button ${attributes} style="${style}">Save</tp-button>`;
+    const PALETTES = { "fixed ends": "", "swapped ends": SWAPPED_ENDS };
+    const cases = Object.entries(PALETTES).flatMap(([palette, style]) =>
+      (["light", "dark"] as const).map(scheme => [scheme, palette, style] as const),
     );
+
+    it.each(cases)("moves a text button away from a %s page, with %s", async (scheme, _, style) => {
+      const el = await setup(button(`variant="text" color="primary"`, style), scheme);
+
+      expect(contrast(resolveVar(el, "--tp-button-active-color"), resolve("Canvas"))).toBeGreaterThan(
+        contrast(resolveVar(el, "--tp-button-color"), resolve("Canvas")),
+      );
+    });
+
+    it.each(cases.flatMap(([scheme, palette, style]) => [
+      [scheme, palette, "white", `${style}; --tp-color-primary: #1f5aa6`] as const,
+      [scheme, palette, "black", `${style}; --tp-color-primary: #1f9ea6`] as const,
+    ]))("moves a solid button away from its text on a %s page, with %s and %s text", async (scheme, _, text, style) => {
+      const el = await setup(button(`color="primary"`, style), scheme);
+      const textColor = resolveVar(el, "--tp-button-contrast-color");
+
+      expect(rgb(textColor)).toEqual(rgb(text));
+      expect(contrast(resolveVar(el, "--tp-button-active-color"), textColor)).toBeGreaterThan(
+        contrast(resolveVar(el, "--tp-button-color"), textColor),
+      );
+    });
+
+    it.each(cases)("changes a solid button of the contrast color on a %s page, with %s, and keeps it readable", async (scheme, _, style) => {
+      const el = await setup(button("", style), scheme);
+      const active = resolveVar(el, "--tp-button-active-color");
+
+      expect(rgb(active)).not.toEqual(rgb(resolveVar(el, "--tp-button-color")));
+      expect(contrast(active, resolveVar(el, "--tp-button-contrast-color"))).toBeGreaterThanOrEqual(7);
+    });
+
+    it("takes the mixer from its custom property", async () => {
+      const el = await setup(button(`color="primary"`, "--tp-button-active-mixer-color: rgb(255 0 0)"));
+
+      expect(resolveVar(el, "--tp-button-active-color")).toBe(resolve("color-mix(in oklab, hsl(220 90% 56%) 80%, rgb(255 0 0) 20%)"));
+    });
   });
 });
