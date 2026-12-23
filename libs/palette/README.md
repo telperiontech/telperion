@@ -156,6 +156,7 @@ it("keeps every text colour readable", () => {
 | `on(color)` | The readable text colour on a hex colour: the palette's black or white. |
 | `contrast(text, background, scheme?)` | The WCAG 2 contrast ratio of two tokens. |
 | `problems(pairs, schemes?)` | The pairs below their `minimum` (default `WCAG_CONTRAST.AA`, 4.5) in each scheme (default both), with their ratio: empty when all are readable. |
+| `chartProblems(tokens, options, schemes?)` | Chart series colours, by token, that are hard to see or to tell apart, in each scheme (default both); `surface` is a token. See [Chart colours](#chart-colours). |
 | `ends(scheme?)` | The ends in a scheme, `{ black, white }`: swapped in `dark` with `dark: 'swap-ends'`. |
 | `black`, `white`, `names` | The ends (of the light scheme), and the base colour names. |
 
@@ -226,6 +227,35 @@ it("keeps every text colour readable", () => {
 
 `WCAG_CONTRAST` and `contrastRatio` come from [`@telperion/js-utils/color`](https://www.npmjs.com/package/@telperion/js-utils),
 as does `mixOklab`, which mixes two colours as the browser does.
+
+## Chart colours
+
+A chart's series colours need more than text contrast: each must be visible on the chart's background and the
+neighbours must stay apart, also for colour-blind readers. `chartColorProblems` checks plain colours,
+`ThemePalette.chartProblems` checks palette tokens in both schemes, like `problems()`:
+
+```typescript
+import { chartColorProblems, ThemePalette } from "@telperion/palette";
+
+it("keeps the chart colours apart", () => {
+  expect(palette.chartProblems(["tertiary-500", "quaternary-500"], { surface: "white" })).toEqual([]);
+  expect(chartColorProblems(["#257de0", "#d9581c"], { surface: "#ffffff" })).toEqual([]);
+});
+```
+
+| Check | Light | Dark | Of |
+| --- | --- | --- | --- |
+| `lightness` (OKLCH L) | 0.43–0.78 | 0.48–0.70 | each colour |
+| `chroma` (OKLCH C) | ≥ 0.10 | ≥ 0.10 | each colour: below, it reads as grey |
+| `color-vision` (OKLab ΔE ×100) | ≥ 8 | ≥ 8 | neighbours, simulated for protan and deutan readers |
+| `normal-vision` (OKLab ΔE ×100) | ≥ 15 | ≥ 15 | neighbours |
+| `contrast` (WCAG) | ≥ 3:1 | ≥ 3:1 | each colour against `surface` |
+
+Options: `surface` (required), `scheme` (`chartColorProblems` only, default `light`), `pairs: 'all'` to check every
+pair instead of neighbours (scatter plots, maps), and `limits` to change a range, e.g.
+`{ 'color-vision': [6, Infinity] }` when the series also have direct labels. Each problem names the `check`, the
+`colors` (or tokens), their `series` positions, the `scheme`, the `vision` for `color-vision`, the measured
+`value` and the `limit`. The defaults are `CHART_COLOR_LIMITS`.
 
 ## The `--tp-color-*` contract
 

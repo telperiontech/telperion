@@ -4,6 +4,7 @@ import { mixOklab } from '@telperion/js-utils/color/mix-oklab';
 import { rgbToHex } from '@telperion/js-utils/color/rgb-to-hex';
 import { WCAG_CONTRAST } from '@telperion/js-utils/color/wcag-contrast';
 
+import { type ChartColorOptions, type ChartColorProblem, chartColorProblems } from './chart-colors';
 import type { ColorScheme, ContrastPair, ContrastProblem, PaletteConfig, PaletteEnds, PaletteSchemes } from './palette-config';
 
 /**
@@ -119,6 +120,16 @@ export class ThemePalette {
     return schemes.flatMap(scheme => pairs
       .map(({ text, background, minimum = WCAG_CONTRAST.AA }) => ({ text, background, minimum, scheme, ratio: this.contrast(text, background, scheme) }))
       .filter(({ ratio, minimum }) => ratio < minimum));
+  }
+
+  /**
+   * The chart series colours, by token, that are hard to see or to tell apart, in each of `schemes` (default
+   * both): `surface` is a token too, read in each scheme. Empty when all pass; see {@link chartColorProblems}
+   * for the checks. For a test: `expect(palette.chartProblems(['tertiary-500', 'quaternary-500'], { surface: 'white' })).toEqual([])`.
+   */
+  chartProblems(tokens: readonly string[], { surface, ...options }: Omit<ChartColorOptions, 'scheme'>, schemes: readonly ColorScheme[] = ['light', 'dark']): ChartColorProblem[] {
+    return schemes.flatMap(scheme => chartColorProblems(tokens.map(token => this.color(token, scheme)), { ...options, surface: this.color(surface, scheme), scheme })
+      .map(problem => ({ ...problem, colors: problem.series.map(index => tokens[index] ?? '') })));
   }
 
   /** The ends of every scale in a scheme: the light ones, or in the dark scheme swapped with `dark: 'swap-ends'` */
