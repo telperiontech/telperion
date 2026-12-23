@@ -1,5 +1,5 @@
-import { computed, signal } from "@lit-labs/signals";
-import { createBrowserHistory, createHashHistory, createMemoryHistory, History } from "history";
+import { computed, signal, type Signal } from "@lit-labs/signals";
+import { createBrowserHistory, createHashHistory, createMemoryHistory, History, type Location } from "history";
 
 /**
  * Supported history types for the router.
@@ -76,4 +76,27 @@ export function getHistoryByType(type: HistoryType): History {
   }
 
   return history;
+}
+
+/** The location signals of {@link locationOf}, one per History instance */
+const LOCATIONS = new WeakMap<History, Signal.State<Location>>();
+
+/**
+ * The current location of `history`, tracked where signals are.
+ *
+ * It listens once per instance and for good: the instances are singletons that live as long as the page.
+ *
+ * @param history - The History instance
+ */
+export function locationOf(history: History): Location {
+  const known = LOCATIONS.get(history);
+
+  if (known) return known.get();
+
+  const location = signal(history.location);
+
+  LOCATIONS.set(history, location);
+  history.listen(update => location.set(update.location));
+
+  return location.get();
 }

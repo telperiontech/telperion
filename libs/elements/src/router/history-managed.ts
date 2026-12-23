@@ -6,9 +6,9 @@
  * @module router/history-managed
  */
 
-import { property } from "lit/decorators.js";
+import { signalProperty } from "@telperion/lit-kit/signal-property";
 import { getHistoryByType, GLOBAL_HISTORY, GLOBAL_HISTORY_TYPE, HistoryType } from "./history";
-import { computed, Signal, signal } from "@lit-labs/signals";
+import { computed, Signal } from "@lit-labs/signals";
 import { History } from "history";
 import { LitElement } from "lit";
 
@@ -89,11 +89,8 @@ export const HistoryManaged = <T extends Constructor<LitElement>>(superClass: T)
      *
      * @attr history
      */
-    @property({ type: String })
+    @signalProperty({ type: String })
     history: HistoryType | undefined = undefined;
-
-    /** Signal for own history type */
-    #ownHistoryType = signal<HistoryType | undefined>(this.history);
 
     /** Computed signal for parent history type */
     #parentHistoryType = computed(() => {
@@ -105,23 +102,10 @@ export const HistoryManaged = <T extends Constructor<LitElement>>(superClass: T)
     });
 
     /** Resolved history type: own → parent → global */
-    [HISTORY_TYPE] = computed(() => this.#ownHistoryType.get() ?? this.#parentHistoryType.get() ?? GLOBAL_HISTORY_TYPE.get());
+    [HISTORY_TYPE] = computed(() => this.history ?? this.#parentHistoryType.get() ?? GLOBAL_HISTORY_TYPE.get());
 
     /** Resolved history instance: own → parent → global */
     [HISTORY] = computed(() => getHistoryByType(this[HISTORY_TYPE].get()!));
-
-    /**
-     * Handles attribute changes, updating history signals when needed.
-     */
-    override attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
-      super.attributeChangedCallback(name, _old, value);
-
-      switch (name) {
-        case 'history':
-          this.#ownHistoryType.set(value as HistoryType | undefined);
-          break;
-      }
-    }
   }
 
   return HistoryManagedLitElement as Constructor<HistoryManagedLitElementType> & T;

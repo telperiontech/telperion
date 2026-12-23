@@ -1,12 +1,12 @@
-import { computed, signal } from '@lit-labs/signals';
+import { computed } from '@lit-labs/signals';
+import { SignalLitElement } from '@telperion/lit-kit/signal-lit-element';
+import { signalProperty } from '@telperion/lit-kit/signal-property';
 import { css, html, type TemplateResult } from 'lit';
-import { property } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
 import { ValueFormat } from '../model/value-format';
 import { ChartDefaults } from '../styles/chart-defaults';
 import { define } from '../utils/define';
-import { SignalLitElement } from '../utils/signal-element';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -61,77 +61,35 @@ export class MeterElement extends SignalLitElement {
     }
   `;
 
-  readonly #value = signal(0);
-  readonly #min = signal(0);
-  readonly #max = signal(1);
-  readonly #label = signal<string | null>(null);
-  readonly #currency = signal<string | null>(null);
-  readonly #unit = signal<string | null>(null);
-  readonly #locale = signal<string | null>(null);
 
-  @property({ type: Number })
-  get value(): number {
-    return this.#value.get();
-  }
-  set value(value: number) {
-    this.#value.set(Number.isFinite(value) ? value : 0);
-  }
+  @signalProperty({ type: Number, normalize: value => (Number.isFinite(value) ? value! : 0) })
+  value: number = 0;
 
-  @property({ type: Number })
-  get min(): number {
-    return this.#min.get();
-  }
-  set min(value: number) {
-    this.#min.set(Number.isFinite(value) ? value : 0);
-  }
+  @signalProperty({ type: Number, normalize: value => (Number.isFinite(value) ? value! : 0) })
+  min: number = 0;
 
-  @property({ type: Number })
-  get max(): number {
-    return this.#max.get();
-  }
-  set max(value: number) {
-    this.#max.set(Number.isFinite(value) ? value : 1);
-  }
+  @signalProperty({ type: Number, normalize: value => (Number.isFinite(value) ? value! : 1) })
+  max: number = 1;
 
-  @property()
-  get label(): string | null {
-    return this.#label.get();
-  }
-  set label(value: string | null) {
-    this.#label.set(value);
-  }
+  @signalProperty()
+  label: string | null = null;
 
-  @property()
-  get currency(): string | null {
-    return this.#currency.get();
-  }
-  set currency(value: string | null) {
-    this.#currency.set(value);
-  }
+  @signalProperty()
+  currency: string | null = null;
 
-  @property()
-  get unit(): string | null {
-    return this.#unit.get();
-  }
-  set unit(value: string | null) {
-    this.#unit.set(value);
-  }
+  @signalProperty()
+  unit: string | null = null;
 
-  @property()
-  get locale(): string | null {
-    return this.#locale.get();
-  }
-  set locale(value: string | null) {
-    this.#locale.set(value);
-  }
+  @signalProperty()
+  locale: string | null = null;
 
-  readonly #format = computed(() => new ValueFormat({ currency: this.#currency.get(), unit: this.#unit.get(), locale: this.#locale.get() ?? this.closest('[lang]')?.getAttribute('lang') }));
+  readonly #format = computed(() => new ValueFormat({ currency: this.currency, unit: this.unit, locale: this.locale ?? this.closest('[lang]')?.getAttribute('lang') }));
 
   /** The share of the range filled, `0`–`1` */
   readonly #share = computed(() => {
-    const [min, max] = [this.#min.get(), this.#max.get()];
+    const [min, max] = [this.min, this.max];
 
-    return max > min ? Math.min(1, Math.max(0, (this.#value.get() - min) / (max - min))) : 0;
+    return max > min ? Math.min(1, Math.max(0, (this.value - min) / (max - min))) : 0;
   });
 
   override connectedCallback(): void {
@@ -141,15 +99,15 @@ export class MeterElement extends SignalLitElement {
 
   protected override render(): TemplateResult {
     const format = this.#format.get();
-    const text = format.full(format.major(this.#value.get()));
+    const text = format.full(format.major(this.value));
 
     return html`<div
       class="meter"
       role="meter"
-      aria-label=${this.#label.get() ?? ''}
-      aria-valuemin=${this.#min.get()}
-      aria-valuemax=${this.#max.get()}
-      aria-valuenow=${this.#value.get()}
+      aria-label=${this.label ?? ''}
+      aria-valuemin=${this.min}
+      aria-valuemax=${this.max}
+      aria-valuenow=${this.value}
       aria-valuetext=${text}
     >
       <div class="track"><div class="fill" style=${styleMap({ inlineSize: `${this.#share.get() * 100}%` })}></div></div>

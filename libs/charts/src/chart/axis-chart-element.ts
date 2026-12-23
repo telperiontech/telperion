@@ -4,9 +4,13 @@ import { computed, signal } from '@lit-labs/signals';
 import { elementSize } from '@telperion/dom-utils/element/element-size';
 import { PopoverElement } from '@telperion/elements/popover';
 import { uniqueId } from '@telperion/js-utils/unique-id';
+import { ObserveController } from '@telperion/lit-kit/observe-controller';
+import { SignalLitElement } from '@telperion/lit-kit/signal-lit-element';
+import { signalProperty } from '@telperion/lit-kit/signal-property';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { from, switchMap } from 'rxjs';
 
 import { CategoryElement } from '../data/category-element';
 import { SeriesElement } from '../data/series-element';
@@ -18,8 +22,6 @@ import { type ChartModel, ChartModels } from '../model/chart-model';
 import { MarkRules, type Scene, type SceneSize } from '../scene/scene';
 import { ChartDefaults } from '../styles/chart-defaults';
 import { ResolvedColors } from '../utils/resolved-colors';
-import { latest, type Readable } from '../utils/latest';
-import { SignalLitElement } from '../utils/signal-element';
 import { chartStyles } from './chart-styles';
 
 /** A category for the JS API: `chart.categories = [...]` */
@@ -60,16 +62,15 @@ export abstract class AxisChartElement extends SignalLitElement {
   };
 
   readonly #id = uniqueId('tpc-chart');
-  readonly #label = signal<string | null>(null);
-  readonly #currency = signal<string | null>(null);
-  readonly #unit = signal<string | null>(null);
-  readonly #locale = signal<string | null>(null);
-  readonly #stacked = signal(false);
 
   /** The light-DOM children, as the slot assigns them */
   readonly #children = signal<readonly Element[]>([]);
-  readonly #size = signal<Readable<SceneSize>>({ get: () => ({ width: 0, height: 0 }) });
-  readonly #chrome = signal<Readable<Partial<Record<string, string>>>>({ get: () => ({}) });
+  readonly #size = new ObserveController<SceneSize>(
+    this,
+    signal => from(this.updateComplete).pipe(switchMap(() => elementSize(this.plot, { signal, box: 'content-box' }))),
+    { width: 0, height: 0 },
+  );
+  readonly #chrome = new ObserveController<Partial<Record<string, string>>>(this, signal => ResolvedColors.observe(this.renderRoot as ShadowRoot, AxisChartElement.#CHROME, { signal }), {});
   readonly #surface = signal<Surface | null>(null);
   readonly #hover = signal<number | null>(null);
   readonly #focus = signal<number | null>(null);
@@ -81,49 +82,24 @@ export abstract class AxisChartElement extends SignalLitElement {
   @query('.plot') private readonly plot!: HTMLElement;
 
   /** The accessible name of the chart */
-  @property()
-  get label(): string | null {
-    return this.#label.get();
-  }
-  set label(value: string | null) {
-    this.#label.set(value);
-  }
+  @signalProperty()
+  label: string | null = null;
 
   /** ISO 4217: values are money in this currency's minor unit */
-  @property()
-  get currency(): string | null {
-    return this.#currency.get();
-  }
-  set currency(value: string | null) {
-    this.#currency.set(value);
-  }
+  @signalProperty()
+  currency: string | null = null;
 
   /** An `Intl` unit for the values (`percent`, …) */
-  @property()
-  get unit(): string | null {
-    return this.#unit.get();
-  }
-  set unit(value: string | null) {
-    this.#unit.set(value);
-  }
+  @signalProperty()
+  unit: string | null = null;
 
   /** BCP 47; default the nearest `lang`, else the browser's */
-  @property()
-  get locale(): string | null {
-    return this.#locale.get();
-  }
-  set locale(value: string | null) {
-    this.#locale.set(value);
-  }
+  @signalProperty()
+  locale: string | null = null;
 
   /** `<tpc-columns>`, `<tpc-bars>`: stack the series instead of grouping them */
-  @property({ type: Boolean })
-  get stacked(): boolean {
-    return this.#stacked.get();
-  }
-  set stacked(value: boolean) {
-    this.#stacked.set(value);
-  }
+  @signalProperty({ type: Boolean })
+  stacked: boolean = false;
 
   /** `svg` (default) or `canvas`, drawn off the main thread. Read when the chart connects */
   @property({ reflect: true })
@@ -167,17 +143,17 @@ export abstract class AxisChartElement extends SignalLitElement {
     ChartModels.from({
       categories: this.#categoryElements.get().map(({ key, label, longLabel }) => ({ key, label, longLabel })),
       series: this.#seriesElements.get().map(({ key, name, values }) => ({ key, name, values })),
-      currency: this.#currency.get(),
-      unit: this.#unit.get(),
-      locale: this.#locale.get() ?? this.closest('[lang]')?.getAttribute('lang'),
-      stacked: this.#stacked.get(),
+      currency: this.currency,
+      unit: this.unit,
+      locale: this.locale ?? this.closest('[lang]')?.getAttribute('lang'),
+      stacked: this.stacked,
     }),
   );
 
-  readonly #scene = computed(() => this.build(this.#model.get(), this.#size.get().get()));
+  readonly #scene = computed(() => this.build(this.#model.get(), this.#size.get()));
 
   readonly #colors = computed<SceneColors>(() => {
-    const chrome = this.#chrome.get().get();
+    const chrome = this.#chrome.get();
 
     return {
       series: Object.fromEntries(this.#seriesElements.get().map(element => [element.key, element.color])),
@@ -191,15 +167,11 @@ export abstract class AxisChartElement extends SignalLitElement {
   readonly #active = computed(() => this.#hover.get() ?? this.#focus.get());
 
   override connectedCallback(): void {
-    super.connectedCallback();
+    // Before the colours are read, which starts when the element connects
     ChartDefaults.adopt();
+    super.connectedCallback();
     this.#connection = new AbortController();
-
-    const { signal: ended } = this.#connection;
-
-    this.#surface.set(Surfaces.create(this.engine, this.#id, ended));
-    this.#chrome.set(latest<Partial<Record<string, string>>>(ResolvedColors.observe(this.renderRoot as ShadowRoot, AxisChartElement.#CHROME, { signal: ended }), {}));
-    void this.updateComplete.then(() => this.#size.set(latest(elementSize(this.plot, { signal: ended, box: 'content-box' }), { width: 0, height: 0 })));
+    this.#surface.set(Surfaces.create(this.engine, this.#id, this.#connection.signal));
     this.updateEffect(() => this.#surface.get()?.draw(this.#scene.get(), this.#colors.get()));
   }
 
@@ -218,7 +190,7 @@ export abstract class AxisChartElement extends SignalLitElement {
       <div
         class="chart ${scene.orientation}"
         role="figure"
-        aria-label=${this.#label.get() ?? nothing}
+        aria-label=${this.label ?? nothing}
         style=${styleMap({ '--tpc-c-count': String(Math.max(1, scene.categories.length)) })}
       >
         ${scene.legend.length > 0

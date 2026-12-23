@@ -1,10 +1,12 @@
 import { signal } from '@lit-labs/signals';
+import { ObserveController } from '@telperion/lit-kit/observe-controller';
+import { signalProperty } from '@telperion/lit-kit/signal-property';
 import { css, ReactiveElement } from 'lit';
 import { property } from 'lit/decorators.js';
+import { from, map } from 'rxjs';
 
 import { define } from '../utils/define';
 import { ResolvedColors } from '../utils/resolved-colors';
-import { latest, type Readable } from '../utils/latest';
 import { type ChartValue, formatValues, parseValues } from './values';
 
 declare global {
@@ -34,20 +36,16 @@ export class SeriesElement extends ReactiveElement {
     }
   `;
 
-  readonly #name = signal('');
   readonly #key = signal<string | null>(null);
-  readonly #values = signal<readonly ChartValue[]>([]);
-  readonly #color = signal<Readable<string>>({ get: () => 'transparent' });
-  #connection?: AbortController;
+  readonly #color = new ObserveController(
+    this,
+    signal => from(ResolvedColors.observe(this.renderRoot as ShadowRoot, ['--tpc-series-color'], { signal })).pipe(map(values => values['--tpc-series-color'])),
+    'transparent',
+  );
 
   /** The name in the legend, the tooltip and the focus label */
-  @property()
-  get name(): string {
-    return this.#name.get();
-  }
-  set name(value: string | null | undefined) {
-    this.#name.set(value ?? '');
-  }
+  @signalProperty<string>({ normalize: value => value ?? '' })
+  name: string = '';
 
   /** A stable identity. Default: `name` */
   @property()
@@ -59,35 +57,12 @@ export class SeriesElement extends ReactiveElement {
   }
 
   /** One value per category, `null` for a gap; replace the array to change it, never mutate it */
-  @property({ attribute: 'values', converter: { fromAttribute: parseValues, toAttribute: formatValues } })
-  get values(): readonly ChartValue[] {
-    return this.#values.get();
-  }
-  set values(value: readonly ChartValue[] | null | undefined) {
-    this.#values.set(value ?? []);
-  }
+  @signalProperty<readonly ChartValue[]>({ attribute: 'values', converter: { fromAttribute: parseValues, toAttribute: formatValues }, normalize: value => value ?? [] })
+  values: readonly ChartValue[] = [];
 
   /** The resolved `--tpc-series-color` (e.g. `oklab(…)`), following theme and `color-scheme` changes */
   get color(): string {
-    return this.#color.get().get();
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.#connection = new AbortController();
-
-    const colors = ResolvedColors.observe(this.renderRoot as ShadowRoot, ['--tpc-series-color'], { signal: this.#connection.signal });
-
-    this.#color.set(latest(SeriesElement.#pick(colors), 'transparent'));
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.#connection?.abort();
-  }
-
-  static async *#pick(values: AsyncIterable<Readonly<Record<'--tpc-series-color', string>>>): AsyncGenerator<string> {
-    for await (const value of values) yield value['--tpc-series-color'];
+    return this.#color.get();
   }
 }
 

@@ -2,7 +2,7 @@
 
 # @telperion/lit-kit
 
-Building blocks for Lit elements that keep their state in signals: a LitElement that updates when a signal changes and can be extended from a published library, and a controller that follows an Observable or an async iterable while the element is connected and holds its latest value as a signal
+Building blocks for Lit elements that keep their state in signals: a LitElement (or any element class) that updates when a signal changes and can be extended from a published library, a property decorator that holds its value in a signal, and a controller that follows an Observable or an async iterable while the element is connected and holds its latest value as a signal
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/lit-kit
 
@@ -14,6 +14,16 @@ Keywords: lit, lit-element, web components, custom elements, signals, reactive c
 
 ## `@telperion/lit-kit/signal-lit-element`
 
+- `SignalLitElement` *class* — A `LitElement` that updates when a signal read in its `render` changes, and runs signal effects.
+
+## `@telperion/lit-kit/signal-property`
+
+- `signalProperty` *function* — Lit's `@property()` with its value in a signal, so that `computed`, effects and other elements follow it:
+- `SignalPropertyOptions` *interface* — Lit's property options, and how a written value is stored
+
+## `@telperion/lit-kit/with-signals`
+
 - `SignalEffectOptions` *interface* — When an effect runs, and who disposes it
-- `SignalEffects` *interface* — What `SignalWatcher` adds to an element
-- `SignalLitElement` *const* — A `LitElement` that updates when a signal read in its `render` changes, and runs signal effects.
+- `SignalEffects` *interface* — What {@link withSignals} adds to an element
+- `withSignals` *function* — Makes an element class update when a signal read during its update changes, and gives it signal effects.
+- `WithSignals` *type* — `Base` with {@link SignalEffects}; statics and the constructor's parameters stay
