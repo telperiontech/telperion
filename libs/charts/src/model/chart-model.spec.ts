@@ -12,6 +12,17 @@ describe('ChartModels', () => {
     expect(model.series[0]?.values).toEqual([9800, null]);
   });
 
+  it('knows when every value is whole: counts, or whole major units', () => {
+    const whole = (values: (number | null)[], currency?: string) =>
+      ChartModels.from({ categories, series: [{ key: 's', name: 'S', values }], currency }).whole;
+
+    expect(whole([0, 2])).toBe(true);
+    expect(whole([1, null])).toBe(true);
+    expect(whole([1, 2.5])).toBe(false);
+    expect(whole([200, 300], 'EUR')).toBe(true);
+    expect(whole([250, 300], 'EUR')).toBe(false);
+  });
+
   it('draws at most eight series', () => {
     const series = Array.from({ length: 9 }, (_, index) => ({ key: `s${index}`, name: `S${index}`, values: [1, 2] }));
 

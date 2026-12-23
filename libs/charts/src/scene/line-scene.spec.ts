@@ -13,6 +13,12 @@ describe('LineScene', () => {
     expect(line?.type === 'line' && Number.isNaN(line.points[3])).toBe(true);
   });
 
+  it('keeps ticks whole for counts', () => {
+    const counts = ChartModels.from({ categories, series: [{ key: 'started', name: 'Started', values: [0, 2, 1, 0] }] });
+
+    expect(LineScene.build(counts, { width: 400, height: 100 }, false).ticks.map(({ value }) => value)).toEqual([0, 1, 2]);
+  });
+
   it('marks the last point', () => {
     const dots = LineScene.build(model, { width: 400, height: 100 }, false).marks.filter(mark => mark.type === 'dot');
 

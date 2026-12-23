@@ -21,6 +21,8 @@ export interface ChartModel {
   readonly series: readonly ModelSeries[];
   readonly format: ValueFormat;
   readonly stacked: boolean;
+  /** Every value is a whole number (counts, in major units): the value axis then has whole ticks only */
+  readonly whole: boolean;
 }
 
 /** The raw inputs of {@link ChartModel.from}: what the children and attributes hold */
@@ -35,16 +37,18 @@ export class ChartModels {
   /** The model: values in major units, padded or cut to one per category, at most eight series */
   static from({ categories, series, stacked = false, ...format }: ChartInputs): ChartModel {
     const values = new ValueFormat(format);
+    const drawn = series.slice(0, ChartModels.MAX_SERIES).map(({ key, name, values: raw }) => ({
+      key,
+      name,
+      values: categories.map((_, index) => ChartModels.#major(raw[index] ?? null, values)),
+    }));
 
     return {
       categories,
-      series: series.slice(0, ChartModels.MAX_SERIES).map(({ key, name, values: raw }) => ({
-        key,
-        name,
-        values: categories.map((_, index) => ChartModels.#major(raw[index] ?? null, values)),
-      })),
+      series: drawn,
       format: values,
       stacked,
+      whole: drawn.every(({ values }) => values.every(value => value === null || Number.isInteger(value))),
     };
   }
 

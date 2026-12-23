@@ -22,6 +22,11 @@ axis with `niceCeil`, a tooltip on hover and focus). This library generalises it
   The series-colour check is charts' own (`@telperion/charts/colors`, §9); `@telperion/palette` is not a dependency.
 - One entry point per element, plus `/scene` (the pure scene builders: no DOM, safe in Node and in a worker) and
   `/colors` (the series-colour check, no DOM).
+- The published `sideEffects` lists the root entry point, the element entry points (`/columns`, `/line`, …),
+  every `*-element` module and the canvas worker. An entry point left off it is side-effect free to a bundler, and
+  esbuild drops a bare `import '@telperion/charts/line'` without ever reaching `line-element`. A spec bundles each
+  entry point with esbuild and those patterns, and checks which elements it defines (`/scene` and `/colors`:
+  none, and no code at all).
 
 ## 2. Elements
 
@@ -143,6 +148,10 @@ type Mark =
 - Text never appears in the scene: axis labels, legend and tooltip are HTML, in text colours.
 - Built with `d3-scale` (`scaleLinear().nice()`, `scaleBand()`): the value domain always includes 0 and ends on a
   round number in **major units**. Lines go through `d3-shape`'s `line()` in both engines.
+- When every value is whole (`model.whole`: counts, or money in whole major units), the value axis keeps whole
+  ticks only, so a count from 0 to 2 reads 0, 1, 2 rather than 0, 0.5, 1, 1.5, 2. It is derived from the data, not
+  an attribute: a fractional tick is never right for whole values, and a chart with one fractional value keeps
+  d3's ticks.
 - Bars carry their data end (`end`), which gets the 4px radius; the baseline end stays square. Bars are at most
   24px wide, with a 2px surface gap between neighbours. Lines are 2px.
 
@@ -337,7 +346,23 @@ builders also in plain Vitest.
 
 **Later:** a time axis and live data; animation between scenes; stacked areas; reference lines and annotations;
 direct labels at line ends; texture fill for forced colours and print; a custom tooltip template; building the
-scene in the worker; Declarative Shadow DOM for SSR; legend toggling, zoom and brush; a docs app with live demos.
+scene in the worker; Declarative Shadow DOM for SSR; legend toggling, zoom and brush; a docs app with live demos;
+a table view (below).
+
+### Proposal: an optional table view
+
+Products that drew their own charts often put a "Show as a table" `<details>` under each one, for people who want
+the exact numbers, for copying, and for print. The model already holds everything a table needs (categories,
+series names, full values through `model.format.full`), so the chart could render it without new data:
+
+- An opt-in `table` attribute on the axis charts adds a `<details>` after the plot, with a `<summary>` ("Show as
+  a table", overridable through a `table-label` attribute or a `table-summary` slot for translations) and a
+  `<table>`: one row per category (its long label as the row header), one column per series, values in full,
+  gaps as "–". The same text `ChartModels.describe` reads out, laid out as a grid.
+- It is HTML in the shadow root, in text colours, styled through parts (`part="table"`), and it does not change
+  the scene or either engine.
+- Not on by default: the focus targets already give every value to keyboard and screen-reader users, so the table
+  is a convenience, not the accessible path.
 
 ## 11. Open questions
 

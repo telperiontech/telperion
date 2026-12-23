@@ -103,6 +103,10 @@ the series when others come and go.
 At most eight series are drawn: a ninth has no colour that stays distinguishable. Fold the rest into "Other" or
 split the chart.
 
+The value axis starts at zero and ends on a round number. When every value is a whole number (counts, or money
+in whole major units), its ticks are whole too: subscriptions started per month, 0 to 2, get 0, 1 and 2, never
+0.5 or 1.5.
+
 ### `<tpc-sparkline>`
 
 A word-sized trend for a table cell or a stat tile: no axes, legend or tooltip; the last point marked. Its
@@ -223,6 +227,10 @@ on their own. Where a canvas cannot be handed to a worker, the chart draws with 
 | `@telperion/charts/meter` | `<tpc-meter>` |
 | `@telperion/charts/scene` | the pure scene builders and the model (no DOM), for tests and custom engines |
 | `@telperion/charts/colors` | `chartColorProblems` and `CHART_COLOR_LIMITS`, to check series colours in tests (no DOM) |
+
+The entry points that define elements are listed in the package's `sideEffects`, so bundlers that tree-shake
+(esbuild and Angular's builder, Rollup, webpack) keep a bare `import '@telperion/charts/line'`. `/scene` and
+`/colors` stay side-effect free.
 
 ## Browser support
 
