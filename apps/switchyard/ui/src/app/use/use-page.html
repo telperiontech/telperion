@@ -1,0 +1,80 @@
+<div class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+  <header>
+    <h1 class="text-xl font-semibold">Use</h1>
+    @if (report(); as report) {
+      <p class="text-sm text-neutral-600">Since <tp-date format="D MMMM, HH:mm" [attr.datetime]="report.from"></tp-date></p>
+    }
+  </header>
+  <form (tngValueChange)="choices.next($event)" aria-label="Choose the period">
+    <tui-choice-field>
+      @for (period of periods; track period.days) {
+        <label><input type="radio" name="days" [value]="period.days" [ngModel]="start" />{{ period.label }}</label>
+      }
+    </tui-choice-field>
+  </form>
+</div>
+
+<app-github-notice [sources]="sources()" />
+
+@if (report(); as numbers) {
+  @if (gaps(); as gaps) {
+    @if (gaps.kept || gaps.machines || gaps.reading) {
+      <ul class="mb-6 flex flex-col gap-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm" role="status" aria-label="What the numbers do not cover">
+        @if (gaps.kept; as date) {
+          <li>The history is kept for less than this period: the numbers begin on <tp-date format="D MMMM" [attr.datetime]="date"></tp-date>.</li>
+        }
+        @if (gaps.machines; as date) {
+          <li>The machines were first recorded on <tp-date format="D MMMM, HH:mm" [attr.datetime]="date"></tp-date>. Their use is of the time since then.</li>
+        }
+        @if (gaps.reading; as day) {
+          <li>
+            Old runs are still being read, the newest first. It is at <tp-date format="D MMMM" time-zone="UTC" [attr.datetime]="day"></tp-date>: jobs from before are
+            missing.
+          </li>
+        }
+      </ul>
+    }
+  }
+  <div class="flex flex-col gap-8 transition-opacity" [class.opacity-60]="report.loading()" [attr.aria-busy]="report.loading()">
+    <dl class="flex flex-wrap gap-px overflow-hidden rounded-lg border border-neutral-120 bg-neutral-120">
+      @for (figure of totals(); track figure.label) {
+        <div class="flex-1 basis-40 bg-white px-4 py-3">
+          <dt class="text-sm text-neutral-600">{{ figure.label }}</dt>
+          <dd class="text-2xl font-semibold">{{ figure.value }}</dd>
+          <dd class="text-xs text-neutral-600">{{ figure.detail }}</dd>
+        </div>
+      }
+    </dl>
+    <section aria-labelledby="machines">
+      <h2 id="machines" class="mb-4 text-lg font-semibold">Machines</h2>
+      <app-use-table of="Machine" [rows]="numbers.places" />
+    </section>
+    @if (numbers.total.jobs) {
+      <section aria-labelledby="repos">
+        <header class="mb-4">
+          <h2 id="repos" class="text-lg font-semibold">Repos</h2>
+          <p class="text-sm text-neutral-600">The longest run time first{{ quiet() ? '. ' + quiet() + ' more had no jobs.' : '' }}</p>
+        </header>
+        @if (repos().length) {
+          <app-use-table of="Repo" [rows]="repos()" />
+        } @else {
+          <p class="text-sm text-neutral-600">No job ended in this period.</p>
+        }
+      </section>
+    }
+    <section aria-labelledby="counted" class="text-xs text-neutral-600">
+      <h2 id="counted" class="mb-1 font-medium">How this is counted</h2>
+      <ul class="flex max-w-3xl list-disc flex-col gap-1 pl-4">
+        <li>Use is the busy part of the job slots while a machine was online. It also has the jobs of repos that are not watched.</li>
+        <li>Time in which Switchyard itself did not run is not recorded, and counts neither as online nor as idle.</li>
+        @if (numbers.total.jobs) {
+          <li>Jobs count when they ended in the period, whole, without those of the machine that runs runner-route.</li>
+          <li>Wait and duration are medians. The slowest 5% took at least the time next to them.</li>
+          <li>Failed are the failed and timed out jobs, of all but the cancelled and skipped ones.</li>
+        }
+      </ul>
+    </section>
+  </div>
+} @else {
+  <p class="text-sm text-neutral-600" role="status">{{ report.error() ? 'The numbers could not be read. Trying again in a minute.' : 'Loading…' }}</p>
+}

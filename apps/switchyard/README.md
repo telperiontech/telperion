@@ -2,10 +2,10 @@
 
 A small self-hosted panel for people who run GitHub Actions jobs on a few machines of their own. It
 shows which machine is up, how full it is, which jobs run on it, what waits for a runner and what
-ran before, live. It also serves the machine status that [`runner-route`](../../actions/runner-route) routes jobs by. See the
+ran before, live, and how well the machines were used over 1, 7 or 30 days. It also serves the machine status that [`runner-route`](../../actions/runner-route) routes jobs by. See the
 [design](DESIGN.md) and the [roadmap](ROADMAP.md).
 
-**Status: phase 2 (machines and jobs).** How well the machines are used over time is the next phase.
+**Status:** machines, jobs and their use are built. Next, `runner-route` reads its status from here.
 
 There are two programs, released together under one tag:
 
@@ -118,6 +118,24 @@ hours, depending on the number of runs. The page works meanwhile and says how fa
   installed on.
 - Archived repos are not read. If a repo has more than 1,000 runs in one day, the history has only
   1,000 of them.
+
+### Use
+
+The **Use** page has the numbers of the last 1, 7 or 30 days, for each machine and each repo:
+
+| Number | Meaning |
+| --- | --- |
+| Use | The busy part of the job slots while the machine was online, also with jobs of repos that are not watched |
+| Jobs | Those that ended in the period, and how long they ran in all |
+| Wait, Duration | Until a runner took the job, and from then to its end: the median, and the time from which on the slowest 5% begin |
+| Failed | Failed and timed out jobs, of all but the cancelled and skipped ones |
+
+- The jobs of the `role: router` machine are left out.
+- Offline time does not lower the use. Time in which Switchyard did not run is not recorded, and
+  counts neither as online nor as idle.
+- The use begins with Switchyard's first start: only jobs can be read from before. The page says so
+  while its history is younger than the period, or `history_days` shorter.
+- Without `github` there is only the use of the machines.
 
 ### Settings
 
@@ -253,7 +271,7 @@ pnpm nx run switchyard:test        # UI build, go vet, go test, contract test
 pnpm nx run switchyard:build       # the image
 pnpm nx run switchyard:demo        # the image in demo mode, admin on http://localhost:10508
 pnpm nx run switchyard-ui:serve    # UI dev server on http://localhost:10507, API from the demo
-pnpm nx run switchyard:rss-check   # a minute of reports and jobs; fails above 64 MB
+pnpm nx run switchyard:rss-check   # a minute with a busy month of history; fails above 64 MB
 pnpm nx run switchyard:agents      # the agent for every system, in dist/agents
 ```
 

@@ -32,17 +32,6 @@ var scripts = map[string][]machines.Report{
 // Step is the time between two reports of a demo machine.
 const Step = 5 * time.Second
 
-// Past gives the machines a time before the demo's start.
-func Past(now time.Time) map[string]machines.Past {
-	return map[string]machines.Past{
-		"desktop":   {Since: now.Add(-52 * time.Hour), LastSeen: now},
-		"laptop":    {Since: now.Add(-35 * time.Minute), LastSeen: now},
-		"build-box": {Since: now.Add(-9 * 24 * time.Hour), LastSeen: now},
-		"attic":     {Since: now.Add(-4 * time.Hour), LastSeen: now},
-		"old-mini":  {Since: now.Add(-80 * time.Hour), LastSeen: now.Add(-3 * time.Hour)},
-	}
-}
-
 // Run reports the machines to reg, and moves the jobs along, until ctx ends.
 func Run(ctx context.Context, reg *machines.Registry, d *Jobs, version string, log *slog.Logger) {
 	t := time.NewTicker(Step)

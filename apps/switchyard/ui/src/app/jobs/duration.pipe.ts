@@ -11,7 +11,11 @@ export class DurationPipe implements PipeTransform {
   ];
 
   transform(from: string, to: string): string {
-    const seconds = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000));
+    return DurationPipe.words(Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000)));
+  }
+
+  /** Whole seconds in their two largest units. */
+  static words(seconds: number): string {
     const parts = DurationPipe.UNITS.map(unit => ({ ...unit, amount: Math.floor(seconds / unit.seconds) % unit.of }));
     const largest = parts.findIndex(part => part.amount > 0);
 

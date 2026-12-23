@@ -29,15 +29,19 @@ export class App {
     { initialValue: false },
   );
 
-  protected readonly pages = [
-    { path: '/', label: 'Now' },
-    { path: '/history', label: 'History' },
-  ];
-
   readonly #info = httpResource<ServerInfo>(() => (this.loggedIn() ? '/api/version' : undefined));
 
   /** The server behind this page; null before the login, as the API needs a session. */
   protected readonly info = computed(() => (this.#info.hasValue() ? this.#info.value() : null));
+
+  /** The history is of jobs; the other pages have the machines to show, too. */
+  protected readonly pages = computed(() =>
+    [
+      { path: '/', label: 'Now', shown: true },
+      { path: '/history', label: 'History', shown: this.info()?.jobs },
+      { path: '/use', label: 'Use', shown: true },
+    ].filter(page => page.shown),
+  );
 
   protected readonly logout = actionSignal({
     request: (_: void, { http }) => http.post('/api/logout', null).pipe(switchMap(() => this.#router.navigate(['/login']))),

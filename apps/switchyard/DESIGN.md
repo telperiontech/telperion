@@ -5,8 +5,8 @@ their own. It shows what runs where right now, what waits, and how well the mach
 also gives [`runner-route`](../../actions/runner-route) the machine status it routes by. In a
 railway switchyard, trains are sorted onto the right track; the name is a working name.
 
-This is the design plan. Phases 1 (machines) and 2 (jobs from GitHub) are built, the use page and the
-switch of `runner-route` are not; the [roadmap](ROADMAP.md) lists the phases.
+This is the design plan. Phases 1 (machines) and 2 (jobs from GitHub) are released, and the use page
+of phase 3 is built; the switch of `runner-route` is not. The [roadmap](ROADMAP.md) lists the phases.
 
 ## Why another runner dashboard
 
@@ -245,6 +245,25 @@ nor offline, without a row and without a `_online` sample, so a restart looks li
 | Use | busy slot-time ÷ available slot-time (`capacity` while online), from `machine_states` |
 | Failure rate | `failure` and `timed_out` ÷ finished jobs, without cancelled and skipped |
 
+Over 1, 7 or 30 days before now, for all, per machine and per repo:
+
+- **Jobs count whole, in the period in which they ended.** One that began before it is in it with its
+  full wait and duration. Wait and duration are of the jobs that a runner took. "The slowest 5%" is
+  the time at which they begin; with fewer than 20 jobs that is the slowest one.
+- **Machine states count with their part inside the period.** The current state lasts until now.
+- **Time without a row is unknown,** neither available nor idle: the server did not run, or the
+  machine was not known yet. Offline time is known, but has no slots. The page says how much of the
+  known time a machine was online.
+- **Use is not capped.** It is above 100% when an autoscaler's limit is lowered while jobs run.
+- Jobs on GitHub-hosted or unknown machines, and those that never got a runner, have rows of their
+  own below the machines, without use. A machine that is no longer in the config has none; its jobs
+  are on an unknown machine.
+- **The page says what is missing:** a history that is kept for less than the period, machines first
+  recorded within it, and old runs that are still being read.
+
+The states are summed up in SQL and the jobs read one by one, so a month never is in memory as a
+whole.
+
 Jobs of `runner-route` itself are short and would hide the rest. The route runner is declared as a
 machine with `role: router`: it needs no agent, and its jobs are left out of the totals.
 
@@ -259,7 +278,8 @@ SSE. Tailwind v4 with a `@telperion/palette` theme, `@telperion/ng-pack` (`fetch
    jobs with their age. Below: the queue, longest wait first, with the labels each job waits for.
    Then GitHub-hosted and unknown-machine jobs, if any.
 2. **History.** Finished jobs, filtered by repo, machine and result; each links to GitHub.
-3. **Use.** Per machine and per repo over 1, 7 or 30 days: jobs, minutes, use, wait, failure rate.
+3. **Use.** Per machine and per repo over 1, 7 or 30 days: use, jobs and how long they ran, wait,
+   duration, failure rate. Read again every minute. Without `github` it has the machines' use only.
 
 If GitHub cannot be reached, the page says how old the job data is and keeps showing the machines.
 
@@ -295,7 +315,7 @@ apps/switchyard/
   internal/jobs       the unfinished jobs, in memory
   internal/match      job labels → machine
   internal/notify     tells the event streams that something changed
-  internal/stats      the numbers above (phase 3)
+  internal/stats      the numbers above
   internal/config     YAML
   internal/store      SQLite, migrations
   internal/api        JSON API, SSE
@@ -305,6 +325,7 @@ apps/switchyard/
   ui/                 Angular app (Nx project switchyard-ui)
   test/contract       the real runner-route against the status answers
   test/fakegithub     serves githubtest to a running server
+  test/fakehistory    a busy month in a database, for the memory check
   test/rss            memory check
   examples/           compose file, config, agent as a service
 ```
