@@ -15,12 +15,14 @@ import (
 type AdminOptions struct {
 	Registry *machines.Registry
 	Jobs     *jobs.Board // nil without a github section in the config
-	History  History     // with Jobs
-	Auth     *session.Auth
-	UI       http.Handler
-	Log      *slog.Logger
-	Version  string
-	Demo     bool // the machines are made up; the UI says so
+	History  History
+	// HistoryDays is how long the history is kept.
+	HistoryDays int
+	Auth        *session.Auth
+	UI          http.Handler
+	Log         *slog.Logger
+	Version     string
+	Demo        bool // the machines are made up; the UI says so
 }
 
 // NewAdmin builds the admin listener: the JSON API and SSE stream under /api
@@ -33,6 +35,7 @@ func NewAdmin(o AdminOptions) http.Handler {
 	api.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"version": o.Version, "demo": o.Demo, "jobs": o.Jobs != nil})
 	})
+	api.HandleFunc("GET /api/use", o.use)
 	if o.Jobs != nil {
 		api.HandleFunc("GET /api/jobs", o.history)
 		api.HandleFunc("GET /api/jobs/filters", o.filters)

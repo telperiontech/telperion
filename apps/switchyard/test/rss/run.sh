@@ -2,8 +2,10 @@
 # Switchyard's memory check: runs the image with two machines that report every
 # 2 s (their state changes each time, so the history is written too), one open
 # event stream, and a made-up GitHub (test/fakegithub) with 15 repos, whose last
-# 30 days are read meanwhile and where jobs come and go. It fails when the RSS
-# ever exceeds LIMIT_MB, or when a report or the jobs are missing.
+# 30 days are read meanwhile and where jobs come and go. The database starts with a
+# busy month (test/fakehistory), and the use page's 30 days are asked for all the
+# time. It fails when the RSS ever exceeds LIMIT_MB, or when a report, the jobs
+# or the numbers are missing.
 #
 #   bash test/rss/run.sh                 (from apps/switchyard; builds the image)
 #   BUILD=0 IMAGE=ghcr.io/telperiontech/switchyard:x bash test/rss/run.sh
@@ -32,6 +34,7 @@ config=$(mktemp test/rss/config.XXXXXX) # a relative path: Git Bash and Docker n
 cleanup() {
   [ -z "$stream" ] || kill "$stream" 2>/dev/null || true
   docker rm -fv "$name" "$name-github" >/dev/null 2>&1 || true
+  docker volume rm "$name" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
   rm -f "$config"
 }
@@ -47,13 +50,15 @@ chmod 644 "$config"
 GITHUB_KEY=$(openssl genrsa 2048 2>/dev/null) # nobody else knows this key
 export GITHUB_KEY
 
-docker create --name "$name" --network "$name" \
+docker create --name "$name" --network "$name" -v "$name:/data" \
   -e GITHUB_KEY -e SWITCHYARD_GITHUB_API="http://$name-github:7900" \
   -p "127.0.0.1:$PORT:7800" -p "127.0.0.1:$((PORT + 1)):7801" -p "127.0.0.1:$((PORT + 2)):7802" \
   -e SWITCHYARD_CONFIG=/switchyard.yaml -e SWITCHYARD_ADMIN_PASSWORD="$password" \
   -e LAPTOP_TOKEN=rss-check-token-of-the-laptop -e DESKTOP_TOKEN=rss-check-token-of-the-desktop \
   "$IMAGE" >/dev/null
 docker cp "$config" "$name:/switchyard.yaml" >/dev/null
+# The volume has the image's owner since the server's container was created.
+docker run --rm -v "$name:/data" --entrypoint /fakehistory "$GITHUB_IMAGE" /data/switchyard.db
 docker start "$name" >/dev/null
 curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$((PORT + 2))/healthz" >/dev/null 2>&1 ||
   { echo "FAIL: the server does not answer"; docker logs "$name"; exit 1; }
@@ -72,6 +77,7 @@ echo "sampling RSS for ${DURATION}s (limit ${LIMIT_MB} MB)"
 for ((t = STEP; t <= DURATION; t += STEP)); do
   report laptop $((t / STEP % 9))
   report desktop $((t / STEP % 5))
+  use=$(curl -fsS -w ' %{time_total}' -u "admin:$password" "http://127.0.0.1:$((PORT + 1))/api/use?days=30")
   sleep "$STEP"
   kb=$(rss_kb)
   ((kb > max_kb)) && max_kb=$kb
@@ -79,6 +85,7 @@ done
 
 jobs=$(curl -fsS -u "admin:$password" "http://127.0.0.1:$((PORT + 1))/api/jobs?pageSize=1")
 echo "GitHub requests by answer: $(curl -fsS "http://127.0.0.1:$((PORT + 3))/requests"), finished jobs: $(grep -o '"total":[0-9]*' <<<"$jobs")"
+echo "30 days of use, the last answer: $(grep -o '"finished":[0-9]*' <<<"$use" | head -n 1), in ${use##* } s"
 status=$(curl -fsS "http://127.0.0.1:$((PORT + 2))/status/laptop.json")
 docker logs "$name" 2>&1 | grep -E "level=(WARN|ERROR)" | tail -n 10 || true
 awk -v f="$(rss_kb)" -v m="$max_kb" -v l="$LIMIT_MB" -v a="$(uname -m)" \
@@ -87,4 +94,5 @@ awk -v f="$(rss_kb)" -v m="$max_kb" -v l="$LIMIT_MB" -v a="$(uname -m)" \
 [ "$max_kb" -gt 0 ] && [ "$max_kb" -lt $((LIMIT_MB * 1024)) ] || { echo "FAIL: RSS above ${LIMIT_MB} MB, or not measured"; exit 1; }
 grep -q '"capacity":8' <<<"$status" || { echo "FAIL: the last report is not in the status: $status"; exit 1; }
 grep -q '"total":[1-9]' <<<"$jobs" || { echo "FAIL: no jobs were read: $jobs"; exit 1; }
+grep -q '"finished":[1-9][0-9]\{4\}' <<<"$use" || { echo "FAIL: the use of 30 days lacks the jobs: $use"; exit 1; }
 echo PASS

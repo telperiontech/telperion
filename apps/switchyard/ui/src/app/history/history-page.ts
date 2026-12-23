@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import '@telperion/elements/date';
+import '@telperion/elements/duration';
 import '@telperion/elements/icon';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
 import { ValueChangeDirective } from '@telperion/ng-pack/forms';
@@ -11,7 +12,6 @@ import { filter, skip } from 'rxjs';
 
 import { JobFilters, JobPage } from '../core/api';
 import { Live } from '../core/live';
-import { DurationPipe } from '../jobs/duration.pipe';
 import { JobTitle } from '../jobs/job-title';
 import { PlacePipe } from '../jobs/place.pipe';
 import { GitHubNotice } from '../now/github-notice';
@@ -27,7 +27,7 @@ interface HistoryFilters {
 /** Finished jobs, the last one first. The list is read again when another job ends. */
 @Component({
   selector: 'app-history-page',
-  imports: [DurationPipe, FieldModule, GitHubNotice, JobTitle, PagerComponent, PlacePipe, ResultPipe, ValueChangeDirective],
+  imports: [FieldModule, GitHubNotice, JobTitle, PagerComponent, PlacePipe, ResultPipe, ValueChangeDirective],
   providers: [Live],
   templateUrl: './history-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

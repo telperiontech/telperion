@@ -87,10 +87,15 @@ func openDemo(ctx context.Context, log *slog.Logger) (source, error) {
 		st.Close()
 		return source{}, err
 	}
+	past, err := st.Past(ctx)
+	if err != nil {
+		st.Close()
+		return source{}, err
+	}
 	return source{
 		config: config.Config{HistoryDays: demo.PastDays}, store: st, board: made.Board, wake: func() {},
 		machines: machines.Options{
-			Names: demo.Names(), Past: demo.Past(now),
+			Names: demo.Names(), Past: past,
 			Started: now.Add(-2 * machines.OfflineAfter), // its silent machine is offline at once
 		},
 		feed: func(ctx context.Context, reg *machines.Registry) { demo.Run(ctx, reg, made, version, log) },

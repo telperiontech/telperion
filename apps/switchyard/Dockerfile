@@ -46,13 +46,13 @@ COPY internal ./internal
 COPY test ./test
 COPY examples ./examples
 
-# A made-up GitHub for the memory check (test/rss):
+# A made-up GitHub, and a made-up month of history, for the memory check (test/rss):
 #   docker build --build-context workspace=../.. --target fake-github .
 FROM src AS fake-github-build
-RUN CGO_ENABLED=0 go build -o /out/fakegithub ./test/fakegithub
+RUN CGO_ENABLED=0 go build -o /out/ ./test/fakegithub ./test/fakehistory
 
 FROM scratch AS fake-github
-COPY --from=fake-github-build /out/fakegithub /fakegithub
+COPY --from=fake-github-build /out/ /
 EXPOSE 7900
 USER 65532:65532
 ENTRYPOINT ["/fakegithub"]

@@ -1,0 +1,47 @@
+<!-- The roles are spelled out because a table that is laid out as blocks loses them. -->
+<table role="table" class="w-full text-left text-sm max-md:block" [attr.aria-label]="'Numbers by ' + of().toLowerCase()">
+  <thead role="rowgroup" class="border-b border-neutral-120 text-xs text-neutral-600 max-md:sr-only">
+    <tr role="row">
+      <th role="columnheader" scope="col" class="px-4 py-2 font-medium">{{ of() }}</th>
+      @if (timed()) {
+        <th role="columnheader" scope="col" class="w-1/4 px-4 py-2 font-medium">Use</th>
+      }
+      @for (column of columns(); track column) {
+        <th role="columnheader" scope="col" class="px-4 py-2 text-right font-medium">{{ column }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody role="rowgroup" class="divide-y divide-neutral-120 max-md:block">
+    @for (row of view(); track row.name) {
+      <tr role="row" class="align-top max-md:grid max-md:grid-cols-2 max-md:gap-x-6 max-md:gap-y-3 max-md:px-4 max-md:py-4">
+        <th role="rowheader" scope="row" class="font-medium wrap-anywhere max-md:col-span-2 md:px-4 md:py-3">
+          {{ row.name }}
+          @if (row.hint) {
+            <span class="block text-xs font-normal text-neutral-600">{{ row.hint }}</span>
+          }
+        </th>
+        @if (timed()) {
+          <td role="cell" class="max-md:col-span-2 md:px-4 md:py-3" [class.max-md:hidden]="!row.use">
+            @if (row.use; as use) {
+              <span aria-hidden="true" class="text-xs text-neutral-600 md:hidden">{{ use.label }}</span>
+              <span class="flex items-center gap-3">
+                <app-use-bar class="min-w-0 flex-1" [filled]="use.filled" />
+                <span class="w-12 shrink-0 text-right tabular-nums">{{ use.value }}</span>
+              </span>
+              <span class="block text-xs text-neutral-600">{{ use.detail }}</span>
+            } @else {
+              <span class="text-neutral-600" title="Its job slots are not known.">–</span>
+            }
+          </td>
+        }
+        @for (figure of row.jobs; track figure.label) {
+          <td role="cell" class="tabular-nums md:px-4 md:py-3 md:text-right">
+            <span aria-hidden="true" class="block text-xs text-neutral-600 md:hidden">{{ figure.label }}</span>
+            {{ figure.value }}
+            <span class="block text-xs text-neutral-600 md:whitespace-nowrap">{{ figure.detail }}</span>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

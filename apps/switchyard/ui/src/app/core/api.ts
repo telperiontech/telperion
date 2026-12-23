@@ -80,6 +80,56 @@ export interface JobFilters {
   machines: string[];
 }
 
+/** GET /api/use: how a period went. All durations are in seconds. */
+export interface UseReport {
+  from: string;
+  to: string;
+  /** How far back the history is kept, which can be less than the period. */
+  keptFrom: string;
+  total: UseRow;
+  /** Every machine, then `hosted`, `unknown` and `''` (never got a runner) if they had jobs. */
+  places: UseRow[];
+  repos: UseRow[];
+}
+
+/** The numbers of one machine or repo, or of all. */
+export interface UseRow {
+  name: string;
+  /** Only of machines that report. */
+  time?: MachineTime;
+  /** Absent when the server reads no jobs. */
+  jobs?: JobNumbers;
+}
+
+export interface MachineTime {
+  /** The start of the machine's history; absent when it never reported. */
+  since?: string;
+  /** While the server ran and knew the machine's state. */
+  known: number;
+  online: number;
+  /** Slot-seconds: the busy ones, and all while it was online. */
+  busy: number;
+  slots: number;
+}
+
+export interface JobNumbers {
+  finished: number;
+  /** The durations of all added up. */
+  seconds: number;
+  /** Absent when no job got a runner, as the duration. */
+  wait?: Spread;
+  duration?: Spread;
+  /** Of `judged`, the finished jobs that were not cancelled or skipped. */
+  failed: number;
+  judged: number;
+}
+
+export interface Spread {
+  median: number;
+  /** Where the slowest 5% begin. */
+  slowest: number;
+}
+
 /** GET /api/version. */
 export interface ServerInfo {
   version: string;

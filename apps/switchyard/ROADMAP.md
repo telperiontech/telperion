@@ -14,7 +14,7 @@ setup before the next begins. Phases 0-2 are the first useful product.
 
 ## Phase 1 (0.1): machines
 
-Built, not released yet.
+Released as 0.1.0, together with phase 2.
 
 - `switchyard-agent` with runscaler and power; binaries for macOS, Linux and Windows.
 - YAML config, reports, `machine_states`, `/status/<machine>.json`, `/metrics`.
@@ -26,7 +26,7 @@ Value: which machine is up, and how full it is.
 
 ## Phase 2 (0.2): jobs
 
-Built and tested against a made-up GitHub, not released yet.
+Released as 0.1.0, together with phase 1.
 
 - Collector, first read of 30 days, label matching.
 - UI: running jobs on the cards, the queue, history. Demo mode gets made-up jobs.
@@ -42,7 +42,9 @@ Value: what runs where, what waits.
 
 ## Phase 3 (0.3): use, and the switch of runner-route
 
-- The use page.
+- The use page. **Built,** not released yet. **Measured** with a history of 50,000 jobs and 86,000
+  machine states: 30 days take 0.2 s, and the server stays below 28 MB RSS while they are asked for
+  every 2 s.
 - `runner-route` reads its status from Switchyard. The old status endpoints stay for two weeks as
   the way back: only `status.url` changes.
 - **Check:** stop Switchyard, start a job, and see that the fallback is what the design says.

@@ -26,6 +26,12 @@ const (
 	TimedOut = "timed_out"
 )
 
+// The conclusions that say nothing about the job itself.
+const (
+	Cancelled = "cancelled"
+	Skipped   = "skipped"
+)
+
 // Stale is the conclusion of a job GitHub never finished although its run is over.
 const Stale = "stale"
 

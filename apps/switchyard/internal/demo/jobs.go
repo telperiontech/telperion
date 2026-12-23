@@ -53,9 +53,6 @@ type Jobs struct {
 	last  int64 // job id
 }
 
-// PastDays is how far the made-up history reaches back.
-const PastDays = 14
-
 // NewJobs fills st with a history and returns the jobs of the demo.
 func NewJobs(ctx context.Context, st *store.Store, now time.Time) (*Jobs, error) {
 	d := &Jobs{store: st, rand: rand.New(rand.NewPCG(1, 2)), last: 9000}
@@ -65,16 +62,7 @@ func NewJobs(ctx context.Context, st *store.Store, now time.Time) (*Jobs, error)
 		}
 	}
 	d.Board = jobs.NewBoard(Places(), d.sources(now), nil, now)
-	var past []jobs.Job
-	places := []string{"desktop", "desktop", "desktop", "build-box", "build-box", "laptop", match.Hosted, match.Unknown}
-	for at := now.AddDate(0, 0, -PastDays); at.Before(now.Add(-time.Hour)); at = at.Add(time.Duration(5+d.rand.IntN(70)) * time.Minute) {
-		j := d.queue(places[d.rand.IntN(len(places))], at)
-		d.start(&j, at.Add(time.Duration(3+d.rand.IntN(200))*time.Second))
-		d.end(&j, j.Started.Add(time.Duration(d.length(j))))
-		past = append(past, j)
-	}
-	_, err := st.SaveJobs(ctx, past)
-	return d, err
+	return d, d.makePast(ctx, now)
 }
 
 func (d *Jobs) sources(now time.Time) []jobs.Source {
@@ -105,8 +93,16 @@ func (d *Jobs) start(j *jobs.Job, at time.Time) {
 }
 
 func (d *Jobs) end(j *jobs.Job, at time.Time) {
-	conclusions := []string{"success", "success", "success", "success", "success", "success", "success", jobs.Failure, "cancelled", jobs.TimedOut}
-	j.Status, j.Conclusion, j.Completed = jobs.Completed, conclusions[d.rand.IntN(len(conclusions))], at
+	conclusion := "success"
+	switch n := d.rand.IntN(100); {
+	case n < 7:
+		conclusion = jobs.Failure
+	case n < 8:
+		conclusion = jobs.TimedOut
+	case n < 13:
+		conclusion = jobs.Cancelled
+	}
+	j.Status, j.Conclusion, j.Completed = jobs.Completed, conclusion, at
 }
 
 // hidden is how many of a machine's busy slots no watched repo explains.

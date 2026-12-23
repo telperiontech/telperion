@@ -62,7 +62,7 @@ func serve() error {
 	agents := httpserver.New(set.AgentsAddr, api.NewAgents(api.AgentOptions{Registry: registry, ByToken: src.config.ByToken, Log: log}))
 	internal := httpserver.New(set.InternalAddr, api.NewInternal(registry, src.board, version))
 	admin := httpserver.New(set.AdminAddr, api.NewAdmin(api.AdminOptions{
-		Registry: registry, Jobs: src.board, History: src.store, UI: web.Handler(), Log: log, Version: version, Demo: set.Demo,
+		Registry: registry, Jobs: src.board, History: src.store, HistoryDays: src.config.HistoryDays, UI: web.Handler(), Log: log, Version: version, Demo: set.Demo,
 		Auth: &session.Auth{Password: set.AdminPassword, Key: key, Cookie: "switchyard_session", AllowBasic: true},
 	}))
 	// Open SSE streams end with ctx. Otherwise they would hold up the shutdown,

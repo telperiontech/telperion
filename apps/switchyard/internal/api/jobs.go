@@ -9,6 +9,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/match"
+	"github.com/telperiontech/telperion/apps/switchyard/internal/stats"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/store"
 )
 
@@ -98,10 +99,11 @@ func (o AdminOptions) jobsNow() *JobsNow {
 	return view
 }
 
-// History reads finished jobs (internal/store).
+// History reads finished jobs, and what the numbers are worked out from
+// (internal/store).
 type History interface {
+	stats.History
 	History(ctx context.Context, q store.HistoryQuery) (page []jobs.Job, total int, err error)
-	Repos(ctx context.Context) ([]store.Repo, error)
 }
 
 // jobPage is one page of the history, in the shape @telperion/ng-pack/pagination reads.
@@ -117,8 +119,8 @@ var results = map[string][]string{
 	"":          nil,
 	"success":   {"success"},
 	"failure":   {jobs.Failure, jobs.TimedOut},
-	"cancelled": {"cancelled"},
-	"skipped":   {"skipped"},
+	"cancelled": {jobs.Cancelled},
+	"skipped":   {jobs.Skipped},
 }
 
 const (

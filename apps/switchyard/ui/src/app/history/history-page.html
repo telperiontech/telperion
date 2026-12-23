@@ -55,7 +55,9 @@
         <div class="text-right max-md:contents">
           <p><tp-date format="relative" [attr.datetime]="job.completed"></tp-date></p>
           @if (job.started && job.completed) {
-            <p class="text-xs text-neutral-600 max-md:order-3 max-md:self-end">ran {{ job.started | duration: job.completed }}, waited {{ job.created | duration: job.started }}</p>
+            <p class="text-xs text-neutral-600 max-md:order-3 max-md:self-end">
+              ran <tp-duration [since]="job.started" [until]="job.completed"></tp-duration>, waited <tp-duration [since]="job.created" [until]="job.started"></tp-duration>
+            </p>
           }
         </div>
       </li>
