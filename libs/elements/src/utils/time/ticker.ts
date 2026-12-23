@@ -6,11 +6,11 @@ interface Channel {
 }
 
 /**
- * One shared clock for every `<tp-date>`. Elements subscribe with the period
- * they need; each period gets a single timer aligned to its boundaries (e.g.
- * the start of every minute), so a page full of dates updates in sync with a
- * handful of timers. `setTimeout` is re-armed from the real clock on every
- * tick, so it never drifts the way `setInterval` does.
+ * One shared clock for every live time element (`<tp-date>`, `<tp-duration>`).
+ * Elements subscribe with the period they need; each period gets a single timer
+ * aligned to its boundaries (e.g. the start of every minute), so a page full of
+ * dates updates in sync with a handful of timers. `setTimeout` is re-armed from
+ * the real clock on every tick, so it never drifts the way `setInterval` does.
  *
  * Timers stop while the document is hidden and every subscriber is notified
  * right away when it becomes visible again.
