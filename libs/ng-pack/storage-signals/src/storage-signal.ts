@@ -16,6 +16,11 @@ const NOTHING_STORED: ReactiveStorageLookup = () => undefined!;
  * It supports standard signal operations (get, set, update) plus a delete operation to remove
  * the stored value.
  *
+ * Writes are asynchronous: right after `set`, `update` or `delete` the signal still reads the old
+ * value. Each returns a promise that resolves once the value is stored and the signal reads it, and
+ * rejects when the write failed. Wait for it before anything that reads the new value, such as a
+ * navigation to a guarded page.
+ *
  * The signal value is always `T | null | undefined` because:
  * - `null` indicates the key exists but has no value
  * - `undefined` indicates the key doesn't exist in storage
@@ -43,7 +48,34 @@ const NOTHING_STORED: ReactiveStorageLookup = () => undefined!;
  */
 export interface StorageSignal<T> extends WritableSignal<T | null | undefined> {
   /**
+   * Writes a value to storage.
+   *
+   * @param value - The value to store; `undefined` removes the key
+   * @returns A promise that resolves once the value is stored and the signal reads it. It rejects when
+   * the write failed (e.g. the storage is full), or with a `TimeoutError` when it took over a second;
+   * a write that timed out can still land later
+   *
+   * @example
+   * ```typescript
+   * readonly token = localStorageSignal<string>('auth', 'token');
+   * // `succeeded` emits when the guard of the next page can read the token, `error` has a failed write
+   * readonly signIn = actionSignal({ request: (token: string) => this.token.set(token) });
+   * ```
+   */
+  set(value: T | null | undefined): Promise<void>;
+
+  /**
+   * Writes a value made from the one the signal reads now.
+   *
+   * @param updateFn - Makes the new value from the current one
+   * @returns A promise that settles as the one of `set` does
+   */
+  update(updateFn: (value: T | null | undefined) => T | null | undefined): Promise<void>;
+
+  /**
    * Deletes the value from storage and updates the signal to undefined.
+   *
+   * @returns A promise that settles as the one of `set` does
    *
    * @remarks
    * This method removes the key-value pair from the underlying storage
@@ -62,7 +94,7 @@ export interface StorageSignal<T> extends WritableSignal<T | null | undefined> {
    * userToken.delete(); // Removes from storage, signal() returns undefined
    * ```
    */
-  delete(): void;
+  delete(): Promise<void>;
 }
 
 /**
@@ -121,11 +153,11 @@ export type StorageKeyType = string | Signal<string | undefined> | undefined;
  * const storage = new ReactiveWebLocalStorage('my-app');
  * const userSignal = storageSignal<User>(storage, 'users', 'current');
  *
- * userSignal.set({ id: 1, name: 'Alice' });
+ * await userSignal.set({ id: 1, name: 'Alice' });
  * console.log(userSignal()); // { id: 1, name: 'Alice' }
  *
- * userSignal.update(user => ({ ...user, name: 'Bob' }));
- * userSignal.delete();
+ * await userSignal.update(user => ({ ...user, name: 'Bob' }));
+ * await userSignal.delete();
  * ```
  *
  * @public
@@ -142,19 +174,19 @@ export function storageSignal<T>(
   const read = toSignal(storage.lookup(store), { initialValue: NOTHING_STORED });
   const source = computed(() => read()<T | null | undefined>(currentKey()));
 
-  function setter(value: T | null | undefined) {
-    storage.set(store, currentKey(), value);
+  function setter(value: T | null | undefined): Promise<void> {
+    return storage.set(store, currentKey(), value);
   }
 
-  function updater(updaterFn: (value: T | null | undefined) => T | null | undefined) {
+  function updater(updaterFn: (value: T | null | undefined) => T | null | undefined): Promise<void> {
     const currentValue = source();
     const newValue = updaterFn(currentValue);
 
-    storage.set(store, currentKey(), newValue);
+    return storage.set(store, currentKey(), newValue);
   }
 
-  function deleter() {
-    storage.delete(store, currentKey());
+  function deleter(): Promise<void> {
+    return storage.delete(store, currentKey());
   }
 
   return new Proxy(source as StorageSignal<T>, {
