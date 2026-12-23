@@ -1,4 +1,5 @@
 import { signal } from '@lit-labs/signals';
+import { signalProperty } from '@telperion/lit-kit/signal-property';
 import { ReactiveElement } from 'lit';
 import { property } from 'lit/decorators.js';
 
@@ -21,18 +22,12 @@ declare global {
 
 /** `<tpc-category>`: a category of a chart, read by the chart through signals */
 export class CategoryElement extends ReactiveElement {
-  readonly #label = signal('');
   readonly #longLabel = signal<string | null>(null);
   readonly #key = signal<string | null>(null);
 
   /** The short name on the axis */
-  @property()
-  get label(): string {
-    return this.#label.get();
-  }
-  set label(value: string | null | undefined) {
-    this.#label.set(value ?? '');
-  }
+  @signalProperty<string>({ normalize: value => value ?? '' })
+  label: string = '';
 
   /** The full name in the tooltip and the focus label. Default: `label` */
   @property({ attribute: 'long-label' })
