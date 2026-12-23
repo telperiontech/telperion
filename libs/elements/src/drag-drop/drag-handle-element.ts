@@ -24,6 +24,10 @@ declare global {
   }
 }
 
+/**
+ * `<tp-drag-handle>` &mdash; restricts where its nearest `<tp-drag>` ancestor can be grabbed: with
+ * at least one handle inside, a drag only starts from a handle.
+ */
 @customElement("tp-drag-handle")
 export class DragHandleElement extends LitElement {
   get #parent(): DragElement | null {

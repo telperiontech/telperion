@@ -77,11 +77,11 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 - `DragDropEvent` *class* — The event type of every `tp-drag-*` / `tp-dropzone-*` event. It extends `DragEvent` (pointer coordinates, modifier keys, … come from the native event it wraps) and bubbles like the native drag events do.
 - `DragDropEventTypes` *type*
-- `DragElement` *class*
+- `DragElement` *class* — `<tp-drag>` &mdash; makes its content draggable: the element itself follows the pointer and, on release, animates back or into the `<tp-dropzone>` that accepted it. `name` is what drop zones filter by, `data-drag-*` attributes travel along as `event.dragData`.
 - `DragElementEventTypes` *type* — Events dispatched on the `<tp-drag>` element
-- `DragHandleElement` *class*
+- `DragHandleElement` *class* — `<tp-drag-handle>` &mdash; restricts where its nearest `<tp-drag>` ancestor can be grabbed: with at least one handle inside, a drag only starts from a handle.
 - `DropElementEventTypes` *type* — Events dispatched on the `<tp-dropzone>` element
-- `DropZoneElement` *class*
+- `DropZoneElement` *class* — `<tp-dropzone>` &mdash; a drop target for the `<tp-drag>` elements whose names its `accept` lists. It reports drags with events and reflected attributes; call `event.acceptDrop(rect?)` on `tp-dropzone-drop` to accept one, and move the element on `tp-dropzone-drop-end`.
 
 ## `@telperion/elements/fan`
 
