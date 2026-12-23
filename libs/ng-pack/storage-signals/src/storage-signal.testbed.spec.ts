@@ -133,3 +133,89 @@ describe('storageSignal first delivery', () => {
     expect(ids()).toBe('id-alice');
   });
 });
+
+/** Each write settles its promise when the signal reads the new value, however late the lock is granted */
+describe('storageSignal writes', () => {
+  const locks = Object.getOwnPropertyDescriptor(navigator, 'locks');
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('app/auth', JSON.stringify({ token: 'old' }));
+    // jsdom has no Web Locks; browsers grant them in a later task
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: {
+        request: async (_name: string, task: () => Promise<unknown>) => {
+          await new Promise<void>((resolve) => setTimeout(resolve, 10));
+
+          return await task();
+        },
+      },
+    });
+    TestBed.configureTestingModule({ providers: [provideLocalStorage('app')] });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, 'locks');
+    Object.defineProperties(navigator, locks ? { locks } : {});
+    localStorage.clear();
+  });
+
+  async function setup() {
+    const [token, other] = TestBed.runInInjectionContext(() => [
+      localStorageSignal<string>('auth', 'token'),
+      localStorageSignal<string>('auth', 'token'),
+    ]);
+
+    await settle();
+
+    return { token, other };
+  }
+
+  it('still reads the old value one tick after a write that nobody waited for', async () => {
+    const { token } = await setup();
+    const written = token.set('new');
+
+    await settle();
+    expect(token()).toBe('old');
+
+    await written;
+  });
+
+  it('reads the new value, in every signal of the key, once set() has resolved', async () => {
+    const { token, other } = await setup();
+
+    await token.set('new');
+
+    expect(token()).toBe('new');
+    expect(other()).toBe('new');
+  });
+
+  it('reads the new value once update() has resolved', async () => {
+    const { token } = await setup();
+
+    await token.update((value) => `${value}er`);
+
+    expect(token()).toBe('older');
+  });
+
+  it('reads undefined once delete() has resolved', async () => {
+    const { token } = await setup();
+
+    await token.delete();
+
+    expect(token()).toBeUndefined();
+  });
+
+  it('rejects when the write failed, and keeps the old value', async () => {
+    const { token } = await setup();
+
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('The quota has been exceeded');
+    });
+
+    await expect(token.set('new')).rejects.toThrow('The quota has been exceeded');
+    expect(token()).toBe('old');
+  });
+});

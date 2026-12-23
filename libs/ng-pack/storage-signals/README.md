@@ -179,7 +179,7 @@ export class AuthComponent {
 }
 ```
 
-**Important:** Cookies have a ~4KB size limit. The library enforces a 4000-byte limit and throws an error if exceeded. Use localStorage for larger data.
+**Important:** Cookies have a ~4KB size limit. The library enforces a 4000-byte limit and rejects a larger write's promise with an error. Use localStorage for larger data.
 
 ### Nested Property Access
 
@@ -190,9 +190,9 @@ One of the most powerful features is the ability to access nested object propert
   selector: 'app-preferences',
   template: `
     <div>
-      <p>Theme: {{ theme() }}</p>
-      <p>Language: {{ language() }}</p>
-      <p>Notifications: {{ notifications() }}</p>
+      <p>Theme: {{ theme() ?? 'light' }}</p>
+      <p>Language: {{ language() ?? 'en' }}</p>
+      <p>Notifications: {{ notifications() ?? true }}</p>
       <button (click)="updateLanguage('es')">Spanish</button>
       <button (click)="toggleNotifications()">Toggle Notifications</button>
     </div>
@@ -204,19 +204,12 @@ export class PreferencesComponent {
   language = localStorageSignal<string>('user', 'preferences.language');
   notifications = localStorageSignal<boolean>('user', 'preferences.notifications');
 
-  ngOnInit() {
-    // Initialize with default values if not set
-    if (!this.theme()) this.theme.set('light');
-    if (!this.language()) this.language.set('en');
-    if (this.notifications() === undefined) this.notifications.set(true);
-  }
-
   updateLanguage(language: string) {
     this.language.set(language);
   }
 
   toggleNotifications() {
-    this.notifications.update(enabled => !enabled);
+    this.notifications.update(enabled => !(enabled ?? true));
   }
 }
 ```
@@ -260,6 +253,42 @@ export class HeaderComponent {
 // Both components will show the same value and update together!
 ```
 
+### Waiting for a Write
+
+Writes are asynchronous: right after `set()`, `update()` or `delete()` the signal still reads the old value. Each returns a promise that resolves once the value is stored and the signal reads it, and rejects when the write failed. Wait for it before anything that reads the new value, e.g. a navigation to a guarded page. With [`actionSignal`](../action-signal/README.md) the write is one action with its own result and error:
+
+```typescript
+export class SignInCallback {
+  readonly #router = inject(Router);
+  readonly token = localStorageSignal<string>('auth', 'token');
+  readonly signIn = actionSignal({ request: (token: string) => this.token.set(token) });
+
+  constructor() {
+    // The guard of /home reads the new token
+    this.signIn.succeeded.pipe(takeUntilDestroyed()).subscribe(() => this.#router.navigateByUrl('/home'));
+  }
+}
+```
+
+- **Ignoring the promise** is fine where nothing depends on the write (`(click)="theme.set('dark')"`). A write that fails then is reported as an unhandled rejection.
+- **A write that takes over a second** rejects with a `TimeoutError`, but can still land later: a rejection does not prove that nothing was stored.
+
+### Reading in a Guard
+
+The storage answers its first read asynchronously, and a new signal reads `undefined` until then. In a guard, `await defer()` from `@telperion/js-utils` waits long enough for the **first read** of web storage and cookies:
+
+```typescript
+export const signedIn: CanActivateFn = async () => {
+  const token = localStorageSignal<string>('auth', 'token');
+
+  await defer();
+
+  return !!token();
+};
+```
+
+It does not wait for a **write** in progress: the code that writes the value waits for its promise before it navigates, as above.
+
 ## Chrome Extension Storage
 
 Extension pages (a new tab page, a popup, an options page) can read `chrome.storage` items as signals from the secondary entry point `@telperion/ng-pack/storage-signals/chrome`. It is separate from `@telperion/ng-pack/storage-signals`, so apps that are no extension never load the `chrome.storage` code.
@@ -295,7 +324,7 @@ export class BoardComponent {
 - **Built on** `ReactiveChromeSyncStorage`, `ReactiveChromeLocalStorage` and `ReactiveChromeSessionStorage` from `@telperion/reactive-storage`. The extension needs the `storage` permission.
 - **Layout:** each store is one item of the area, named after the store, holding the store's value as it is (no JSON strings and no app name: the area belongs to the extension). `chromeSyncStorageSignal('board', 'layout')` reads `layout` of the item `board`, so the service worker reads the same data with `new ReactiveChromeSyncStorage().get('board', 'layout')`.
 - **Changes from elsewhere:** the signals follow the area's `onChanged` event, so writes from the service worker, other extension pages and (for `sync`) the user's other devices reach them.
-- **Timing:** `chrome.storage` answers asynchronously. A signal reads `undefined` until the area has answered; templates render again then. `await defer()` from `@telperion/js-utils`, enough for web storage in a guard, is not enough here: code that must wait for the stored value reads the area once, e.g. `await firstValueFrom(new ReactiveChromeSyncStorage().get('board', 'layout'))`.
+- **Timing:** `chrome.storage` answers asynchronously. A signal reads `undefined` until the area has answered; templates render again then. `await defer()` from `@telperion/js-utils`, enough for the first read of web storage in a guard, is not enough here: code that must wait for the stored value reads the area once, e.g. `await firstValueFrom(new ReactiveChromeSyncStorage().get('board', 'layout'))`.
 - **When `chrome` is read:** the providers create their storage when the app first injects it, never at import time, so the entry point can be imported where there is no extension API (tests). The typings of this entry point name no `chrome` types; `@types/chrome` is needed only where your own code uses `chrome.*`.
 
 ## Server-Side Rendering and Prerendering
@@ -388,7 +417,7 @@ Creates a signal connected to browser cookies. Must be called within an injectio
 
 **Limitations:**
 - Maximum ~4KB per cookie (enforced at 4000 bytes)
-- Throws error if value exceeds size limit
+- A write over the size limit rejects its promise with an error
 
 **Security Best Practices:**
 - Use `secure: true` in production (HTTPS only)
@@ -424,9 +453,11 @@ A signal interface extending Angular's `WritableSignal` with additional storage 
 
 **Methods:**
 - `()` - Read the current value
-- `set(value: T | null | undefined)` - Set a new value
-- `update(fn: (value: T | null | undefined) => T | null | undefined)` - Update using a function
-- `delete()` - Remove the value from storage
+- `set(value: T | null | undefined): Promise<void>` - Set a new value
+- `update(fn: (value: T | null | undefined) => T | null | undefined): Promise<void>` - Update using a function
+- `delete(): Promise<void>` - Remove the value from storage
+
+The promises resolve once the signal reads the new value and reject when the write failed. See [Waiting for a Write](#waiting-for-a-write).
 
 ## Storage Organization
 
@@ -512,12 +543,10 @@ user.set({ id: 1, name: 'Alice' }); // ✓ OK
    localStorageSignal('user-preferences', 'language');
    ```
 
-3. **Initialize with defaults** - Check for null/undefined initial values
+3. **Apply defaults when reading** - Do not write them at startup: a new signal reads `undefined` until the storage has answered, so the default would overwrite the stored value
    ```typescript
-   const theme = localStorageSignal<string>('settings', 'theme');
-   if (!theme()) {
-     theme.set('light');
-   }
+   const storedTheme = localStorageSignal<string>('settings', 'theme');
+   const theme = computed(() => storedTheme() ?? 'light');
    ```
 
 4. **Clean up sensitive data** - Use `delete()` when appropriate

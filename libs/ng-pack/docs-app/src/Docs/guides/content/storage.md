@@ -24,6 +24,16 @@ A key that was never set, or was deleted, reads `undefined`.
 
 Both components read the `items` key of the `todos` store. Push and drop items, then hide the second component and show it again: the new instance reads the saved list. Reloading the page keeps it too.
 
+## Waiting for a write
+
+`set()`, `update()` and `delete()` return a promise. It resolves once the value is stored and the signal reads it, and rejects when the write failed. Until then the signal reads the old value, so wait before anything that reads the new one, such as a navigation to a guarded page:
+
+```ts
+readonly token = localStorageSignal<string>('auth', 'token');
+readonly signIn = actionSignal({ request: (token: string) => this.token.set(token) });
+// signIn.succeeded: the guard of the next page reads the token
+```
+
 ## Setup
 
 Provide each storage once, with an optional app name that prefixes every key:

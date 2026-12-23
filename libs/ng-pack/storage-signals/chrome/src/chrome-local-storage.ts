@@ -50,7 +50,7 @@ export function provideChromeLocalStorage(): Provider {
  *
  * **Timing:** `chrome.storage` answers asynchronously. The signal reads `undefined` until the area
  * has answered; a template simply renders again then. Code that must wait for
- * the stored value (a guard, a resolver) cannot rely on `await defer()` as with web storage: read
+ * the stored value (a guard, a resolver) cannot rely on `await defer()` as for the first read of web storage: read
  * the area once instead, e.g. `firstValueFrom(new ReactiveChromeLocalStorage().get(store, key))`.
  *
  * @example
