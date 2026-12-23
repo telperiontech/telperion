@@ -3,7 +3,11 @@ import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
 import { ShadeMixerLitElement } from "../utils/shade-mixer-lit-element";
+import { afterDispatch } from "./after-dispatch";
 import { ImplicitSubmissionController } from "./implicit-submission";
+import { KeyboardActivation } from "./keyboard-activation";
+import { NativeSubmitter } from "./native-submitter";
+import { PopoverInvoker } from "./popover-invoker";
 
 /**
  * Visual treatment applied by `<tp-button>`.
@@ -19,8 +23,8 @@ export type ButtonVariant = "solid" | "outline" | "text" | "ghost";
  * Mirrors the native HTML `<button>` `type` attribute.
  *
  * - `button`: no implicit form behaviour (default).
- * - `submit`: clicks/Enter call `form.requestSubmit()` on the associated form. When it is the form's
- *   first submit button, `Enter` in one of the form's text fields clicks it (implicit submission).
+ * - `submit`: clicks/Enter submit the associated form (`form.requestSubmit()`) with the button as its
+ *   submitter. When it is the form's first submit button, `Enter` in one of the form's text fields clicks it (implicit submission).
  * - `reset`: clicks/Enter call `form.reset()` on the associated form.
  */
 export type ButtonType = "button" | "submit" | "reset";
@@ -33,7 +37,7 @@ export type ButtonType = "button" | "submit" | "reset";
  */
 export type ButtonMode = "button" | "link";
 
-/** The ARIA and form semantics of one {@link ButtonMode}, for the host and for its inner anchor. */
+/** The ARIA semantics of one {@link ButtonMode}, for the host and for its inner anchor. */
 interface ButtonSemantics {
   /** `role` of the host, through `ElementInternals`. */
   readonly role: string | null;
@@ -41,10 +45,10 @@ interface ButtonSemantics {
   readonly ariaDisabled: string | null;
   /** `aria-pressed` of the host, through `ElementInternals`. */
   readonly ariaPressed: string | null;
+  /** `aria-expanded` of the host, through `ElementInternals`. */
+  readonly ariaExpanded: string | null;
   /** `tabindex` attribute of the host; `null` removes it. */
   readonly tabindex: string | null;
-  /** What activating it does to the associated form. */
-  readonly formType: ButtonType;
   /** Attributes of the anchor in the shadow root. Without `href` it is a plain, unfocusable container. */
   readonly anchor: {
     readonly href: string | undefined;
@@ -65,12 +69,20 @@ declare global {
  * Behaves like the native `<button>` element:
  *
  * - Participates in the tab order (`tabindex="0"` on connect; `-1` while disabled).
- * - Activates on `Space` / `Enter`.
+ * - Activates on `Enter` when it is pressed and on `Space` when it is released (see {@link KeyboardActivation}).
+ * - Submits or resets its form after every listener of the `click` has run, and not at all when one of
+ *   them calls `preventDefault()`.
+ * - With `popovertarget` it opens and closes a popover (see {@link PopoverInvoker}).
  * - With `type="submit"` calls `form.requestSubmit()`; with `type="reset"` calls `form.reset()`.
+ * - With `type="submit"` it is the submitter of the form: its `name` / `value` join the form data, its
+ *   `value` is the `returnValue` of the dialog a `form[method=dialog]` closes, and `formaction`,
+ *   `formenctype`, `formmethod`, `formnovalidate` and `formtarget` override the form's own. The browser
+ *   accepts only a native button there, so `SubmitEvent.submitter` is a hidden `<button>` with the same
+ *   attributes, next to the `<tp-button>` while the form is submitted (see {@link NativeSubmitter}).
  * - With `type="submit"` it is a default button for implicit submission: while it is the form's first
  *   submit button, `Enter` in a text field of the form clicks it, and submits nothing while it is
  *   disabled (see {@link ImplicitSubmissionController}).
- * - When `disabled`, blocks click and keyboard activation and updates `aria-disabled`.
+ * - When `disabled`, or inside a disabled `<fieldset>`, blocks click and keyboard activation and updates `aria-disabled`.
  * - Announces `role="button"` to assistive technology via `ElementInternals`.
  * - With `pressed` set it is a toggle button: `aria-pressed` is announced through `ElementInternals`,
  *   so no ARIA attribute is needed on the host. The consumer flips `pressed` (e.g. on `click`).
@@ -102,6 +114,13 @@ declare global {
  * @attr {"solid" | "outline" | "ghost" | "text"} [variant="solid"] - Visual treatment.
  * @attr {"button" | "submit" | "reset"} [type="button"] - Native button semantics.
  * @attr {boolean} [disabled=false] - Disables interaction and removes the button from the tab order.
+ * @attr {string} [name] - Submit only: name of the button's entry in the form data. Without it, `value` is not in the data.
+ * @attr {string} [value] - Submit only: value of the button's entry in the form data, and `returnValue` of the dialog its `form[method=dialog]` closes.
+ * @attr {string} [formaction] - Submit only: overrides the form's `action`.
+ * @attr {string} [formenctype] - Submit only: overrides the form's `enctype`.
+ * @attr {string} [formmethod] - Submit only: overrides the form's `method` (`get`, `post`, `dialog`).
+ * @attr {boolean} [formnovalidate=false] - Submit only: submits without validating the form.
+ * @attr {string} [formtarget] - Submit only: overrides the form's `target`.
  * @attr {string} [href] - Makes it a link to this URL (see above).
  * @attr {string} [target] - Link only: where to open `href` (`_blank`, a frame name, &hellip;), as on `<a>`.
  * @attr {string} [rel] - Link only: the link types of `href` (`noopener`, `external`, &hellip;), as on `<a>`.
@@ -192,7 +211,9 @@ export class ButtonElement extends ShadeMixerLitElement {
             outline-offset: 2px;
           }
 
-          &[disabled] {
+          /* Its own attribute, or a disabled fieldset around it (which does not disable a link). */
+          &[disabled],
+          &:where(:not([href])):disabled {
             --tp-button-color: var(--tp-button-disabled-color);
             --tp-button-contrast-color: color-mix(in oklab, var(--tp-calc-contrast-color) 50%, transparent);
             pointer-events: none;
@@ -323,28 +344,28 @@ export class ButtonElement extends ShadeMixerLitElement {
   private static readonly semantics: Record<ButtonMode, (el: ButtonElement) => ButtonSemantics> = {
     button: el => ({
       role: "button",
-      ariaDisabled: String(el.disabled),
+      ariaDisabled: String(el.#inert),
       ariaPressed: el.pressed?.toString() ?? null,
-      tabindex: el.disabled ? "-1" : "0",
-      formType: el.type,
+      ariaExpanded: el.popoverInvoker.ariaExpanded,
+      tabindex: el.#inert ? "-1" : "0",
       anchor: { href: undefined, role: undefined, ariaDisabled: undefined },
     }),
     link: el => ({
       role: null,
       ariaDisabled: null,
       ariaPressed: null,
+      ariaExpanded: null,
       tabindex: null,
-      formType: "button",
       // A disabled link keeps its role but loses its href: not focusable, nothing to follow.
       anchor: { href: el.disabled ? undefined : el.href ?? undefined, role: "link", ariaDisabled: String(el.disabled) },
     }),
   };
 
-  /** What activating the button does to its form, per {@link ButtonSemantics.formType}. */
-  private static readonly formActions: Record<ButtonType, (form: HTMLFormElement) => void> = {
-    button: () => undefined,
-    submit: form => form.requestSubmit(),
-    reset: form => form.reset(),
+  /** What activating the button does, per type. Without a form every type acts as `button`. */
+  private static readonly activations: Record<ButtonType, (el: ButtonElement, click: MouseEvent) => void> = {
+    button: (el, click) => el.popoverInvoker.invoke(click),
+    submit: el => el.form && NativeSubmitter.submit(el.form, el),
+    reset: el => el.form?.reset(),
   };
 
   /**
@@ -361,8 +382,8 @@ export class ButtonElement extends ShadeMixerLitElement {
 
   /**
    * Native button semantics. Determines what happens to the associated form when
-   * the button is activated. `submit` calls `form.requestSubmit()`, `reset` calls
-   * `form.reset()`, and `button` (the default) does nothing implicit.
+   * the button is activated. `submit` calls `form.requestSubmit()` with the button
+   * as the submitter, `reset` calls `form.reset()`, and `button` (the default) does nothing implicit.
    */
   @property({ type: String, reflect: true })
   type: ButtonType = "button";
@@ -380,6 +401,48 @@ export class ButtonElement extends ShadeMixerLitElement {
    */
   @property({ reflect: true, converter: ButtonElement.pressedConverter })
   pressed: boolean | null = null;
+
+  /** Submit only: name of the button's entry in the form data, as `HTMLButtonElement.name`; `null` adds none. */
+  @property({ type: String, reflect: true })
+  name: string | null = null;
+
+  /**
+   * Submit only: value of the button's entry in the form data, and the `returnValue` of the dialog
+   * its `form[method=dialog]` closes, as `HTMLButtonElement.value`. `null` keeps the dialog's `returnValue`.
+   */
+  @property({ type: String, reflect: true })
+  value: string | null = null;
+
+  /** Submit only: overrides the form's `action`, as the `formaction` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formAction: string | null = null;
+
+  /** Submit only: overrides the form's `enctype`, as the `formenctype` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formEnctype: string | null = null;
+
+  /** Submit only: overrides the form's `method`, as the `formmethod` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formMethod: string | null = null;
+
+  /** Submit only: submits without validating the form, as `HTMLButtonElement.formNoValidate`. */
+  @property({ type: Boolean, reflect: true })
+  formNoValidate = false;
+
+  /** Submit only: overrides the form's `target`, as the `formtarget` attribute of `<button>`. */
+  @property({ type: String, reflect: true })
+  formTarget: string | null = null;
+
+  /**
+   * Id of the popover the button opens and closes, as the `popovertarget` attribute of `<button>`.
+   * Not for a link, nor for a `submit` or `reset` button that has a form: that one acts on the form only.
+   */
+  @property({ type: String, reflect: true })
+  popoverTarget: string | null = null;
+
+  /** What the button does to its popover: `show`, `hide`, or `toggle` (also for `null`), as `popovertargetaction` of `<button>`. */
+  @property({ type: String, reflect: true })
+  popoverTargetAction: string | null = null;
 
   /**
    * Makes the button a link to this URL: a real `<a href>` wraps the content, and the browser
@@ -405,10 +468,19 @@ export class ButtonElement extends ShadeMixerLitElement {
   /** Makes `Enter` in the form's text fields click this button while it is the form's default button. */
   readonly #implicitSubmission = new ImplicitSubmissionController(this);
 
+  /** Opens and closes the popover of `popovertarget`. */
+  private readonly popoverInvoker = new PopoverInvoker(this);
+
+  /** The popover set through {@link popoverTargetElement}; counts while `popovertarget` is empty, as on `<button>`. */
+  #assignedPopover: HTMLElement | null = null;
+
   constructor() {
     super();
     this.#internals = this.attachInternals();
     this.#internals.role = "button";
+    // The host's first click listener, also for clicks on the content: a disabled button lets no other one run.
+    this.addEventListener("click", this.#handleClick, { capture: true });
+    new KeyboardActivation(this);
   }
 
   /** The form this button is associated with, if any. Mirrors `HTMLButtonElement.form`. */
@@ -416,9 +488,38 @@ export class ButtonElement extends ShadeMixerLitElement {
     return this.#internals.form;
   }
 
+  /**
+   * The element of {@link popoverTarget}, as `HTMLButtonElement.popoverTargetElement`. Set it for a popover
+   * without an id, or one outside the button's shadow root.
+   */
+  get popoverTargetElement(): HTMLElement | null {
+    if (this.popoverTarget === "") return this.#assignedPopover;
+
+    return this.popoverTarget === null ? null : (this.getRootNode() as Document | ShadowRoot).querySelector<HTMLElement>(`#${CSS.escape(this.popoverTarget)}`);
+  }
+
+  set popoverTargetElement(popover: HTMLElement | null) {
+    this.#assignedPopover = popover;
+    this.popoverTarget = popover && "";
+    this.requestUpdate();
+  }
+
   /** Called by the browser when the form owner changes; the update lets the implicit submission follow it. */
   formAssociatedCallback(): void {
     this.requestUpdate();
+  }
+
+  /** Called by the browser when the button, or a fieldset around it, is disabled or enabled. */
+  formDisabledCallback(): void {
+    this.requestUpdate();
+  }
+
+  /**
+   * Whether the button does nothing: `disabled`, or inside a disabled `<fieldset>`. `:disabled` also
+   * matches the button's own attribute, which follows the property only after an update.
+   */
+  get #inert(): boolean {
+    return this.disabled || (!this.hasAttribute("disabled") && this.mode === "button" && this.matches(":disabled"));
   }
 
   /** `button` without {@link href}, `link` with it. */
@@ -436,14 +537,6 @@ export class ButtonElement extends ShadeMixerLitElement {
     // Before the first render, which is a microtask away: the button can take the focus (`focus()`,
     // `autofocus` in a dialog opened in the same task) as soon as it is in the document.
     this.#applyHostSemantics();
-    this.addEventListener("click", this.#handleClick);
-    this.addEventListener("keydown", this.#handleKeydown);
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.removeEventListener("click", this.#handleClick);
-    this.removeEventListener("keydown", this.#handleKeydown);
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -453,11 +546,12 @@ export class ButtonElement extends ShadeMixerLitElement {
 
   /** Applies the host part of the current {@link ButtonSemantics}: on connect and after every update. */
   #applyHostSemantics(): void {
-    const { role, ariaDisabled, ariaPressed, tabindex } = this.#semantics;
+    const { role, ariaDisabled, ariaPressed, ariaExpanded, tabindex } = this.#semantics;
 
     this.#internals.role = role;
     this.#internals.ariaDisabled = ariaDisabled;
     this.#internals.ariaPressed = ariaPressed;
+    this.#internals.ariaExpanded = ariaExpanded;
     ButtonElement.setAttributeOrRemove(this, "tabindex", tabindex);
   }
 
@@ -471,31 +565,25 @@ export class ButtonElement extends ShadeMixerLitElement {
   }
 
   #handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
+    if (this.#inert) {
       event.preventDefault();
       event.stopImmediatePropagation();
 
       return;
     }
 
-    const form = this.#internals.form;
-
-    if (!form) return;
-    ButtonElement.formActions[this.#semantics.formType]?.(form);
+    afterDispatch(event, () => this.#activate(event));
   };
 
   /**
-   * `Space` / `Enter` on the host itself click it, as on a native button. Keys from inside it
-   * (the link's anchor, which handles `Enter` natively) are left alone.
+   * Submits or resets the form, or else invokes the popover. The state is read here: a listener of the
+   * click may have changed it.
    */
-  #handleKeydown = (event: KeyboardEvent): void => {
-    if (this.disabled || event.composedPath()[0] !== this) return;
+  #activate(click: MouseEvent): void {
+    if (this.#inert || this.mode === "link") return;
 
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      this.click();
-    }
-  };
+    ButtonElement.activations[this.form ? this.type : "button"]?.(this, click);
+  }
 
   protected override render() {
     const { href, role, ariaDisabled } = this.#semantics.anchor;

@@ -355,8 +355,10 @@ Framework-agnostic, form-associated button built with Lit. Behaves like the nati
 **Features:**
 - Four variants: `solid` &middot; `outline` &middot; `ghost` &middot; `text` (`ghost` is `outline` without the border)
 - Form-associated via `ElementInternals` &mdash; `type="submit"` calls `form.requestSubmit()`, `type="reset"` calls `form.reset()`, and `.form` mirrors `HTMLButtonElement.form`
+- The submitter of its form, like a native button: `name` / `value` join the form data, `value` is the `returnValue` of a dialog closed by `form[method=dialog]`, and `formaction`, `formenctype`, `formmethod`, `formnovalidate` and `formtarget` work
 - Tab-selectable out of the box (`tabindex="0"`); `disabled` removes the button from the tab order, blocks click/keyboard activation, and sets `aria-disabled`
-- `Space` / `Enter` activation matching native button semantics
+- `Space` / `Enter` activation matching native button semantics (`Enter` on press, `Space` on release)
+- Submits or resets after all `click` listeners, so `preventDefault()` in any of them stops it; a disabled `<fieldset>` disables the button
 - Implicit submission: `Enter` in a text field clicks the form's first submit button when it is a `<tp-button type="submit">` (and submits nothing while it is disabled), as browsers do for native buttons
 - Announces `role="button"` to assistive technology through element internals
 - Link mode with `href` (plus `target`, `rel`, `download`): a real `<a href>` wraps the content and covers the button, so it is a link to the browser and assistive technology (middle-click, open in new tab, works under `form-action 'self'` for URLs that redirect elsewhere) while it looks like any `<tp-button>`; `type` does not apply
@@ -434,7 +436,7 @@ A modal dialog whose state is the `open` property, built on the native `<dialog>
 - `open` shows it as a modal (`showModal()`) and closes it; reflected as an attribute
 - When the user closes it (`Esc`, the backdrop with `closedby="any"`, a `form[method=dialog]` in its content) `open` turns `false` and `tp-dialog-close` fires with `{ returnValue }`; closing it from outside fires nothing
 - `closedby` (`any` / `closerequest` / `none`) forwarded to the native dialog
-- Slotted `form[method=dialog]` closes it with the submitter's `value`, as with a native dialog
+- Slotted `form[method=dialog]` closes it with the `value` of the submitter (a native `<button>` or a `<tp-button type="submit">`), as with a native dialog
 - Every close gives the focus back to the element that had it on open, also when that was an `<iframe>` (where the native dialog leaves the focus on `body`)
 - Confirm dialogs are plain content plus buttons; themed through `--tp-dialog-*` variables and `::part(dialog)`
 
