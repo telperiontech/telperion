@@ -5,6 +5,7 @@
 export * from './area/area-element';
 export * from './bars/bars-element';
 export * from './chart/axis-chart-element';
+export * from './colors/index';
 export * from './columns/columns-element';
 export * from './data/category-element';
 export * from './data/series-element';

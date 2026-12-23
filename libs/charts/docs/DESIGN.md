@@ -19,8 +19,9 @@ axis with `niceCeil`, a tooltip on hover and focus). This library generalises it
 - Dependencies: `lit`, `@lit-labs/signals`, `d3-scale`, `d3-shape`, `d3-array` (per module, never `d3`),
   `@telperion/dom-utils` (`elementSize`, `cssValues`, `adoptStyles`), `@telperion/js-utils` (`currencyDigits`,
   math), `@telperion/elements/popover` (tooltip), `@telperion/messenger/worker` (canvas worker).
-  `@telperion/palette` is a dev dependency only (tests of the default colours, §8).
-- One entry point per element, plus `/scene` (the pure scene builders: no DOM, safe in Node and in a worker).
+  The series-colour check is charts' own (`@telperion/charts/colors`, §9); `@telperion/palette` is not a dependency.
+- One entry point per element, plus `/scene` (the pure scene builders: no DOM, safe in Node and in a worker) and
+  `/colors` (the series-colour check, no DOM).
 
 ## 2. Elements
 
@@ -314,14 +315,14 @@ Built:
 
 - **`@telperion/elements`: an `open` property on `<tp-popover>`** (reflecting, like `<tp-dialog>`'s), so the
   chart binds `?open=${…}` instead of calling `showPopover()`/`hidePopover()`. Its own commit on this branch.
-- **A chart-colour check, as its own branch and PR** before charts' tests depend on it:
-  - `@telperion/js-utils/color`: `toOklab`, `deltaE` (OKLab ×100), `simulateCvd(color, 'protan' | 'deutan' | 'tritan')`.
-  - `@telperion/palette`: `chartColorProblems(colors, { surface })` for plain colours, and
-    `ThemePalette.chartProblems(tokens, { surface })` in both schemes, like `problems()`. Checks: lightness band
-    (L 0.43–0.78 light, 0.48–0.70 dark), chroma ≥ 0.10, adjacent colour-blind ΔE ≥ 8, normal-vision ΔE ≥ 15,
-    3:1 against the surface; each threshold overridable, like `problems()`' `minimum`.
-  - Products test their mapping: `expect(palette.chartProblems(['tertiary-500', 'quaternary-500'], { surface: 'white' })).toEqual([])`.
-    Charts tests its default palette with `chartColorProblems`.
+- **The colour math in `@telperion/js-utils/color`**, as its own branch and PR (#180): `toOklab`, `toOklch`,
+  `deltaE` (OKLab ×100) and `simulateColorVision(color, 'protan' | 'deutan' | 'tritan')`.
+- **The series-colour check lives in charts**, `@telperion/charts/colors`: `chartColorProblems(colors, { surface })`.
+  Checks: lightness band (L 0.43–0.78 light, 0.48–0.70 dark), chroma ≥ 0.10, adjacent colour-blind ΔE ≥ 8,
+  normal-vision ΔE ≥ 15, 3:1 against the surface; each range overridable (`limits`). Charts tests its default
+  palette with it, and products test their mapping: `expect(chartColorProblems(colors, { surface })).toEqual([])`.
+  It was first written in `@telperion/palette` (with `ThemePalette.chartProblems`), and moved: these are
+  data-visualisation rules, and palette is a design-system library that knows nothing about charts.
 - **Follow-up, not in this task:** `@telperion/messenger`'s worker transport swallows `postMessage` errors
   (e.g. a `DataCloneError`), so an `@Request` hangs.
 - **Maybe:** `cssValues` takes one `syntax` per call; reading colours, lengths and keywords together may need a

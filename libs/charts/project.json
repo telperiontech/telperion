@@ -24,6 +24,7 @@
           "area/index": "src/area/index.ts",
           "sparkline/index": "src/sparkline/index.ts",
           "meter/index": "src/meter/index.ts",
+          "colors/index": "src/colors/index.ts",
           "scene/index": "src/scene/index.ts",
           "engine/canvas-worker": "src/engine/canvas-worker.ts"
         },

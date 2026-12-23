@@ -19,7 +19,7 @@ export type ColorPair = readonly [light: string, dark: string];
  */
 export class ChartDefaults {
   /**
-   * The default categorical order, light and dark. It passes `chartColorProblems` from `@telperion/palette`
+   * The default categorical order, light and dark. It passes `chartColorProblems` (`@telperion/charts/colors`)
    * in both modes (light on white, dark on `#191919`): lightness band, chroma, colour-blind and normal-vision
    * separation of neighbours, and 3:1 against the surface.
    */

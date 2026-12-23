@@ -1,4 +1,4 @@
-import { chartColorProblems } from '@telperion/palette';
+import { chartColorProblems } from '../colors/chart-colors';
 
 import { ChartDefaults } from './chart-defaults';
 

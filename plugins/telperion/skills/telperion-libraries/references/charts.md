@@ -29,6 +29,17 @@ Keywords: chart, charts, data visualization, dataviz, web components, custom ele
 
 - `BarsElement` *class* — `<tpc-bars>`: A bar chart: horizontal bars per category from a zero baseline, for ranked lists; grouped or stacked.
 
+## `@telperion/charts/colors`
+
+- `CHART_COLOR_LIMITS` *const* — The default ranges for chart series colours, by scheme
+- `ChartColorCheck` *type* — What a chart's series colours are checked for
+- `ChartColorLimits` *type* — The range each check accepts, `[minimum, maximum]`
+- `ChartColorOptions` *interface* — How to check a chart's series colours
+- `ChartColorPairs` *type* — Which pairs of series colours must stay apart: neighbours (lines, bars, stacks) or every pair (scatter, maps)
+- `ChartColorProblem` *interface* — A series colour, or a pair of them, outside the range of a check
+- `chartColorProblems` *function* — The series colours of a chart that are hard to see or to tell apart: empty when all pass
+- `ChartColorScheme` *type* — Which colour scheme a set of series colours is for: it picks the lightness band
+
 ## `@telperion/charts/columns`
 
 - `CategoryElement` *class* — `<tpc-category>`: a category of a chart, read by the chart through signals

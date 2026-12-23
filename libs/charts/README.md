@@ -146,7 +146,7 @@ tpc-series[name='Paid'] { --tpc-series-color: var(--color-success-500); }
 A series uses `--tpc-series-color`, else `--tpc-series-default-color-N` for its position, which is
 `--tpc-default-color-N` unless set. The defaults live in `@layer tpc-defaults`, so any product rule wins.
 
-The default palette, checked with `chartColorProblems` from `@telperion/palette` (lightness band, chroma,
+The default palette, checked with `chartColorProblems` from `@telperion/charts/colors` (lightness band, chroma,
 colour-blind and normal-vision separation of neighbours, 3:1 against the surface) on white and on `#191919`:
 
 | N | Light | Dark |
@@ -160,13 +160,19 @@ colour-blind and normal-vision separation of neighbours, 3:1 against the surface
 | 7 | `#6a4ce2` | `#9887ef` |
 | 8 | `#d9302f` | `#eb6263` |
 
-If you map the series to your own palette, check it the same way in a test:
+If you map the series to your own palette, check it the same way in a test. `@telperion/charts/colors` has no
+DOM and defines no element, so it runs in Node:
 
 ```ts
-import { chartColorProblems } from '@telperion/palette';
+import { chartColorProblems } from '@telperion/charts/colors';
 
 expect(chartColorProblems(['#…', '#…', '#…'], { surface: '#ffffff' })).toEqual([]);
+expect(chartColorProblems(['#…', '#…', '#…'], { surface: '#191919', scheme: 'dark' })).toEqual([]);
 ```
+
+With a `ThemePalette` from `@telperion/palette`, read the tokens in each scheme with `palette.color(token, scheme)`
+and check those colours. Every check's range can be overridden with `limits` (defaults in `CHART_COLOR_LIMITS`),
+and `pairs: 'all'` checks every pair instead of neighbours only.
 
 ### Chrome colours
 
@@ -216,6 +222,7 @@ on their own. Where a canvas cannot be handed to a worker, the chart draws with 
 | `@telperion/charts/sparkline` | `<tpc-sparkline>` |
 | `@telperion/charts/meter` | `<tpc-meter>` |
 | `@telperion/charts/scene` | the pure scene builders and the model (no DOM), for tests and custom engines |
+| `@telperion/charts/colors` | `chartColorProblems` and `CHART_COLOR_LIMITS`, to check series colours in tests (no DOM) |
 
 ## Browser support
 
