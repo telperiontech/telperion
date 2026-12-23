@@ -63,6 +63,8 @@
       "@telperion/extra-ts-types/*": ["libs/extra-ts-types/src/*"],
       "@telperion/js-utils": ["libs/js-utils/src/index.ts"],
       "@telperion/js-utils/*": ["libs/js-utils/src/*"],
+      "@telperion/lit-kit": ["libs/lit-kit/src/index.ts"],
+      "@telperion/lit-kit/*": ["libs/lit-kit/src/*"],
       "@telperion/messenger": ["libs/messenger/src/index.ts"],
       "@telperion/messenger/*": ["libs/messenger/src/*"],
       "@telperion/nest-pack": ["libs/nest-pack/src/index.ts"],

@@ -19,6 +19,7 @@ body:
         - elements
         - extra-ts-types
         - js-utils
+        - lit-kit
         - messenger
         - ng-pack
         - nest-pack
