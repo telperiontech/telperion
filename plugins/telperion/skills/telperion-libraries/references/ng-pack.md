@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, analytics, consent, google-analytics, route-pattern, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location
+Keywords: angular, angular-signals, analytics, consent, google-analytics, route-pattern, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location, micro-frontends, module-federation, native-federation
 
 ## `@telperion/ng-pack`
 
@@ -116,6 +116,17 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 - `UserMediaTrackSignal` *interface* — The signal {@link userMediaTrackSignal} returns: the open track, and why opening failed
 - `UserMediaTrackSignalOptions` *interface* — Options of {@link userMediaTrackSignal}
 
+## `@telperion/ng-pack/mfe`
+
+- `createNgMfe` *function* — Makes an Angular app a remote: returns the `bootstrap` function a shell calls to start it (with `mountMfe` of `@telperion/mfe`, or `<tng-mfe-outlet>`).
+- `MfeErrorContext` *interface* — What a {@link MfeErrorDirective} template gets
+- `MfeErrorDirective` *class* — What `<tng-mfe-outlet>` shows when its remote failed to load or start:
+- `MfeLoadingDirective` *class* — What `<tng-mfe-outlet>` shows while its remote loads and starts:
+- `MfeOutletComponent` *class* — Mounts a remote inside an Angular template, for a shell written in Angular or a remote that holds other remotes. Needs `provideMfeOutlet()`.
+- `MfeOutletOptions` *interface* — How `<tng-mfe-outlet>` gets its remotes, and what it hands to them
+- `NgMfeProps` *interface* — What the shell hands to an Angular remote, and the element it runs in
+- `provideMfeOutlet` *function* — Tells every `<tng-mfe-outlet>` of the app how to load a remote and what to hand to it:
+
 ## `@telperion/ng-pack/pagination`
 
 - `Page` *interface* — A page of a paged list endpoint, as JSON: the client side of `Page` of `@telperion/nest-pack/pagination` (`Page.of(items, total, query)`). The items of one page, the count of all matching items, and the page and page size the server answered.
@@ -129,6 +140,7 @@ Keywords: angular, angular-signals, analytics, consent, google-analytics, route-
 - `MemoryLocationOptions` *interface* — Options of {@link provideMemoryLocation}.
 - `MemoryPlatformLocation` *class* — A `PlatformLocation` that keeps the router's history in memory: navigation never reads or changes the address bar, and `back()` / `forward()` move through the app's own history.
 - `ParamSignalOptions` *interface* — Options of {@link routeParam } and {@link queryParam }
+- `provideBasePathRouting` *function* — Runs the app's router below `basePath` and keeps it away from every other URL, for a page that holds more than one router: an Angular app nested in another app, or in a site that changes pages without a reload.
 - `provideMemoryLocation` *function* — Keeps the router's history in memory instead of the address bar: a {@link MemoryPlatformLocation} as the app's `PlatformLocation`. Navigation, `routerLink`, guards and `Location.back()` work as usual; the URL the user sees never changes, and a reload starts again at `url`.
 - `queryParam` *function* — A query parameter of the current URL (`tab` of `?tab=members`) as a signal, `''` while the URL has none. A parameter given more than once reads as its first value.
 - `routeParam` *function* — A path parameter of the current route (`:id` of `meetings/:id`) as a signal, `''` while the route has none.

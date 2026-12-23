@@ -12,6 +12,7 @@
     "@telperion/rx-utils",
     "@telperion/sse",
     "@telperion/dom-utils",
+    "@telperion/mfe",
     "@telperion/messenger"
   ]
 }
