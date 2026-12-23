@@ -116,6 +116,20 @@
     "publish/prepare/fill-package-json": {
       "options": {
         "sideEffects": [
+          "./index.js",
+          "./index.cjs",
+          "./area/index.js",
+          "./area/index.cjs",
+          "./bars/index.js",
+          "./bars/index.cjs",
+          "./columns/index.js",
+          "./columns/index.cjs",
+          "./line/index.js",
+          "./line/index.cjs",
+          "./meter/index.js",
+          "./meter/index.cjs",
+          "./sparkline/index.js",
+          "./sparkline/index.cjs",
           "**/*-element.js",
           "**/*-element.cjs",
           "**/engine/canvas-worker.js",
