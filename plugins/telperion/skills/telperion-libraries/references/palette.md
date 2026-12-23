@@ -2,29 +2,17 @@
 
 # @telperion/palette
 
-Colour palettes for design systems: shades of each base colour mixed in OKLab (a Sass mixin, static or runtime), an automatic readable text colour on each, light and dark pairs, the --tp-color-* names @telperion/elements reads, and the same palette in TypeScript for WCAG contrast checks in tests, and checks that chart series colours stay visible and apart, also for colour-blind readers
+Colour palettes for design systems: shades of each base colour mixed in OKLab (a Sass mixin, static or runtime), an automatic readable text colour on each, light and dark pairs, the --tp-color-* names @telperion/elements reads, and the same palette in TypeScript for WCAG contrast checks in tests
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/palette
 
-Keywords: palette, color, colour, theme, design tokens, css custom properties, sass, scss, oklab, color-mix, shades, light-dark, dark mode, contrast, wcag, accessibility, chart colors, color blindness
+Keywords: palette, color, colour, theme, design tokens, css custom properties, sass, scss, oklab, color-mix, shades, light-dark, dark mode, contrast, wcag, accessibility
 
 ## `@telperion/palette`
 
 - `contrastRatio` *function* — The WCAG 2 contrast ratio of two colours, from `1` (the same luminance) to `21` (black and white)
-- `deltaE` *function* — How far apart two colours look: their distance in OKLab, ×100, for a reader with the given colour vision
 - `mixOklab` *function* — Two colours mixed in OKLab, as CSS `color-mix(in oklab, first <weight>, second)` computes them
-- `simulateColorVision` *function* — A colour as a reader with a colour-vision deficiency sees it (Machado et al. 2009, severity 1)
 - `WCAG_CONTRAST` *const* — The least contrast ratios WCAG 2 asks for, to compare with {@link contrastRatio }
-
-## `@telperion/palette/chart-colors`
-
-- `CHART_COLOR_LIMITS` *const* — The default ranges for chart series colours, by scheme
-- `ChartColorCheck` *type* — What a chart's series colours are checked for
-- `ChartColorLimits` *type* — The range each check accepts, `[minimum, maximum]`
-- `ChartColorOptions` *interface* — How to check a chart's series colours
-- `ChartColorPairs` *type* — Which pairs of series colours must stay apart: neighbours (lines, bars, stacks) or every pair (scatter, maps)
-- `ChartColorProblem` *interface* — A series colour, or a pair of them, outside the range of a check
-- `chartColorProblems` *function* — The series colours of a chart that are hard to see or to tell apart: empty when all pass
 
 ## `@telperion/palette/palette-config`
 
