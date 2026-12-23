@@ -8,7 +8,7 @@ Angular UI element library organized as ng-packagr secondary entry points.
 pnpm add @telperion/ng-ui @telperion/ng-pack @telperion/elements
 ```
 
-`@telperion/ng-pack` (`^6.23.0`) and `@telperion/elements` (`^9.17.0`) are peer dependencies, so the app
+`@telperion/ng-pack` (`^6.23.0`) and `@telperion/elements` (`^9.18.0`) are peer dependencies, so the app
 and `ng-ui` share one copy of their injection tokens, directives and custom elements. npm 7+ and pnpm
 install them automatically when they are missing.
 
