@@ -37,6 +37,10 @@ export interface IconMeta {
   title?: string;
 }
 
+/**
+ * The icon sets `<tp-icon family="…" slug="…">` can show. `IconSets.register(name, { resolve })` adds your
+ * own, from a function that returns the SVG markup of a slug; each icon is loaded once per page.
+ */
 export class IconSets {
   /** Names users cannot register: the font family and the built-in sets. */
   static readonly RESERVED = ["material", "simple-icons", "thesvg"] as const;
