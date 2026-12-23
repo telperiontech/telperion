@@ -93,7 +93,8 @@ the series' CSS custom properties inline on its `<tpc-series>`. Keys are the cus
 `--tpc-series-` prefix, in camelCase, like `dataset`: `borderColor` ↔ `--tpc-series-border-color`. The allowed
 keys are a TypeScript type (`TpcSeriesStyle`), so a wrong key fails at compile time. Nothing checks them at run
 time. Reading `chart.series[0].style` returns the inline values; values from a stylesheet belong to CSS and are
-not in the map. A new appearance setting is one more custom property and one more field in the type.
+not in the map. A new appearance setting is one more custom property and one more field in the type. In v1 the
+type has one key, `color`.
 
 Chart-level properties (`--tpc-grid`, …) need no API: the chart is an element, so `style` or a stylesheet does it.
 
@@ -169,17 +170,28 @@ For dense data. `engine="canvas"`:
 
 1. The plot holds a `<canvas>`. `transferControlToOffscreen()` hands it to **one shared module worker** per page,
    created on first use, which keeps the `OffscreenCanvas` contexts by chart id.
-2. **`attach` is a raw `worker.postMessage({ type: 'attach', id, canvas }, [canvas])`**, because an
+2. **`attach` is a raw `worker.postMessage({ type: 'tpc-canvas-attach', id, canvas }, [canvas])`**, because an
    `OffscreenCanvas` can only be transferred and messenger posts without a transfer list. The worker listens with
    a plain `message` listener for that type; messenger ignores messages that are not its own.
-3. **`draw` and `detach` go through `@telperion/messenger/worker`**: a `CanvasWorkerClient extends
-   WorkerMessageClient` with `@Publish('draw') draw({ id, scene, colors, dpr })` and `@Publish('detach')`, a
+3. **`draw` and `detach` go through `@telperion/messenger/worker`**: a `CanvasEngine extends
+   WorkerMessageClient` with `@Publish('tpc-canvas-draw') draw({ id, scene, colors, dpr })` and
+   `@Publish('tpc-canvas-detach')`, a
    `CanvasWorkerHost extends WorkerMessageHost` with `@Subscribe`. Order is safe: the raw post is synchronous,
    messenger posts later on the same port. The scene is copied, not transferred: the main thread keeps it for
    hit testing.
 4. The worker paints with the same mark rules as the SVG engine (`roundRect`, `d3-shape` lines).
 
 Hit testing is the same for both engines: the pointer's position is looked up in the scene's category bands.
+
+Built:
+
+- The worker is started as `new Worker(new URL('./canvas-worker.js', import.meta.url), { type: 'module' })`, the
+  file's name in the published package, where the consumer's bundler finds it. The package therefore ships
+  per-file ESM and CJS only: a flat bundle would move the URL away from the worker file. The browser specs run on
+  the sources, where a small Vite middleware in `vitest.browser.config.ts` serves the `.ts` for that `.js`.
+- Where a canvas cannot be handed to a worker (no `transferControlToOffscreen`, e.g. WebKit before Safari 16.4 and
+  Playwright's WebKit on Windows), `engine="canvas"` draws with SVG. This is the only feature check, in
+  `Surfaces.create`.
 
 ## 6. Colours
 
@@ -260,9 +272,19 @@ One layer each (no assignment to separate from the value), in the same `@layer t
 | `--tpc-tooltip-text` | `var(--tpc-text)` | Tooltip text |
 
 Derived from `currentColor`, they work in any theme without settings and follow the product's text colour.
-To verify when building: that `currentColor` resolves at the chart, not at `:root`, when `cssValues` registers a
-property as `<color>` (else read through a probe in the chart's shadow root); and that secondary text keeps
-4.5:1 in the default light and dark themes.
+
+Built:
+
+- The defaults are fallbacks at the use site, not declarations in `@layer tpc-defaults`: the chart's shadow styles
+  resolve them into internal properties on `:host` (`--tpc-c-grid: var(--tpc-grid, color-mix(…currentColor…))`),
+  so `currentColor` is the chart's text colour, never the one at `:root`. `--tpc-c-*` are internal and not API.
+- The engines get absolute colours from `ResolvedColors` (`src/utils/resolved-colors.ts`), not from `cssValues`:
+  a registered `<color>` property keeps `currentColor` unresolved in its computed value
+  (`color-mix(in oklab, currentcolor 12%, …)`), which a canvas in a worker cannot paint, and a change of the text
+  colour would not be heard. `ResolvedColors` reads each property through the `color` of an invisible probe with
+  a 1ms colour transition, which is always absolute and changes with the theme, `color-scheme` and text colour.
+  It is a candidate for `@telperion/dom-utils` (a `syntax: '<color>'` mode of `cssValues` that resolves).
+- Secondary text is 65% of the text colour: on white about #595959 (7:1), on the dark surface about 9:1.
 
 ## 7. Accessibility and the tooltip
 
@@ -303,7 +325,8 @@ property as `<color>` (else read through a probe in the chart's shadow root); an
 - **Follow-up, not in this task:** `@telperion/messenger`'s worker transport swallows `postMessage` errors
   (e.g. a `DataCloneError`), so an `@Request` hangs.
 - **Maybe:** `cssValues` takes one `syntax` per call; reading colours, lengths and keywords together may need a
-  per-name syntax option in `@telperion/dom-utils`. Decided when building.
+  per-name syntax option in `@telperion/dom-utils`. Not needed in v1: charts reads only colours, through
+  `ResolvedColors` (§6).
 
 ## 10. v1, and later
 
@@ -317,4 +340,4 @@ scene in the worker; Declarative Shadow DOM for SSR; legend toggling, zoom and b
 
 ## 11. Open questions
 
-1. **Element names**: `<tpc-columns>`, `<tpc-bars>`, `<tpc-line>`, `<tpc-area>`, `<tpc-sparkline>`, `<tpc-meter>`?
+None left for v1: the element names in §2 were agreed before building.

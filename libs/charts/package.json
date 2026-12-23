@@ -1,0 +1,46 @@
+{
+  "name": "@telperion/charts",
+  "version": "0.0.0",
+  "description": "Opinionated, accessible chart elements built with Lit: columns, bars, lines, areas, sparklines and meters driven by HTML children or a JS API, with a validated colour-blind-safe palette set in CSS, one value axis from zero, a tooltip on hover and keyboard focus, dark mode from light-dark() pairs, and an SVG engine or a canvas engine drawn off the main thread",
+  "keywords": [
+    "chart",
+    "charts",
+    "data visualization",
+    "dataviz",
+    "web components",
+    "custom elements",
+    "lit",
+    "svg",
+    "canvas",
+    "offscreencanvas",
+    "web worker",
+    "bar chart",
+    "column chart",
+    "line chart",
+    "area chart",
+    "sparkline",
+    "meter",
+    "accessibility",
+    "color blindness",
+    "dark mode"
+  ],
+  "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/charts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/telperiontech/telperion.git",
+    "directory": "libs/charts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@lit-labs/signals": "*",
+    "@telperion/dom-utils": "^3.2.0",
+    "@telperion/elements": "^9.16.5",
+    "@telperion/js-utils": "^4.23.0",
+    "@telperion/messenger": "^9.0.0",
+    "d3-scale": "*",
+    "d3-shape": "*",
+    "lit": "*",
+    "rxjs": "*",
+    "tslib": "*"
+  }
+}
