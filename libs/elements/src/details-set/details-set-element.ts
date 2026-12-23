@@ -119,6 +119,11 @@ declare global {
   }
 }
 
+/**
+ * `<tp-details-set>` &mdash; groups native `<details>` children, stacked or side by side
+ * (`orientation="block | inline"`), and limits how many are open (`max-open-items`,
+ * `min-open-items`): an accordion, or a set that always keeps one panel open.
+ */
 @customElement("tp-details-set")
 export class DetailsSetElement extends LitElement {
   /** Document-level defaults, adopted once as a constructed stylesheet. */

@@ -2,7 +2,7 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with FIFO open caps, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with minimum and maximum open panels, stacked or side by side, a CSS-anchored popover, a form-associated selectbox with single/multi-select, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
@@ -65,7 +65,7 @@ Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic,
 
 ## `@telperion/elements/details-set`
 
-- `DetailsSetElement` *class*
+- `DetailsSetElement` *class* — `<tp-details-set>` &mdash; groups native `<details>` children, stacked or side by side (`orientation="block | inline"`), and limits how many are open (`max-open-items`, `min-open-items`): an accordion, or a set that always keeps one panel open.
 
 ## `@telperion/elements/dialog`
 
