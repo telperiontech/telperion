@@ -8,6 +8,7 @@ Framework-agnostic popover element built on the native [Popover API](https://dev
 - Resolves anchor from a `target` querySelector string, falling back to `parentElement`.
 - Declarative `position` syntax with shorthands (`center / top`, `start`, `top to bottom`, …).
 - Optional `trigger` support (`click` / `hover`).
+- An `open` property (reflected) to show and hide it declaratively; it follows triggers and light dismiss.
 - `focus-on-open` moves the focus into the popover when it opens, also in cross-origin subframes, where the native `autofocus` is blocked.
 - Use plain CSS `margin` on the popover to add a gap from its anchor.
 - Automatic edge-flipping via the default `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`.
@@ -21,6 +22,7 @@ Framework-agnostic popover element built on the native [Popover API](https://dev
 | `position`      | `<p-inl> to <t-inl> / <p-blk> to <t-blk>`         | `center to center / bottom to top` | Placement spec. See grammar below.                                         |
 | `trigger`       | `manual` \| `click` \| `hover`                    | `click`                            | How the resolved target opens the popover. See [Triggers](#triggers).      |
 | `focus-on-open` | boolean                                           | `false`                            | On open, focus the first `[autofocus]` element inside, else the first focusable one. See [Focus on open](#focus-on-open). |
+| `open`          | boolean                                           | `false`                            | Whether it is shown. Setting it shows or hides it; triggers, light dismiss and `showPopover()`/`hidePopover()` set it back. |
 
 ### Position grammar
 
@@ -80,6 +82,17 @@ tp-popover.menu {
 }
 ```
 
+### Open state
+
+`open` is the popover's state as a property and an attribute. Set it to show or hide the popover; when a
+trigger, a light dismiss or a call to `showPopover()`/`hidePopover()` opens or closes it, `open` follows on the
+`toggle` event. So a framework binds it like any other input:
+
+```html
+<!-- A tooltip driven by the app's state, never closing other popovers -->
+<tp-popover target="#point" mode="manual" trigger="manual" ?open=${active}>…</tp-popover>
+```
+
 ### Focus on open
 
 A popover used as a small dialog (a form, `role="dialog"`) should take the focus when it opens.
@@ -113,7 +126,7 @@ focus away from the anchor as soon as it is reached; use it with `click` or `man
 
 - `click`: a click on the anchor opens the popover, the next one closes it.
 - `hover`: the popover is open while the anchor or the popover is hovered or focused. A finger cannot hover, so on touch screens a tap on the anchor opens it, and another tap on the anchor or one elsewhere closes it, also with `mode="manual"`. An anchor that does something of its own when it is clicked does that on the tap too.
-- `manual`: the anchor does nothing; open it with `showPopover()` or a `popovertarget` button.
+- `manual`: the anchor does nothing; open it with `open`, `showPopover()` or a `popovertarget` button.
 
 ## Examples
 

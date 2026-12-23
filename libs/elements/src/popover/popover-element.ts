@@ -82,6 +82,10 @@ declare global {
      *   when none is marked. Use it for a popover that acts as a small dialog
      *   (`role="dialog"`): the native `autofocus` is blocked in cross-origin
      *   subframes. The native focus return on hide is unchanged.
+     * @attr open - Boolean. Whether the popover is shown. Setting it shows or
+     *   hides the popover; it follows the popover when a trigger or a light
+     *   dismiss opens or closes it. Reflected, so a framework can bind
+     *   `[open]` instead of calling `showPopover()` / `hidePopover()`.
      */
     "tp-popover": PopoverElement;
   }
@@ -188,6 +192,13 @@ export class PopoverElement extends LitElement {
   @property({ type: Boolean, reflect: true, attribute: "focus-on-open" })
   focusOnOpen = false;
 
+  /**
+   * Whether the popover is shown. Setting it shows or hides the popover; a trigger, a light dismiss
+   * or a call to `showPopover()` / `hidePopover()` sets it in turn, so it always tells the state.
+   */
+  @property({ type: Boolean, reflect: true })
+  open = false;
+
   /** Per-instance anchor id (without the leading `--`). */
   readonly #anchorId = uniqueId("tp-popover");
 
@@ -220,6 +231,7 @@ export class PopoverElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener("toggle", this.#onToggle);
+    this.addEventListener("toggle", this.#followToggle);
     this.#syncMode();
     this.#syncAnchor();
     this.#syncPosition();
@@ -229,6 +241,7 @@ export class PopoverElement extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener("toggle", this.#onToggle);
+    this.removeEventListener("toggle", this.#followToggle);
     this.#clearTrigger();
     this.#releaseAnchor();
   }
@@ -241,6 +254,7 @@ export class PopoverElement extends LitElement {
     }
     if (changed.has("position")) this.#syncPosition();
     if (changed.has("trigger")) this.#syncTrigger();
+    if (changed.has("open")) this.#syncOpen();
   }
 
   protected override render(): TemplateResult {
@@ -255,6 +269,24 @@ export class PopoverElement extends LitElement {
       this.setAttribute("popover", value);
     }
   }
+
+  // -- Open ------------------------------------------------------------------
+
+  /** Brings the native popover in line with `open`. */
+  #syncOpen(): void {
+    if (!this.isConnected || this.open === this.matches(":popover-open")) return;
+
+    try {
+      this.togglePopover(this.open);
+    } catch {
+      /* not a popover yet / unsupported */
+    }
+  }
+
+  /** The native popover opened or closed: `open` follows it. */
+  #followToggle = (event: Event): void => {
+    this.open = (event as ToggleEvent).newState === "open";
+  };
 
   // -- Focus on open -------------------------------------------------------
 

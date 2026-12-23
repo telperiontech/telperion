@@ -17,6 +17,12 @@ importers:
       chalk:
         specifier: ^4.1.2
         version: 4.1.2
+      d3-scale:
+        specifier: ^4.0.3
+        version: 4.0.3
+      d3-shape:
+        specifier: ^3.2.1
+        version: 3.2.1
       dotenv:
         specifier: ^16.4.5
         version: 16.6.1
@@ -285,6 +291,12 @@ importers:
       '@types/cookie-parser':
         specifier: ^1.4.10
         version: 1.4.10(@types/express@5.0.6)
+      '@types/d3-scale':
+        specifier: ^4.0.9
+        version: 4.0.9
+      '@types/d3-shape':
+        specifier: ^3.2.0
+        version: 3.2.0
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6

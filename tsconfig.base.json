@@ -34,6 +34,8 @@
       "@telperion/ng-pack/utils": ["libs/ng-pack/utils/src/index.ts"],
       "@telperion/analytics": ["libs/analytics/src/index.ts"],
       "@telperion/analytics/*": ["libs/analytics/src/*"],
+      "@telperion/charts": ["libs/charts/src/index.ts"],
+      "@telperion/charts/*": ["libs/charts/src/*"],
       "@telperion/dom-utils": ["libs/dom-utils/src/index.ts"],
       "@telperion/dom-utils/*": ["libs/dom-utils/src/*"],
       "@telperion/elements": ["libs/elements/src/index.ts"],
