@@ -16,6 +16,19 @@ describe('BandScene', () => {
     expect(scene.baseline).toBe(100);
   });
 
+  it('keeps ticks whole when every value is whole, and allows halves otherwise', () => {
+    const ticks = (values: number[]) =>
+      BandScene.build(model([values]), { width: 300, height: 100 }, 'vertical').ticks.map(({ value }) => value);
+
+    expect(ticks([0, 2, 1])).toEqual([0, 1, 2]);
+    expect(ticks([0, 0, 0])).toEqual([0, 1]);
+    expect(ticks([0, 1.5, 1])).toEqual([0, 0.5, 1, 1.5]);
+  });
+
+  it('draws grid lines only at whole ticks for whole values', () => {
+    expect(BandScene.build(model([[0, 2, 1]]), { width: 300, height: 100 }, 'vertical').grid).toHaveLength(2);
+  });
+
   it('keeps bars at most 24px wide with a 2px gap between neighbours', () => {
     const scene = BandScene.build(model([[1, 2, 3], [2, 3, 4]]), { width: 900, height: 100 }, 'vertical');
     const [first, second] = bars(scene);

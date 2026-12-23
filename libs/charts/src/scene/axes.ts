@@ -23,7 +23,8 @@ export class SceneAxes {
 
   /**
    * The axes for `extent` (the lowest and highest value drawn, in major units), in a `width` × `height` plot:
-   * one value axis that always includes 0 and ends on round numbers, and one band per category
+   * one value axis that always includes 0 and ends on round numbers (whole ones when every value is whole),
+   * and one band per category
    */
   static build(model: ChartModel, extent: readonly [number, number], width: number, height: number, orientation: SceneOrientation): Axes {
     const [low, high] = [Math.min(0, extent[0]), Math.max(0, extent[1])];
@@ -40,20 +41,18 @@ export class SceneAxes {
     const step = Math.max(1, Math.ceil(SceneAxes.LABEL_SPACING[orientation] / Math.max(1, band.step())));
     const baseline = value(0);
     const rule = SceneAxes.#rule(orientation, width, height);
+    const ticks = value.ticks(SceneAxes.TICKS).filter(tick => !model.whole || Number.isInteger(tick));
 
     return {
       value,
-      ticks: value.ticks(SceneAxes.TICKS).map(tick => ({ value: tick, position: value(tick), label: model.format.compact(tick) })),
+      ticks: ticks.map(tick => ({ value: tick, position: value(tick), label: model.format.compact(tick) })),
       baseline,
       categories: model.categories.map(({ key, label, longLabel }, index) => {
         const start = band(key) ?? 0;
 
         return { key, label, longLabel, start, size: band.bandwidth(), center: start + band.bandwidth() / 2, step: band.step(), labelled: index % step === 0 };
       }),
-      grid: value
-        .ticks(SceneAxes.TICKS)
-        .filter(tick => tick !== 0)
-        .map(tick => rule(value(tick))),
+      grid: ticks.filter(tick => tick !== 0).map(tick => rule(value(tick))),
       zero: rule(baseline),
     };
   }
