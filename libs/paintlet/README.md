@@ -139,7 +139,7 @@ Pass colors as function arguments (up to 10 colors supported):
 
 **Usage with CSS Variables (recommended):**
 
-Use CSS custom properties; this works in every browser with the CSS Paint API:
+Use CSS custom properties; this works in every [supported browser](#browser-support):
 
 ```css
 .pal-gradient-vars {
@@ -401,12 +401,21 @@ Where `node_modules` is inside the project, an asset entry can also read the pac
 
 ## Browser Support
 
-CSS Paint API is supported in:
-- Chrome/Edge 65+
-- Opera 52+
-- Safari 15.4+
+Paintlets need two browser features:
 
-For unsupported browsers, consider using a polyfill or providing fallback styles.
+- the [CSS Paint API](https://caniuse.com/css-paint-api), which runs the worklets;
+- CSS custom functions ([`@function`](https://developer.chrome.com/blog/new-in-chrome-139)), which provide `--tp-<name>()` and `--tp-<name>-animation()`.
+
+Chrome has both since version 139, and so do Chromium browsers built on that version or later, such as Edge. Firefox and Safari do not support the Paint API, so nothing is drawn there. The package does not include a polyfill.
+
+Give the element a `background-color` as a fallback; it stays visible where the paintlet is not drawn:
+
+```css
+.hero {
+  background-color: #0b1a2e;
+  background-image: --tp-plexus();
+}
+```
 
 ## Development
 
