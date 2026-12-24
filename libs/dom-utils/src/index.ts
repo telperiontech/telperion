@@ -5,6 +5,7 @@ export * from '@telperion/dom-utils/event';
 export * from '@telperion/dom-utils/file';
 export * from '@telperion/dom-utils/indexed-db';
 export * from '@telperion/dom-utils/media';
+export * from '@telperion/dom-utils/network';
 export * from '@telperion/dom-utils/script';
 export * from '@telperion/dom-utils/storage';
 export * from '@telperion/dom-utils/style';

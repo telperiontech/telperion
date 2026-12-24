@@ -32,10 +32,11 @@ pnpm add @telperion/dom-utils
 - 📜 **`loadScript`** — Load a third-party script on demand, once per address, without an inline snippet
 - 🍪 **`expireCookies`** — Expire cookies by name on the host and every parent domain, e.g. an analytics tag's after consent is taken back
 - 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
-- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
+- 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize`, `anchorPosition` and `meteredConnection` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - 🛎️ **Custom events** — `defineEvent` makes events that work like native ones, running their source only while listened; ready ones for scrolling, size changes, pointer drags and close requests, along logical axes (`block`/`inline`, `start`/`end`)
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
+- 📶 **`meteredConnection`** — Whether the visitor likely pays for their traffic (cellular or data saver), as far as the browser says, and every change of it
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
 - 🪶 Runtime dependencies: `tslib`, and the tree-shakable `@telperion/js-utils` (async iterators, `IndexedDb`) and `@telperion/rx-utils` (custom events); `rxjs` is a peer dependency, and only `@telperion/dom-utils/iframe/auto-size` needs `@telperion/messenger` (optional peer dependency)
@@ -52,6 +53,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
+| `@telperion/dom-utils/network` | `meteredConnection` | `network/metered-connection` |
 | `@telperion/dom-utils/script` | `loadScript`, `ScriptLoadError` | `script/load-script` |
 | `@telperion/dom-utils/storage` | `storageUsage`, `storageUsages`, `persistStorage`, `storagePersisted` | `storage/storage-usage`, `storage/storage-usages`, `storage/storage-persistence` |
 | `@telperion/dom-utils/style` | `adoptStyles`, `adoptDocumentStyles`, `cssValues` | `style/adopt-styles`, `style/adopt-document-styles`, `style/css-values` |
@@ -476,7 +478,7 @@ same way.
 
 ### Async iterators
 
-`events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize` and `anchorPosition` turn browser APIs into async generators. They share these rules:
+`events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize`, `anchorPosition` and `meteredConnection` turn browser APIs into async generators. They share these rules:
 
 - Each takes an optional `{ signal }`. Aborting it ends the iteration at once, even while a `next()` is waiting, and releases what it holds (listeners, observers, tracks).
 - `break`, `return()` (also before the first `next()` or while one is pending) and `throw()` release the same way.
@@ -647,6 +649,24 @@ if (!CSS.supports('anchor-name: --a')) {
 - When the placement does not fit in the viewport, it flips like `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`; `AnchoredPosition.placement` is the one used.
 - Horizontal writing modes; a right-to-left `direction` mirrors the inline axis.
 - `placeAnchored(layout, placement)` is the pure calculation, for measurements you take yourself.
+
+#### `meteredConnection`
+
+Whether the visitor likely pays for their traffic, from `navigator.connection`: `true` on a cellular connection or with the browser's data saver on, `false` when the browser reports neither. The current state first, then each change of it.
+
+```typescript
+import { meteredConnection } from '@telperion/dom-utils/network/metered-connection';
+
+for await (const metered of meteredConnection({ signal })) {
+  video.preload = metered ? 'none' : 'auto';
+}
+```
+
+`function meteredConnection(options?: { signal?: AbortSignal }): AsyncGenerator<boolean | null>`
+
+- **Unavailable API → `null`**, and then the iteration ends: nothing is known and no change will come.
+- **A hint, not a guarantee.** Only Chromium-based browsers have the API, and mostly those on mobile devices report the kind of connection; elsewhere only the data saver shows. A laptop on a phone's hotspot does not count as metered.
+- It reads `globalThis.navigator`, so it runs in windows, workers and Service Workers.
 
 ---
 
