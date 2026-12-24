@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// Runs `node <arguments>` for a watcher that restarts it: run-service [node options] <file> [arguments].
+//
+// A watcher ends the running service with SIGTERM and waits for the process it started. A service that is paused at a
+// breakpoint never handles SIGTERM, and one with an open SSE stream may never finish: the watcher waits forever, or the old
+// code keeps the port. Here SIGTERM ends the service with SIGKILL, and this process ends only after it, so its ports are
+// free by then.
+
+import { spawn } from 'node:child_process';
+import { constants } from 'node:os';
+
+/**
+ * How long the service may still run after each signal. Ctrl+C reaches the service itself as well (the terminal sends it to
+ * both), so it gets the time to shut down in order.
+ */
+const GRACE_MS = { SIGTERM: 0, SIGHUP: 0, SIGINT: 2000 };
+
+let requested;
+// Before the service starts: a signal in between would end this process and leave the service
+Object.entries(GRACE_MS).forEach(([signal, grace]) => process.on(signal, () => {
+	requested ??= signal;
+	setTimeout(() => service.kill('SIGKILL'), grace);
+}));
+
+// setpriv becomes node, so there is one process below this one. If this one is killed, the kernel kills the service too.
+const service = spawn('setpriv', ['--pdeathsig', 'KILL', process.execPath, ...process.argv.slice(2)], { stdio: 'inherit' });
+
+service.on('exit', (code, signal) => {
+	// As a shell reports a signal: 143 for SIGTERM, 130 for Ctrl+C. The one that was asked for, not the SIGKILL it became.
+	const endedBy = requested ?? signal;
+	process.exit(endedBy ? 128 + constants.signals[endedBy] : code);
+});
