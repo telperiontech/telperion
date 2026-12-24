@@ -65,4 +65,4 @@ sequenceDiagram
 
 ## Bodies are JSON
 
-Messages travel as JSON text. Bodies and responses must survive `JSON.stringify`: no `Date` objects, `Map`s or class instances, and an `Error` arrives as a plain object.
+Messages travel as JSON text. Bodies and responses must survive `JSON.stringify`: no `Date` objects, `Map`s or class instances, and an `Error` arrives as an empty object (`{}`).

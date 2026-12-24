@@ -65,6 +65,10 @@ new Background('my-extension');
 
 The host keeps every connected port under a key of its own (`crypto.randomUUID()`), so it answers contexts without a tab (a popup, an offscreen document) and two frames of one tab separately. When a port disconnects, the host forgets it and stops the handlers still answering it. Clients create their request ids with `crypto.randomUUID()` too. The connection name defaults to `MESSENGER_DEFAULT_CONNECTION`.
 
+## Bodies are JSON
+
+Chrome sends extension messages as JSON. Bodies and responses must survive `JSON.stringify`: no `Date` objects, `Map`s or class instances, and an `Error` arrives as an empty object (`{}`).
+
 ## Without a demo here
 
 A web page cannot open `chrome.runtime` ports, so this transport has no live demo. The [iframe demo](./iframe) shows the same request and response flow.
