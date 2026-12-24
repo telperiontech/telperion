@@ -489,7 +489,7 @@ flowchart LR
 | `GET /api/v1/whoami` | Any token: its name, kind (`beacon` or `config`), policy and expiry |
 | `GET /api/v1/overview`, `/status`, `/recipes`, `/runs`, `/runs/{id}/timeline` | `read`: as in the admin API |
 | `GET /api/v1/packages/{name}`, `/events`, `/changelog`, `/changelog.md` | `read`: as in the admin API |
-| `GET /api/v1/runs/{id}?wait=60s` | `read`: the run; with `wait` (up to `120s`), it answers when the run changes or ends, or when the wait is over |
+| `GET /api/v1/runs/{id}?wait=60s&until=end` | `read`: the run; with `wait` (up to `120s`), it answers when the run changes or ends (with `until=end`: only when it ends), or when the wait is over |
 | `GET /api/v1/runs/{id}/steps/{key}/logs/jobs/{job}?tail=`, `.../logs/deploy` | `logs`: as in the admin API |
 | `POST /api/v1/preview` | `start`: the preview of an action, recipe or plan (as `POST /api/actions/preview`) with `refusals`: what the token may not start of it |
 | `POST /api/v1/runs` | `start`: previews and starts in one call, no confirmation: the same request, optionally `"expect": fingerprint`. `201 {"run", "preview"}`; `403` with `refusals` beyond the token's limits (a major change needs `major`); `409` when the preview is no longer `expect`; `422` with errors. `Idempotency-Key` header: a retry answers `200 {"run", "replayed": true}` |
@@ -511,7 +511,7 @@ claude mcp add --transport http beacon "$BEACON_URL/mcp" \
 | Tool | Scope | Does |
 | --- | --- | --- |
 | `overview`, `package`, `changelog`, `recipes`, `runs` | `read` | Packages, versions per stage, gaps, recipes and runs, as text |
-| `run` | `read` | A run and its steps; `wait` (up to 50 s) answers when it changes or ends |
+| `run` | `read` | A run and its steps; `wait` (up to 50 s) answers when it changes or ends, with `until: end` only when it ends |
 | `step_log` | `logs` and `read` | The end of a step's CI job log (default: the last failed job) or deployment log |
 | `preview`, `start` | `start` | Preview an action, recipe or plan; start it with the preview's fingerprint as `expect` (and an optional idempotency key) |
 | `cancel_run`, `resume_run` | `control` | As in `/api/v1` |
@@ -531,13 +531,23 @@ sequenceDiagram
   P->>C: Yes
   C->>B: start, expect = fingerprint
   B-->>C: Run 42
-  loop until the run ends
-    C->>B: run, wait 50 s
-    B-->>C: The steps that changed
+  alt with the beacon CLI
+    C->>B: beacon run-status 42 --wait, in the background
+    B-->>C: Exits when the run ends
+  else without it
+    loop until the run ends
+      C->>B: run, wait 50 s, until end
+      B-->>C: The run, or a short progress
+    end
   end
   C->>B: step_log, on a failure
   C-->>P: What ran, and how it ended
 ```
+
+Each answer to `run` costs the session a model turn, so a long run is best followed outside the
+conversation: `start` tells the model to run `beacon run-status ID --wait` in the background when
+the [CLI](#cli-client) is installed. The session is free meanwhile and hears once, when the
+command exits. A token with only the `read` scope is enough for that.
 
 ### CLI client
 
@@ -545,6 +555,12 @@ The `beacon` binary is also a client of `/api/v1`, for scripts and CI jobs: it r
 ingest URL from `BEACON_URL` and the token from `BEACON_TOKEN` (never a flag, so it stays out of
 process lists and shell history). It prints the same text as the MCP tools; `--json` prints the
 API's answer instead.
+
+Install it from a checkout with Go; `-tags noui` leaves the UI out, so no UI build is needed:
+
+```sh
+cd apps/beacon && go install -tags noui ./cmd/beacon
+```
 
 ```sh
 export BEACON_URL=https://beacon.example.com BEACON_TOKEN=bcn_...

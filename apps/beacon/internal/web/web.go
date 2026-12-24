@@ -2,18 +2,11 @@
 package web
 
 import (
-	"embed"
 	"io/fs"
 	"net/http"
 
 	"github.com/telperiontech/telperion/libs/go-kit/spa"
 )
-
-// dist is the built UI (ui/ → nx build beacon-ui). The Dockerfile copies it in
-// before compiling; locally, build beacon-ui first.
-//
-//go:embed all:dist
-var dist embed.FS
 
 // Handler serves the embedded UI.
 func Handler() http.Handler {

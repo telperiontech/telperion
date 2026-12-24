@@ -45,6 +45,22 @@ func Run(r model.Run) string {
 	return b.String()
 }
 
+// Progress is a running run in short: its line, how many steps are done, and
+// the steps under way or failed.
+func Progress(r model.Run) string {
+	var b strings.Builder
+	done := 0
+	for _, st := range r.Steps {
+		switch st.State {
+		case model.StepDone:
+			done++
+		case model.StepTriggering, model.StepRunning, model.StepPaused, model.StepBlocked, model.StepFailed:
+			b.WriteString("- " + StepLine(st) + "\n")
+		}
+	}
+	return fmt.Sprintf("%s\n%d of %d steps done\n%s", RunLine(r), done, len(r.Steps), b.String())
+}
+
 // StepLine is a step: key, state, what it does, and its detail and link.
 func StepLine(st model.Step) string {
 	s := fmt.Sprintf("%s [%s] %s %s", st.Key, st.State, st.Type, st.Package)

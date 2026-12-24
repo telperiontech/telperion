@@ -99,6 +99,30 @@ func TestPreviewAndStart(t *testing.T) {
 	}
 }
 
+func TestRunUntilEnd(t *testing.T) {
+	f := newFixture(t)
+	id, err := f.st.CreateRun(context.Background(), model.Run{
+		Title: "release calm", State: model.RunRunning, Source: "ui", Actor: "admin",
+		Steps: []model.Step{
+			{Key: "first", Type: model.StepRelease, Package: "calm", State: model.StepDone},
+			{Key: "second", Type: model.StepDeploy, Package: "calm", State: model.StepRunning},
+			{Key: "third", Type: model.StepDeploy, Package: "calm", State: model.StepWaiting},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := f.connect(t, "reader", access.Read)
+	text, isErr := call(t, s, "run", map[string]any{"run": id, "wait": 1, "until": "end"})
+	if isErr || !strings.Contains(text, "1 of 3 steps done\n- second [running]") || strings.Contains(text, "third") ||
+		!strings.Contains(text, fmt.Sprintf("beacon run-status %d --wait", id)) {
+		t.Errorf("a wait that is over = %q (error %t)", text, isErr)
+	}
+	if text, isErr := call(t, s, "run", map[string]any{"run": id, "until": "later"}); !isErr || !strings.Contains(text, "bad_request") {
+		t.Errorf("until later = %q (error %t)", text, isErr)
+	}
+}
+
 func TestDeployStepLog(t *testing.T) {
 	f := newFixture(t)
 	id, err := f.st.CreateRun(context.Background(), model.Run{

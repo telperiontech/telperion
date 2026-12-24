@@ -35,7 +35,7 @@ const maxWait = 50 * time.Second
 
 // instructions tell the model what Beacon is and how to start runs.
 const instructions = `Beacon tracks the release chain of packages (tagged → built → published → deployed per target) and runs releases, deploys and recipes.
-Read with overview, package, runs and run. To start anything: call preview, show the person what it would do, and only after they agree call start with the preview's fingerprint as expect. Then follow it with run (wait) and step_log on a failure.`
+Read with overview, package, runs and run. To start anything: call preview, show the person what it would do, and only after they agree call start with the preview's fingerprint as expect. Then follow it as start's answer says: in the background with the beacon CLI, or with run (wait, until: end). Read step_log on a failure.`
 
 // New builds the MCP handler: the token guard (audit source "mcp"), then a
 // server per request that lists only the tools the token's scopes allow.

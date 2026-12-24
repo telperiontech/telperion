@@ -135,3 +135,33 @@ func TestAutomationWait(t *testing.T) {
 		t.Errorf("a wait on an ended run = %d %s after %v", code, b, time.Since(start))
 	}
 }
+
+func TestWaitUntilEnd(t *testing.T) {
+	_, auto, st, broker := newServers(t)
+	reader := issue(t, token.Service{Store: st}, "reader", access.Read)
+	ctx := context.Background()
+	id, err := st.CreateRun(ctx, model.Run{Title: "release calm", State: model.RunRunning, Source: "api", Actor: "token:reader"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	url := fmt.Sprintf("%s/api/v1/runs/%d", auto.URL, id)
+	if code, b := bearerGet(t, url+"?wait=1s&until=later", reader); code != http.StatusBadRequest {
+		t.Errorf("until=later = %d %s", code, b)
+	}
+
+	// A change that does not end the run does not end the wait; the end does.
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		broker.Publish(observe.Notice{Runs: []int64{id}})
+		time.Sleep(200 * time.Millisecond)
+		_ = st.FinishRun(ctx, id, model.RunFailed)
+		broker.Publish(observe.Notice{Runs: []int64{id}})
+	}()
+	start := time.Now()
+	code, b := bearerGet(t, url+"?wait=60s&until=end", reader)
+	var r model.Run
+	_ = json.Unmarshal(b, &r)
+	if took := time.Since(start); code != http.StatusOK || r.State != model.RunFailed || took < 300*time.Millisecond || took > 5*time.Second {
+		t.Errorf("a wait until the end = %d %s after %v", code, b, took)
+	}
+}
