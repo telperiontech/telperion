@@ -263,6 +263,13 @@ Docker-aware nginx reverse proxy with automatic SSL and service discovery. Perfe
 
 **Highlights**: Automatic SSL, gRPC support, Database proxying, Docker integration, Development-optimized
 
+#### [dev-containers](apps/dev-containers)
+[![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-dev--containers-blue)](https://github.com/telperiontech/telperion/pkgs/container/dev-containers)
+
+Runs the dev servers of a pnpm workspace in isolated containers, so a hole in a dev server or an infected package does not reach your machine. One image holds the toolchain, a firewall per app, a one-way source mirror and the CLI; a project commits a small bootstrap file and a JSON config.
+
+**Highlights**: No host mount in app containers, Egress firewall, Live reload and debugging, Worktrees side by side, Checked export of builds
+
 #### [docker-frp](apps/docker-frp)
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-docker--frp-blue)](https://github.com/telperiontech/telperion/pkgs/container/docker-frp)
 
@@ -415,6 +422,7 @@ telperion/
 ├── apps/
 │   ├── auto-proxy/            # Auto proxy Docker image
 │   ├── beacon/                # Release lifecycle panel (Go)
+│   ├── dev-containers/        # Isolated containers for dev servers (Docker image)
 │   ├── docker-frp/            # FRP Docker image
 │   ├── frp-gate/              # Multi-tenant frp gateway (Go)
 │   ├── switchyard/            # Panel for self-hosted runners, and its agent (Go)
@@ -470,7 +478,7 @@ Each package carries its own `LICENSE` file, which takes precedence. Packages wi
 | License | Packages |
 | --- | --- |
 | [MIT](LICENSE) | All libraries in `libs/` except `go-kit`, plus `apps/auto-proxy`, `apps/osw` and `actions/` |
-| [Apache-2.0](apps/frp-gate/LICENSE) | `apps/beacon`, `apps/docker-frp`, `apps/frp-gate`, `apps/switchyard`, `libs/go-kit` |
+| [Apache-2.0](apps/frp-gate/LICENSE) | `apps/beacon`, `apps/dev-containers`, `apps/docker-frp`, `apps/frp-gate`, `apps/switchyard`, `libs/go-kit` |
 
 ---
 

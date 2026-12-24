@@ -1,0 +1,119 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"$id": "https://raw.githubusercontent.com/telperiontech/telperion/main/apps/dev-containers/schema/dev-containers.schema.json",
+	"title": "dev-containers.json",
+	"description": "The development containers of a pnpm workspace. See https://github.com/telperiontech/telperion/tree/main/apps/dev-containers",
+	"type": "object",
+	"required": ["name", "apps"],
+	"additionalProperties": false,
+	"properties": {
+		"$schema": { "type": "string" },
+		"name": {
+			"$ref": "#/definitions/name",
+			"description": "The project's name. Its containers, volumes and networks start with it, so it must differ from every other project's."
+		},
+		"registry": {
+			"type": "object",
+			"description": "A private npm registry that needs a token. Only the container that installs the dependencies gets it.",
+			"required": ["host"],
+			"additionalProperties": false,
+			"properties": {
+				"host": {
+					"type": "string",
+					"pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*[A-Za-z0-9._-])?$",
+					"description": "Host name and path, without https:// and without a slash at the end. The token is the //<host>/:_authToken line of ~/.npmrc."
+				},
+				"scope": {
+					"type": "string",
+					"pattern": "^@[a-z0-9._-]+$",
+					"description": "The package scope that comes from this registry"
+				},
+				"tokenEnv": {
+					"type": "string",
+					"pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+					"description": "An environment variable that holds the token; used instead of ~/.npmrc when it is set"
+				}
+			}
+		},
+		"infrastructure": {
+			"$ref": "#/definitions/path",
+			"description": "The Compose file of the databases, the tunnel and the like, started by `infra`. It joins an app through the external network <name>-app-<app>."
+		},
+		"shared": {
+			"type": "array",
+			"items": { "$ref": "#/definitions/path" },
+			"description": "Files and folders that every app needs next to its own packages. The root's package.json, pnpm-workspace.yaml, nx.json and tsconfig*.json are always there."
+		},
+		"apps": {
+			"type": "object",
+			"description": "The apps by name. Each has its own containers, network and copy of the source.",
+			"propertyNames": { "$ref": "#/definitions/name" },
+			"additionalProperties": { "$ref": "#/definitions/app" }
+		}
+	},
+	"definitions": {
+		"name": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" },
+		"path": {
+			"type": "string",
+			"pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$",
+			"description": "Relative to the repository root, with forward slashes"
+		},
+		"port": {
+			"description": "A port, or \"<host port>:<container port>\" when they differ. Always published on 127.0.0.1 only.",
+			"type": ["integer", "string"],
+			"minimum": 1,
+			"maximum": 65535,
+			"pattern": "^[0-9]{1,5}:[0-9]{1,5}$"
+		},
+		"app": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"paths": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/definitions/path" },
+					"description": "The app's own packages and folders; `*` matches within one folder name. The workspace packages they depend on are added. Default: the workspace folder with the app's name."
+				},
+				"cwd": {
+					"$ref": "#/definitions/path",
+					"description": "The package whose script runs; \".\" for the root. Default: the first of `paths`."
+				},
+				"script": {
+					"type": "string",
+					"description": "The package.json script that starts the dev server, or several watchers. Default: serve."
+				},
+				"ports": { "type": "array", "items": { "$ref": "#/definitions/port" }, "description": "The ports the app listens on, on 0.0.0.0" },
+				"debugPorts": {
+					"type": "array",
+					"items": { "$ref": "#/definitions/port" },
+					"description": "Debugger ports: published like `ports`, and refused from everywhere but this machine, the tunnel included"
+				},
+				"envFile": { "$ref": "#/definitions/path", "description": "The app's .env. The container gets its values, not the file." },
+				"env": {
+					"type": "object",
+					"additionalProperties": { "type": "string" },
+					"description": "Variables that differ inside Docker, over those of `envFile`. This file is committed: no secrets."
+				},
+				"egress": {
+					"enum": ["none", "public"],
+					"description": "none (default): the app answers and opens no connection. public: it also reaches the containers on its network and public addresses, never private ones."
+				},
+				"memory": { "type": "string", "pattern": "^[0-9]+[mg]$", "description": "The memory limit. Default: 3g." },
+				"export": {
+					"type": "object",
+					"required": ["from"],
+					"additionalProperties": false,
+					"description": "A build that the CLI copies to the host whenever it changed and settled",
+					"properties": {
+						"from": { "$ref": "#/definitions/path", "description": "The folder in the container" },
+						"to": {
+							"$ref": "#/definitions/path",
+							"description": "The folder on the host, which must be git-ignored; what is not in the build is deleted from it. Default: the same as `from`."
+						}
+					}
+				}
+			}
+		}
+	}
+}

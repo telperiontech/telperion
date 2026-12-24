@@ -1,0 +1,4 @@
+#!/bin/sh
+# The scripts that start a dev server begin with this command. It exists only in this image, so on the host they stop
+# with "dev-container-only is not recognized" instead of running a dev server outside its container.
+exit 0

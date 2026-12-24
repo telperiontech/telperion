@@ -50,7 +50,7 @@ Not yet confirmed:
 | @telperion/react-utils (formerly @thalesrc/react-utils) | react-utils.publish.yml | tag | v4 | telperiontech/telperion |
 | @telperion/ts-utils | ts-utils.publish.yml | tag | v4 | missing |
 
-Not affected: `docker-frp`, `frp-gate`, `osw-home`, `osw-shell` and `auto-proxy` do not publish to npm.
+Not affected: `dev-containers`, `docker-frp`, `frp-gate`, `osw-home`, `osw-shell` and `auto-proxy` do not publish to npm.
 
 ## Migration steps
 

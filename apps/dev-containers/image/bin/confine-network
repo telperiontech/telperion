@@ -1,0 +1,55 @@
+#!/bin/bash
+# Holds the network of one app: the app container shares it and has no right to change it (it runs without NET_ADMIN).
+# A project's infrastructure can put a database behind it the same way (README.md).
+#
+# EGRESS=none     the app may only answer; it cannot open a connection or look up a name.
+# EGRESS=public   it also reaches the containers on its own networks and public addresses, but no private address:
+#                 not the home network, not the PC (host.docker.internal), not other projects' containers.
+# DEBUG_PORTS     accepted only from the network's gateway, i.e. the ports published on the PC's 127.0.0.1.
+set -euo pipefail
+
+rm -f /tmp/ready
+gateways=$(ip -json route show default | node -p 'JSON.parse(require("fs").readFileSync(0)).map(r => r.gateway).join("\n")')
+subnets=$(ip -4 route show scope link | cut -d' ' -f1)
+
+rules_none() {
+	echo '-A OUTPUT -d 127.0.0.11 -j REJECT'
+	echo '-A OUTPUT -o lo -j ACCEPT'
+}
+rules_public() {
+	echo '-A OUTPUT -o lo -j ACCEPT'
+	printf -- '-A OUTPUT -d %s -j REJECT\n' $gateways
+	printf -- '-A OUTPUT -d %s -j ACCEPT\n' $subnets
+	printf -- '-A OUTPUT -d %s -j REJECT\n' 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 198.18.0.0/15 224.0.0.0/3
+	echo '-A OUTPUT -j ACCEPT'
+}
+rules_debug() {
+	for port in ${DEBUG_PORTS:-}; do
+		printf -- "-A INPUT -p tcp --dport $port -s %s -j ACCEPT\n" $gateways
+		echo "-A INPUT -p tcp --dport $port ! -i lo -j REJECT"
+	done
+}
+
+iptables-restore --noflush <<-RULES
+	*filter
+	:INPUT ACCEPT
+	:OUTPUT DROP
+	-A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+	$("rules_${EGRESS:-none}")
+	$(rules_debug)
+	-A OUTPUT -j REJECT
+	COMMIT
+RULES
+ip6tables-restore --noflush <<-RULES
+	*filter
+	:INPUT DROP
+	:OUTPUT DROP
+	-A INPUT -i lo -j ACCEPT
+	-A OUTPUT -o lo -j ACCEPT
+	COMMIT
+RULES
+
+# Seen by the containers that share this network: run-app starts nothing before it
+ip link set lo alias confined
+touch /tmp/ready
+exec sleep infinity

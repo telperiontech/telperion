@@ -1,0 +1,11 @@
+#!/bin/bash
+# Runs the install scripts of the packages the project allows (arguments: its onlyBuiltDependencies), after
+# install-dependencies. This is third-party code: it sees the installed packages, but no token, and an empty folder in place of the package store.
+set -euo pipefail
+
+test ! -e /workspace/.complete || exit 0
+if [ "$#" -gt 0 ]; then
+	echo "Running the allowed install scripts: $*"
+	CI=true /workspace/.toolchain/bin/pnpm --recursive rebuild --config.side-effects-cache=false --store-dir=/store "$@"
+fi
+touch /workspace/.complete

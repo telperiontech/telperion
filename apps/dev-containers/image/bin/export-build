@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// Sends a build from an app's volume to the CLI on stdout: export-build <folder> [--watch].
+//
+// It runs in a container of its own that sees nothing but the volume, read-only. It does not decide what may be written on
+// the host; the CLI does, and treats this stream as hostile (cli/export-stream.mjs).
+//
+// A build is one JSON line per entry, a file's line followed by its bytes, and then the line {"type":"end"}. With --watch
+// a build is sent each time the folder changed and then stayed the same for a second.
+
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const QUIET_MS = 1000;
+const POLL_MS = 250;
+const [folder, mode] = process.argv.slice(2);
+const root = join('/workspace', folder);
+
+const attempt = (action, fallback) => {
+	try {
+		return action();
+	} catch {
+		return fallback;
+	}
+};
+
+/** Every entry below the folder that is not itself a folder; links are entries, never followed */
+const walk = (path) => attempt(() => readdirSync(join(root, path), { withFileTypes: true }), []).flatMap((entry) => {
+	const inside = path ? `${path}/${entry.name}` : entry.name;
+	return entry.isDirectory() ? walk(inside) : [{ path: inside, isFile: entry.isFile() }];
+});
+const entries = () => walk('').sort((a, b) => a.path < b.path ? -1 : 1);
+
+const fingerprint = () => JSON.stringify(entries().map(({ path }) => [path, attempt(() => {
+	const { size, mtimeMs, ino } = lstatSync(join(root, path));
+	return [size, mtimeMs, ino];
+}, null)]));
+
+const write = (chunk) => new Promise((resolve) => process.stdout.write(chunk, resolve));
+
+async function send() {
+	for (const { path, isFile } of entries()) {
+		const content = isFile ? attempt(() => readFileSync(join(root, path)), null) : null;
+		if (content) {
+			await write(`${JSON.stringify({ type: 'file', path, size: content.length })}\n`);
+			await write(content);
+		} else {
+			await write(`${JSON.stringify({ type: 'other', path })}\n`);
+		}
+	}
+	await write('{"type":"end"}\n');
+}
+
+if (mode !== '--watch') {
+	await send();
+} else {
+	// Ends with the CLI
+	process.stdin.on('end', () => process.exit()).resume();
+	let sent = '[]';
+	let last = '[]';
+	let since = Date.now();
+	while (true) {
+		const now = fingerprint();
+		if (now !== last) {
+			[last, since] = [now, Date.now()];
+		} else if (now !== sent && Date.now() - since >= QUIET_MS) {
+			await send();
+			sent = now;
+		}
+		await delay(POLL_MS);
+	}
+}
