@@ -9,7 +9,8 @@ Everything is one image: the toolchain, the firewall, the source mirror and the 
 bootstrap file that names the image by its digest and a `dev-containers.json`. Nothing from npm runs on the host, and the
 containers and the CLI always fit each other.
 
-It needs Docker with Compose (Engine 26+, for volume subpaths), Node 22+ and git on the host. It is not related to the
+It needs Docker with Compose (Engine 26+, for volume subpaths), Node 22+ and git on the host. On Linux the checkout
+must be readable for uid 1000, the user of the containers: as that user, or with read access for others. It is not related to the
 `devcontainer.json` standard, where the editor moves into the container; here only the dev servers do.
 
 ## Commands

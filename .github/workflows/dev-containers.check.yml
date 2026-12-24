@@ -1,0 +1,28 @@
+name: Dev Containers / Check
+
+# The test suite of apps/dev-containers on Linux, before a release tag needs it: the CLI and the
+# containers behave differently there than on a developer's Docker Desktop (users, file permissions).
+on:
+  pull_request:
+    paths:
+      - 'apps/dev-containers/**'
+      - '.github/workflows/dev-containers.*.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The CLI runs on the host, also in the integration test
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run test suite
+        run: ./apps/dev-containers/test.sh
