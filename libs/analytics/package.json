@@ -31,7 +31,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
-    "@telperion/dom-utils": "^2.5.0",
+    "@telperion/dom-utils": "^3.0.0",
     "@telperion/js-utils": "^4.21.0",
     "@telperion/rx-utils": "^1.17.0",
     "rxjs": "*",
