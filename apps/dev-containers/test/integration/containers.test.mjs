@@ -63,7 +63,8 @@ describe('development containers', { concurrency: true }, () => [{ linker: 'isol
 
 	before(async () => {
 		Object.assign(runs, { web: start('web'), builder: start('builder') });
-		await until('both apps run', async () => existsSync(join(root, 'dist/builder/index.html')) && await page() === 'hello', 100)
+		// Whichever comes first: both run, or one ended
+		await Promise.race([Promise.any([runs.web, runs.builder]).then(() => { throw new Error('An app ended'); }), until('both apps run', async () => existsSync(join(root, 'dist/builder/index.html')) && await page() === 'hello', 100)])
 			.catch((error) => { throw new Error(`${error.message}\n${output.web}\n${output.builder}`); });
 	});
 	after(async () => {

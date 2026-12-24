@@ -14,7 +14,7 @@
 
 import { execFile, execFileSync } from 'node:child_process';
 import { constants, createReadStream, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { copyFile, lstat, mkdir, readlink, rename, rm, rmdir, symlink, utimes } from 'node:fs/promises';
+import { access, copyFile, lstat, mkdir, readlink, rename, rm, rmdir, symlink, utimes } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -109,9 +109,11 @@ async function mirror(mirrored, paths, isGone) {
 
 const mirrorAll = async (mirrored) => {
 	// No package.json: the mount is away (Docker Desktop restarting), not the project
-	if (!existsSync(join(HOST, 'package.json'))) {
-		throw new Error('the checkout is not mounted');
-	}
+	await access(join(HOST, 'package.json'), constants.R_OK).catch(({ code }) => {
+		throw new Error(code === 'EACCES'
+			? `the checkout is not readable for uid ${process.getuid()}, the user of the containers. On Linux, give others read access to it (README.md).`
+			: 'the checkout is not mounted');
+	});
 	return mirror(mirrored, PATHS, () => true);
 };
 
@@ -154,7 +156,10 @@ async function* changes() {
 execFileSync('git', ['init', '--quiet', '--bare', '/tmp/mirror.git']);
 await Promise.all([STATE, ...JSON.parse(process.env.TOOL_FOLDERS).map((folder) => join(COPY, folder))].map((folder) => mkdir(folder, { recursive: true })));
 
-let mirrored = await mirrorAll(new Set(existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : []));
+let mirrored = await mirrorAll(new Set(existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : [])).catch((error) => {
+	console.error(`mirror: ${error.message}`);
+	process.exit(1);
+});
 writeFileSync(READY, '');
 
 for await (const paths of changes()) {

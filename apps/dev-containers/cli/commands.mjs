@@ -74,7 +74,11 @@ export const commands = {
 				env: { COMPOSE_IGNORE_ORPHANS: 'true', COMPOSE_REMOVE_ORPHANS: 'false' },
 			});
 			// Containers are kept: `up` starts them, and recreates only what a changed image or configuration calls for
-			await compose('up', '--detach', '--wait', `${name}-net`, `${name}-source`);
+			await compose('up', '--detach', '--wait', `${name}-net`, `${name}-source`).catch(async (error) => {
+				// Compose only says that a container ended, not why
+				await docker(['logs', '--tail', '5', container('source')]).catch(() => {});
+				throw error;
+			});
 			await compose('up', '--no-start', '--no-build', `${name}-app`);
 
 			const stopForwarding = forwardChanges(root, sourcePaths(root, app, packages, config.shared), container('source'));

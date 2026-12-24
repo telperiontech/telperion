@@ -2,7 +2,7 @@
 // install script (esbuild). pnpm-lock.yaml next to this file belongs to these manifests.
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -52,6 +52,8 @@ export const files = ({ name, port, linker }) => ({
 /** Writes the workspace into a new folder, with the bootstrap file, and makes it a git repository */
 export function createFixture(options) {
 	const root = mkdtempSync(join(tmpdir(), 'dev-containers-'));
+	// mkdtemp makes it private, and on Linux the containers' user may be another one than this
+	chmodSync(root, 0o755);
 	Object.entries(files(options)).forEach(([path, content]) => {
 		mkdirSync(dirname(join(root, path)), { recursive: true });
 		writeFileSync(join(root, path), typeof content === 'string' ? content : JSON.stringify(content, null, '\t'));
