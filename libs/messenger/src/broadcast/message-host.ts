@@ -18,6 +18,8 @@ interface MessageEvent<T> {
  */
 export class BroadcastMessageHost extends MessageHost {
   #requests$ = new Subject<Message>();
+  /** The answers to post; completed by `terminate()`, so those still pending by then are dropped */
+  #responses$ = new Subject<MessageResponse>();
   #channel: BroadcastChannel;
 
   protected [EVENTS$] = MessageEndpoint.eventsOf(this.#requests$);
@@ -28,18 +30,21 @@ export class BroadcastMessageHost extends MessageHost {
     this.#channel = new BroadcastChannel(channelName);
 
     this.#channel.addEventListener('message', this.#handler);
+    this.#responses$.subscribe(response => this.#channel.postMessage(response));
     this[LISTEN](this.#requests$);
   }
 
   protected [RESPONSE](message: MessageResponse) {
-    this.#channel.postMessage(message);
+    this.#responses$.next(message);
   }
 
   protected [PUBLISH](event: EventMessage) {
     this.#channel.postMessage(event);
   }
 
+  /** Closes the channel. Requests that are still being answered get no answer from this host. */
   terminate() {
+    this.#responses$.complete();
     this.#channel.removeEventListener('message', this.#handler);
     this.#channel.close();
   }
