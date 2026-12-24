@@ -57,6 +57,12 @@ type CI interface {
 	Runs(ctx context.Context, pkg catalog.Package, tags catalog.TagMatcher) ([]model.Obs, error)
 }
 
+// ErrMaybeUnpublished is wrapped by the error of an artifact poll whose
+// registry does not tell "nothing is published yet" from "private". It stays
+// visible as the poll's error, but does not back the job off: the first
+// version of a new package is noticed as fast as any other.
+var ErrMaybeUnpublished = errors.New("not published yet, or private")
+
 // Artifact reports which versions are published.
 type Artifact interface {
 	Versions(ctx context.Context, pkg catalog.Package) ([]model.Obs, error)

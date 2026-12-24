@@ -3,6 +3,7 @@ package observe
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"sync/atomic"
@@ -74,6 +75,9 @@ func TestRunPollsStoresAndPublishes(t *testing.T) {
 				{Key: "broken", Packages: []string{"q"}, Poll: func(context.Context) (Batch, error) {
 					return Batch{}, errors.New("down")
 				}},
+				{Key: "new", Packages: []string{"r"}, Poll: func(context.Context) (Batch, error) {
+					return Batch{}, fmt.Errorf("token: %w", adapter.ErrMaybeUnpublished)
+				}},
 			}, nil
 		},
 	}
@@ -91,7 +95,9 @@ func TestRunPollsStoresAndPublishes(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		st := s.Status()
-		if len(st) == 2 && st[0].Key == "broken" && st[0].Failures == 1 && st[0].Tier == TierBackoff {
+		// Not pushed yet: the error shows, the schedule stays
+		if len(st) == 3 && st[0].Key == "broken" && st[0].Failures == 1 && st[0].Tier == TierBackoff &&
+			st[1].Key == "new" && st[1].LastError != "" && st[1].Failures == 0 && st[1].Tier == TierCold {
 			break
 		}
 		if time.Now().After(deadline) {

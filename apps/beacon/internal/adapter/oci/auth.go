@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/secret"
 	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
 )
@@ -17,7 +19,9 @@ var challengeParam = regexp.MustCompile(`(\w+)="([^"]*)"`)
 
 // fetchToken follows a Bearer challenge (realm, service, scope) to the
 // registry's token endpoint, with basic auth when credentials are configured
-// and anonymously otherwise (public images).
+// and anonymously otherwise (public images). ghcr.io refuses an anonymous token
+// with 403 for a repository that does not exist yet, as for a private one:
+// adapter.ErrMaybeUnpublished. With credentials a 403 is a plain error.
 func (r *registry) fetchToken(ctx context.Context, challenge string) (string, error) {
 	scheme, params, _ := strings.Cut(challenge, " ")
 	if !strings.EqualFold(scheme, "Bearer") {
@@ -49,6 +53,9 @@ func (r *registry) fetchToken(ctx context.Context, challenge string) (string, er
 		AccessToken string `json:"access_token"`
 	}
 	if err := r.client.JSON(ctx, httpclient.Request{URL: p["realm"] + "?" + q.Encode(), Header: h}, &tok); err != nil {
+		if pass == "" && httpclient.IsStatus(err, http.StatusForbidden) {
+			return "", fmt.Errorf("%w: %w", adapter.ErrMaybeUnpublished, err)
+		}
 		return "", err
 	}
 	if t := or(tok.Token, tok.AccessToken); t != "" {

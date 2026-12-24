@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/apps/beacon/internal/store"
@@ -23,7 +24,7 @@ type Scheduler struct {
 	Client  *httpclient.Client // for the rate-limit budgets
 	Build   func(catalog.Catalog) ([]Job, error)
 	Publish func(Notice)
-	OnPoll  func(layer, result string) // metrics; result ok, not_modified, error
+	OnPoll  func(layer, result string) // metrics; result ok, not_modified, unpublished, error
 	Log     *slog.Logger
 	Opt     Options
 
@@ -232,6 +233,10 @@ func (l *loop) handle(ctx context.Context, r result) {
 	case errors.Is(r.err, httpclient.ErrNotModified):
 		e.failures = 0
 		l.count(e.job.Layer, "not_modified")
+	case errors.Is(r.err, adapter.ErrMaybeUnpublished):
+		e.failures = 0
+		errMsg = r.err.Error()
+		l.count(e.job.Layer, "unpublished")
 	case r.err != nil:
 		e.failures++
 		errMsg = r.err.Error()
