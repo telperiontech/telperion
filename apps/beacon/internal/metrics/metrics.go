@@ -62,7 +62,7 @@ func (m *Metrics) Handler(gauges func(context.Context) (Gauges, error)) http.Han
 			promtext.Sample(w, "beacon_gaps", float64(g.Gaps[st]), "stage", st)
 			promtext.Sample(w, "beacon_gaps_stuck", float64(g.Stuck[st]), "stage", st)
 		}
-		promtext.Header(w, "beacon_polls_total", "counter", "Adapter polls by layer and result (ok, not_modified, error).")
+		promtext.Header(w, "beacon_polls_total", "counter", "Adapter polls by layer and result (ok, not_modified, unpublished, error).")
 		m.mu.Lock()
 		keys := make([][2]string, 0, len(m.polls))
 		for k := range m.polls {

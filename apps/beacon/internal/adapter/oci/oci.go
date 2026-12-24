@@ -206,7 +206,7 @@ func (r *registry) tags(ctx context.Context) ([]string, error) {
 // pushed. It is no error: polling it as one would back the job off to the
 // cold interval, so the first image of a new package would be noticed only
 // minutes after its push. A registry denying access answers 401/403 instead,
-// which stays an error.
+// which stays an error (see fetchToken for ghcr.io's 403).
 func unknownRepository(err error) bool {
 	var se *httpclient.StatusError
 	return asStatus(err, &se) && se.Code == http.StatusNotFound && strings.Contains(se.Body, "NAME_UNKNOWN")

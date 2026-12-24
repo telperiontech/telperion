@@ -133,7 +133,8 @@ Polling is adaptive per (adapter, package):
 - **hot** (a step of a running plan waits on it, or a stage is `pending`): every 15 s
 - **warm** (a change seen in the last 30 min): every 2 min
 - **cold**: every 15 min (configurable; with webhooks set up, cold can be hours)
-- errors back off exponentially with jitter, up to the cold interval
+- errors back off exponentially with jitter, up to the cold interval; only a registry that answers
+  the same for "not pushed yet" and "private" (ghcr.io without credentials) is polled on as usual
 - conditional requests (`ETag` / `If-None-Match`) wherever the API offers them; GitHub does not count
   `304` answers against the rate limit. A per-platform budget reads `X-RateLimit-Remaining` and
   stretches intervals before the limit is hit. Both are go-kit's `httpclient`.

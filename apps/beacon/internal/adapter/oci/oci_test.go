@@ -2,12 +2,14 @@ package oci
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/beacon/internal/adapter"
 	"github.com/telperiontech/telperion/apps/beacon/internal/catalog"
 	"github.com/telperiontech/telperion/apps/beacon/internal/model"
 	"github.com/telperiontech/telperion/libs/go-kit/httpclient"
@@ -96,6 +98,40 @@ func TestVersionsOfAnUnknownRepository(t *testing.T) {
 	}
 	if _, err := a.Versions(context.Background(), pkg("other")); !httpclient.IsStatus(err, http.StatusNotFound) {
 		t.Errorf("plain 404 = %v, want the error (a wrong registry path is no empty repository)", err)
+	}
+}
+
+// ghcr.io refuses an anonymous token for a repository that was never pushed,
+// as for a private one. With credentials the same answer is a plain error.
+func TestVersionsWithARefusedToken(t *testing.T) {
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"errors":[{"code":"DENIED","message":"requested access to the resource is denied"}]}`))
+			return
+		}
+		w.Header().Set("WWW-Authenticate", `Bearer realm="`+srv.URL+`/token",service="test"`)
+		http.Error(w, "auth", http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	t.Setenv("OCI_TEST_TOKEN", "t")
+	for name, c := range map[string]struct {
+		token catalog.SecretRef
+		maybe bool
+	}{
+		"anonymous":        {maybe: true},
+		"with credentials": {token: catalog.SecretRef{Env: "OCI_TEST_TOKEN"}},
+	} {
+		pkg := catalog.Package{Name: "new", Artifact: &catalog.Artifact{OCI: &catalog.OCI{
+			Registry: strings.TrimPrefix(srv.URL, "http://"), Name: "acme/new", Insecure: true, Token: c.token,
+		}}}
+		a := &Artifact{Client: httpclient.New("t", 5*time.Second)}
+		_, err := a.Versions(context.Background(), pkg)
+		if !httpclient.IsStatus(err, http.StatusForbidden) || errors.Is(err, adapter.ErrMaybeUnpublished) != c.maybe {
+			t.Errorf("%s = %v, want the 403, maybe unpublished: %v", name, err, c.maybe)
+		}
 	}
 }
 
