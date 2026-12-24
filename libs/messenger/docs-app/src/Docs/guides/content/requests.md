@@ -94,7 +94,7 @@ save(document: Draft): Observable<void> {
 }
 ```
 
-Errors travel like any other body, so what arrives depends on the transport: windows and workers clone `Error` objects, WebRTC sends JSON.
+Errors travel like any other body, so what arrives depends on the transport: windows and workers clone `Error` objects, while Chrome's extension ports and WebRTC send JSON, where an `Error` arrives as an empty object (`{}`). The request still fails there, but without a message. Report a plain object, such as `{ message: 'A title is required' }`, when the client reads the reason.
 
 ## Try it
 

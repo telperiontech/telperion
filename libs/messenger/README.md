@@ -732,6 +732,8 @@ class ErrorHost extends IframeMessageHost {
 }
 ```
 
+Over Chrome's extension ports and WebRTC messages travel as JSON, so an `Error` arrives as an empty object (`{}`). Throw a plain object there, such as `{ message: 'Invalid data' }`, when the client reads the reason.
+
 ### Constructor Parameters
 
 #### Iframe
