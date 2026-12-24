@@ -1,0 +1,95 @@
+name: Dev Containers / Publish
+
+on:
+  push:
+    tags:
+      - 'dev-containers-v[0-9]+.[0-9]+.[0-9]+'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: telperiontech/dev-containers
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Set package version env variable
+        run: echo "PACKAGE_VERSION=${GITHUB_REF_NAME#dev-containers-v}" >> $GITHUB_ENV
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: apps/dev-containers/Dockerfile
+          failure-threshold: error
+
+      # The CLI runs on the host, also in the integration test
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run test suite
+        run: ./apps/dev-containers/test.sh
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=raw,value=${{ env.PACKAGE_VERSION }}
+          labels: |
+            org.opencontainers.image.title=Telperion Dev Containers
+            org.opencontainers.image.description=Runs the dev servers of a pnpm workspace in isolated containers: toolchain, firewall, source mirror and CLI in one image
+            org.opencontainers.image.vendor=Telperion
+            org.opencontainers.image.version=${{ env.PACKAGE_VERSION }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/dev-containers
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/tree/main/apps/dev-containers
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build and push Docker image
+        id: push
+        uses: docker/build-push-action@v5
+        with:
+          context: apps/dev-containers
+          push: true
+          build-args: |
+            VERSION=${{ env.PACKAGE_VERSION }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha,scope=dev-containers
+          cache-to: type=gha,mode=max,scope=dev-containers
+
+      - name: Create release summary
+        run: |
+          {
+            echo "## Published dev-containers ${PACKAGE_VERSION}"
+            echo ""
+            echo "The line for a project's bootstrap file:"
+            echo ""
+            echo '```js'
+            echo "const IMAGE = '${REGISTRY}/${IMAGE_NAME}:${PACKAGE_VERSION}@${{ steps.push.outputs.digest }}';"
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY

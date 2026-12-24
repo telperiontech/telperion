@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// Installs a workspace's dependencies into the volume at /workspace, once per lockfile, without running any install
+// script (build-dependencies does that, without the token). The volume is mounted where the apps see it, because pnpm
+// writes absolute paths into its command shims.
+//
+// Reads one JSON object from stdin (cli/dependencies.mjs). Nothing of the host is mounted here, and the registry token
+// goes to this container's tmpfs only.
+
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+
+const TOOLCHAIN = '/workspace/.toolchain';
+
+class InstallError extends Error {}
+
+const run = (command, args, { env, ...options } = {}) =>
+	execFileSync(command, args, { cwd: '/workspace', stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, ...env }, ...options });
+
+/** The image has one Node; a project that asks for another one needs another image, not a surprise at run time */
+function assertNode(declared) {
+	const semver = createRequire('/usr/local/lib/node_modules/npm/')('semver');
+	const refused = declared.find(({ range }) => semver.validRange(range) && !semver.satisfies(process.version, range));
+	if (refused) {
+		throw new InstallError(`${refused.file} asks for Node ${refused.range}, and this image has ${process.version}. Use an image of dev-containers with that Node.`);
+	}
+}
+
+/** The pnpm of `packageManager`, from the public registry; its hash is checked when the field carries one (Corepack's format) */
+function installPnpm(packageManager) {
+	const [, version, algorithm, expected] = /^pnpm@(\d+\.\d+\.\d+[^+]*)(?:\+(sha\d+)\.([0-9a-f]+))?$/.exec(packageManager ?? '') ?? [];
+	if (!version) {
+		throw new InstallError(`package.json must name its pnpm version: "packageManager": "pnpm@<x.y.z>" (it has ${JSON.stringify(packageManager)})`);
+	}
+	const file = join('/tmp', JSON.parse(execFileSync('npm', ['pack', '--json', `pnpm@${version}`], { cwd: '/tmp', stdio: ['ignore', 'pipe', 'inherit'] }))[0].filename);
+	const actual = algorithm && createHash(algorithm).update(readFileSync(file)).digest('hex');
+	if (actual !== expected) {
+		throw new InstallError(`pnpm ${version} does not have the hash that packageManager names`);
+	}
+	run('npm', ['install', '--global', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error', '--prefix', TOOLCHAIN, file], { cwd: '/tmp' });
+}
+
+const npmrc = ({ registry, token }) => registry
+	? [registry.scope && `${registry.scope}:registry=https://${registry.host}/`, token && `//${registry.host}/:_authToken=${token}`].filter(Boolean).join('\n')
+	: '';
+
+function install(request) {
+	assertNode(request.node);
+	console.log('Installing dependencies (once per lockfile)...');
+	Object.entries(request.files).forEach(([path, content]) => {
+		mkdirSync(dirname(join('/workspace', path)), { recursive: true });
+		writeFileSync(join('/workspace', path), content);
+	});
+	installPnpm(request.packageManager);
+	writeFileSync('/tmp/npmrc', `${npmrc(request)}\n`, { mode: 0o600 });
+	run(join(TOOLCHAIN, 'bin/pnpm'), ['install', '--frozen-lockfile', '--ignore-scripts', '--store-dir=/store', '--package-import-method=copy'],
+		{ env: { NPM_CONFIG_USERCONFIG: '/tmp/npmrc', CI: 'true' } });
+	// Mount points: the volume is read-only in the app containers, and the tools' caches are mounted into it
+	request.mountPoints.forEach((path) => mkdirSync(join('/workspace', path), { recursive: true }));
+	writeFileSync('/workspace/.installed', '');
+}
+
+try {
+	const request = JSON.parse(readFileSync(0, 'utf8'));
+	// Checkouts with the same lockfile share the volume: the first one installs, the others waited for the lock
+	if (!existsSync('/workspace/.installed')) {
+		install(request);
+	}
+} catch (error) {
+	console.error(error instanceof InstallError ? error.message : `The install failed: ${error.message}`);
+	process.exitCode = 1;
+}

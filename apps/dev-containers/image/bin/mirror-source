@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+// Mirrors an app's source from the read-only host mount /host into the volume /workspace, one way.
+//
+// File events do not cross the mount from Windows, so the CLI watches the files on the host and writes the changed paths
+// to /tmp/changes; each is copied at once. A full pass every few seconds covers whatever was missed, deletions and branch
+// switches included, and works without the host process.
+//
+// Git decides what crosses: only files that .gitignore does not exclude, read by git itself against an empty repository
+// of its own (the checkout's .git is never used). What was mirrored is remembered, and only that is ever deleted here, so
+// files the container generates stay.
+//
+//   MIRROR_PATHS   JSON list of files and folders of the checkout, or ["."]
+//   TOOL_FOLDERS   JSON list of folders to make in the volume, for the mounts of the app container
+
+import { execFile, execFileSync } from 'node:child_process';
+import { constants, createReadStream, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFile, lstat, mkdir, readlink, rename, rm, rmdir, symlink, utimes } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const HOST = '/host';
+const COPY = '/workspace';
+const STATE = join(COPY, '.mirror');
+const MANIFEST = join(STATE, 'files.json');
+const CHANGES = '/tmp/changes';
+const READY = '/tmp/ready';
+const FULL_PASS_MS = 3000;
+/** Changes that arrive together are copied together */
+const GATHER_MS = 30;
+/** Never copied, whatever .gitignore says: these win over it */
+const NEVER = ['.env', '.env.*', '.npmrc', 'node_modules'];
+const PATHS = JSON.parse(process.env.MIRROR_PATHS);
+const GIT = ['--git-dir=/tmp/mirror.git', `--work-tree=${HOST}`, '-c', 'core.ignorecase=true', '-c', 'core.excludesFile='];
+
+const isWithin = (paths) => (file) => paths.some((path) => path === '.' || file === path || file.startsWith(`${path}/`));
+
+/** The files under `paths` that may cross */
+const listFiles = (paths) => new Promise((resolve, reject) => {
+	execFile('git', [...GIT, 'ls-files', '-z', '--others', '--exclude-standard', ...NEVER.map((name) => `--exclude=${name}`), '--', ...paths.map((path) => `:(literal)${path}`)],
+		{ cwd: HOST, maxBuffer: 256 * 1024 * 1024 },
+		// A name that ends in a slash is a nested repository, which git does not look into
+		(error, stdout) => error ? reject(error) : resolve(stdout.split('\0').filter((file) => file && !file.endsWith('/'))));
+});
+
+const statOf = (path) => lstat(path).catch(() => null);
+const isSame = (source, copy) => copy !== null && source.isSymbolicLink() === copy.isSymbolicLink()
+	&& (source.isSymbolicLink() || (copy.isFile() && source.size === copy.size)) && Math.abs(source.mtimeMs - copy.mtimeMs) < 2;
+
+let copies = 0;
+
+async function mirrorFile(file) {
+	const [from, to] = [join(HOST, file), join(COPY, file)];
+	const [source, copy] = await Promise.all([statOf(from), statOf(to)]);
+	if (!source || isSame(source, copy)) {
+		return;
+	}
+	if (source.isSymbolicLink()) {
+		// The time of a link cannot be set here, so an unchanged link is recognised by its target
+		const target = await readlink(from);
+		if (!copy?.isSymbolicLink() || await readlink(to) !== target) {
+			await mkdir(dirname(to), { recursive: true });
+			await rm(to, { recursive: true, force: true });
+			await symlink(target, to);
+		}
+		return;
+	}
+	// Moved into place whole, so the dev server never reads half a file
+	const temporary = join(STATE, `copy-${copies++}`);
+	await copyFile(from, temporary);
+	await utimes(temporary, source.atime, source.mtime);
+	await mkdir(dirname(to), { recursive: true });
+	if (copy?.isDirectory()) {
+		await rm(to, { recursive: true, force: true });
+	}
+	await rename(temporary, to);
+}
+
+/** Deletes a mirrored file and the folders it leaves empty */
+async function forgetFile(file) {
+	await rm(join(COPY, file), { recursive: true, force: true });
+	for (let folder = dirname(file); folder !== '.'; folder = dirname(folder)) {
+		try {
+			await rmdir(join(COPY, folder));
+		} catch {
+			return;
+		}
+	}
+}
+
+/** One pass over `paths`, given the files mirrored so far; the files mirrored after it */
+async function mirror(mirrored, paths, isGone) {
+	const files = await listFiles(paths);
+	const listed = new Set(files);
+	const gone = [...mirrored].filter((file) => !listed.has(file) && isGone(file));
+	// Deletions first: a folder may have become a file
+	await Promise.all(gone.map(forgetFile));
+	// A file that vanishes or changes while it is read is caught by the next pass
+	const results = await Promise.allSettled(files.map(mirrorFile));
+	results.filter(({ status, reason }) => status === 'rejected' && reason.code !== 'ENOENT').slice(0, 5).forEach(({ reason }) => console.error(`mirror: ${reason.message}`));
+
+	const deleted = new Set(gone);
+	const next = new Set([...mirrored, ...files].filter((file) => !deleted.has(file)));
+	if (gone.length || next.size !== mirrored.size) {
+		writeFileSync(MANIFEST, JSON.stringify([...next]));
+	}
+	return next;
+}
+
+const mirrorAll = async (mirrored) => {
+	// No package.json: the mount is away (Docker Desktop restarting), not the project
+	if (!existsSync(join(HOST, 'package.json'))) {
+		throw new Error('the checkout is not mounted');
+	}
+	return mirror(mirrored, PATHS, () => true);
+};
+
+/** The changed paths, gathered; an empty list when a full pass is due */
+async function* changes() {
+	execFileSync('mkfifo', [CHANGES]);
+	const pending = new Set();
+	let wake = () => {};
+	// Opened for writing too, so it does not end when the CLI goes away
+	createInterface({ input: createReadStream('', { fd: openSync(CHANGES, constants.O_RDWR) }) }).on('line', (path) => {
+		pending.add(path.replace(/\/+$/, ''));
+		wake();
+	});
+	let fullPassAt = Date.now() + FULL_PASS_MS;
+	while (true) {
+		if (!pending.size) {
+			const timer = new AbortController();
+			await Promise.race([
+				new Promise((resolve) => { wake = resolve; }),
+				delay(Math.max(0, fullPassAt - Date.now()), undefined, { signal: timer.signal }).catch(() => {}),
+			]);
+			timer.abort();
+		}
+		if (pending.size) {
+			await delay(GATHER_MS);
+			const paths = [...pending].filter(isWithin(PATHS));
+			pending.clear();
+			if (paths.length) {
+				yield paths;
+			}
+		}
+		if (Date.now() >= fullPassAt) {
+			yield [];
+			fullPassAt = Date.now() + FULL_PASS_MS;
+		}
+	}
+}
+
+[READY, CHANGES, '/tmp/mirror.git'].forEach((path) => rmSync(path, { recursive: true, force: true }));
+execFileSync('git', ['init', '--quiet', '--bare', '/tmp/mirror.git']);
+await Promise.all([STATE, ...JSON.parse(process.env.TOOL_FOLDERS).map((folder) => join(COPY, folder))].map((folder) => mkdir(folder, { recursive: true })));
+
+let mirrored = await mirrorAll(new Set(existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : []));
+writeFileSync(READY, '');
+
+for await (const paths of changes()) {
+	mirrored = await (paths.length ? mirror(mirrored, paths, isWithin(paths)) : mirrorAll(mirrored)).catch((error) => {
+		console.error(`mirror: ${error.message}`);
+		return mirrored;
+	});
+}

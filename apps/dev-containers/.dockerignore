@@ -1,0 +1,5 @@
+# Only what the Dockerfile copies
+*
+!image
+!cli
+!schema

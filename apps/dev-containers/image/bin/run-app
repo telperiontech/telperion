@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts a script of the app (run-app <script>), but not before the firewall of its network stands, however the
+# containers were started (the CLI, Docker Desktop, docker start).
+tries=0
+until ip link show lo | grep -q 'alias confined'; do
+	tries=$((tries + 1))
+	if [ "$tries" -gt 300 ]; then
+		echo 'The firewall of this app is not up, so it does not start. Start it with the project'"'"'s dev script.' >&2
+		exit 1
+	fi
+	sleep 0.1
+done
+mkdir -p "$HOME"
+exec pnpm run "$@"

@@ -1,0 +1,30 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "dev-containers",
+  "projectType": "application",
+  "tags": [
+    "docker",
+    "development",
+    "sandbox",
+    "pnpm"
+  ],
+  "metadata": {
+    "description": "Runs the dev servers of a pnpm workspace in isolated containers. One Docker image with the toolchain, the firewall, the source mirror and the CLI; plain Node, no npm package."
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker build -t telperiontech/dev-containers:latest .",
+        "cwd": "apps/dev-containers"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash ./test.sh",
+        "cwd": "apps/dev-containers"
+      }
+    }
+  }
+}
