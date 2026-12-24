@@ -111,6 +111,31 @@ They share one network, so they reach each other on `localhost`.
 watch it next to the app: `pnpm --filter @example/core build && pnpm --parallel --filter @example/core --filter @example/api dev`,
 with `libs/core` in the app's `paths`.
 
+### Services that a watcher restarts
+
+Start a service that is rebuilt and restarted with `run-service` instead of `node`. A service that is paused at a
+breakpoint, or has an open SSE stream, does not end on the watcher's SIGTERM: the watcher waits forever, or the old process
+stays and keeps the port (`EADDRINUSE`). `run-service <node arguments>` runs `node` with those arguments, ends it with SIGKILL
+on SIGTERM and exits only after it, so the next one finds its ports free.
+
+A Vite plugin that restarts the build spawns it in place of `process.execPath`; `child.kill()` and waiting for `exit` then
+work as they are. Send SIGTERM, the default, not SIGKILL: only then does `run-service` wait for the service.
+
+```ts
+child = spawn('run-service', ['--enable-source-maps', '--inspect=0.0.0.0:4090', 'dist/main.js'], { stdio: 'inherit' });
+```
+
+Nest gets it as the program to run, and adds the arguments itself. The inner `exec` belongs there: without it nest waits for
+the shell around the service, not for the service.
+
+```json
+"serve": "dev-container-only && nest start --watch --debug=0.0.0.0:4090 --exec \"exec run-service\""
+```
+
+- On Ctrl+C the service has two seconds to shut down in order. On a restart it has none: shutdown hooks do not run.
+- It ends the service, not processes that the service started itself.
+- Like `dev-container-only`, it exists only in the image.
+
 ### Exporting a build
 
 `export` copies a folder from the container to the host whenever it changed and then stayed the same for a second, and once
