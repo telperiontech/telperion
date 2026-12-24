@@ -76,7 +76,8 @@ func (s server) runs(w http.ResponseWriter, r *http.Request) {
 }
 
 // run answers a run with its steps. With ?wait=60s it answers at once when
-// the run has ended, otherwise when it changes or when the wait is over.
+// the run has ended, otherwise when it changes (with &until=end: when it ends)
+// or when the wait is over.
 func (s server) run(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
@@ -88,10 +89,15 @@ func (s server) run(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, fmt.Sprintf("wait is a duration up to %s, e.g. 60s", maxWait))
 		return
 	}
+	until, ok := waitUntil[r.URL.Query().Get("until")]
+	if !ok {
+		writeError(w, http.StatusBadRequest, "until is change (the default) or end")
+		return
+	}
 	if wait > 0 {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(wait + 10*time.Second))
 	}
-	run, err := s.waitRun(r.Context(), id, wait)
+	run, err := s.waitRun(r.Context(), id, wait, until)
 	if errors.Is(err, store.ErrNoRun) {
 		err = ErrNotFound
 	}
@@ -100,6 +106,17 @@ func (s server) run(w http.ResponseWriter, r *http.Request) {
 
 // maxWait is the longest ?wait a run read may ask for.
 const maxWait = 120 * time.Second
+
+// waitUntil is what a changed run must be for a wait to answer, by ?until.
+var waitUntil = map[string]func(model.Run) bool{
+	"":       anyChange,
+	"change": anyChange,
+	"end":    hasEnded,
+}
+
+func anyChange(model.Run) bool { return true }
+
+func hasEnded(r model.Run) bool { return r.State != model.RunRunning }
 
 // waitParam reads ?wait: 0 when absent, false when it is not a duration in
 // (0, maxWait].
@@ -113,13 +130,14 @@ func waitParam(r *http.Request) (time.Duration, bool) {
 }
 
 // waitRun reads a run; with wait > 0 and the run still running, it reads it
-// again once a notice names the run, or after wait. It subscribes before the
+// again whenever a notice names the run, until that satisfies until or the wait
+// is over. It subscribes before the
 // first read, so a change between the read and the wait is not missed.
-func (s server) waitRun(ctx context.Context, id int64, wait time.Duration) (model.Run, error) {
+func (s server) waitRun(ctx context.Context, id int64, wait time.Duration, until func(model.Run) bool) (model.Run, error) {
 	notices, unsubscribe := s.Broker.Subscribe()
 	defer unsubscribe()
 	run, err := s.Store.Run(ctx, id)
-	if err != nil || wait <= 0 || run.State != model.RunRunning {
+	if err != nil || wait <= 0 || hasEnded(run) {
 		return run, err
 	}
 	timeout := time.NewTimer(wait)
@@ -131,8 +149,11 @@ func (s server) waitRun(ctx context.Context, id int64, wait time.Duration) (mode
 		case <-timeout.C:
 			return run, nil
 		case n := <-notices:
-			if slices.Contains(n.Runs, id) {
-				return s.Store.Run(ctx, id)
+			if !slices.Contains(n.Runs, id) {
+				continue
+			}
+			if run, err = s.Store.Run(ctx, id); err != nil || until(run) {
+				return run, err
 			}
 		}
 	}

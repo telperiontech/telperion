@@ -53,6 +53,15 @@ type runRef struct {
 	Run int64 `json:"run" jsonschema:"the run id"`
 }
 
+// followHint tells the model how to follow a run without a turn per change:
+// the CLI in the background when the session has it, else long waits.
+func followHint(id int64) string {
+	return fmt.Sprintf("To follow it: if you can run shell commands in the background and the beacon CLI is installed "+
+		"(with BEACON_URL and BEACON_TOKEN set), run `beacon run-status %d --wait` in the background and stop calling run; "+
+		"it exits when the run ends (0 done, 3 failed, 4 cancelled; 1: it could not follow). "+
+		"Otherwise call run {run: %d, wait: 50, until: \"end\"} until it has ended.", id, id)
+}
+
 func addPreview(s *sdk.Server, c client) {
 	sdk.AddTool(s, readOnly(&sdk.Tool{
 		Name: "preview",
@@ -77,7 +86,7 @@ func addStart(s *sdk.Server, c client) {
 		Name: "start",
 		Description: "Starts an action, recipe or plan. Call preview first, show the person what it would do, and call start only after they agree, " +
 			"with the preview's fingerprint as expect: if anything changed since, nothing starts and the new preview is answered. " +
-			"Follow the run with the run tool.",
+			"The answer says how to follow the run.",
 		Annotations: &sdk.ToolAnnotations{DestructiveHint: boolPtr(true)},
 	}, handler(c, func(ctx context.Context, c client, in startInput) (answer, error) {
 		body := struct {
@@ -92,7 +101,7 @@ func addStart(s *sdk.Server, c client) {
 		if err := c.do(ctx, http.MethodPost, "/api/v1/runs", body, &out, "Idempotency-Key", in.IdempotencyKey); err != nil {
 			return answer{}, err
 		}
-		t := fmt.Sprintf("Started run %d. Follow it with run {run: %d, wait: 50}.", out.Run, out.Run)
+		t := fmt.Sprintf("Started run %d. %s", out.Run, followHint(out.Run))
 		if out.Replayed {
 			t = fmt.Sprintf("Run %d was started by an earlier call with this idempotency key; nothing new started.", out.Run)
 		}
@@ -118,6 +127,6 @@ func addResume(s *sdk.Server, c client) {
 		Annotations: &sdk.ToolAnnotations{DestructiveHint: boolPtr(false)},
 	}, handler(c, func(ctx context.Context, c client, in runRef) (answer, error) {
 		err := c.do(ctx, http.MethodPost, fmt.Sprintf("/api/v1/runs/%d/resume", in.Run), nil, nil)
-		return answer{fmt.Sprintf("Run %d is resumed; follow it with run {run: %d, wait: 50}.", in.Run, in.Run)}, err
+		return answer{fmt.Sprintf("Run %d is resumed. %s", in.Run, followHint(in.Run))}, err
 	}))
 }

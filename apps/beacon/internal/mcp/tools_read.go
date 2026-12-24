@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -24,6 +25,8 @@ type runsInput struct {
 type runInput struct {
 	Run  int64 `json:"run" jsonschema:"the run id"`
 	Wait int   `json:"wait,omitempty" jsonschema:"seconds to wait for the run to change or end before answering (at most 50); 0 answers at once"`
+	// Until is ?until of the API.
+	Until string `json:"until,omitempty" jsonschema:"what ends the wait: change (any change, the default) or end (only the end of the run)"`
 }
 
 func addOverview(s *sdk.Server, c client) {
@@ -89,20 +92,28 @@ func addRun(s *sdk.Server, c client) {
 	sdk.AddTool(s, readOnly(&sdk.Tool{
 		Name: "run",
 		Description: "A run with its steps and their state. With wait, it answers when the run changes or ends (or when the wait is over): " +
-			"call it again with wait to follow a run until it is done.",
+			"with until: end, only when it ends, and a run still going is answered in short. Prefer that to follow a run; " +
+			"use until: change only when each step matters.",
 	}), handler(c, func(ctx context.Context, c client, in runInput) (answer, error) {
-		path := fmt.Sprintf("/api/v1/runs/%d", in.Run)
-		if wait := min(time.Duration(in.Wait)*time.Second, maxWait); wait > 0 {
-			path += "?wait=" + wait.String()
+		q := url.Values{}
+		if in.Until != "" {
+			q.Set("until", in.Until)
 		}
+		if wait := min(time.Duration(in.Wait)*time.Second, maxWait); wait > 0 {
+			q.Set("wait", wait.String())
+		}
+		path := "/api/v1/runs/" + strconv.FormatInt(in.Run, 10) + "?" + q.Encode()
 		var r model.Run
 		if err := c.do(ctx, http.MethodGet, path, nil, &r); err != nil {
 			return answer{}, err
 		}
-		text := report.Run(r)
-		if r.State == model.RunRunning {
-			text += fmt.Sprintf("\nThe run is still running: call run {run: %d, wait: 50} to wait for its next change.\n", r.ID)
+		if r.State != model.RunRunning {
+			return answer{report.Run(r)}, nil
 		}
-		return answer{text}, nil
+		text := report.Run
+		if in.Until == "end" {
+			text = report.Progress
+		}
+		return answer{text(r) + "\nThe run is still running. " + followHint(r.ID) + "\n"}, nil
 	}))
 }

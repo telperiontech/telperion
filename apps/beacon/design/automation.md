@@ -182,7 +182,7 @@ and, with a recipe limit, a recipe it names. What a saved recipe does is checked
 
 `GET /api/v1/runs/{id}?wait=60s` answers at once when the run has ended, otherwise when it changes
 (a broker notice naming the run) or after the wait (at most 120 s; the write deadline is extended
-for it). The broker is subscribed before the first read, so a change in between is not missed. A
+for it). With `&until=end` a change that leaves the run running does not end the wait. The broker is subscribed before the first read, so a change in between is not missed. A
 script loops until the state is final; `beacon run --wait` does that for it.
 
 ### Rate limit
@@ -217,7 +217,7 @@ Tools, listed only when the token has all their scopes:
 | `changelog` | read | a package's changelog as Markdown |
 | `recipes` | read | recipes with their steps |
 | `runs` | read | recent runs |
-| `run` | read | a run with its steps and their state; `wait` (≤ 50 s) to block for a change |
+| `run` | read | a run with its steps and their state; `wait` (≤ 50 s) to block for a change, or with `until: end` for its end |
 | `step_log` | logs, read | the tail of a step's CI job log or deployment log (default 32 KB, ANSI stripped) |
 | `preview` | start | what an action, recipe or plan would do, with its fingerprint |
 | `start` | start | start it (as `POST /api/v1/runs`); takes `expect` and an idempotency key |
@@ -231,6 +231,12 @@ An API error is a tool error with its code, the refusals and the current preview
 The human confirmation for an AI session is the client's own: Claude Code asks before each tool
 call unless the tool is allowed. The `start` tool's description tells the model to call `preview`
 first, show it, and pass its fingerprint as `expect`, so what the person agreed to is what starts.
+
+Waiting costs a model nothing, but every answer costs a turn that re-reads its context. So the
+answer of `start` points to `beacon run-status ID --wait` in the background (one notification, when
+the command exits), and `run` with `until: end` is the way without the CLI: at most one turn per 50 s,
+and a run still going is answered with its progress only. An event stream would not help: a tool
+call that listens to it still blocks the turn.
 
 Using it from Claude Code (URL and token come from the environment; nothing personal is committed):
 
@@ -250,6 +256,9 @@ beacon run recipe libs --wait         # preview, start, follow; exit 3 if the ru
 beacon run release js-utils --bump patch --deploy prod --key "$CI_PIPELINE_ID" --wait
 beacon runs; beacon run-status 42 --wait
 ```
+
+`go install -tags noui ./cmd/beacon` builds it without the embedded UI, for machines that only need
+the client.
 
 What to run is a word and its argument (`release PKG`, `deploy PKG --target T`, `rerun PKG`,
 `recipe NAME`, `plan FILE`) rather than `--recipe`/`--release` flags: a release's `--deploy`
