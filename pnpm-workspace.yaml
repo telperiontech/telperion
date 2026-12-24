@@ -1,0 +1,7 @@
+# Vite also takes this file as the mark of the repo root: a dev server or a test run of one library may
+# load files from the root node_modules only because it finds it here.
+
+# CVE-2026-140097: anyone who reaches the dev server of an older Vite can run code on the machine.
+overrides:
+  'vite@6': '^6.4.6'
+  'vite@7': '^7.3.8'

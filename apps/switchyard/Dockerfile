@@ -15,7 +15,7 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NX_DAEMON=false NX_NO_CLOUD=true CI=true
 RUN corepack enable
 WORKDIR /workspace
 # hadolint ignore=DL3022
-COPY --from=workspace package.json pnpm-lock.yaml ./
+COPY --from=workspace package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=switchyard-pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
 # All of libs/ (sources only, see the root .dockerignore): the UI's libraries
