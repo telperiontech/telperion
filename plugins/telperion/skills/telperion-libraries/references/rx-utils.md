@@ -6,7 +6,7 @@ Utility functions and operators for RxJS Observables
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/rx-utils
 
-Keywords: rxjs, rxjs-operators, observable, operators, reactive, reactive-programming, async-iterator, readable-stream, abort-signal, cache, queue, typescript
+Keywords: rxjs, rxjs-operators, observable, operators, reactive, reactive-programming, async-iterator, readable-stream, abort-signal, cache, queue, rate-limit, throttle, typescript
 
 ## `@telperion/rx-utils/acquire`
 
@@ -52,6 +52,11 @@ Keywords: rxjs, rxjs-operators, observable, operators, reactive, reactive-progra
 - `shareLast` *function* — Shares one subscription to the source and replays its last value to every new subscriber.
 - `subscribeWhen` *function* — Delays the subscription to the source until `gate$` emits `true` for the first time.
 - `untilLast` *function* — Passes values until the last one, then completes: the value `isLast` accepts is still emitted, as the final one.
+
+## `@telperion/rx-utils/paced-queue`
+
+- `PacedQueue` *class* — One line that all callers share and that moves at a rate: each `take(cost)` gets its turn after everyone who asked before, and passes once the line has had the time for its cost. The unit is yours: bytes, requests, messages.
+- `PacedQueueOptions` *interface* — Options of {@link PacedQueue}
 
 ## `@telperion/rx-utils/replay-by-key`
 
