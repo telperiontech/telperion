@@ -6,3 +6,5 @@
 - [`src/app/live-edits.ts`](./src/app/live-edits.ts): `sseStateSignal()` turns a stream of server-sent events into a signal, with its connection state. The events come from [Wikimedia's public stream](https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service).
 
 See the [ng-pack docs](https://open-source.telperion.tr/ng-pack) for the rest of the package.
+
+`package.json` holds `lru-cache`, which the Angular CLI uses, at 11.5: version 11.6.6 fails in StackBlitz with "Cannot write private member #e".
