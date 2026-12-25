@@ -8,7 +8,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'postgres', title: 'Postgres', summary: 'LISTEN/NOTIFY as observables, live queries, advisory locks, domain errors, predicates, SQL fragments, and an outbox relay that never misses a late commit.' },
 	{ id: 'redis', title: 'Redis', summary: 'Pub/sub as observables, leases shared by many servers with one sweeper per entry, and Lua scripts with EVALSHA.' },
 	{ id: 'network', title: 'Fetching user URLs (SSRF)', summary: 'Requests that reach only public addresses, checked per connection, and allowlists of hosts.' },
-	{ id: 'oidc', title: 'OpenID Connect', summary: 'Sign people in with any standard identity provider: PKCE, verified ID tokens, refresh, revocation and logout.' },
+	{ id: 'oidc', title: 'OpenID Connect', summary: 'Sign people in with any standard identity provider: PKCE, verified ID tokens, refresh, revocation and logout, and ID tokens a native app sends.' },
 	{ id: 'sitemaps', title: 'Sitemaps', summary: 'sitemap.xml and robots.txt for a prerendered app, from the command line or code.' },
 	{ id: 'markdown', title: 'Markdown', summary: 'Markdown files rendered at build time into a TypeScript module a prerendered site imports, with editor notes dropped and drafts marked.' },
 	{ id: 'metrics', title: 'Metrics', summary: 'A Prometheus /metrics endpoint without a client library, and the event loop delay per window.' },

@@ -23,7 +23,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, types `LegacyPasswordFormat`, `PasswordNormalization`, `PasswordHashExport` | `@node-rs/argon2` 2 for Argon2 and `bcryptjs` 3 for bcrypt in `PhcPasswordHasher` (optional peer dependencies, loaded on first use) |
 | `@telperion/node-utils/webhooks` | `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `webhookSecretKey`, `webhookSignature`, `WebhookVerificationError`, types `WebhookHeaders`, `WebhookBody`, `WebhookSecrets`, `VerifiedWebhook`, `WebhookVerificationFailure` | |
-| `@telperion/node-utils/oidc` | `OidcRelyingParty`, `ClientSecretJwt`, types `OidcRelyingPartyOptions`, `OidcClientSecret`, `OidcControlledAuthorizationParam`, `ClientSecretJwtOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6, `rxjs` 7 (optional peer dependencies) |
+| `@telperion/node-utils/oidc` | `OidcRelyingParty`, `OidcIdTokenVerifier`, `ClientSecretJwt`, types `OidcRelyingPartyOptions`, `OidcIdTokenVerifierOptions`, `OidcNonceUse`, `OidcClientSecret`, `OidcControlledAuthorizationParam`, `ClientSecretJwtOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6, `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/net` | `isPublicAddress`, `resolvePublic`, `publicOnlyConnector`, `HostAllowlist`, `NonPublicAddressError` | `undici` 6 or 7 for `publicOnlyConnector` (optional peer dependency) |
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
@@ -788,7 +788,7 @@ Every subscriber gets a histogram of its own: share the Observable to read it in
 A minimal OpenID Connect relying party for any standard provider: sign people in with an identity provider, or federate one provider to another.
 
 - Authorization code flow with PKCE (`S256`), `state` and `nonce`; `client_secret_basic` at the token endpoint, or `client_secret_post` (`clientAuth`)
-- ID tokens verified against the provider's JWKS: signature (RS256, ES256, PS256), `iss`, `aud`, `exp` and `nonce`; the callback's `iss` is checked too (RFC 9207)
+- ID tokens verified against the provider's JWKS: signature (RS256, ES256, PS256), `iss`, `aud`, `exp` (required) and `nonce`, and never an access token (`typ: at+jwt`); the callback's `iss` is checked too (RFC 9207)
 - `refresh` re-reads the profile from a new ID token or the userinfo endpoint and tells a refused refresh token (`OidcRelyingParty.Rejected`, `invalid_grant`) apart from other failures (`OidcRelyingParty.Failure`)
 - `revoke` (RFC 7009) and `endSessionUrl` (RP-Initiated Logout, when `providerLogout` is on)
 - The discovery document (`<issuerUrl>/.well-known/openid-configuration`) is fetched on first use and cached; its `issuer` must equal `issuerUrl`. A failed fetch is retried on the next call.
@@ -888,6 +888,32 @@ const rp = new OidcRelyingParty({
   redirectUri: 'https://app.example.com/auth/apple/callback',
 });
 ```
+
+#### ID tokens from a native app
+
+A native app is a public client: it signs in at the provider itself (PKCE, no secret) and sends the ID token to its API, which verifies it once and starts its own session. `OidcIdTokenVerifier` makes the relying party's checks on such a token and answers the same identity as `complete`. It needs no client secret, redirect URI or scope.
+
+```typescript
+import { OidcIdTokenVerifier } from '@telperion/node-utils/oidc';
+
+const verifier = new OidcIdTokenVerifier({
+  issuerUrl: 'https://id.example.com',
+  clientId: 'my-mobile-app', // the app's own client id: the token's `aud`
+  claims: { email: 'email', name: 'name', trustEmail: false },
+});
+
+// 1. The app asks the API for a nonce, which the API stores with a short expiry, and signs in with it
+// 2. The app sends the ID token
+const identity = await verifier.verify(body.idToken, nonce => nonces.consume(nonce));
+// identity: { issuer, subject, email, emailVerified, name, picture }
+```
+
+- The second argument gets the token's nonce, uses it up and answers whether it was valid: a boolean, a Promise or an Observable. Look the nonce up and delete it in one atomic step (e.g. `DELETE ... WHERE nonce = $1 AND expires_at > now() RETURNING nonce`), so that two requests with the same token can't both pass. When the expected nonce is already known, compare it: `nonce => nonce === expected`.
+- It is called last, so a token that fails another check costs no nonce. An error it throws (e.g. the database is down) is passed on as it is.
+- Everything else fails as `OidcIdTokenVerifier.Failure`, the same class as `OidcRelyingParty.Failure`: signature, `iss`, `aud`, a missing or past `exp`, a missing `sub` or nonce, or a provider that can't be reached.
+- `typ: at+jwt` marks an access token and is refused; a missing `typ` is fine. A provider that marks its access tokens as plain `JWT` can't be told apart this way: there only `aud` and the nonce protect.
+- ID tokens refreshed by the app have no nonce and are refused.
+- `endpoints: { jwks }`, `fetch` and `logger` work as for `OidcRelyingParty`.
 
 `fetch` replaces the global `fetch` for every request to the provider, the JWKS included, e.g. with a `publicOnlyConnector` dispatcher when the issuer comes from user input. Requires `jose` 6 and `rxjs` 7 (optional peer dependencies).
 
