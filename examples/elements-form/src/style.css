@@ -1,0 +1,41 @@
+:root {
+	color-scheme: light dark;
+	font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+	display: grid;
+	gap: 1rem;
+	max-width: 34rem;
+	margin: 3rem auto;
+	padding: 0 1rem;
+}
+
+#order {
+	display: grid;
+	gap: 0.75rem;
+	justify-items: start;
+}
+
+label {
+	display: grid;
+	gap: 0.25rem;
+	justify-items: start;
+}
+
+input,
+button {
+	font: inherit;
+	padding: 0.4rem 0.7rem;
+}
+
+details {
+	padding: 0.5rem 0;
+	border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+/* The elements take their look from custom properties. */
+tp-fan {
+	--tp-fan-background: Canvas;
+	--tp-fan-border-color: color-mix(in srgb, currentColor 40%, transparent);
+}
