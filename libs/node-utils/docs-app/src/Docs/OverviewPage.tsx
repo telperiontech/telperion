@@ -27,7 +27,7 @@ const REQUIREMENTS = [
 	{ entry: 'pg', needs: 'pg and rxjs' },
 	{ entry: 'redis', needs: 'ioredis, and rxjs for RedisPubSub (import redis/redis-lease-hash to leave rxjs out)' },
 	{ entry: 'net', needs: 'undici for publicOnlyConnector' },
-	{ entry: 'oidc', needs: 'jose' },
+	{ entry: 'oidc', needs: 'jose and rxjs' },
 	{ entry: 'license', needs: 'rxjs' },
 	{ entry: 'event-loop', needs: 'rxjs' },
 	{ entry: 'testing/http', needs: 'rxjs and @telperion/sse for EventStream' },

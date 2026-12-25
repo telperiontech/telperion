@@ -284,6 +284,7 @@
     "net/resolve-public",
     "oidc/",
     "oidc/client-secret-jwt",
+    "oidc/oidc-id-token-verifier",
     "oidc/oidc-relying-party",
     "oidc/oidc-relying-party-options",
     "pg/",

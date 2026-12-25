@@ -291,6 +291,21 @@ describe('OidcRelyingParty', () => {
       await expect(rp.complete('c1', request, undefined)).rejects.toThrow(message);
     });
 
+    it.each([
+      ['no expiry', {}, 'Invalid ID token'],
+      ['the type of an access token', { typ: 'at+jwt', exp: 4102444800 }, 'its type is at+jwt'],
+    ])('should refuse an ID token with %s', async (_, { typ, exp }: { typ?: string; exp?: number }, message) => {
+      const rp = relyingParty();
+      const request = rp.newRequest();
+      const token = await new SignJWT({ iss: ISSUER, aud: CLIENT_ID, sub: 'u1', nonce: request.nonce, exp })
+        .setProtectedHeader({ alg: 'RS256', kid: 'k1', typ })
+        .sign(keys.privateKey);
+
+      provider.token({ id_token: token });
+
+      await expect(rp.complete('c1', request, undefined)).rejects.toThrow(message);
+    });
+
     it('should refuse an ID token signed with another key', async () => {
       const rp = relyingParty();
       const request = rp.newRequest();
