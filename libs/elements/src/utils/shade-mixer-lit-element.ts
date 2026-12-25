@@ -36,14 +36,13 @@ export type ShadeMixerType = "none" | "black" | "white";
  * ```css
  * tp-button[color="brand"] {
  *   --tp-element-color: hsl(265 75% 45%);
- *   --tp-element-on-color: var(--tp-color-white);
  * }
  * ```
  *
  * The shade math, hover/focus styles, and contrast color all derive from this
  * one variable, so the new token "just works" with `shade`, `variant`, etc.
- * `--tp-element-on-color` is the text color for engines that cannot compute the
- * contrast color (no relative color syntax, e.g. Safari 17).
+ * The contrast color is black or white; `--tp-contrast-*`, which `@telperion/palette`
+ * writes, name the ends of a palette with a softer black or white.
  */
 export class ShadeMixerLitElement extends LitElement {
   static rootStyles = (() => {
@@ -61,18 +60,6 @@ export class ShadeMixerLitElement extends LitElement {
           --tp-color-danger: hsl(0 70% 50%);
           --tp-color-warning: hsl(45 100% 50%);
           --tp-color-neutral: color-mix(in oklab, var(--tp-color-white) 50%, var(--tp-color-black) 50%);
-
-          /* Text color on each palette color where the engine cannot compute it (no relative
-             color syntax, e.g. Safari 17). Each is what contrast-color() picks for the default. */
-          --tp-color-on-contrast: var(--tp-color-white);
-          --tp-color-on-primary: var(--tp-color-black);
-          --tp-color-on-secondary: var(--tp-color-black);
-          --tp-color-on-tertiary: var(--tp-color-black);
-          --tp-color-on-quaternary: var(--tp-color-black);
-          --tp-color-on-success: var(--tp-color-black);
-          --tp-color-on-danger: var(--tp-color-white);
-          --tp-color-on-warning: var(--tp-color-black);
-          --tp-color-on-neutral: var(--tp-color-black);
         }
       }
     `;
@@ -83,43 +70,33 @@ export class ShadeMixerLitElement extends LitElement {
   })();
 
   /**
-   * The color math, written in layers: the first declarations work in every supported engine
-   * (Safari 17, Chrome 114), and each `@supports` block below swaps in the newer CSS where the
-   * engine has it.
+   * The color math. It works in every supported engine (Safari 17, Chrome 119, Firefox 128).
    *
    * - Shade: `--tp-shade` (written on the host by {@link willUpdate}); `attr(shade type(<number>))`
    *   where typed `attr()` exists.
    * - Mixer: `[mixer]` attribute selectors.
-   * - Contrast: the palette's `--tp-color-on-*` token; computed from the luminance with relative
-   *   color syntax where it exists (the same black/white pick as `contrast-color()`);
-   *   `contrast-color()` itself where it exists.
+   * - Contrast: computed from the luminance of the shaded color with relative color syntax: the
+   *   palette's white where that contrasts more, else its black. `contrast-color()` would give pure
+   *   black and white only, and mapping those to the palette's needs `if()`, which Firefox lacks.
+   *   The ends are numbers (`--tp-contrast-*`, written by `@telperion/palette`), not
+   *   `--tp-color-black` and `-white`: those may trade places in a dark theme.
    *
    * `@supports` tests a real property, not a custom one: a custom property accepts any value, so
    * `@supports (--x: attr(…))` would always pass.
    */
   static shadedElementStyles = css`
     --tp-element-color: var(--tp-color-primary);
-    --tp-element-on-color: var(--tp-color-on-primary);
     --tp-shade-attr: var(--tp-shade, 500);
     --tp-shade-mixer-color: var(--tp-color-white);
     --tp-shade-mixer-percent: 100%;
     --tp-calc-element-color: color-mix(in oklab, var(--tp-element-color) var(--tp-shade-mixer-percent), var(--tp-shade-mixer-color) calc(100% - var(--tp-shade-mixer-percent)));
-    --tp-calc-contrast-color: var(--tp-element-on-color);
+    --tp-calc-contrast-color: color(from var(--tp-calc-element-color) xyz-d65
+      calc(var(--tp-contrast-black-x, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-x, 0.95046) - var(--tp-contrast-black-x, 0)))
+      calc(var(--tp-contrast-black-y, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-y, 1) - var(--tp-contrast-black-y, 0)))
+      calc(var(--tp-contrast-black-z, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-z, 1.08906) - var(--tp-contrast-black-z, 0))));
 
     @supports (width: attr(x type(<length>))) {
       --tp-shade-attr: attr(shade type(<number>), 500);
-    }
-
-    /* White when the color's luminance is under 0.17913, where black and white contrast equally. */
-    @supports (color: color(from red xyz-d65 x y z)) {
-      --tp-calc-contrast-color: color(from var(--tp-calc-element-color) xyz-d65
-        calc(clamp(0, (0.17913 - y) * 100000, 1) * 0.9505)
-        clamp(0, (0.17913 - y) * 100000, 1)
-        calc(clamp(0, (0.17913 - y) * 100000, 1) * 1.089));
-    }
-
-    @supports (color: contrast-color(red)) {
-      --tp-calc-contrast-color: contrast-color(var(--tp-calc-element-color));
     }
 
     &[mixer="black"] {
@@ -131,15 +108,15 @@ export class ShadeMixerLitElement extends LitElement {
       --tp-shade-mixer-percent: calc(100% - ((500 - var(--tp-shade-attr)) / 500 * 100%));
     }
 
-    &[color="contrast"] { --tp-element-color: var(--tp-color-contrast); --tp-element-on-color: var(--tp-color-on-contrast); }
-    &[color="primary"] { --tp-element-color: var(--tp-color-primary); --tp-element-on-color: var(--tp-color-on-primary); }
-    &[color="secondary"] { --tp-element-color: var(--tp-color-secondary); --tp-element-on-color: var(--tp-color-on-secondary); }
-    &[color="tertiary"] { --tp-element-color: var(--tp-color-tertiary); --tp-element-on-color: var(--tp-color-on-tertiary); }
-    &[color="quaternary"] { --tp-element-color: var(--tp-color-quaternary); --tp-element-on-color: var(--tp-color-on-quaternary); }
-    &[color="success"] { --tp-element-color: var(--tp-color-success); --tp-element-on-color: var(--tp-color-on-success); }
-    &[color="danger"] { --tp-element-color: var(--tp-color-danger); --tp-element-on-color: var(--tp-color-on-danger); }
-    &[color="warning"] { --tp-element-color: var(--tp-color-warning); --tp-element-on-color: var(--tp-color-on-warning); }
-    &[color="neutral"] { --tp-element-color: var(--tp-color-neutral); --tp-element-on-color: var(--tp-color-on-neutral); }
+    &[color="contrast"] { --tp-element-color: var(--tp-color-contrast); }
+    &[color="primary"] { --tp-element-color: var(--tp-color-primary); }
+    &[color="secondary"] { --tp-element-color: var(--tp-color-secondary); }
+    &[color="tertiary"] { --tp-element-color: var(--tp-color-tertiary); }
+    &[color="quaternary"] { --tp-element-color: var(--tp-color-quaternary); }
+    &[color="success"] { --tp-element-color: var(--tp-color-success); }
+    &[color="danger"] { --tp-element-color: var(--tp-color-danger); }
+    &[color="warning"] { --tp-element-color: var(--tp-color-warning); }
+    &[color="neutral"] { --tp-element-color: var(--tp-color-neutral); }
   `;
 
   @property({ type: String, reflect: true })

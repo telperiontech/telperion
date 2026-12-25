@@ -257,16 +257,7 @@ export class ButtonElement extends ShadeMixerLitElement {
 
           /* And its own text for a solid one: darker under white text, lighter under black text. */
           &[variant="solid"] {
-            --tp-button-active-mixer-color: var(--tp-color-black);
-
-            /* Engines without relative color syntax cannot invert the text color: by the scheme there. */
-            @supports (color: light-dark(black, white)) {
-              --tp-button-active-mixer-color: light-dark(var(--tp-color-black), var(--tp-color-white));
-            }
-
-            @supports (color: color(from red xyz-d65 x y z)) {
-              --tp-button-active-mixer-color: color(from var(--tp-button-contrast-color) srgb calc(1 - r) calc(1 - g) calc(1 - b) / 1);
-            }
+            --tp-button-active-mixer-color: color(from var(--tp-button-contrast-color) srgb calc(1 - r) calc(1 - g) calc(1 - b) / 1);
 
             /* Already the far end of the scale: the only visible change is towards the text. */
             &[color="contrast"] {

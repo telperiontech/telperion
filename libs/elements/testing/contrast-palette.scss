@@ -1,0 +1,31 @@
+// A runtime palette with soft ends that swap in dark, and the classes Tailwind writes from it with
+// `tailwind-auto-text()` and `inline-shades()`.
+@use "../../palette/src" as palette;
+
+$colors: (primary: #1f5aa6, warning: #f1c21b);
+$black: #1a1a1a;
+$white: #fafafa;
+
+.contrast-palette {
+  @include palette.palette($colors, $black, $white, $mode: runtime, $dark: swap-ends);
+}
+
+// A shade is mixed in its class, as `inline-shades()` writes it, so it follows an overridden base colour
+$backgrounds: (
+  primary-100: "color-mix(in oklab, var(--tp-color-primary) 20%, var(--tp-color-white))",
+  primary-500: "var(--tp-color-primary)",
+  primary-700: "color-mix(in oklab, var(--tp-color-primary) 60%, var(--tp-color-black))",
+  warning-500: "var(--tp-color-warning)",
+);
+
+@each $class, $color in $backgrounds {
+  .bg-#{$class},
+  .hover-bg-#{$class}:hover {
+    background-color: #{$color};
+    --tp-surface: #{$color};
+  }
+}
+
+.text-auto {
+  color: palette.auto-text("var(--tp-surface)", $black, $white);
+}
