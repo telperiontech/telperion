@@ -17,7 +17,10 @@ must be readable for uid 1000, the user of the containers: as that user, or with
 
 ```bash
 node .workspace/dev.mjs run <app> [script]   # one app in this terminal; Ctrl+C stops it and only it
-node .workspace/dev.mjs infra                # the infrastructure: databases, tunnel and the like
+node .workspace/dev.mjs env                  # write the .env files from their templates
+node .workspace/dev.mjs infra                # start the infrastructure: databases and the like
+node .workspace/dev.mjs infra stop           # stop it; "infra reset" also deletes its data
+node .workspace/dev.mjs tunnel               # make the apps and services with a subdomain public; "tunnel stop" ends it
 node .workspace/dev.mjs stop [app...]        # stop this checkout's apps from another terminal
 node .workspace/dev.mjs recreate [app...]    # delete the containers with their source copy and caches; the next run makes them again
 node .workspace/dev.mjs clean                # delete dependency volumes and dev-containers images that no container uses any more
@@ -37,13 +40,15 @@ Projects put these behind package scripts, see below.
    	"name": "shop",
    	"registry": { "host": "npm.example.com", "scope": "@example" },
    	"infrastructure": ".workspace/mediator/docker-compose.yml",
+   	"services": { "postgres": { "ports": ["4030:5432"] } },
+   	"envTemplates": ["apps/api/.env.example"],
    	"apps": {
    		"web": { "ports": [4000] },
    		"api": {
    			"ports": [4010],
    			"debugPorts": [4090],
    			"envFile": "apps/api/.env",
-   			"env": { "DB_HOST": "postgres", "DB_PORT": "5432" },
+   			"uses": ["postgres"],
    			"egress": "public"
    		}
    	}
@@ -64,7 +69,7 @@ Projects put these behind package scripts, see below.
    may run in `pnpm.onlyBuiltDependencies` (or in pnpm-workspace.yaml).
 5. Check that everything the dev server writes is git-ignored or new: a file that came from the host is overwritten by
    the host's version within seconds.
-6. If the app is tunnelled or uses a database, join its network in the infrastructure file ([below](#infrastructure)).
+6. Name what the apps use of the infrastructure ([below](#infrastructure)), and the [tunnel](#tunnel) if there is one.
 
 `prepare` and `postinstall` scripts of the workspace's own packages do not run in the containers. If a dev server needs
 what they generate, its `serve` script has to run them (`pnpm --filter @example/theme build && ng serve ...`).
@@ -79,11 +84,17 @@ one. Paths are relative to the root of the repository. The packages come from `p
 | `name` | Prefix of the project's containers, volumes and networks; unique on the machine |
 | `registry` | A private npm registry: `host` (with a path if it has one), `scope`, and `tokenEnv`, a variable that holds the token. Without it the token is the `//<host>/:_authToken` line of `~/.npmrc`; no other line is used. |
 | `infrastructure` | The Compose file that `infra` starts, as the Compose project `name` |
+| `services.<service>.ports` | The ports of a service in that file, written as an app's. The first is its address. See [Infrastructure](#infrastructure). |
+| `services.<service>.subdomain` | Its name in the tunnel |
+| `tunnel` | `server`, `zone` and `identity`, see [Tunnel](#tunnel) |
+| `envTemplates` | The templates that `env` writes `.env` files from, see [The .env files](#the-env-files) |
 | `shared` | Files and folders every app needs besides its packages. The root's `package.json`, `pnpm-workspace.yaml`, `nx.json` and `tsconfig*.json` are always there. |
 | `apps.<app>.paths` | The app's own packages and folders, with `*` for one level (`widgets/*`). The workspace packages they depend on are added, however deep; a folder that is read without being a dependency (texts, icons) has to be listed. Default: the workspace folder named like the app. |
 | `apps.<app>.cwd` | The package whose script runs, `.` for the root. Default: the first of `paths`. |
 | `apps.<app>.script` | Default `serve` |
-| `apps.<app>.ports` | `4000`, or `"4001:4000"` (host:container). Always on `127.0.0.1`. |
+| `apps.<app>.ports` | `4000`, or `"4001:4000"` (host:container). Always on `127.0.0.1`. The first is the app's address. |
+| `apps.<app>.subdomain` | Its name, or a list of names, in the [tunnel](#tunnel) |
+| `apps.<app>.uses` | The `services` it connects to; needs `egress` `public` |
 | `apps.<app>.debugPorts` | The same, but refused from everywhere except this machine |
 | `apps.<app>.envFile` | The app's `.env`, read as Node reads it. The container gets the values, not the file. |
 | `apps.<app>.env` | Variables that differ inside Docker; they win over `envFile`. No secrets: this file is committed. |
@@ -152,21 +163,28 @@ An exported file is still a file that code in the container made. Load it into a
 
 ### Infrastructure
 
-`infra` makes a network `<name>-app-<app>` per app and starts the Compose file. Join each app's network from the services it
-uses, one network per app, so the apps do not reach each other:
+`infra` starts the project's own Compose file: databases, a local identity provider and the like. What the apps use of it is
+declared once, in `dev-containers.json`:
 
-```yaml
-services:
-  frpc:
-    networks: [default, app-web, app-api]
-  redis:
-    networks: [default, app-api]
-networks:
-  app-web: { external: true, name: shop-app-web }
-  app-api: { external: true, name: shop-app-api }
+```json
+"infrastructure": ".workspace/mediator/docker-compose.yml",
+"services": {
+	"idp": { "ports": ["4013:8080"], "subdomain": "idp" },
+	"postgres": { "ports": ["4030:5432"] }
+},
+"apps": {
+	"api": { "ports": [4010], "subdomain": "api", "egress": "public", "uses": ["idp", "postgres"] }
+}
 ```
 
-On its network an app is reachable by its name: a tunnel forwards to `web:4000`.
+The Compose file then has the services without `ports` and without the apps' networks; the CLI adds both when it starts them.
+
+- **An address is the same everywhere.** `localhost:4013` is the identity provider in the browser, for tools on the host and
+  inside the containers of the apps that use it. An OIDC issuer has to be one address for the browser and the server, and one
+  `.env` fits the container and a build that runs on the host.
+- **An app reaches only what it `uses`.** Every app has a network of its own, `<name>-app-<app>`, and a service joins those of
+  its users, so the apps do not reach each other. There a service also has its own name (`postgres:5432`).
+- **A service is named as in the Compose file.** One with `network_mode: service:<other>` is found through that other one.
 
 A database that an app signs in to as a superuser can run commands in its own container. Put it behind the same firewall
 with this image, which `infra` passes in as `DEV_CONTAINERS_IMAGE`:
@@ -184,18 +202,66 @@ with this image, which `infra` passes in as `DEV_CONTAINERS_IMAGE`:
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp, /run]
     healthcheck: { test: ["CMD", "test", "-e", "/tmp/ready"], start_period: 60s, start_interval: 200ms, interval: 60s }
-    ports: ["127.0.0.1:4030:5432"]
-    networks:
-      default: { aliases: [postgres] }
-      app-api: { aliases: [postgres] }
   postgres:
     image: postgres:17-alpine
     network_mode: service:postgres-net
     depends_on: { postgres-net: { condition: service_healthy, restart: true } }
 ```
 
-Other commands on the same file (`docker compose ... down`, `logs`) do not know the variable; that is what the default after
-`:-` is for.
+Other commands on the same file (`docker compose ... logs`) do not know the variable; that is what the default after `:-` is
+for.
+
+### Tunnel
+
+Apps and services with a `subdomain` can be public, to test on a phone or to receive webhooks, through an
+[frp](https://github.com/fatedier/frp) server with [frp-gate](../frp-gate):
+
+```json
+"tunnel": { "server": "gate.example.com:7000", "zone": "dev.shop.example.com" }
+```
+
+Each developer has a git-ignored `.workspace/dev.env` (`tunnel.identity` names another file):
+
+```bash
+FRP_GATE_USER=alice
+DEV_DEVICE=pc
+FRP_GATE_TOKEN=...
+```
+
+`tunnel` then makes them public at `https://<subdomain>.pc.alice.dev.shop.example.com`, and prints the addresses. The subdomain
+`""` is the domain itself. A list gives one app several: `["api", "npm"]`. Without a `dev.env` everything is on localhost. **A
+name in the tunnel is open to the whole internet**: give no database a `subdomain`. Debug ports are never tunnelled.
+
+A server behind the tunnel gets the public host name and `X-Forwarded-Proto: https`, but not the visitor's IP address.
+
+### The .env files
+
+`env` writes a `.env` next to every committed template in `envTemplates` (`.env.example` or `.env.template`):
+
+```bash
+# apps/api/.env.example
+API_URL=${DEV_API_URL}
+OIDC_ISSUER_URL=${DEV_IDP_URL}
+DATABASE_URL=postgres://shop:shop@${DEV_POSTGRES_HOST}/shop
+OIDC_CLIENT_SECRET=<shared oidc-client-secret>
+SESSION_SECRET=<generated>
+MAIL_FROM=<optional: a sender address>
+PAYMENT_API_KEY=<the key of your sandbox account>
+```
+
+| In the template | In the `.env` |
+| --- | --- |
+| `${DEV_<NAME>_URL}` | The address of an app or service, or of a further subdomain: `https://…` in the tunnel when there is a `dev.env` and it has a subdomain, else `http://localhost:<port>`. `ADMIN_API` stands for `admin-api`. |
+| `${DEV_<NAME>_HOST}` | The same without `http(s)://` |
+| `<generated>` | A random secret, made once and then kept. A value under 32 characters is replaced. |
+| `<shared NAME>` | The same, with one value for all templates that name it, whatever the key |
+| `<optional: …>` | What the developer filled in, or empty |
+| any other `<…>` | The same, and `env` lists it while it is empty |
+| anything else | As it is |
+
+A key that only the `.env` has is kept, at the end. In a worktree without a `.env`, the main checkout's is the current one: they
+share one database, whose content may need the same secrets. Values are never printed. After `env`, start the apps and `infra`
+again: they read the files at their start.
 
 ## How it works
 
@@ -241,7 +307,7 @@ Docker socket, no token, no other app's source or variables, and cannot change `
 | --- | --- | --- |
 | Internet, DNS | no | yes |
 | Home network, this machine, other projects' containers | no | no |
-| Containers on the app's own network | no, but they reach the app | yes |
+| The services it `uses`, and other containers on its own network | no, but they reach the app | yes |
 
 **Not blocked:**
 
@@ -266,6 +332,9 @@ nx test dev-containers       # or ./test.sh: lint, unit tests, integration test 
 docker build -t dev-containers:local apps/dev-containers
 DEV_CONTAINERS_IMAGE=dev-containers:local node .workspace/dev.mjs run web   # in a project: use the local image
 ```
+
+The ports and networks of a service come from `uses` ([forward-ports](image/bin/forward-ports),
+[infrastructure.mjs](cli/infrastructure.mjs)).
 
 The integration test makes projects named `dc-fixture-*`, uses the ports 10590-10595 and deletes what it made.
 

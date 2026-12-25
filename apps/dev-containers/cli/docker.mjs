@@ -20,6 +20,12 @@ export function docker(args, { stdin = '', env } = {}) {
 	});
 }
 
+/** Runs docker for its output, or fails with its errors */
+export const read = (args, { env } = {}) => new Promise((resolve, reject) => {
+	execFile('docker', args, { env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) =>
+		error ? reject(new DevError(`docker ${args[0]} failed: ${stderr.trim() || error.message}`)) : resolve(stdout));
+});
+
 /** What every container of a project carries (`docker ps --filter label=...`) */
 export const LABELS = { project: 'dev.telperion.project', checkout: 'dev.telperion.checkout', path: 'dev.telperion.checkout-path', app: 'dev.telperion.app', part: 'dev.telperion.part' };
 
@@ -36,3 +42,8 @@ export const CONFINED_RUN = ['run', '--rm', '--interactive', '--init', '--read-o
 /** Makes a volume or network that outlives the containers, unless it exists */
 export const ensure = async (kind, name, project) =>
 	await quiet(kind, 'inspect', name) ?? await quiet(kind, 'create', '--label', `${LABELS.project}=${project}`, name) ?? await quiet(kind, 'inspect', name);
+
+export const appNetwork = (project, app) => `${project}-app-${app}`;
+
+/** The networks shared by all checkouts: they outlive the infrastructure, so stopped app containers can start again */
+export const ensureNetworks = (config, apps) => Promise.all(apps.map((app) => ensure('network', appNetwork(config.name, app), config.name)));

@@ -11,7 +11,9 @@ import { readPackages } from './workspace.mjs';
 
 const USAGE = `Commands:
   run <app> [script]   one app in the foreground; Ctrl+C stops it
-  infra                the infrastructure: databases, tunnel and the like
+  env                  write the .env files from their templates
+  infra [stop|reset]   start the infrastructure (databases and the like), stop it, or delete it with its data
+  tunnel [stop]        make the apps and services with a subdomain public, or stop that
   stop [app...]        stop this checkout's app containers
   recreate [app...]    delete them with their source copy and caches; the next run makes them again
   clean                delete dependency volumes and images that no container uses any more`;

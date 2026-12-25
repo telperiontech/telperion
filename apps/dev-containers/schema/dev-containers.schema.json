@@ -37,7 +37,32 @@
 		},
 		"infrastructure": {
 			"$ref": "#/definitions/path",
-			"description": "The Compose file of the databases, the tunnel and the like, started by `infra`. It joins an app through the external network <name>-app-<app>."
+			"description": "The Compose file of the databases and the like, started by `infra`. What the apps use of it is in `services`."
+		},
+		"services": {
+			"type": "object",
+			"description": "The services of the infrastructure file that apps use or a browser opens, by their name there",
+			"propertyNames": { "$ref": "#/definitions/name" },
+			"additionalProperties": { "$ref": "#/definitions/service" }
+		},
+		"tunnel": {
+			"type": "object",
+			"description": "An frp server that makes apps and services with a `subdomain` public: https://<subdomain>.<device>.<user>.<zone>",
+			"required": ["server", "zone"],
+			"additionalProperties": false,
+			"properties": {
+				"server": { "type": "string", "pattern": "^[a-z0-9.-]+:[0-9]{1,5}$", "description": "The server with its port, like gate.example.com:7000" },
+				"zone": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$", "description": "The domain above every developer's, like dev.shop.example.com" },
+				"identity": {
+					"$ref": "#/definitions/path",
+					"description": "The git-ignored file with the developer's FRP_GATE_USER, DEV_DEVICE and FRP_GATE_TOKEN. Default: .workspace/dev.env. Without the file everything is on localhost."
+				}
+			}
+		},
+		"envTemplates": {
+			"type": "array",
+			"description": "The committed templates that `env` writes the .env files from, each next to its template",
+			"items": { "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]*\\.env\\.(example|template)$" }
 		},
 		"shared": {
 			"type": "array",
@@ -57,6 +82,27 @@
 			"type": "string",
 			"pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$",
 			"description": "Relative to the repository root, with forward slashes"
+		},
+		"subdomain": {
+			"description": "The name in the tunnel; \"\" is the domain itself. Of several, the first is the address, and each other has an address by its own name.",
+			"type": ["string", "array"],
+			"pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$",
+			"minItems": 1,
+			"items": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$" }
+		},
+		"service": {
+			"type": "object",
+			"required": ["ports"],
+			"additionalProperties": false,
+			"properties": {
+				"ports": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/definitions/port" },
+					"description": "Published on 127.0.0.1; an app that uses the service has them on its own localhost. The first is the service's address."
+				},
+				"subdomain": { "$ref": "#/definitions/subdomain" }
+			}
 		},
 		"port": {
 			"description": "A port, or \"<host port>:<container port>\" when they differ. Always published on 127.0.0.1 only.",
@@ -83,7 +129,13 @@
 					"type": "string",
 					"description": "The package.json script that starts the dev server, or several watchers. Default: serve."
 				},
-				"ports": { "type": "array", "items": { "$ref": "#/definitions/port" }, "description": "The ports the app listens on, on 0.0.0.0" },
+				"ports": { "type": "array", "items": { "$ref": "#/definitions/port" }, "description": "The ports the app listens on, on 0.0.0.0. The first is its address." },
+				"subdomain": { "$ref": "#/definitions/subdomain" },
+				"uses": {
+					"type": "array",
+					"items": { "$ref": "#/definitions/name" },
+					"description": "The `services` it connects to, at the same localhost addresses as on this machine. Needs `egress` public."
+				},
 				"debugPorts": {
 					"type": "array",
 					"items": { "$ref": "#/definitions/port" },

@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 
-import { LABELS, labelsOf } from './docker.mjs';
+import { appNetwork, LABELS, labelsOf } from './docker.mjs';
 import { DevError } from './errors.mjs';
 import { packagesOf, sourcePaths } from './workspace.mjs';
 
@@ -22,18 +22,20 @@ export const modulesOf = (dir) => inFolder(dir, 'node_modules');
 /** What the dependency volume must hold as mount points, for any app */
 export const mountPoints = (packages) => packages.flatMap(({ dir }) => TOOL_FOLDERS.map((name) => `${modulesOf(dir)}/${name}`));
 
-export const appNetwork = (project, app) => `${project}-app-${app}`;
 export const workspaceVolume = (app) => `${app}-workspace`;
 
 const publish = ({ host, container }) => `127.0.0.1:${host}:${container}`;
 
 function environmentOf(root, { name, envFile, env }) {
 	if (envFile && !existsSync(join(root, envFile))) {
-		throw new DevError(`${name} needs ${envFile}, which does not exist`);
+		throw new DevError(`${name} needs ${envFile}, which does not exist. The "env" command writes the files of "envTemplates".`);
 	}
 	// Parsed as Node and dotenv do; Compose's own env_file would expand a $ in a value
 	return { ...(envFile && parseEnv(readFileSync(join(root, envFile), 'utf8'))), ...env };
 }
+
+/** The ports of the services the app uses, as on the developer's machine (image/bin/forward-ports) */
+const forwardsOf = ({ services }, { uses }) => uses.flatMap((name) => services[name].ports.map(({ host, container }) => ({ port: host, host: name, to: container })));
 
 /**
  * @param context what main.mjs knows about the checkout
@@ -97,7 +99,7 @@ export function composeDefinition(context, app, script, dependencies) {
 				// A terminal, for colours and the dev server's keyboard shortcuts
 				tty: true,
 				stdin_open: true,
-				environment: { HOME: '/tmp/home', npm_config_update_notifier: 'false', NG_CLI_ANALYTICS: 'false', ...environmentOf(root, app) },
+				environment: { HOME: '/tmp/home', npm_config_update_notifier: 'false', NG_CLI_ANALYTICS: 'false', ...environmentOf(root, app), FORWARD_PORTS: JSON.stringify(forwardsOf(config, app)) },
 				tmpfs: ['/tmp:mode=1777'],
 				mem_limit: app.memory,
 				pids_limit: 1024,
