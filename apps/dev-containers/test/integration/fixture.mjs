@@ -54,7 +54,7 @@ export const files = ({ name, port, linker }) => ({
 		name,
 		registry: { host: 'registry.example.com', scope: '@example', tokenEnv: 'FIXTURE_TOKEN' },
 		infrastructure: 'infrastructure.yml',
-		services: { echo: { ports: [`${port + 2}:8080`], subdomain: 'echo' } },
+		services: { echo: { ports: [`${port + 2}:8080`], subdomain: 'echo.shop' } },
 		tunnel: { server: 'frps:7000', zone: 'dev.example.com', identity: 'dev.env' },
 		envTemplates: ['apps/builder/.env.example'],
 		apps: {
