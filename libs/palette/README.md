@@ -63,13 +63,14 @@ It writes, on the rule it is included in:
 | `--tp-color-black`, `--tp-color-white` | `$black`, `$white` |
 | `--tp-color-<name>` and `--tp-color-<name>-500` | the colour |
 | `--tp-color-<name>-<shade>` | below 500 mixed with white, above it with black, in OKLab (`300` is 60% colour, 40% white) |
-| `--tp-color-on-<name>` | `$black` or `$white`, whichever has the higher WCAG contrast on the colour |
 | `--tp-color-neutral-<shade>`, `--tp-color-neutral` | white (0) to black (1000); `neutral` is 500 |
-| `--tp-color-on-neutral`, `--tp-color-contrast`, `--tp-color-on-contrast` | the text colour on the neutral, black, and white on it |
+| `--tp-color-contrast` | black |
+| `--tp-contrast-*` | the ends as numbers, for the text colours of `@telperion/elements`; with the default `$prefix` only (see [`contrast-ends`](#contrast-endsblack-white)) |
 
 The `-500` is the colour itself, not a `var()` back to `--tp-color-<name>`: a semantic colour that points at a
 500 would otherwise make a cycle, and the browser drops every property in one. In `runtime` mode it is the
-`var()`, so the colour can be overridden. The `on-` colours are computed when Sass compiles, in both modes.
+`var()`, so the colour can be overridden. It names no text
+colours: those are [computed from the background](#text-colours).
 
 Static mixing keeps the CSS free of a `color-mix()` per shade (some tools add an `@supports` fallback for each);
 runtime mode suits Tailwind's `@theme`, which writes only the variables the app uses.
@@ -105,10 +106,104 @@ With `$dark: swap-ends` the ends become `light-dark()` pairs, and the whole pale
 Every shade is a `color-mix()` of a colour and an end (that is why it needs `$mode: runtime`), so under
 `color-scheme: dark` tints (`-50`) turn dark, deep shades (`-700`) light, and the neutral scale runs from black
 to white: `bg-white text-black` is a light page in light and a dark one in dark, and a higher shade is always
-nearer the text. The base colours (`-500`) and their `on-` colours stay. A custom property is resolved where
+nearer the text. The base colours (`-500`) stay. A custom property is resolved where
 it is used, so an element with `color-scheme: light` keeps the light palette inside a dark page (and the other
 way round). No semantic colours are needed: pick shades that read in both, and check them with `ThemePalette`
 and `dark: 'swap-ends'` (below).
+
+### Text colours
+
+The text colour on a background is not a token: the browser computes it, the palette's black or white,
+whichever contrasts more. So it follows an override, a shade, a `hover:` and a `light-dark()` that flips. It picks
+like `contrast-color()`, which only gives pure black or white, and uses relative colour syntax: Safari 17,
+Chrome 119, Firefox 128.
+
+#### Tailwind: `text-auto`
+
+Include `tailwind-auto-text()` at the top level of the stylesheet Tailwind compiles:
+
+```scss
+@theme {
+  @include palette.palette($colors, $black, $white, $prefix: 'color', $mode: runtime, $dark: swap-ends);
+}
+
+@include palette.tailwind-auto-text($black, $white);
+```
+
+```html
+<span class="bg-primary-700 text-auto">…</span>
+<button class="bg-primary hover:bg-warning text-auto">…</button>
+<div class="bg-danger"><p class="text-auto">On the danger colour of its parent</p></div>
+```
+
+- `bg-<colour>` keeps what it does and also sets `--tp-surface`, the colour `text-auto` reads: that of the element
+  itself, or of its nearest ancestor with one. Without any, the text colour is inherited.
+- A see-through background (`bg-primary/20`) sets none, since what shows through it is not known: `text-auto` keeps
+  the colour for the background behind. Where the tint is strong, choose the text yourself.
+- A background set in your own CSS has to name its colour too: `--tp-surface: var(--color-primary)`.
+- For an icon, `fill-current` or `stroke-current` next to `text-auto`.
+
+#### Without Tailwind: `auto-text($background, $black, $white)`
+
+```scss
+.badge {
+  background: var(--tp-color-primary-700);
+  color: palette.auto-text('var(--tp-color-primary-700)', $black, $white);
+}
+```
+
+`$background` is any CSS colour; `$black` and `$white` are the palette's own, as given to `palette()`.
+
+#### From `on-` colours
+
+Earlier versions wrote `--tp-color-on-<name>`. It is gone, and `@telperion/elements` does not need it:
+
+| Before | Now |
+| ------ | --- |
+| `bg-primary text-on-primary` | `bg-primary text-auto` |
+| `color: var(--color-on-primary)` | `color: #{palette.auto-text('var(--color-primary)', $black, $white)}` |
+| `palette.on(…)` in Sass | `palette.readable(…)` |
+| `themePalette.on(color)` | `themePalette.readable(color)` |
+| `{ text: "on-primary", background: "primary" }` | `{ text: "auto", background: "primary" }` |
+
+### `inline-shades($colors, $prefix, $step)`
+
+A shade such as `--color-primary-700` is mixed on `:root`, and its descendants inherit the finished colour. So a
+`--color-primary` overridden further down moves `bg-primary`, but not `bg-primary-700`. This mixes the shades where
+they are used instead, in Tailwind's `@theme inline`:
+
+```scss
+@theme inline {
+  @include palette.inline-shades($colors, $prefix: 'color');
+}
+```
+
+```html
+<!-- Every primary shade in here is a shade of yellow, with its text to match -->
+<section style="--color-primary: #f1c21b">
+  <span class="bg-primary-700 text-auto">…</span>
+</section>
+```
+
+- Each class holds its own `color-mix()`, so the CSS is a little longer.
+- Tailwind writes `--color-primary-700` only for the CSS it compiles that reads it, no longer because a class uses
+  it. Styles it does not see (a component's own stylesheet) need the variable from elsewhere, and where they read
+  it, it still has the colour of `:root`.
+- Overriding `--color-primary-700` itself no longer moves the classes: override the base colour.
+
+### `contrast-ends($black, $white)`
+
+`@telperion/elements` computes its text colours the same way, and picks between pure black and white unless it
+knows the palette's ends. `palette()` tells it with the default `$prefix`. With another one, add it yourself:
+
+```scss
+:root {
+  @include palette.contrast-ends($black, $white);
+}
+```
+
+The better of two ends is not always enough: on a mid tone, with a soft black, both can be below AA (4.5). Check
+the pairs you use with `problems()` below.
 
 ### `schemes($pairs, $prefix)`
 
@@ -120,7 +215,7 @@ Each pair names two palette tokens. `light-dark()` follows the element's `color-
 
 `palette.mix-oklab($first, $second, $weight)` mixes as `color-mix(in oklab, …)`, rounded to 8-bit sRGB.
 `palette.contrast($first, $second)` is the WCAG 2 contrast ratio, `palette.luminance($color)` the relative
-luminance, and `palette.on($color, $black, $white)` the readable one of the two.
+luminance, and `palette.readable($color, $black, $white)` the readable one of the two, computed when Sass compiles.
 
 ## TypeScript
 
@@ -138,23 +233,23 @@ const palette = new ThemePalette({
 });
 
 palette.color("primary-300"); // "#789bcc"
-palette.color("on-primary"); // "#ffffff"
+palette.readable("#1f5aa6"); // "#ffffff"
 palette.color("text", "dark"); // "#f4f4f4"
 
 it("keeps every text colour readable", () => {
   expect(palette.problems([
     { text: "text", background: "background", minimum: WCAG_CONTRAST.AAA },
     { text: "accent", background: "background" },
-    { text: "on-primary", background: "primary" },
+    { text: "auto", background: "primary" }, // the colour `text-auto` computes
   ])).toEqual([]);
 });
 ```
 
 | Member | Description |
 | ------ | ----------- |
-| `color(token, scheme?)` | The `#rrggbb` of a token: `primary`, `primary-300`, `neutral-40`, `on-primary`, `black`, `white`, `contrast` or a semantic colour (its `light` token by default). Throws a `RangeError` for a token the palette has not. |
-| `on(color)` | The readable text colour on a hex colour: the palette's black or white. |
-| `contrast(text, background, scheme?)` | The WCAG 2 contrast ratio of two tokens. |
+| `color(token, scheme?)` | The `#rrggbb` of a token: `primary`, `primary-300`, `neutral-40`, `black`, `white`, `contrast` or a semantic colour (its `light` token by default). Throws a `RangeError` for a token the palette has not. |
+| `readable(color)` | The readable text colour on a hex colour: the palette's black or white. |
+| `contrast(text, background, scheme?)` | The WCAG 2 contrast ratio of two tokens. `text` may be `auto`: the readable end on that background. |
 | `problems(pairs, schemes?)` | The pairs below their `minimum` (default `WCAG_CONTRAST.AA`, 4.5) in each scheme (default both), with their ratio: empty when all are readable. |
 | `ends(scheme?)` | The ends in a scheme, `{ black, white }`: swapped in `dark` with `dark: 'swap-ends'`. |
 | `black`, `white`, `names` | The ends (of the light scheme), and the base colour names. |
@@ -179,7 +274,7 @@ it("keeps every text shade readable in light and in dark", () => {
 });
 ```
 
-The base colours and their `on-` colours are the same in both schemes, as the CSS writes them.
+The base colours are the same in both schemes, as the CSS writes them.
 
 ### One config: read it from the stylesheet
 
@@ -229,9 +324,10 @@ as does `mixOklab`, which mixes two colours as the browser does.
 
 ## The `--tp-color-*` contract
 
-`@telperion/elements` reads `--tp-color-<name>` and `--tp-color-on-<name>` for the names in `TP_COLOR_NAMES`
+`@telperion/elements` reads `--tp-color-<name>` for the names in `TP_COLOR_NAMES`
 (`primary`, `secondary`, `tertiary`, `quaternary`, `success`, `warning`, `danger`), plus `--tp-color-black`,
-`--tp-color-white`, `--tp-color-neutral`, `--tp-color-contrast` and their `on-` colours. Give `palette()` colours with these
+`--tp-color-white`, `--tp-color-neutral`, `--tp-color-contrast` and the ends of its text colours, `--tp-contrast-*`.
+They compute the text colour on what they paint. Give `palette()` colours with these
 names and the default prefix, and the elements follow the palette.
 
 ## License

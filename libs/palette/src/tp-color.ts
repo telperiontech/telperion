@@ -1,7 +1,7 @@
 /**
- * The names of the palette colours `@telperion/elements` reads, as `--tp-color-<name>` and, for each,
- * `--tp-color-on-<name>` (its text colour). The Sass `palette()` mixin with its default prefix writes all of
- * them when its colours have these names; `neutral` and `contrast` it writes on its own.
+ * The names of the palette colours `@telperion/elements` reads, as `--tp-color-<name>`. The elements compute the
+ * text colour on each themselves. The Sass `palette()` mixin with its default prefix writes all of them when its
+ * colours have these names; `neutral` and `contrast` it writes on its own.
  */
 export const TP_COLOR_NAMES = Object.freeze([
   'primary',

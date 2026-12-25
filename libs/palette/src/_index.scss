@@ -72,12 +72,47 @@ $default-prefix: 'tp-color' !default;
 }
 
 /// The text colour on `$color`: `$black` or `$white`, whichever contrasts more with it
-@function on($color, $black, $white) {
+@function readable($color, $black, $white) {
   @if contrast($color, $black) >= contrast($color, $white) {
     @return $black;
   }
 
   @return $white;
+}
+
+/// What the browser needs to pick between `$black` and `$white`: the luminance under which `$white` contrasts more
+/// (where both contrast equally), and the ends' XYZ channels
+@function -contrast-numbers($black, $white) {
+  $numbers: (threshold: math.sqrt((luminance($black) + 0.05) * (luminance($white) + 0.05)) - 0.05);
+
+  @each $name, $end in ('black': $black, 'white': $white) {
+    @each $channel in (x, y, z) {
+      $numbers: map.set($numbers, '#{$name}-#{$channel}', color.channel($end, string.quote($channel), $space: xyz-d65));
+    }
+  }
+
+  @return $numbers;
+}
+
+/// The text colour on `$background` as CSS the browser computes: `$black` or `$white`, whichever contrasts more with
+/// it, as `readable()` picks when Sass compiles. `$background` is any CSS colour, `var(--color-primary)` too, so the text
+/// follows an override, a shade and `light-dark()`. Relative colour syntax: Safari 17, Chrome 119, Firefox 128
+/// @param {String | Color} $background
+/// @param {Color} $black
+/// @param {Color} $white
+@function auto-text($background, $black: #000000, $white: #ffffff) {
+  $numbers: -contrast-numbers($black, $white);
+  // 1 where white contrasts more, 0 where black does
+  $is-white: 'clamp(0, (#{map.get($numbers, threshold)} - y) * 100000, 1)';
+  $channels: ();
+
+  @each $channel in (x, y, z) {
+    $from: map.get($numbers, 'black-#{$channel}');
+    $distance: map.get($numbers, 'white-#{$channel}') - $from;
+    $channels: list.append($channels, 'calc(#{$from} + #{$is-white} * #{$distance})');
+  }
+
+  @return string.unquote('color(from #{$background} xyz-d65 #{list.nth($channels, 1)} #{list.nth($channels, 2)} #{list.nth($channels, 3)})');
 }
 
 /// The share of the base colour in a shade, what it is mixed with (below 500 white, above it black) and the name
@@ -105,24 +140,41 @@ $default-prefix: 'tp-color' !default;
 /// One shade of a colour: static, the mixed colour; runtime, a `color-mix()` of the custom properties
 @function -shade($name, $color, $shade, $black, $white, $prefix, $mode) {
   $towards: -towards($shade, $black, $white);
-  $weight: list.nth($towards, 1);
-  $end: list.nth($towards, 3);
 
   @if $mode == runtime {
-    @return string.unquote('color-mix(in oklab, var(--#{$prefix}-#{$name}) #{$weight}, var(--#{$prefix}-#{$end}))');
+    @return -runtime-shade($name, $shade, $prefix);
   }
 
-  @return mix-oklab($color, list.nth($towards, 2), $weight);
+  @return mix-oklab($color, list.nth($towards, 2), list.nth($towards, 1));
+}
+
+/// One shade as the browser mixes it, from the custom properties of the colour and the ends
+@function -runtime-shade($name, $shade, $prefix) {
+  @if $name == neutral {
+    $weight: math.percentage(math.div($shade, 1000));
+
+    @return string.unquote('color-mix(in oklab, var(--#{$prefix}-black) #{$weight}, var(--#{$prefix}-white))');
+  }
+
+  @if $shade == 500 {
+    @return string.unquote('var(--#{$prefix}-#{$name})');
+  }
+
+  $towards: -towards($shade, null, null);
+
+  @return string.unquote('color-mix(in oklab, var(--#{$prefix}-#{$name}) #{list.nth($towards, 1)}, var(--#{$prefix}-#{list.nth($towards, 3)}))');
 }
 
 /// The palette as custom properties, on the rule it is included in (usually `:root`)
 ///
 /// - `--<prefix>-black`, `--<prefix>-white`: the ends of every scale
-/// - For each colour: `--<prefix>-<name>`, its shades `--<prefix>-<name>-<step…1000-step>` (500 is the colour;
-///   below it mixed with white, above with black, in OKLab), and `--<prefix>-on-<name>`, the readable text colour
-///   on it (`$black` or `$white`)
+/// - For each colour: `--<prefix>-<name>` and its shades `--<prefix>-<name>-<step…1000-step>` (500 is the colour;
+///   below it mixed with white, above with black, in OKLab)
 /// - `--<prefix>-neutral-<step…1000-step>`, white to black, and `--<prefix>-neutral` (500)
-/// - `--<prefix>-contrast` (black) and `--<prefix>-on-contrast` and `--<prefix>-on-neutral`
+/// - `--<prefix>-contrast` (black)
+///
+/// It names no text colours: `auto-text()`, or `text-auto` in Tailwind (`tailwind-auto-text()`), computes them from
+/// the colour behind the text.
 ///
 /// @param {Map} $colors - The base colours by name, e.g. `(primary: #1f5aa6)`
 /// @param {Color} $black - The dark end of every scale
@@ -131,13 +183,12 @@ $default-prefix: 'tp-color' !default;
 /// @param {Number} $step - The distance between two shades: 10 gives 10, 20, … 990; 1 gives 1 … 999
 /// @param {String} $mode - `static`: Sass mixes each shade, the CSS holds plain colours. `runtime`: each shade
 ///   (and the 500, and the neutral) is a `color-mix()` or `var()` of the custom properties, so overriding
-///   `--<prefix>-<name>` at runtime moves its shades. The `on-` colours are computed from the given colours in
-///   both modes.
+///   `--<prefix>-<name>` at runtime moves its shades.
 /// @param {String} $dark - `null`: the palette is the same in light and dark (pair tokens with `schemes()`).
 ///   `swap-ends`: a dark theme that swaps the ends, `--<prefix>-black: light-dark($black, $white)` and
 ///   `--<prefix>-white: light-dark($white, $black)`, so under `color-scheme: dark` every shade, mixed from them,
 ///   flips: tints turn dark, deep shades light, the neutral scale runs from black to white. The base colours (500)
-///   and their `on-` colours stay. Needs `$mode: runtime`, where the shades are mixed from the ends.
+///   stay. Needs `$mode: runtime`, where the shades are mixed from the ends.
 @mixin palette($colors, $black: #000000, $white: #ffffff, $prefix: $default-prefix, $step: 10, $mode: static, $dark: null) {
   @if $mode != static and $mode != runtime {
     @error 'palette: $mode is static or runtime, not #{meta.inspect($mode)}';
@@ -172,8 +223,6 @@ $default-prefix: 'tp-color' !default;
         --#{$prefix}-#{$name}-#{$shade}: #{-shade($name, $color, $shade, $black, $white, $prefix, $mode)};
       }
     }
-
-    --#{$prefix}-on-#{$name}: #{on($color, $black, $white)};
   }
 
   @for $index from 1 through math.floor(math.div(999, $step)) {
@@ -181,23 +230,67 @@ $default-prefix: 'tp-color' !default;
     $weight: math.percentage(math.div($shade, 1000));
 
     @if $mode == runtime {
-      --#{$prefix}-neutral-#{$shade}: #{string.unquote('color-mix(in oklab, var(--#{$prefix}-black) #{$weight}, var(--#{$prefix}-white))')};
+      --#{$prefix}-neutral-#{$shade}: #{-runtime-shade(neutral, $shade, $prefix)};
     } @else {
       --#{$prefix}-neutral-#{$shade}: #{mix-oklab($black, $white, $weight)};
     }
   }
 
-  $neutral: mix-oklab($black, $white, 50%);
-
   @if $mode == runtime {
     --#{$prefix}-neutral: #{string.unquote('color-mix(in oklab, var(--#{$prefix}-black) 50%, var(--#{$prefix}-white))')};
   } @else {
-    --#{$prefix}-neutral: #{$neutral};
+    --#{$prefix}-neutral: #{mix-oklab($black, $white, 50%)};
   }
 
-  --#{$prefix}-on-neutral: #{on($neutral, $black, $white)};
   --#{$prefix}-contrast: var(--#{$prefix}-black);
-  --#{$prefix}-on-contrast: var(--#{$prefix}-white);
+
+  // The elements read the ends under their own names only, so a palette with another prefix writes them itself
+  @if $prefix == $default-prefix {
+    @include contrast-ends($black, $white);
+  }
+}
+
+/// Tailwind's `text-auto`: the text colour on whatever `bg-<colour>` is behind it, on the element itself or its nearest
+/// ancestor with one. Include it at the top level of the stylesheet Tailwind compiles
+///
+/// `bg-<colour>` keeps what it does and also names its colour, `--tp-surface`, which `text-auto` computes from in the
+/// browser (`auto-text()`): it follows a `hover:bg-…`, an override and the colour scheme. A see-through background
+/// (`bg-primary/20`) names none, so the text stays that of the colour behind it. Without any the text colour is inherited
+///
+/// @param {Color} $black - The dark end of the palette
+/// @param {Color} $white - The light end of the palette
+@mixin tailwind-auto-text($black: #000000, $white: #ffffff) {
+  @utility bg-#{'*'} {
+    --tp-surface: --value(--color-*, [color]);
+  }
+
+  @utility text-auto {
+    color: #{auto-text('var(--tp-surface)', $black, $white)};
+  }
+}
+
+/// Every shade as its `color-mix()`, for Tailwind's `@theme inline`: `bg-primary-700` is then mixed where it is used,
+/// so it follows a `--color-primary` overridden on any ancestor. `palette()` alone mixes the shades on `:root`, where
+/// only an override of the shade itself moves it
+///
+/// Takes the `$colors`, `$prefix` and `$step` given to `palette()`, which must be in `runtime` mode.
+@mixin inline-shades($colors, $prefix: $default-prefix, $step: 10) {
+  @each $name in list.append(map.keys($colors), neutral) {
+    @for $index from 1 through math.floor(math.div(999, $step)) {
+      --#{$prefix}-#{$name}-#{$index * $step}: #{-runtime-shade($name, $index * $step, $prefix)};
+    }
+  }
+}
+
+/// The ends `@telperion/elements` picks its text colours from, as the numbers its CSS computes with:
+/// `--tp-contrast-threshold` and `--tp-contrast-<black|white>-<x|y|z>`. `palette()` writes them with the default
+/// prefix; include this on `:root` when the palette has another one. Without them the elements use pure black and white
+/// @param {Color} $black - The dark end of the palette
+/// @param {Color} $white - The light end of the palette
+@mixin contrast-ends($black: #000000, $white: #ffffff) {
+  @each $name, $number in -contrast-numbers($black, $white) {
+    --tp-contrast-#{$name}: #{$number};
+  }
 }
 
 /// Semantic colours for light and dark: `--<prefix>-<name>: light-dark(var(--<prefix>-<light>), var(--<prefix>-<dark>))`

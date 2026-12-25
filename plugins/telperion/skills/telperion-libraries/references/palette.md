@@ -35,6 +35,6 @@ Keywords: palette, color, colour, theme, design tokens, css custom properties, s
 
 ## `@telperion/palette/tp-color`
 
-- `TP_COLOR_NAMES` *const* — The names of the palette colours `@telperion/elements` reads, as `--tp-color-<name>` and, for each, `--tp-color-on-<name>` (its text colour). The Sass `palette()` mixin with its default prefix writes all of them when its colours have these names; `neutral` and `contrast` it writes on its own.
+- `TP_COLOR_NAMES` *const* — The names of the palette colours `@telperion/elements` reads, as `--tp-color-<name>`. The elements compute the text colour on each themselves. The Sass `palette()` mixin with its default prefix writes all of them when its colours have these names; `neutral` and `contrast` it writes on its own.
 - `TP_COLOR_PREFIX` *const* — The custom property prefix `@telperion/elements` reads, and the Sass mixin's default
 - `TpColorName` *type* — A colour name of the `--tp-color-*` contract: one of {@link TP_COLOR_NAMES}

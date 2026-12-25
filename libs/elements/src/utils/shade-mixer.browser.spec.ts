@@ -1,3 +1,5 @@
+import "../../testing/contrast-palette.scss";
+
 import { afterEach, describe, expect, it } from "vitest";
 
 import "../button/button.element";
@@ -5,7 +7,7 @@ import type { ButtonElement } from "../button/button.element";
 
 /**
  * The shade-mixer math must resolve to real colors in every supported engine,
- * not only where `if()`, typed `attr()` or `contrast-color()` exist: an
+ * not only where `if()` or typed `attr()` exist: an
  * unsupported function makes the whole custom-property chain invalid, and the
  * solid button loses its background.
  */
@@ -69,6 +71,69 @@ describe("shade-mixer colors", () => {
     expect(text(await setup(`color="danger"`))).toEqual([255, 255, 255, 255]);
     expect(text(await setup(`color="warning"`))).toEqual([0, 0, 0, 255]);
     expect(text(await setup(`color="danger" shade="100"`))).toEqual([0, 0, 0, 255]);
+  });
+
+  describe("with a @telperion/palette whose dark theme swaps its soft ends", () => {
+    const INK = [26, 26, 26, 255];
+    const PAPER = [250, 250, 250, 255];
+    /** Renders `markup` in the palette of testing/contrast-palette.scss, in a color scheme. */
+    const inPalette = async (scheme: string, markup: string, style = "") => {
+      document.body.innerHTML = `<div class="contrast-palette" style="color-scheme: ${scheme}"><div style="${style}">${markup}</div></div>`;
+
+      const el = document.querySelector("[data-text]")!;
+      await (el as Partial<ButtonElement>).updateComplete;
+
+      return text(el);
+    };
+    const button = (attrs: string) => `<tp-button data-text ${attrs} style="transition: none">Label</tp-button>`;
+    const auto = (name: string) => `<span data-text class="bg-${name} text-auto">Label</span>`;
+
+    it.each([
+      ["light", "primary", 500, PAPER],
+      ["dark", "primary", 500, PAPER],
+      ["light", "warning", 500, INK],
+      ["dark", "warning", 500, INK],
+      // The shades flip with the scheme, and the text with them
+      ["light", "primary", 100, INK],
+      ["dark", "primary", 100, PAPER],
+      ["light", "primary", 700, PAPER],
+      ["dark", "primary", 700, INK],
+    ] as const)("picks the palette's own end, in the %s scheme on %s-%i", async (scheme, color, shade, expected) => {
+      expect(await inPalette(scheme, button(`color="${color}" shade="${shade}"`))).toEqual(expected);
+      expect(await inPalette(scheme, auto(`${color}-${shade}`))).toEqual(expected);
+    });
+
+    it("follows a color overridden on an ancestor", async () => {
+      const yellow = "--tp-color-primary: #f1c21b";
+
+      expect(await inPalette("light", button(`color="primary"`), yellow)).toEqual(INK);
+      expect(await inPalette("light", auto("primary-500"), yellow)).toEqual(INK);
+    });
+
+    it("follows it in a shade mixed where it is used, with the text on it", async () => {
+      const shade = auto("primary-700");
+
+      expect(await inPalette("light", shade)).toEqual(PAPER);
+      expect(await inPalette("light", shade, "--tp-color-primary: #f1c21b")).toEqual(INK);
+
+      const [r, g, b] = background(document.querySelector("[data-text]")!);
+      expect(r).toBeGreaterThan(b);
+      expect(g).toBeGreaterThan(b);
+    });
+
+    it("computes text-auto from the nearest background behind it, and inherits without one", async () => {
+      expect(await inPalette("light", `<p class="bg-primary-500"><span data-text class="text-auto">Label</span></p>`)).toEqual(PAPER);
+      expect(await inPalette("light", `<p class="bg-primary-500"><b class="bg-warning-500"><i data-text class="text-auto">Label</i></b></p>`)).toEqual(INK);
+      expect(await inPalette("light", `<span data-text class="text-auto">Label</span>`, "color: rgb(1 2 3)")).toEqual([1, 2, 3, 255]);
+    });
+
+    it("picks as the palette does where pure black and white would pick the other", async () => {
+      // Luminance 0.19: over the 0.179 of pure ends, under the 0.197 of these
+      const between = "--tp-color-primary: #797979";
+
+      expect(await inPalette("light", button(`color="primary"`), between)).toEqual(PAPER);
+      expect(await inPalette("light", auto("primary-500"), between)).toEqual(PAPER);
+    });
   });
 
   it("halves the text opacity while disabled", async () => {
