@@ -1,6 +1,6 @@
 import type { ExecutorContext } from '@nx/devkit';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -186,6 +186,37 @@ describe('ts-builder executor', () => {
 
     expect(result.success).toBe(true);
     expect(await read('sub/thing.js')).not.toMatch(/from 'ext-dep'/);
+  });
+
+  it('keeps the inferred types of a dependency that pnpm links, which finds its own dependencies in the store', async () => {
+    const store = (path: string) => join(root, 'node_modules/.pnpm/ext-dep@1.0.0/node_modules', path);
+
+    await writeFiles(store(''), {
+      'ext-dep/package.json': JSON.stringify({ name: 'ext-dep', types: 'index.d.ts' }),
+      'ext-dep/index.d.ts': "export * from 'ext-core';\n",
+      'ext-core/package.json': JSON.stringify({ name: 'ext-core', types: 'index.d.ts' }),
+      'ext-core/index.d.ts': 'export declare class Base {\n  id: number;\n}\n',
+    });
+    // Windows makes directory links without extra rights only as junctions; elsewhere the type is ignored
+    await symlink(store('ext-dep'), join(root, 'node_modules/ext-dep'), 'junction');
+    await rm(lib('src/sub'), { recursive: true });
+    await writeFiles(lib('src'), {
+      'globals.d.ts': 'declare const __LIB_VERSION__: string;\n',
+      'widget.ts': [
+        "import { Base } from 'ext-dep';",
+        'const mixin = <B extends new (...args: any[]) => Base>(base: B): B & (new (...args: any[]) => { extra: string }) => base as never;',
+        'export class Widget extends mixin(Base) {}',
+      ].join('\n'),
+    });
+
+    expect(await runOnce({ ...BASE_OPTIONS, formats: { esm: false, cjs: false } }, context)).toEqual({ success: true });
+
+    const declarations = await Promise.all(['widget.d.ts', 'widget.d.cts'].map(read));
+
+    declarations.forEach((code) => {
+      expect(code).toMatch(/Widget_base: typeof Base &/);
+      expect(code).toMatch(/import \{ Base \} from 'ext-dep'/);
+    });
   });
 
   it('minifies with terser when minify is on', async () => {
