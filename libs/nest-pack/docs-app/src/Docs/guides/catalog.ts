@@ -14,6 +14,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, hashed assets cached for good, a 404 page for browsers.' },
 	{ id: 'npm-registry', title: 'Private npm registry', summary: 'A product\'s private packages served from its own host, read with customers\' tokens and published once per version.' },
 	{ id: 'service-cli', title: 'Service CLI', summary: 'Commands that run against the service\'s module without HTTP, e.g. inside its container.' },
+	{ id: 'vite', title: 'Building with Vite', summary: 'A service as ES modules for Node, with workspace libraries built in, and a restart after each build while watching.' },
 	{ id: 'license-gate', title: 'License gate', summary: 'A service that starts only under a valid offline license, and closes when the license runs out.' },
 	{ id: 'dtos', title: 'Validation and pagination', summary: 'Trimmed strings before validation, and the query and response of a paged list endpoint.' },
 ] as const;
