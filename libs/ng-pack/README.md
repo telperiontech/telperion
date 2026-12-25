@@ -14,6 +14,8 @@ A collection of Angular utilities and libraries
 npm install @telperion/ng-pack
 ```
 
+Works with **Angular 21 and 22**.
+
 ## Available Modules
 
 ### Common
@@ -675,6 +677,10 @@ Run `pnpm nx test ng-pack` to execute the unit tests. It runs both suites:
 ### Building
 
 Run `pnpm nx build ng-pack` to build the library.
+
+### Supported Angular versions
+
+The package is built with the workspace's Angular version, the lowest one it supports: an app can use a library built with its own Angular version or an older one, not a newer one. `peerDependencies` in `package.json` lists every supported major. The same packages are in `devDependencies` as `*` (the workspace's version), because the release build installs this `package.json` on its own and would otherwise take the newest supported Angular.
 
 ## Support this project
 

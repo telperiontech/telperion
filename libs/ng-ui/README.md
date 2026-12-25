@@ -10,6 +10,8 @@ Angular UI element library organized as ng-packagr secondary entry points.
 pnpm add @telperion/ng-ui @telperion/ng-pack @telperion/elements
 ```
 
+Works with **Angular 21 and 22**.
+
 `@telperion/ng-pack` (`^6.23.0`) and `@telperion/elements` (`^9.18.0 || ^10.0.0`) are peer dependencies, so the app
 and `ng-ui` share one copy of their injection tokens, directives and custom elements. npm 7+ and pnpm
 install them automatically when they are missing.
@@ -128,6 +130,8 @@ pnpm nx run ng-ui:test           # TestBed specs (jsdom)
 pnpm nx run ng-ui:lint
 pnpm nx run osw/ng-ui:serve      # docs and live demos (docs-app/), see docs/OSW-DEVELOPMENT.md
 ```
+
+The supported Angular versions are set as in [ng-pack](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack#supported-angular-versions).
 
 See also: [./form/README.md](./form/README.md), [./form/field/README.md](./form/field/README.md).
 

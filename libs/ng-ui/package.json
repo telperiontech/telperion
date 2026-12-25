@@ -19,15 +19,18 @@
     "ng": "ng"
   },
   "peerDependencies": {
-    "@angular/common": "*",
-    "@angular/core": "*",
-    "@angular/forms": "*",
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/forms": "^21.0.0 || ^22.0.0",
     "rxjs": "*",
     "@telperion/elements": "^9.18.0 || ^10.0.0",
     "@telperion/ng-pack": "^6.23.0"
   },
   "devDependencies": {
-    "@angular/cli": "*"
+    "@angular/cli": "*",
+    "@angular/common": "*",
+    "@angular/core": "*",
+    "@angular/forms": "*"
   },
   "sideEffects": false,
   "homepage": "https://open-source.telperion.tr/ng-ui",

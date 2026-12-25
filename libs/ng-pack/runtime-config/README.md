@@ -144,8 +144,8 @@ Loads the config of `token` from `source` instead of fetching its `url`, e.g. in
 
 ## Notes
 
-The config is loaded with Angular's `rxResource`, which is still experimental in Angular 21. It stays
-behind this API: the members above do not change when `rxResource` does.
+The config is loaded with Angular's `rxResource`, which is experimental in Angular 21 and stable
+since Angular 22. It stays behind this API: the members above do not change when `rxResource` does.
 
 ## License
 
