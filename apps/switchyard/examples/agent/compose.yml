@@ -3,13 +3,20 @@
 # cannot see the machine's power state.
 services:
   switchyard-agent:
-    image: ghcr.io/telperiontech/switchyard:0.1.0
+    image: ghcr.io/telperiontech/switchyard:0.3.0
     entrypoint: ["/usr/local/bin/switchyard-agent"]
     restart: unless-stopped
     environment:
       SWITCHYARD_URL: https://switchyard-agents.example.com
       SWITCHYARD_AGENT_TOKEN: ${SWITCHYARD_AGENT_TOKEN:?this machine's token}
       SWITCHYARD_RUNSCALER_URL: http://runscaler:8080/healthz
+      # What the machine offers (groups.yaml), and the status as a file for a web server to serve
+      # while Switchyard is down. Mount the folder, writable for user 65532, not the file.
+      # SWITCHYARD_GROUPS: /config/groups.yaml
+      # SWITCHYARD_STATUS_FILE: /status/status.json
+    # volumes:
+    #   - ./groups.yaml:/config/groups.yaml:ro
+    #   - ./status:/status
     # The image's health check asks the server, which does not run here.
     healthcheck:
       disable: true

@@ -8,6 +8,7 @@ import (
 
 	"github.com/telperiontech/telperion/apps/switchyard/internal/collect"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/config"
+	"github.com/telperiontech/telperion/apps/switchyard/internal/decisions"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/demo"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/github"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
@@ -22,6 +23,8 @@ type source struct {
 	store    *store.Store
 	machines machines.Options
 	board    *jobs.Board // nil without a github section
+	// decisions are those of runner-route.
+	decisions *decisions.Log
 	// feed runs what brings news from inside the server until its context ends.
 	feed func(context.Context, *machines.Registry)
 	// wake says that a job seems to have started. It must not block.
@@ -49,9 +52,15 @@ func openSource(ctx context.Context, set settings, log *slog.Logger) (source, er
 	for _, m := range cfg.Reporting() {
 		names = append(names, m.Name)
 	}
+	last, err := st.LastReports(ctx, names)
+	if err != nil {
+		st.Close()
+		return source{}, fmt.Errorf("read the last reports: %w", err)
+	}
 	src := source{
-		config: cfg, store: st, machines: machines.Options{Names: names, Past: past},
-		feed: func(context.Context, *machines.Registry) {}, wake: func() {},
+		config: cfg, store: st, decisions: &decisions.Log{},
+		machines: machines.Options{Names: names, Past: past, Last: last, Owns: cfg.Places().Owns},
+		feed:     func(context.Context, *machines.Registry) {}, wake: func() {},
 	}
 	if len(cfg.GitHub) == 0 {
 		return src, nil
@@ -93,9 +102,9 @@ func openDemo(ctx context.Context, log *slog.Logger) (source, error) {
 		return source{}, err
 	}
 	return source{
-		config: config.Config{HistoryDays: demo.PastDays}, store: st, board: made.Board, wake: func() {},
+		config: config.Config{HistoryDays: demo.PastDays}, store: st, board: made.Board, decisions: made.Decisions, wake: func() {},
 		machines: machines.Options{
-			Names: demo.Names(), Past: past,
+			Names: demo.Names(), Past: past, Last: demo.Last(now), Owns: demo.Places().Owns,
 			Started: now.Add(-2 * machines.OfflineAfter), // its silent machine is offline at once
 		},
 		feed: func(ctx context.Context, reg *machines.Registry) { demo.Run(ctx, reg, made, version, log) },

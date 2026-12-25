@@ -136,7 +136,13 @@ func (f file) resolve(env Env) (Config, []error) {
 			problems = append(problems, fmt.Errorf("machines.%s: %w", name, err))
 		}
 	}
-	return c, append(problems, conflicts(c.Machines)...)
+	problems = append(problems, conflicts(c.Machines)...)
+	for _, o := range c.Places().Overlaps() {
+		problems = append(problems, fmt.Errorf(
+			"machines.%s: its label %q is the beginning of %q of machines.%s; the groups of %s may be called %q and more, so rename one of the two",
+			o.Machine, o.Label, o.Longer, o.Other, o.Machine, o.Label+"-"))
+	}
+	return c, problems
 }
 
 func (m machineFile) resolve(name string, env Env) (Machine, []error) {
@@ -225,9 +231,9 @@ func (c Config) ByToken(token string) (name string, ok bool) {
 
 // Places are the machines as internal/match needs them.
 func (c Config) Places() match.Machines {
-	var ms match.Machines
+	var ms []match.Machine
 	for _, m := range c.Machines {
 		ms = append(ms, match.Machine{Name: m.Name, Labels: m.Labels, Router: m.Role == Router})
 	}
-	return ms
+	return match.New(ms)
 }

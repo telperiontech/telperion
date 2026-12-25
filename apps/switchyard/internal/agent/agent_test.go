@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -27,8 +28,8 @@ func runscaler(t *testing.T, code int, body string) Runscaler {
 
 func TestRunscaler(t *testing.T) {
 	// As runscaler 0.26 answers.
-	got, err := runscaler(t, 200, `{"status":"ok","version":"0.26.2","scale_sets":[{"name":"a","busy":3}],"capacity":{"limit":6,"in_use":3}}`).Slots(context.Background())
-	if want := (Slots{Busy: 3, Capacity: 6}); err != nil || got != want {
+	got, err := runscaler(t, 200, `{"status":"ok","version":"0.26.2","scale_sets":[{"name":"a","ready":true,"busy":2,"provisioning":1},{"name":"b","ready":false}],"capacity":{"limit":6,"in_use":3}}`).Slots(context.Background())
+	if want := (Slots{Busy: 3, Capacity: 6, Sets: map[string]ScaleSet{"a": {Busy: 3, Ready: true}, "b": {}}}); err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("slots = %+v, %v; want %+v", got, err, want)
 	}
 	for _, c := range []struct {
@@ -50,7 +51,7 @@ func TestMeasureFailsClosed(t *testing.T) {
 	}
 	want := machines.Report{Power: machines.Unknown, Version: "1.2.3"}
 	for range 3 {
-		if got := a.Measure(context.Background()); got != want {
+		if got := a.Measure(context.Background()); !reflect.DeepEqual(got, want) {
 			t.Fatalf("report = %+v, want %+v", got, want)
 		}
 	}
@@ -104,11 +105,11 @@ func TestSendShowsARedirect(t *testing.T) {
 
 func TestReadSettings(t *testing.T) {
 	env := map[string]string{"SWITCHYARD_URL": "https://yard.example.com", "SWITCHYARD_AGENT_TOKEN": "t", "SWITCHYARD_RUNSCALER_URL": "http://localhost:8080/healthz"}
-	got, err := ReadSettings(func(k string) string { return env[k] })
+	got, err := ReadSettings(func(k string) string { return env[k] }, os.ReadFile)
 	if want := (Settings{URL: env["SWITCHYARD_URL"], Token: "t", RunscalerURL: env["SWITCHYARD_RUNSCALER_URL"]}); err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("settings = %+v, %v", got, err)
 	}
-	_, err = ReadSettings(func(string) string { return "" })
+	_, err = ReadSettings(func(string) string { return "" }, os.ReadFile)
 	for name := range env {
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("no word of %s in %v", name, err)

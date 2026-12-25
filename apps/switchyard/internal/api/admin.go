@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/decisions"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/libs/go-kit/session"
@@ -16,6 +17,8 @@ type AdminOptions struct {
 	Registry *machines.Registry
 	Jobs     *jobs.Board // nil without a github section in the config
 	History  History
+	// Decisions are what runner-route said, shown with the waiting jobs.
+	Decisions *decisions.Log
 	// HistoryDays is how long the history is kept.
 	HistoryDays int
 	Auth        *session.Auth
@@ -80,7 +83,10 @@ type Now struct {
 	Jobs     *JobsNow        `json:"jobs,omitempty"`
 }
 
-func (o AdminOptions) now() Now { return Now{Machines: o.Registry.Views(), Jobs: o.jobsNow()} }
+func (o AdminOptions) now() Now {
+	views := o.Registry.Views()
+	return Now{Machines: views, Jobs: o.jobsNow(views)}
+}
 
 // login checks {"password": "..."} and sets the session cookie. A wrong
 // password waits a second (go-kit session).

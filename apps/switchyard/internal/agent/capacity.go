@@ -14,6 +14,14 @@ import (
 type Slots struct {
 	Busy     int
 	Capacity int
+	// Sets are its scale sets, by name.
+	Sets map[string]ScaleSet
+}
+
+// ScaleSet is the part of the slots that takes one owner's jobs with one label.
+type ScaleSet struct {
+	Busy  int  // with a job, or starting for one
+	Ready bool // connected to GitHub
 }
 
 // CapacitySource knows a machine's slots. runscaler is the only one so far;
@@ -31,7 +39,7 @@ type Runscaler struct {
 // runscalerTimeout is short: it runs on the same machine.
 const runscalerTimeout = 3 * time.Second
 
-// Slots reads capacity.in_use and capacity.limit.
+// Slots reads capacity.in_use and capacity.limit, and the scale sets.
 func (r Runscaler) Slots(ctx context.Context) (Slots, error) {
 	ctx, cancel := context.WithTimeout(ctx, runscalerTimeout)
 	defer cancel()
@@ -52,6 +60,12 @@ func (r Runscaler) Slots(ctx context.Context) (Slots, error) {
 			Limit int `json:"limit"`
 			InUse int `json:"in_use"`
 		} `json:"capacity"`
+		ScaleSets []struct {
+			Name         string `json:"name"`
+			Ready        bool   `json:"ready"`
+			Busy         int    `json:"busy"`
+			Provisioning int    `json:"provisioning"`
+		} `json:"scale_sets"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&health); err != nil {
 		return Slots{}, fmt.Errorf("%s: %w", r.URL, err)
@@ -59,5 +73,9 @@ func (r Runscaler) Slots(ctx context.Context) (Slots, error) {
 	if health.Capacity == nil {
 		return Slots{}, errors.New(r.URL + " has no capacity in its answer; is it runscaler's /healthz?")
 	}
-	return Slots{Busy: health.Capacity.InUse, Capacity: health.Capacity.Limit}, nil
+	slots := Slots{Busy: health.Capacity.InUse, Capacity: health.Capacity.Limit, Sets: map[string]ScaleSet{}}
+	for _, s := range health.ScaleSets {
+		slots.Sets[s.Name] = ScaleSet{Busy: s.Busy + s.Provisioning, Ready: s.Ready}
+	}
+	return slots, nil
 }

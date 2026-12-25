@@ -5,9 +5,7 @@ their own. It shows what runs where right now, what waits, and how well the mach
 also gives [`runner-route`](../../actions/runner-route) the machine status it routes by. In a
 railway switchyard, trains are sorted onto the right track; the name is a working name.
 
-This is the design plan. Phases 1 to 3 (machines, jobs from GitHub, use, and the status for
-`runner-route`) are released. [Platforms](#platforms-planned-03) are designed, not built. The
-[roadmap](ROADMAP.md) lists the phases.
+This is the design. The [roadmap](ROADMAP.md) lists the phases.
 
 ## Why another runner dashboard
 
@@ -161,8 +159,8 @@ change, only another `status.url`:
 ```
 
 `time` is when the **server** received the last report, so a wrong clock on a machine does not
-matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that has not
-reported since the server started gets `404`.
+matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that never reported gets
+`404`. What it offers comes [with it](#status-and-memory).
 
 **This makes Switchyard part of the build path.** While it is down, `runner-route` asks the target's
 `status.backup_urls`, e.g. the status a machine publishes itself. Without a backup that answers, no
@@ -174,16 +172,16 @@ target passes and `runner-route` uses its fallback, which may cost GitHub-hosted
 - the status comes from memory and does not depend on GitHub or on a database read;
 - `/healthz` does not look at the database either, so a full disk does not restart a server that can
   still answer;
-- after a restart it is complete again within one report interval (15 s);
+- after a restart it is complete at once, and fresh again within one report interval (15 s);
 - moving `runner-route` over is its own phase, after the panel has proved stable.
 
 The JSON is the only contract between the two. `runner-route` keeps working without Switchyard, and
 Switchyard's tests run the real action from `actions/runner-route` against its status answers.
 
-## Platforms (planned, 0.3)
+## Platforms (0.3)
 
 A CI job can say what it needs (`linux`, `android`, `xcode`), a machine says what it offers, and
-[`runner-route`](../../actions/runner-route/README.md#needs-and-offers-design-for-140-not-released)
+[`runner-route`](../../actions/runner-route/README.md#the-decision)
 matches the two. Switchyard carries the offers from the machine to the action, remembers them while
 the machine is off, and shows them. It does not choose: the order, the hosted runners and their
 price are the action's, so routing also works without Switchyard.
@@ -222,7 +220,7 @@ groups:
 
 It is read at the start; a mistake stops the agent with every problem listed, and
 `switchyard-agent check` shows the result. Without `SWITCHYARD_GROUPS` the agent reports what it does
-today. The file is not part of the autoscaler's config, which warns about keys it does not know.
+without groups. The file is not part of the autoscaler's config, which warns about keys it does not know.
 
 A report then also has:
 
@@ -262,24 +260,37 @@ machine is still worked out from the config alone. Without groups nothing change
 
 ### Status and memory
 
-`/status/<machine>.json` keeps its fields and gets `groups`, in the
+`/status/<machine>.json` has `groups`, in the
 [form the action reads](../../actions/runner-route/README.md#groups-in-a-status): instead of `label`
 it has `labels`, ready for `runs-on`. A machine whose agent reports no groups has no such key.
 
 The **last report** of each machine is kept in the database (`machine_reports`: machine, received,
-report) and loaded at the start. It is written with every change, and its time once a minute, on
-the recorder's goroutine; status answers still come from memory. So after a restart the status is
-there at once, with the `time` of the last report the database knows. That `time` can only be too
-old, never too new, and `max_age` keeps its meaning. Three answers are different:
+report) and loaded at the start. It is written once a minute and at shutdown, on the recorder's
+goroutine; status answers still come from memory. So after a restart the status is
+there at once, with the `time` of the last report the database knows. After a crash that is up to a
+minute too old, never too new, and `max_age` keeps its meaning. A machine that is not in the config is
+forgotten: `404`, and its report is deleted at the next start, so no job waits for it.
 
 | Machine | Status |
 | --- | --- |
 | up | `200`, fresh `time`, groups |
 | off | `200`, old `time`, the groups as last reported: offered, but off |
-| never reported | `404`: nothing is known |
+| never reported, or not in the config | `404`: nothing is known |
 
 runner-route 1.2 and 1.3 treat an old `time` like a `404`. What changes for them is only the moment
 after a restart: a report from less than `max_age` ago is used, where they got a `404` until now.
+
+### The agent's status file
+
+While the server is down nothing answers for the machines. A backup that has only totals keeps routing
+going but does not know what a machine offers, unless the action's config repeats it. So the agent can
+also **keep its report in a file** (`SWITCHYARD_STATUS_FILE`), in the form the server answers it: `labels`
+instead of `label`, and `time` from the machine's own clock. It is written before each report is sent, so also while the server does not
+answer, and replaced by a rename. Any web server on the machine serves it as `backup_urls`.
+
+The file has every declared group, also one whose label the server refuses: the rule needs the config of all
+machines, which the agent does not have. The file is only read from an address that the action's config
+names for this machine.
 
 ### Decisions of runner-route
 
@@ -297,19 +308,21 @@ and group → state.
 
 | Reason | When |
 | --- | --- |
-| desktop is offline since … | no report; the job starts when it is back |
-| all 2 android slots of desktop are busy | the group is full |
-| all 8 slots of desktop are busy | the machine is full |
-| the autoscaler on desktop does not answer | 0 of 0 slots |
-| desktop is not ready for your-org | the scale set for the job's owner is not connected, or there is none |
-| no group of desktop has the label … | a typo, or a group that was removed |
-| (none) | there is room: GitHub is about to start it |
+| No group of desktop has the labels … | a typo, or a group that was removed |
+| desktop is offline, last report … | no report; the job starts when it is back |
+| The autoscaler on desktop does not answer, or allows no jobs | 0 of 0 slots |
+| android of desktop is not ready for your-org/app | the scale set for the job's owner is not connected, or there is none |
+| All 2 android slots of desktop are busy | the group is full |
+| All 8 slots of desktop are busy | the machine is full |
+| laptop reports the label …, which is not its own | a refused label |
+| Its labels fit none of the machines, or more than one | no machine is known for it |
+| (none) | there is room: GitHub is about to start it, or the server has just started |
 
 Below it, if a decision with the same repo, run and labels is known, is what `runner-route` said,
-marked as its words, e.g. "needs linux, android; hosted quota: no room".
+marked as its words, e.g. "runner-route: needs linux, android; all busy; queued on desktop/android (capacity 2)".
 
 The machine card lists its groups: offers, `1 of 2 busy`, a group that is not ready, a refused label.
-An offline machine shows the remembered ones, greyed, as "offers when it is back".
+An offline machine shows the remembered ones as "Offers when it is back".
 
 ### What was checked at GitHub (2026-12-25)
 
@@ -323,6 +336,10 @@ An offline machine shows the remembered ones, greyed, as "offers when it is back
   ([scaleset#140](https://github.com/actions/scaleset/issues/140), open). A new group is a new scale set.
 - **Prices** ([list](https://docs.github.com/en/billing/reference/actions-runner-pricing)): Linux 2-core 0.006, Linux arm64 0.005,
   Windows 0.010, macOS 0.062 USD a minute. Standard runners are free for public repositories, larger ones are not.
+- **A machine that is off:** a job waits in GitHub's queue for its scale set, which must stay registered. runscaler never
+  removes its scale sets when it stops, only on an explicit `runner scaleset delete`; jobs that were assigned meanwhile are
+  picked up once it connects again (read in the source of 0.26.2). GitHub fails a job after 24 hours in the queue. Not checked
+  live yet.
 - **Hosted images:** `ubuntu-24.04` has the Android SDK, so the hosted Linux runner can offer `android`. The
   macOS images have it too, and several Xcode versions each.
 

@@ -162,3 +162,17 @@ func TestExample(t *testing.T) {
 		t.Errorf("config = %+v", c)
 	}
 }
+
+// A machine's groups are called by its own label and more, so no other machine
+// may have such a label, a router neither.
+func TestOverlappingLabels(t *testing.T) {
+	_, err := Parse([]byte(`
+machines:
+  desk: { labels: [self-hosted, desktop], token_env: A }
+  router: { labels: [self-hosted, Desktop-Router], role: router }
+`), testEnv())
+	const want = `machines.desk: its label "desktop" is the beginning of "Desktop-Router" of machines.router; the groups of desk may be called "desktop-" and more, so rename one of the two`
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v", err)
+	}
+}

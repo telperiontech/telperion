@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/decisions"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/match"
@@ -38,24 +39,50 @@ var labels = map[string][]string{
 
 // Places are the demo's machines with their labels.
 func Places() match.Machines {
-	var ms match.Machines
+	var ms []match.Machine
 	for _, name := range append(Names(), "router") {
 		ms = append(ms, match.Machine{Name: name, Labels: labels[name], Router: name == "router"})
 	}
-	return ms
+	return match.New(ms)
+}
+
+// labelsFor are what a job waits for at a place: the group for Android builds
+// where there is one.
+func labelsFor(place string, k kind) []string {
+	if k.name == "android" && place == "desktop" {
+		return []string{"self-hosted", "desktop-box-android"}
+	}
+	return labels[place]
+}
+
+// said is what runner-route decided for the jobs that wait at a place.
+var said = map[string]decisions.Decision{
+	"build-box": {Needs: []string{"linux"}, Target: "build-box", Group: "linux",
+		Reason: "all busy; queued on build-box/linux (capacity 4)"},
+	"old-mini": {Needs: []string{"macos", "xcode-16"}, Target: "old-mini", Group: "macos",
+		Reason: "no matching machine takes jobs now; queued on old-mini/macos, which is off: the job waits until it is back (its status is 10800s old (max_age 60))"},
+}
+
+// decide makes up the decision that sent a job to a place.
+func (d *Jobs) decide(place string, j jobs.Job) {
+	if s, ok := said[place]; ok {
+		s.Repo, s.RunID, s.Attempt, s.Runner, s.Decision = j.Repo, j.RunID, j.Attempt, j.Labels, "queue"
+		d.Decisions.Add(s)
+	}
 }
 
 // Jobs makes up the jobs that go with the machines' reports.
 type Jobs struct {
-	Board *jobs.Board
-	store *store.Store
-	rand  *rand.Rand
-	last  int64 // job id
+	Board     *jobs.Board
+	Decisions *decisions.Log
+	store     *store.Store
+	rand      *rand.Rand
+	last      int64 // job id
 }
 
 // NewJobs fills st with a history and returns the jobs of the demo.
 func NewJobs(ctx context.Context, st *store.Store, now time.Time) (*Jobs, error) {
-	d := &Jobs{store: st, rand: rand.New(rand.NewPCG(1, 2)), last: 9000}
+	d := &Jobs{Decisions: &decisions.Log{}, store: st, rand: rand.New(rand.NewPCG(1, 2)), last: 9000}
 	for id, name := range repos {
 		if _, err := st.WatchRepo(ctx, id, name); err != nil {
 			return nil, err
@@ -79,7 +106,7 @@ func (d *Jobs) queue(place string, at time.Time) jobs.Job {
 	k := kinds[d.rand.IntN(len(kinds))]
 	return jobs.Job{
 		ID: d.last, RunID: d.last, Attempt: 1, RepoID: k.repo, Repo: repos[k.repo], Workflow: k.workflow, Name: k.name,
-		Branch: []string{"main", "main", "feature/new-checkout", "fix/rounding"}[d.rand.IntN(4)], Labels: labels[place],
+		Branch: []string{"main", "main", "feature/new-checkout", "fix/rounding"}[d.rand.IntN(4)], Labels: labelsFor(place, k),
 		Status: jobs.Queued, Created: at, URL: "https://github.com/telperiontech/telperion/tree/main/apps/switchyard",
 	}
 }
@@ -109,7 +136,7 @@ func (d *Jobs) end(j *jobs.Job, at time.Time) {
 var hidden = map[string]int{"build-box": 1}
 
 // waiting is how many jobs always wait for a place.
-var waiting = map[string]int{"build-box": 3, "old-mini": 1, match.Unknown: 1}
+var waiting = map[string]int{"build-box": 3, "old-mini": 1, "attic": 1, match.Unknown: 1}
 
 // step makes the running jobs fit what the machines just reported.
 func (d *Jobs) step(ctx context.Context, reports map[string]machines.Report, now time.Time) error {
@@ -142,7 +169,9 @@ func (d *Jobs) step(ctx context.Context, reports map[string]machines.Report, now
 			changed = append(changed, j)
 		}
 		for n := len(queued); n < waiting[place]; n++ {
-			changed = append(changed, d.queue(place, now.Add(-time.Duration(5+d.rand.IntN(900))*time.Second)))
+			j := d.queue(place, now.Add(-time.Duration(5+d.rand.IntN(900))*time.Second))
+			d.decide(place, j)
+			changed = append(changed, j)
 		}
 	}
 	ended, err := d.store.SaveJobs(ctx, changed)

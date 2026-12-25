@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/decisions"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/match"
@@ -29,7 +30,7 @@ func withJobs(t *testing.T) (http.Handler, http.Handler) {
 	if _, err := st.WatchRepo(ctx, 7, "acme/secret-plans"); err != nil {
 		t.Fatal(err)
 	}
-	places := match.Machines{{Name: "laptop", Labels: []string{"self-hosted", "laptop-box"}}, {Name: "router", Labels: []string{"self-hosted", "router"}, Router: true}}
+	places := match.New([]match.Machine{{Name: "laptop", Labels: []string{"self-hosted", "laptop-box"}}, {Name: "router", Labels: []string{"self-hosted", "router"}, Router: true}})
 	board := jobs.NewBoard(places, []jobs.Source{{Owner: "acme", Repos: 1, Read: now.Add(-20 * time.Minute), Problem: "GitHub is away"}}, nil, now.Add(-time.Hour))
 	job := func(id int64, status jobs.Status, conclusion, label string, minutesAgo int) jobs.Job {
 		j := jobs.Job{ID: id, RunID: id, Attempt: 1, RepoID: 7, Repo: "acme/secret-plans", Name: "build", Labels: []string{"self-hosted", label},
@@ -54,10 +55,11 @@ func withJobs(t *testing.T) (http.Handler, http.Handler) {
 	}
 	board.Update(read, ended)
 	reg := machines.New(machines.Options{Names: []string{"laptop"}})
+	said := &decisions.Log{}
 	return NewAdmin(AdminOptions{
-		Registry: reg, Jobs: board, History: st, Log: slog.New(slog.DiscardHandler), UI: http.NotFoundHandler(),
+		Registry: reg, Jobs: board, Decisions: said, History: st, Log: slog.New(slog.DiscardHandler), UI: http.NotFoundHandler(),
 		Auth: &session.Auth{Password: password, Key: []byte("key"), Cookie: "s", AllowBasic: true},
-	}), NewInternal(reg, board, "1.2.3")
+	}), NewInternal(InternalOptions{Registry: reg, Jobs: board, Decisions: said, Version: "1.2.3"})
 }
 
 func ids(views []JobView) (out []int64) {
@@ -96,6 +98,28 @@ func TestJobsNow(t *testing.T) {
 	}
 	if got := call(newFixture().admin, http.MethodGet, "/api/jobs", "", admin).Code; got != http.StatusNotFound {
 		t.Errorf("history without github = %d", got)
+	}
+}
+
+// A waiting job says why it waits, and what runner-route said of it.
+func TestWhyAJobWaits(t *testing.T) {
+	h, internal := withJobs(t)
+	if got := call(internal, http.MethodPost, "/decisions", decision).Code; got != http.StatusNoContent {
+		t.Fatalf("decision = %d", got)
+	}
+	var now Now
+	if err := json.Unmarshal(call(h, http.MethodGet, "/api/machines", "", admin).Body.Bytes(), &now); err != nil {
+		t.Fatal(err)
+	}
+	laptop, gpu := now.Jobs.Queued[0], now.Jobs.Queued[1]
+	if laptop.Routed == nil || laptop.Routed.Reason != "all busy" || len(laptop.Routed.Needs) != 2 || laptop.Waits != nil {
+		t.Errorf("job 3 = %+v", laptop)
+	}
+	if gpu.Routed != nil || gpu.Waits == nil || !strings.Contains(gpu.Waits.Text, "none of the machines") {
+		t.Errorf("job 2 = %+v", gpu)
+	}
+	if now.Jobs.Running[0].Waits != nil {
+		t.Error("a running job waits")
 	}
 }
 

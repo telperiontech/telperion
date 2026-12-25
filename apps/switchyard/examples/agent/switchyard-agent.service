@@ -12,6 +12,11 @@ ExecStart=/usr/local/bin/switchyard-agent
 Environment=SWITCHYARD_URL=https://switchyard-agents.example.com
 Environment=SWITCHYARD_RUNSCALER_URL=http://127.0.0.1:8080/healthz
 Environment=SWITCHYARD_AGENT_TOKEN_FILE=%d/token
+# What the machine offers, see groups.yaml.
+#Environment=SWITCHYARD_GROUPS=/etc/switchyard/groups.yaml
+# The status as a file, for a web server to serve while Switchyard is down.
+#Environment=SWITCHYARD_STATUS_FILE=/run/switchyard-agent/status.json
+#RuntimeDirectory=switchyard-agent
 LoadCredential=token:/etc/switchyard-agent.token
 DynamicUser=yes
 Restart=always

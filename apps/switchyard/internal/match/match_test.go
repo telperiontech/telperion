@@ -35,3 +35,36 @@ func TestPlace(t *testing.T) {
 		t.Error("Router")
 	}
 }
+
+func TestGroups(t *testing.T) {
+	ms := New(machines)
+	for label, want := range map[string]string{
+		"desktop-box": "desktop", "desktop-box-android": "desktop", "Laptop-Box-Gpu": "laptop",
+		"desktop-boxes": Unknown, "desktop-box-": Unknown, "linux-arm": Unknown, "self-hosted-x": Unknown,
+	} {
+		if got := ms.Place(Job{Labels: []string{"self-hosted", label}}); got != want {
+			t.Errorf("a job for %s is on %q, want %q", label, got, want)
+		}
+	}
+	for _, c := range []struct {
+		machine, label string
+		want           bool
+	}{
+		{"desktop", "desktop-box", true}, {"desktop", "desktop-box-android", true}, {"desktop", "laptop-box", false}, {"desktop", "linux", false},
+		{"desktop", "linux-x", false}, {"desktop", "self-hosted", false}, {"desktop", "ubuntu-latest", false}, {"nobody", "desktop-box", false},
+	} {
+		if got := ms.Owns(c.machine, c.label); got != c.want {
+			t.Errorf("%s owns %s: %v", c.machine, c.label, got)
+		}
+	}
+	if found := ms.Overlaps(); len(found) != 0 {
+		t.Errorf("overlaps = %+v", found)
+	}
+}
+
+func TestOverlaps(t *testing.T) {
+	found := New([]Machine{{Name: "a", Labels: []string{"self-hosted", "mac"}}, {Name: "b", Labels: []string{"Mac-Mini", "mac2"}}}).Overlaps()
+	if want := (Overlap{Machine: "a", Label: "mac", Other: "b", Longer: "Mac-Mini"}); len(found) != 1 || found[0] != want {
+		t.Errorf("overlaps = %+v, want %+v", found, want)
+	}
+}

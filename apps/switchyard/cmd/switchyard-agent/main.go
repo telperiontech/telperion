@@ -29,6 +29,8 @@ Settings (environment):
   SWITCHYARD_URL                 the server's agent address
   SWITCHYARD_AGENT_TOKEN[_FILE]  this machine's token, or a file holding it
   SWITCHYARD_RUNSCALER_URL       runscaler's /healthz
+  SWITCHYARD_GROUPS              optional: a file that says what the machine offers
+  SWITCHYARD_STATUS_FILE         optional: also keep the status for runner-route here
 `
 
 func main() {
@@ -50,7 +52,7 @@ func main() {
 }
 
 func run(checkOnly bool) int {
-	s, err := agent.ReadSettings(os.Getenv)
+	s, err := agent.ReadSettings(os.Getenv, os.ReadFile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "switchyard-agent: settings:\n%v\n", err)
 		return 1
@@ -64,14 +66,18 @@ func run(checkOnly bool) int {
 		Power:    power.Read,
 		Capacity: agent.Runscaler{URL: s.RunscalerURL, Client: client},
 		Send:     agent.Client{URL: s.URL, Token: s.Token, HTTP: client}.Send,
+		Groups:   s.Groups,
 		Version:  version,
 		Log:      log,
+	}
+	if s.StatusFile != "" {
+		a.Keep = s.StatusFile.Write
 	}
 	if checkOnly {
 		_ = json.NewEncoder(os.Stdout).Encode(a.Measure(ctx))
 		return 0
 	}
-	log.Info("agent started", "version", version, "server", s.URL, "runscaler", s.RunscalerURL)
+	log.Info("agent started", "version", version, "server", s.URL, "runscaler", s.RunscalerURL, "groups", len(s.Groups), "status file", string(s.StatusFile))
 	a.Run(ctx)
 	log.Info("agent stopped")
 	return 0

@@ -6,9 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
-	"math"
 	"net/http"
-	"strconv"
 
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/libs/go-kit/apitoken"
@@ -60,7 +58,7 @@ func NewAgents(o AgentOptions) http.Handler {
 func (o AgentOptions) report(w http.ResponseWriter, r *http.Request) {
 	name, _ := apitoken.Caller[string](r.Context())
 	if ok, wait := o.Limits.Allow(name, 1); !ok {
-		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		retryLater(w, wait)
 		writeError(w, http.StatusTooManyRequests, "too many reports")
 		return
 	}

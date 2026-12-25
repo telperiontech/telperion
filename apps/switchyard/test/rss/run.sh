@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Switchyard's memory check: runs the image with two machines that report every
-# 2 s (their state changes each time, so the history is written too), one open
+# 2 s with what they offer (their state changes each time, so the history is written too), one open
 # event stream, and a made-up GitHub (test/fakegithub) with 15 repos, whose last
 # 30 days are read meanwhile and where jobs come and go. The database starts with a
 # busy month (test/fakehistory), and the use page's 30 days are asked for all the
@@ -67,16 +67,32 @@ curl -sN -u "admin:$password" "http://127.0.0.1:$((PORT + 1))/api/events" >/dev/
 stream=$!
 
 rss_kb() { docker top "$name" -o pid,rss | awk 'NR == 2 { print $2 }'; }
+# A machine with 8 groups, as much as a report may hold.
 report() {
+  local groups='' i
+  for i in 1 2 3 4 5 6 7 8; do
+    groups+="${groups:+,}{\"name\":\"group-$i\",\"label\":\"$1-box-$i\",\"offers\":[\"linux\",\"amd64\",\"android\"],\"busy\":$2,\"limit\":8,\"serves\":[{\"scope\":\"acme\",\"ready\":true}]}"
+  done
   curl -fsS -H "Authorization: Bearer rss-check-token-of-the-$1" \
-    -d "{\"power\":\"ac\",\"busy\":$2,\"capacity\":8,\"version\":\"rss\"}" "http://127.0.0.1:$PORT/agent/v1/report"
+    -d "{\"power\":\"ac\",\"busy\":$2,\"capacity\":8,\"version\":\"rss\",\"groups\":[$groups]}" "http://127.0.0.1:$PORT/agent/v1/report"
 }
+# Fills the list of decisions, with as much text as one may have; more than 5 a second are refused.
+decide() {
+  local body i
+  for ((i = 0; i < 20; i++)); do
+    body="{\"repo\":\"acme/app\",\"run_id\":$(($1 * 100 + i)),\"run_attempt\":1,\"runner\":[\"laptop-box-1\"],\"decision\":\"queue\",\"reason\":\"$REASON\"}"
+    [ "$i" = 0 ] || echo next
+    printf 'url="http://127.0.0.1:%s/decisions"\nwrite-out="%%{http_code}\\n"\ndata="%s"\n' "$((PORT + 2))" "${body//\"/\\\"}"
+  done | curl -sS -K -
+}
+REASON=$(printf 'x%.0s' {1..500})
 
 max_kb=0
 echo "sampling RSS for ${DURATION}s (limit ${LIMIT_MB} MB)"
 for ((t = STEP; t <= DURATION; t += STEP)); do
   report laptop $((t / STEP % 9))
   report desktop $((t / STEP % 5))
+  decided=$(decide "$t")
   use=$(curl -fsS -w ' %{time_total}' -u "admin:$password" "http://127.0.0.1:$((PORT + 1))/api/use?days=30")
   sleep "$STEP"
   kb=$(rss_kb)
@@ -91,6 +107,8 @@ docker logs "$name" 2>&1 | grep -E "level=(WARN|ERROR)" | tail -n 10 || true
 awk -v f="$(rss_kb)" -v m="$max_kb" -v l="$LIMIT_MB" -v a="$(uname -m)" \
   'BEGIN { printf "RSS: final %.1f MB, max %.1f MB, limit %d MB (%s)\n", f / 1024, m / 1024, l, a }'
 
+grep -q 204 <<<"$decided" || { echo "FAIL: no decision was taken: $decided"; exit 1; }
+grep -q '"laptop-box-8"' <<<"$status" || { echo "FAIL: the groups are not in the status: $status"; exit 1; }
 [ "$max_kb" -gt 0 ] && [ "$max_kb" -lt $((LIMIT_MB * 1024)) ] || { echo "FAIL: RSS above ${LIMIT_MB} MB, or not measured"; exit 1; }
 grep -q '"capacity":8' <<<"$status" || { echo "FAIL: the last report is not in the status: $status"; exit 1; }
 grep -q '"total":[1-9]' <<<"$jobs" || { echo "FAIL: no jobs were read: $jobs"; exit 1; }

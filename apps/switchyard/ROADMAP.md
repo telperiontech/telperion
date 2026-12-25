@@ -56,16 +56,17 @@ Value: how well the machines are used, and one status path less to maintain.
 
 ## Phase 4 (0.3, with runner-route 1.4): platforms
 
-**Designed,** not built: [Switchyard](DESIGN.md#platforms-planned-03),
-[runner-route](../../actions/runner-route/README.md#needs-and-offers-design-for-140-not-released).
+**Built,** not released: [Switchyard](DESIGN.md#platforms-03),
+[runner-route](../../actions/runner-route/README.md#the-decision).
 
-- Agent: the groups file, groups in the report.
+- Agent: the groups file, groups in the report, and the status file as the backup address.
 - Server: label rule, groups in the status, the last report kept over a restart, `POST /decisions`.
 - `runner-route`: `needs`, groups, hosted targets with offers and a price, the new order of choice.
 - UI: offers on the machine card, and why a job waits.
 - **Check:** every row of the decision table as a unit test; the contract test with the real action,
   and with 1.2.0 and 1.3.0 against the new status; an old agent with the new server and the other way
-  round; the memory check.
+  round; the memory check. **Measured** with 8 groups on each of two machines and a full history: at most 28 MB RSS.
+- **Still to check,** live: a job queued for a machine that is off starts when it is back.
 - **Order of the move:** agents, server and `runner-route` in any order. The config's new keys can go in first.
   Back to 0.2 needs a copy of the database from before the update, as with every new schema.
 
@@ -73,7 +74,5 @@ Value: a job lands on a machine that can build it, or waits for one.
 
 ## Later, if wanted
 
-- The agent also serves its report as a file, as the backup status: then nothing on a machine is
-  declared twice, and a second status script is not needed.
 - Webhooks that wake a poll.
 - More capacity sources; fixed runners.

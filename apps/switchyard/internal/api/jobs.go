@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/telperiontech/telperion/apps/switchyard/internal/jobs"
+	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/match"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/stats"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/store"
+	"github.com/telperiontech/telperion/apps/switchyard/internal/waits"
 )
 
 // JobView is a job as the UI shows it.
@@ -28,6 +30,15 @@ type JobView struct {
 	Started    *time.Time `json:"started,omitempty"`
 	Completed  *time.Time `json:"completed,omitempty"`
 	URL        string     `json:"url"`
+	// Waits and Routed are only there while the job is queued.
+	Waits  *waits.Reason `json:"waits,omitempty"`
+	Routed *RoutedView   `json:"routed,omitempty"`
+}
+
+// RoutedView is what runner-route said of the decision that sent a job where it is.
+type RoutedView struct {
+	Needs  []string `json:"needs"`
+	Reason string   `json:"reason"`
 }
 
 func jobView(p jobs.Placed) JobView {
@@ -79,12 +90,26 @@ type JobsNow struct {
 	Finished int `json:"finished"`
 }
 
-func (o AdminOptions) jobsNow() *JobsNow {
+// queued are the waiting jobs, with all that is known of why they wait.
+func (o AdminOptions) queued(all []jobs.Placed, views []machines.View) []JobView {
+	out := make([]JobView, 0, len(all))
+	for _, p := range all {
+		v := jobView(p)
+		v.Waits = waits.Why(p, views)
+		if d, found := o.Decisions.Find(p.Repo, p.RunID, p.Labels); found {
+			v.Routed = &RoutedView{Needs: append([]string{}, d.Needs...), Reason: d.Reason}
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+func (o AdminOptions) jobsNow(views []machines.View) *JobsNow {
 	if o.Jobs == nil {
 		return nil
 	}
 	now := o.Jobs.Now()
-	view := &JobsNow{GitHub: []SourceView{}, Queued: jobViews(now.Queued), Finished: now.Finished}
+	view := &JobsNow{GitHub: []SourceView{}, Queued: o.queued(now.Queued, views), Finished: now.Finished}
 	// A router's jobs are short and say nothing about a machine's load.
 	view.Running = jobViews(slices.DeleteFunc(now.Running, func(p jobs.Placed) bool { return o.Jobs.Machines().Router(p.Place) }))
 	for _, s := range now.Sources {
@@ -146,12 +171,12 @@ func (o AdminOptions) history(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "result: success, failure, cancelled or skipped")
 		return
 	}
-	machines, place := o.Jobs.Machines(), q.Get("machine")
+	places, place := o.Jobs.Machines(), q.Get("machine")
 	found, total, err := o.History.History(r.Context(), store.HistoryQuery{
 		Repo: q.Get("repo"), Conclusions: conclusions, Limit: size, Offset: (page - 1) * size,
 		Place: func(j match.Job) bool {
-			at := machines.Place(j)
-			return at == place || place == "" && !machines.Router(at)
+			at := places.Place(j)
+			return at == place || place == "" && !places.Router(at)
 		},
 	})
 	if err != nil {
@@ -160,7 +185,7 @@ func (o AdminOptions) history(w http.ResponseWriter, r *http.Request) {
 	}
 	out := jobPage{Items: []JobView{}, Total: total, Page: page, PageSize: size}
 	for _, j := range found {
-		out.Items = append(out.Items, jobView(jobs.Placed{Job: j, Place: machines.Place(j.Matching())}))
+		out.Items = append(out.Items, jobView(jobs.Placed{Job: j, Place: places.Place(j.Matching())}))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

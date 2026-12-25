@@ -1,0 +1,21 @@
+# What this machine offers: the file SWITCHYARD_GROUPS names. A group is a set of runners with one
+# image and one label. Read at the agent's start; `switchyard-agent check` shows the result.
+groups:
+  linux:
+    # What jobs ask for, together with self-hosted: a label of this machine in switchyard.yaml, or
+    # that label, "-" and more. The scale sets have exactly these two labels.
+    label: desktop-box
+    # Plain names that a job's `needs` are compared with.
+    offers: [linux, amd64]
+    # The name of each of its scale sets in runscaler's config, and the organization or
+    # repository it is registered at.
+    scale_sets:
+      desktop-box: alice/app
+      desktop-box-your-org: your-org
+  android:
+    label: desktop-box-android
+    offers: [linux, amd64, android]
+    # Jobs at a time, over all its scale sets: their max-runners, which runscaler does not report.
+    limit: 2
+    scale_sets:
+      desktop-box-android-your-org: your-org

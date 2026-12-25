@@ -287,13 +287,13 @@ Multi-tenant gateway for frp. One frps is shared by many clients, and each clien
 #### [switchyard](apps/switchyard)
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-switchyard-blue)](https://github.com/telperiontech/telperion/pkgs/container/switchyard)
 
-Self-hosted panel for people who run GitHub Actions jobs on a few machines of their own: which machine is up, how full it is and what it runs on, live. A small agent on each machine reports its job slots and power state, and `runner-route` can route by the result.
+Self-hosted panel for people who run GitHub Actions jobs on a few machines of their own: which machine is up, how full it is and what it runs on, live. A small agent on each machine reports its job slots, its power state and what it offers (`linux`, `android`, `xcode`), and `runner-route` can route by the result.
 
 **Highlights**: Works with autoscaled runners, Agent for macOS, Linux and Windows, Status endpoint for runner-route, Prometheus metrics, SQLite, amd64/arm64
 
 #### [runner-route](actions/runner-route)
 
-Composite GitHub Action that picks where a later job runs: the first self-hosted target of a profile with an online, idle runner (and, optionally, a fresh status endpoint passing a jq rule), else a fallback such as `ubuntu-latest`. Use it as `telperiontech/telperion/actions/runner-route@runner-route-v<version>`.
+Composite GitHub Action that picks where a later job runs by what the job needs (`linux`, `android`, `xcode`): a self-hosted group of runners that offers it and has room, else a GitHub-hosted runner while the quota lasts, else a queue on a matching machine. Use it as `telperiontech/telperion/actions/runner-route@runner-route-v<version>`.
 
 **Highlights**: Ordered profiles, Runner availability from the GitHub API, Optional status endpoint with a jq rule, Fallback to hosted runners, Bash + curl + jq
 

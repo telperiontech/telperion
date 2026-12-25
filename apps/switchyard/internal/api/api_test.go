@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/telperiontech/telperion/apps/switchyard/internal/decisions"
 	"github.com/telperiontech/telperion/apps/switchyard/internal/machines"
 	"github.com/telperiontech/telperion/libs/go-kit/session"
 )
@@ -28,18 +29,20 @@ type fixture struct {
 
 func newFixture() fixture {
 	log := slog.New(slog.DiscardHandler)
-	reg := machines.New(machines.Options{Names: []string{"laptop", "desktop"}})
+	reg := machines.New(machines.Options{Names: []string{"laptop", "desktop"},
+		Owns: func(machine, label string) bool { return strings.HasPrefix(label, machine) }})
+	said := &decisions.Log{}
 	return fixture{
 		reg: reg,
 		agents: NewAgents(AgentOptions{Registry: reg, Log: log, ByToken: func(t string) (string, bool) {
 			return "laptop", t == token
 		}}),
 		admin: NewAdmin(AdminOptions{
-			Registry: reg, Log: log, Version: "1.2.3",
+			Registry: reg, Decisions: said, Log: log, Version: "1.2.3",
 			UI:   http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ui") }),
 			Auth: &session.Auth{Password: password, Key: []byte("key"), Cookie: "s", AllowBasic: true, Sleep: func(time.Duration) {}},
 		}),
-		internal: NewInternal(reg, nil, "1.2.3"),
+		internal: NewInternal(InternalOptions{Registry: reg, Decisions: said, Version: "1.2.3"}),
 	}
 }
 
@@ -198,7 +201,7 @@ func TestMetrics(t *testing.T) {
 	reg := machines.New(machines.Options{Names: []string{"laptop", "desktop"}, Now: func() time.Time { return now }})
 	reg.Report("laptop", machines.Report{Power: machines.AC, Busy: 3, Capacity: 8})
 	scrape := func() string {
-		return call(NewInternal(reg, nil, "1.2.3"), http.MethodGet, "/metrics", "").Body.String()
+		return call(NewInternal(InternalOptions{Registry: reg, Version: "1.2.3"}), http.MethodGet, "/metrics", "").Body.String()
 	}
 	body := scrape()
 	for _, want := range []string{
@@ -223,5 +226,56 @@ func TestMetrics(t *testing.T) {
 func TestHealth(t *testing.T) {
 	if got := call(newFixture().internal, http.MethodGet, "/healthz", "").Code; got != http.StatusOK {
 		t.Errorf("healthz = %d", got)
+	}
+}
+
+func TestGroupsInTheStatus(t *testing.T) {
+	f := newFixture()
+	group := func(label string) string {
+		return `{"name":"` + label + `","label":"` + label + `","offers":["linux"],"busy":1,"limit":2,"serves":[{"scope":"acme","ready":true}],"new_field":1}`
+	}
+	send := func(groups string) int {
+		return call(f.agents, http.MethodPost, "/agent/v1/report", `{"power":"ac","busy":1,"capacity":8,"groups":[`+groups+`]}`, bearer(token)).Code
+	}
+	if got := send(group("laptop-android") + "," + group("desktop-android")); got != http.StatusNoContent {
+		t.Fatalf("report = %d", got)
+	}
+	got := call(f.internal, http.MethodGet, "/status/laptop.json", "").Body.String()
+	const want = `"groups":[{"name":"laptop-android","labels":["self-hosted","laptop-android"],"offers":["linux"],"busy":1,"limit":2,"serves":[{"scope":"acme","ready":true}]}]}`
+	if !strings.Contains(got, want) {
+		t.Errorf("status = %s\nwant %s", got, want)
+	}
+	if got := send(`{"name":"x"}`); got != http.StatusBadRequest {
+		t.Errorf("a broken group = %d", got)
+	}
+}
+
+const decision = `{"repo":"acme/secret-plans","run_id":3,"run_attempt":1,"profile":"ci","needs":["linux","android"],"target":"laptop","group":"linux","runner":["self-hosted","laptop-box"],"decision":"queue","reason":"all busy","new_field":1}`
+
+func TestDecisions(t *testing.T) {
+	f := newFixture()
+	post := func(h http.Handler, body string) *httptest.ResponseRecorder {
+		return call(h, http.MethodPost, "/decisions", body)
+	}
+	for body, want := range map[string]int{
+		decision: 204, `nope`: 400, `{}`: 400, strings.Replace(decision, "all busy", `\u001b[31m`, 1): 400,
+		strings.Replace(decision, "all busy", strings.Repeat("x", 5000), 1): 400,
+	} {
+		if got := post(f.internal, body); got.Code != want {
+			t.Errorf("%.60s = %d %s, want %d", body, got.Code, got.Body, want)
+		}
+	}
+	if got := post(f.agents, decision).Code; got != http.StatusNotFound {
+		t.Errorf("the agents listener takes a decision: %d", got)
+	}
+	if got := post(f.admin, decision).Code; got != http.StatusMethodNotAllowed {
+		t.Errorf("the admin listener takes a decision: %d", got)
+	}
+	var last *httptest.ResponseRecorder
+	for range 60 {
+		last = post(f.internal, decision)
+	}
+	if last.Code != http.StatusTooManyRequests || last.Header().Get("Retry-After") == "" {
+		t.Errorf("60 at once: %d", last.Code)
 	}
 }

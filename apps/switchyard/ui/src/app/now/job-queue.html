@@ -1,6 +1,6 @@
 <ul class="divide-y divide-neutral-120 rounded-lg border border-neutral-120 bg-white">
   @for (job of jobs(); track job.id) {
-    <li class="grid gap-x-6 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem] sm:items-center">
+    <li class="grid gap-x-6 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
       <app-job-title [job]="job" />
       <div class="min-w-0">
         <p>{{ job.place | place }}</p>
@@ -9,6 +9,12 @@
             <li class="max-w-full truncate rounded-sm bg-neutral-120 px-1.5 py-0.5 text-xs">{{ label }}</li>
           }
         </ul>
+        @if (job.waits; as waits) {
+          <p class="mt-2 wrap-anywhere">{{ waits.text }}@if (waits.lastReport) {<span>, last report <tp-date format="relative" [attr.datetime]="waits.lastReport"></tp-date></span>}</p>
+        }
+        @if (job.routed; as routed) {
+          <p class="mt-1 text-xs wrap-anywhere text-neutral-600">runner-route: needs {{ routed.needs.join(', ') }}; {{ routed.reason }}</p>
+        }
       </div>
       <p class="text-neutral-600 sm:text-right"><span class="sm:sr-only">Queued </span><tp-date format="relative" [attr.datetime]="job.created"></tp-date></p>
     </li>

@@ -10,13 +10,15 @@ import (
 
 // Settings are the agent's environment variables.
 type Settings struct {
-	URL          string // SWITCHYARD_URL
-	Token        string // SWITCHYARD_AGENT_TOKEN[_FILE]
-	RunscalerURL string // SWITCHYARD_RUNSCALER_URL
+	URL          string     // SWITCHYARD_URL
+	Token        string     // SWITCHYARD_AGENT_TOKEN[_FILE]
+	RunscalerURL string     // SWITCHYARD_RUNSCALER_URL
+	Groups       Groups     // SWITCHYARD_GROUPS, the path of a file
+	StatusFile   StatusFile // SWITCHYARD_STATUS_FILE
 }
 
-// ReadSettings reads the environment, naming every problem at once.
-func ReadSettings(getenv func(string) string) (Settings, error) {
+// ReadSettings reads the environment and the groups file, naming every problem at once.
+func ReadSettings(getenv func(string) string, readFile func(string) ([]byte, error)) (Settings, error) {
 	var errs []error
 	address := func(name, what string) string {
 		v := envx.Or(getenv, name, "")
@@ -38,5 +40,15 @@ func ReadSettings(getenv func(string) string) (Settings, error) {
 		errs = append(errs, errors.New("SWITCHYARD_AGENT_TOKEN (or _FILE): set this machine's token"))
 	}
 	s.Token = token
+	s.StatusFile = StatusFile(envx.Or(getenv, "SWITCHYARD_STATUS_FILE", ""))
+	if path := envx.Or(getenv, "SWITCHYARD_GROUPS", ""); path != "" {
+		b, err := readFile(path)
+		if err == nil {
+			s.Groups, err = ParseGroups(b)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("SWITCHYARD_GROUPS: %s:\n%w", path, err))
+		}
+	}
 	return s, errors.Join(errs...)
 }

@@ -15,7 +15,7 @@ services:
       - caddy_config:/config
 
   switchyard:
-    image: ghcr.io/telperiontech/switchyard:0.1.0
+    image: ghcr.io/telperiontech/switchyard:0.3.0
     restart: unless-stopped
     environment:
       SWITCHYARD_ADMIN_PASSWORD: ${SWITCHYARD_ADMIN_PASSWORD:?set it in .env}

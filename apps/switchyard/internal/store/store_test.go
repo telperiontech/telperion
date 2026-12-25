@@ -111,3 +111,27 @@ func TestBackup(t *testing.T) {
 		t.Errorf("the copy has %v", got)
 	}
 }
+
+func TestLastReports(t *testing.T) {
+	ctx, path := context.Background(), filepath.Join(t.TempDir(), "s.db")
+	s := open(t, path)
+	first := machines.Last{Received: at(1), Report: machines.Report{Power: machines.AC, Busy: 1, Capacity: 2}}
+	second := machines.Last{Received: at(2), Report: machines.Report{Power: machines.AC, Capacity: 2, Version: "0.3.0", Groups: []machines.Group{
+		{Name: "linux", Label: "laptop-box", Offers: []string{"linux"}, Limit: 2, Serves: []machines.Served{{Scope: "acme", Ready: true}}},
+	}}}
+	for _, last := range []map[string]machines.Last{{"laptop": first, "desktop": first}, {"laptop": second}} {
+		if err := s.Remember(ctx, last); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Close()
+	s = open(t, path)
+	got, err := s.LastReports(ctx, []string{"laptop", "new"})
+	if want := map[string]machines.Last{"laptop": second}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("last = %+v, %v; want %+v", got, err, want)
+	}
+	// The desktop was not in the config at that start, so its report is gone for good.
+	if got, err = s.LastReports(ctx, []string{"desktop"}); err != nil || len(got) != 0 {
+		t.Errorf("a removed machine still has %+v, %v", got, err)
+	}
+}
