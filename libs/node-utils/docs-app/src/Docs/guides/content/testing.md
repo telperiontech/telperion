@@ -72,6 +72,33 @@ await receiver.close();
 
 Waiting needs no test framework and does not poll. The sender must be allowed to reach loopback addresses: one that refuses private addresses (see [Network](/node-utils)) needs that turned off for the test.
 
+## OIDC Provider
+An OpenID Connect provider on this machine (`http://localhost:<port>`) for the system under test to sign people in with: discovery, JWKS, the authorization code flow, refresh, revocation and sign-out. Requires `jose` (6).
+
+```typescript
+import { TestOidcProvider } from '@telperion/node-utils/testing/oidc';
+
+const provider = await TestOidcProvider.listen({ clientId: 'my-app', clientSecret: 'only-for-tests', redirectUri: `${api}/auth/callback` });
+const ada = provider.account({ name: 'Ada' });
+
+const login = await http.request(`${api}/auth/login`);
+await http.request(provider.approve(login.headers.get('location')!, ada)); // Ada is signed in, without a browser
+
+provider.account({ ...ada, name: 'Ada Lovelace' }); // the next refresh tells the new name
+provider.forget(ada); // the next refresh is refused with invalid_grant
+provider.available = false; // an outage: 503 to every request
+await provider.close();
+```
+
+- `TestOidcProvider.listen({ clientId, clientSecret, redirectUri, postLogoutRedirectUris?, accounts?, port?, host = 'localhost' })`: starts on a free port, or on `port`. `issuer` is `http://localhost:<port>`, also with another `host` (`0.0.0.0` in a container)
+- `account(values?)`: adds an account (`subject`, `name`, `email`, `emailVerified`, `picture`) and makes up what you leave out; one with the same `subject` replaces it. `null` leaves a claim out
+- `approve(authorizationUrl, account)` and `decline(authorizationUrl)`: where the browser goes next, the client's callback with a `code` or with `error=access_denied`. Both throw when the URL names another client or redirect URI
+- `forget(account)`: its refresh tokens are refused, as when the account is deleted or signed out everywhere
+- `available`: `false` answers every request with 503. `refusesSignOut`: `true` ends a sign-out on a page of the provider
+- `refreshes`, `revoked` and `signOuts`: how many refresh tokens were exchanged, the tokens the client revoked, and where sign-outs went back to
+
+It checks what a strict provider checks: the client id and secret (`client_secret_basic` or `client_secret_post`), the redirect URI, and the PKCE verifier (`S256`) when the request had a challenge. Codes and refresh tokens work once, and every refresh gives the next token. A browser that opens the authorization URL gets a page to pick an account from, so it also serves local development. Anyone signs in as anyone: never use it in production.
+
 ## Memory Mail Transport
 A nodemailer transport that keeps every mail in memory instead of sending it: no network, no SMTP server.
 

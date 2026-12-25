@@ -39,6 +39,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/redis` | `RedisPubSub`, `RedisLeaseHash`, `RedisScript`, types `LeaseEntry`, `RedisLeaseHashOptions`, `RedisScriptClient` | `ioredis` 5, and `rxjs` 7 for `RedisPubSub` (optional peer dependencies) |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/webhooks` | `WebhookReceiver`, `ReceivedWebhook` | `rxjs` 7 (optional peer dependency) |
+| `@telperion/node-utils/testing/oidc` | `TestOidcProvider`, types `TestOidcAccount`, `TestOidcProviderOptions` | `jose` 6 (optional peer dependency) |
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
 | `@telperion/node-utils/testing/static-site` | `StaticSite` | |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
@@ -132,12 +133,13 @@ const env = validateEnv(process.env); // outside NestJS: env.CORS_ORIGIN is stri
 | `EnvField.string(fallback?)` | the text | `undefined` | |
 | `EnvField.number(fallback?)` | a finite number: `5432`, `0.5`, `1e3` | `undefined` | `must be a number` |
 | `EnvField.boolean(fallback?)` | `true`/`false` in any case, `1`/`0` | `undefined` | `must be true or false` |
+| `EnvField.url(fallback?)` | an `http` or `https` address, without trailing slashes: `https://api.example.com/` is `https://api.example.com` | `undefined` | `must be an http or https URL` |
 | `EnvField.list(fallback = [])` | comma-separated items, trimmed, empty ones dropped | `[]` | |
 | `EnvField.hosts(fallback = [])` | comma-separated hosts, IP addresses or `*.<domain>` wildcards, as a [`HostAllowlist`](#host-allowlist) | an empty list, which admits every host | `must be a comma-separated list of hosts, IP addresses or *.<domain> wildcards` |
 | `EnvField.identities(fallback = [])` | comma-separated emails or `<issuer URL>\|<subject>` identities, as an [`IdentityAllowlist`](#identity-allowlist) | an empty list | `must be a comma-separated list of emails or <issuer URL>\|<subject> identities` |
 
 - Any `(value: string | undefined) => T` function is a parser. It gets the trimmed value, or `undefined` when the variable is unset, empty or whitespace only. To report a value it can't read, it throws `new EnvFieldError('must be …')`, reported as `'<NAME> must be …'`; any other error is reported as `'<NAME> is invalid'`, so a value in an error message never reaches the log
-- Types are derived from the rules when they are written inline in the `defineEnv` call: `required` variables are `string`, variables only required in production or only checked as `secrets` are optional `string`s, fields have their parser's type. Rules kept in a variable typed `EnvRules` give no names
+- Types are derived from the rules when they are written inline in the `defineEnv` call: `required` variables are `string`, variables only required in production or only checked as `secrets` are optional `string`s, fields have their parser's type, without `undefined` when they are `required` too. Rules kept in a variable typed `EnvRules` give no names
 - Variables the rules don't name keep their type in the result
 
 ### Parse Trust Proxy
@@ -1304,6 +1306,33 @@ await receiver.close();
 - `close()`: closes the connections and the port
 
 Waiting needs no test framework and does not poll. The sender must be allowed to reach loopback addresses: one that refuses private addresses (see [Network](#network)) needs that turned off for the test.
+
+### OIDC Provider
+An OpenID Connect provider on this machine (`http://localhost:<port>`) for the system under test to sign people in with: discovery, JWKS, the authorization code flow, refresh, revocation and sign-out. Requires `jose` (6).
+
+```typescript
+import { TestOidcProvider } from '@telperion/node-utils/testing/oidc';
+
+const provider = await TestOidcProvider.listen({ clientId: 'my-app', clientSecret: 'only-for-tests', redirectUri: `${api}/auth/callback` });
+const ada = provider.account({ name: 'Ada' });
+
+const login = await http.request(`${api}/auth/login`);
+await http.request(provider.approve(login.headers.get('location')!, ada)); // Ada is signed in, without a browser
+
+provider.account({ ...ada, name: 'Ada Lovelace' }); // the next refresh tells the new name
+provider.forget(ada); // the next refresh is refused with invalid_grant
+provider.available = false; // an outage: 503 to every request
+await provider.close();
+```
+
+- `TestOidcProvider.listen({ clientId, clientSecret, redirectUri, postLogoutRedirectUris?, accounts?, port?, host = 'localhost' })`: starts on a free port, or on `port`. `issuer` is `http://localhost:<port>`, also with another `host` (`0.0.0.0` in a container)
+- `account(values?)`: adds an account (`subject`, `name`, `email`, `emailVerified`, `picture`) and makes up what you leave out; one with the same `subject` replaces it. `null` leaves a claim out
+- `approve(authorizationUrl, account)` and `decline(authorizationUrl)`: where the browser goes next, the client's callback with a `code` or with `error=access_denied`. Both throw when the URL names another client or redirect URI
+- `forget(account)`: its refresh tokens are refused, as when the account is deleted or signed out everywhere
+- `available`: `false` answers every request with 503. `refusesSignOut`: `true` ends a sign-out on a page of the provider
+- `refreshes`, `revoked` and `signOuts`: how many refresh tokens were exchanged, the tokens the client revoked, and where sign-outs went back to
+
+It checks what a strict provider checks: the client id and secret (`client_secret_basic` or `client_secret_post`), the redirect URI, and the PKCE verifier (`S256`) when the request had a challenge. Codes and refresh tokens work once, and every refresh gives the next token. A browser that opens the authorization URL gets a page to pick an account from, so it also serves local development. Anyone signs in as anyone: never use it in production.
 
 ### Static Site
 A built static site (e.g. the `browser` folder of a prerendered Angular app) served on a free port of `127.0.0.1`, for end-to-end tests of the build itself. It answers the way nginx does with `try_files $uri $uri/index.html =404` and `error_page 404 /404/index.html`: a path is its file, else its prerendered `index.html`, else the 404 page with status 404.

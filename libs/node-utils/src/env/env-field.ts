@@ -1,3 +1,5 @@
+import { withoutTrailingSlash } from '@telperion/js-utils/url/without-trailing-slash';
+
 import { EnvFieldError } from './env-field-error';
 import { HostAllowlist } from '../net/host-allowlist';
 import { IdentityAllowlist } from './identity-allowlist';
@@ -23,6 +25,7 @@ export type EnvParser<T> = (value: string | undefined) => T;
  *     DB_SSL: EnvField.boolean(false),
  *     CORS_ORIGIN: EnvField.list(),
  *     REDIS_HOST: EnvField.string('localhost'),
+ *     API_URL: EnvField.url('http://localhost:3000'),
  *   },
  * });
  * ```
@@ -62,6 +65,19 @@ export abstract class EnvField {
   static boolean(fallback: boolean): EnvParser<boolean>;
   static boolean(fallback?: boolean): EnvParser<boolean | undefined> {
     return value => (value === undefined ? fallback : (EnvField.#booleans[value.toLowerCase()] ?? EnvField.#invalid('must be true or false')));
+  }
+
+  /**
+   * An `http` or `https` address (e.g. `'https://api.example.com/'`), as the URL standard writes it and without
+   * trailing slashes, so a path can follow it: `` `${env.API_URL}/users` ``. Anything else is a problem, an address
+   * without a scheme (`'localhost:3000'`) included: `must be an http or https URL`
+   *
+   * @param fallback The address of an unset variable, read like a set one
+   */
+  static url(): EnvParser<string | undefined>;
+  static url(fallback: string): EnvParser<string>;
+  static url(fallback?: string): EnvParser<string | undefined> {
+    return (value = fallback) => (value === undefined ? undefined : EnvField.#address(URL.parse(value)));
   }
 
   /**
@@ -106,6 +122,10 @@ export abstract class EnvField {
 
   static #finite(value: number): number {
     return Number.isFinite(value) ? value : EnvField.#invalid('must be a number');
+  }
+
+  static #address(url: URL | null): string {
+    return url && /^https?:$/.test(url.protocol) ? withoutTrailingSlash(url.href) : EnvField.#invalid('must be an http or https URL');
   }
 
   static #invalid(problem: string): never {

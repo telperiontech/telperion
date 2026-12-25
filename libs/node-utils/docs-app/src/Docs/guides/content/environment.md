@@ -66,12 +66,13 @@ const env = validateEnv(process.env); // outside NestJS: env.CORS_ORIGIN is stri
 | `EnvField.string(fallback?)` | the text | `undefined` | |
 | `EnvField.number(fallback?)` | a finite number: `5432`, `0.5`, `1e3` | `undefined` | `must be a number` |
 | `EnvField.boolean(fallback?)` | `true`/`false` in any case, `1`/`0` | `undefined` | `must be true or false` |
+| `EnvField.url(fallback?)` | an `http` or `https` address, without trailing slashes: `https://api.example.com/` is `https://api.example.com` | `undefined` | `must be an http or https URL` |
 | `EnvField.list(fallback = [])` | comma-separated items, trimmed, empty ones dropped | `[]` | |
 | `EnvField.hosts(fallback = [])` | comma-separated hosts, IP addresses or `*.<domain>` wildcards, as a [`HostAllowlist`](/node-utils/guides/network#host-allowlist) | an empty list, which admits every host | `must be a comma-separated list of hosts, IP addresses or *.<domain> wildcards` |
 | `EnvField.identities(fallback = [])` | comma-separated emails or `<issuer URL>\|<subject>` identities, as an [`IdentityAllowlist`](/node-utils/guides/environment#identity-allowlist) | an empty list | `must be a comma-separated list of emails or <issuer URL>\|<subject> identities` |
 
 - Any `(value: string | undefined) => T` function is a parser. It gets the trimmed value, or `undefined` when the variable is unset, empty or whitespace only. To report a value it can't read, it throws `new EnvFieldError('must be …')`, reported as `'<NAME> must be …'`; any other error is reported as `'<NAME> is invalid'`, so a value in an error message never reaches the log
-- Types are derived from the rules when they are written inline in the `defineEnv` call: `required` variables are `string`, variables only required in production or only checked as `secrets` are optional `string`s, fields have their parser's type. Rules kept in a variable typed `EnvRules` give no names
+- Types are derived from the rules when they are written inline in the `defineEnv` call: `required` variables are `string`, variables only required in production or only checked as `secrets` are optional `string`s, fields have their parser's type, without `undefined` when they are `required` too. Rules kept in a variable typed `EnvRules` give no names
 - Variables the rules don't name keep their type in the result
 
 ## Live demo
