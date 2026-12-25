@@ -24,14 +24,15 @@ type Simplify<T> = { [K in keyof T]: T[K] } & {};
  *
  * - `required` variables are `string`
  * - variables that are only required in production, or only have `secrets` checks, are optional `string`s
- * - `fields` have the types their parsers return
+ * - `fields` have the types their parsers return, without `undefined` when they are `required` too: a parser returns
+ *   `undefined` for an unset variable only
  *
  * Names are known when the rules are written inline in the `defineEnv` call (or `as const`); rules typed as
  * `EnvRules` give no names.
  */
 export type TypedEnv<R extends EnvRules> = Simplify<
   { [K in RequiredNames<R>]: string } & { [K in OptionalNames<R>]?: string } & {
-    [K in FieldNames<R>]: Fields<R>[K] extends (value: string | undefined) => infer T ? T : never;
+    [K in FieldNames<R>]: Fields<R>[K] extends (value: string | undefined) => infer T ? (K extends Names<Prop<R, 'required'>> ? Exclude<T, undefined> : T) : never;
   }
 >;
 

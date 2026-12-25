@@ -168,6 +168,17 @@ describe('defineEnv fields', () => {
       same<EnvOf<ReturnType<typeof defineEnv<{ required: ['PORT']; fields: { PORT: (value: string | undefined) => number } }>>>, { PORT: number }>(true);
     });
 
+    it('should have no undefined in a required field', () => {
+      const run = defineEnv({
+        required: ['SITE_URL'],
+        production: { required: ['API_URL'] },
+        fields: { SITE_URL: EnvField.url(), API_URL: EnvField.url(), DOCS_URL: EnvField.url() },
+      });
+
+      same<EnvOf<typeof run>, { SITE_URL: string; API_URL: string | undefined; DOCS_URL: string | undefined }>(true);
+      expect(() => run({})).toThrow(new EnvValidationError(['SITE_URL is required']));
+    });
+
     it('should name nothing for rules typed as EnvRules', () => {
       const rules: EnvRules = { required: ['A'], secrets: { B: {} } };
       const env = { A: 'x' };
