@@ -139,17 +139,17 @@ describe('development containers', { concurrency: true }, () => [{ linker: 'isol
 		assert.equal(await docker('port', `${name}-echo-net-1`), `8080/tcp -> 127.0.0.1:${port + 2}`);
 	});
 	test('the tunnel makes a service public, and stops', async () => {
-		assert.equal(await cli('tunnel'), 'echo: https://echo.pc.alice.dev.example.com');
-		const visit = () => docker('exec', `${name}-frps-1`, 'wget', '-qO-', '--header', 'Host: echo.pc.alice.dev.example.com', 'http://127.0.0.1:8080/');
+		assert.equal(await cli('tunnel'), 'echo: https://echo.shop.pc.alice.dev.example.com');
+		const visit = () => docker('exec', `${name}-frps-1`, 'wget', '-qO-', '--header', 'Host: echo.shop.pc.alice.dev.example.com', 'http://127.0.0.1:8080/');
 		await until('the tunnel', visit, 30);
-		assert.match(await visit(), /"host":"echo\.pc\.alice\.dev\.example\.com".*"x-forwarded-proto":"https"/);
+		assert.match(await visit(), /"host":"echo\.shop\.pc\.alice\.dev\.example\.com".*"x-forwarded-proto":"https"/);
 		await cli('tunnel', 'stop');
 		await assert.rejects(visit());
 	});
 	test('env writes the addresses of the tunnel, or of localhost without a dev.env', async () => {
 		const path = join(root, 'apps/builder/.env');
 		await cli('env');
-		const [, secret] = /^ECHO_URL=https:\/\/echo\.pc\.alice\.dev\.example\.com\nWEB_URL=http:\/\/localhost:\d+\nSECRET=(.{43})\n$/.exec(readFileSync(path, 'utf8'));
+		const [, secret] = /^ECHO_URL=https:\/\/echo\.shop\.pc\.alice\.dev\.example\.com\nWEB_URL=http:\/\/localhost:\d+\nSECRET=(.{43})\n$/.exec(readFileSync(path, 'utf8'));
 		renameSync(join(root, 'dev.env'), join(root, 'dev.env.secret'));
 		assert.ok(!(await cli('env')).includes(secret));
 		assert.equal(readFileSync(path, 'utf8'), `ECHO_URL=http://localhost:${port + 2}\nWEB_URL=http://localhost:${port}\nSECRET=${secret}\n`);

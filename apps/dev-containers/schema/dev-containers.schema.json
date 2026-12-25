@@ -84,11 +84,11 @@
 			"description": "Relative to the repository root, with forward slashes"
 		},
 		"subdomain": {
-			"description": "The name in the tunnel; \"\" is the domain itself. Of several, the first is the address, and each other has an address by its own name.",
+			"description": "The name in the tunnel, also one with dots like \"calendar.shop\"; \"\" is the domain itself. Of several, the first is the address, and each other has an address by its own name.",
 			"type": ["string", "array"],
-			"pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$",
+			"pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*)?$",
 			"minItems": 1,
-			"items": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$" }
+			"items": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*)?$" }
 		},
 		"service": {
 			"type": "object",

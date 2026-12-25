@@ -30,12 +30,12 @@ export function readIdentity(root, { tunnel }) {
 	return { file, user: env.FRP_GATE_USER, device: env.DEV_DEVICE, base: `${env.DEV_DEVICE}.${env.FRP_GATE_USER}.${tunnel.zone}` };
 }
 
-/** Everything with an address: the first subdomain goes by the name of its app or service, each further one by its own */
+/** Everything with an address: the first subdomain goes by the name of its app or service, each further one by its own, with - for a dot */
 export const endpointsOf = ({ apps, services }) => [...Object.values(apps), ...Object.values(services)]
 	.filter(({ ports }) => ports.length)
 	.flatMap(({ name, ports: [port], subdomains: [subdomain, ...others] }) => [
 		{ name, target: name, port, subdomain },
-		...others.map((other) => ({ name: other, target: name, port, subdomain: other })),
+		...others.map((other) => ({ name: other.replaceAll('.', '-'), target: name, port, subdomain: other })),
 	]);
 
 const domainOf = (subdomain, base) => [subdomain, base].filter(Boolean).join('.');

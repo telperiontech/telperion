@@ -34,6 +34,9 @@ describe('config', () => {
 		'a subdomain without a port': [app({ ports: [] }), /api: "subdomain" needs "ports"/],
 		'a subdomain that is taken': [app({ subdomain: 'idp' }), /the subdomain "idp" is there more than once/],
 		'an address that is taken': [app({ subdomain: ['a', 'web'] }), /"web" names two addresses/],
+		'two names with one placeholder': [app({ subdomain: ['a', 'b.c', 'b-c'] }), /"b-c" names two addresses/],
+		'a subdomain with an empty part': [app({ subdomain: 'a..b' }), /apps\.api\.subdomain: does not match/],
+		'a further subdomain that ends in a dot': [app({ subdomain: ['a', 'b.'] }), /apps\.api\.subdomain\[1\]: does not match/],
 		'a port that is taken': [app({ ports: [4030] }), /apps\.api: its container needs port 4030 twice/],
 		'a service named like an app': [{ services: { ...SERVICES, web: { ports: [1] } } }, /services\.web: an app has this name too/],
 		'services without an infrastructure file': [{ infrastructure: undefined }, /services\.idp: there is no "infrastructure" file/],
@@ -52,6 +55,12 @@ describe('addresses', () => {
 		DEV_IDP_URL: 'https://idp.pc.alice.dev.example.com', DEV_IDP_HOST: 'idp.pc.alice.dev.example.com',
 		DEV_POSTGRES_URL: 'http://localhost:4030', DEV_POSTGRES_HOST: 'localhost:4030',
 	}));
+	test('a subdomain with dots', () => {
+		const context = read({ apps: { ...APPS, api: { ...APPS.api, subdomain: ['calendar.shop', 'events.api'] } } });
+		const { DEV_API_URL, DEV_EVENTS_API_HOST } = urls(context);
+		assert.deepEqual([DEV_API_URL, DEV_EVENTS_API_HOST], ['https://calendar.shop.pc.alice.dev.example.com', 'events.api.pc.alice.dev.example.com']);
+		assert.match(frpcConfig(context.config, context.identity), /name = "shop-events-api-pc"[^[]*customDomains = \["events\.api\.pc\.alice\.dev\.example\.com"\]/);
+	});
 	test('on localhost, at the ports of the host, without a dev.env', () => {
 		const { DEV_API_URL, DEV_NPM_URL, DEV_IDP_HOST } = urls(read({ tunnel: { ...TUNNEL, identity: 'none.env' } }));
 		assert.deepEqual([DEV_API_URL, DEV_NPM_URL, DEV_IDP_HOST], ['http://localhost:4010', 'http://localhost:4010', 'localhost:4013']);

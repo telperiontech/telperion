@@ -93,7 +93,7 @@ one. Paths are relative to the root of the repository. The packages come from `p
 | `apps.<app>.cwd` | The package whose script runs, `.` for the root. Default: the first of `paths`. |
 | `apps.<app>.script` | Default `serve` |
 | `apps.<app>.ports` | `4000`, or `"4001:4000"` (host:container). Always on `127.0.0.1`. The first is the app's address. |
-| `apps.<app>.subdomain` | Its name, or a list of names, in the [tunnel](#tunnel) |
+| `apps.<app>.subdomain` | Its name, or a list of names, in the [tunnel](#tunnel). A name can have dots: `calendar.shop` |
 | `apps.<app>.uses` | The `services` it connects to; needs `egress` `public` |
 | `apps.<app>.debugPorts` | The same, but refused from everywhere except this machine |
 | `apps.<app>.envFile` | The app's `.env`, read as Node reads it. The container gets the values, not the file. |
@@ -251,7 +251,7 @@ PAYMENT_API_KEY=<the key of your sandbox account>
 
 | In the template | In the `.env` |
 | --- | --- |
-| `${DEV_<NAME>_URL}` | The address of an app or service, or of a further subdomain: `https://…` in the tunnel when there is a `dev.env` and it has a subdomain, else `http://localhost:<port>`. `ADMIN_API` stands for `admin-api`. |
+| `${DEV_<NAME>_URL}` | The address of an app or service, or of a further subdomain: `https://…` in the tunnel when there is a `dev.env` and it has a subdomain, else `http://localhost:<port>`. `ADMIN_API` stands for `admin-api`, and for a further subdomain `admin.api`. |
 | `${DEV_<NAME>_HOST}` | The same without `http(s)://` |
 | `<generated>` | A random secret, made once and then kept. A value under 32 characters is replaced. |
 | `<shared NAME>` | The same, with one value for all templates that name it, whatever the key |
