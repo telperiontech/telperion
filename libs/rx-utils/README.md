@@ -40,6 +40,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **untilLast**: RxJS operator that emits up to and including the last value of a session, then completes
 - **alongside**: RxJS operator that runs background streams (keep-alive, lease renewal) beside the source and stops them when it completes
 - **SerialQueue**: Run Observable- or promise-returning tasks one at a time, in subscription order
+- **PacedQueue**: One line for all callers that moves at a rate (bytes, requests or messages per second), which can change at any time
 - **Static extension**: Optionally extend Observable prototype with async iterator support
 
 ## API
@@ -603,6 +604,31 @@ queue.run(() => fetch('/api/b')).subscribe(response => console.log('b', response
 - `run<T>(task: () => ObservableInput<T>): Observable<T>` - Queues `task` on every subscription
 - `complete(): void` - Stops accepting new tasks
 - `closed: boolean` - Whether `complete()` has been called
+
+### PacedQueue
+
+One line that all callers share and that moves at a rate. Each `take(cost)` gets its turn after everyone who asked before, and passes once the line has had the time for its cost. The unit is yours: bytes, requests, messages.
+
+```typescript
+import { PacedQueue } from '@telperion/rx-utils/paced-queue';
+
+// All uploads together send at most 1 MB per second
+const line = new PacedQueue(1_000_000);
+
+chunks$.pipe(concatMap(chunk => line.take(chunk.length).pipe(switchMap(() => send(chunk))))).subscribe();
+```
+
+- The rate is in units per second: a number, a promise, or an Observable that emits the current rate on subscribe and then its changes, such as a `BehaviorSubject`.
+- **A change counts at once,** also for the cost that is being waited for: what is left of it goes at the new rate.
+- `Infinity` sets no timer: a turn passes as soon as it comes. `0` pauses the line until the rate changes; only a cost of `0` still passes.
+- `take` returns a cold Observable that emits once and completes. Unsubscribing leaves the line, also in the middle of the wait, and the next one starts.
+- An error of the rate goes to the subscriber whose turn it is; the line moves on.
+- The wait comes before the turn passes, and an idle line saves nothing up: there are no bursts.
+- **Late timers make the line slower than the rate, never faster.** Browsers let timers of a hidden tab fire about once a second, so small costs go far below the rate there.
+
+**Members:**
+- `new PacedQueue(rate: MaybeAsync<number>, options?: { scheduler?: SchedulerLike })` - `asyncScheduler` by default
+- `take(cost: number): Observable<void>` - Emits when the turn has passed
 
 ### Static Extension (Optional)
 

@@ -14,6 +14,8 @@
     "abort-signal",
     "cache",
     "queue",
+    "rate-limit",
+    "throttle",
     "typescript"
   ],
   "dependencies": {
@@ -51,6 +53,7 @@
     "operators/share-last",
     "operators/subscribe-when",
     "operators/until-last",
+    "paced-queue",
     "serial-queue"
   ],
   "homepage": "https://open-source.telperion.tr/rx-utils",

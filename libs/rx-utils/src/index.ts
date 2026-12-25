@@ -4,6 +4,7 @@ export * from './defer-maybe-async';
 export * from './from-callback';
 export * from './from-maybe-async';
 export * from './operators';
+export * from './paced-queue';
 export * from './serial-queue';
 export * from './to-async-iteratable';
 export * from './to-readable-stream';
