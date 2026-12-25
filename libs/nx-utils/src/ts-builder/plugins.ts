@@ -5,6 +5,7 @@ import nodeResolve from '@rollup/plugin-node-resolve';
 import replacePlugin from '@rollup/plugin-replace';
 import terser from '@rollup/plugin-terser';
 import type { Plugin } from 'rollup';
+import type { CompilerOptions } from 'typescript';
 
 import { dtsGlobalModule } from '../utils/dts-global-module-plugin';
 import { loadEsmOnly } from '../utils/esm-plugin-loader';
@@ -14,7 +15,7 @@ import type { ResolvedOptions, RollupBundlerFormat } from './options';
 
 export type PluginContext = Pick<ResolvedOptions, 'tsConfigPath' | 'sourcemap' | 'replace' | 'tsconfigPaths'>;
 
-type DtsPlugin = (opts?: { tsconfig?: string; respectExternal?: boolean }) => Plugin;
+type DtsPlugin = (opts?: { tsconfig?: string; respectExternal?: boolean; compilerOptions?: CompilerOptions }) => Plugin;
 
 /** `[plugin]` when the feature is on, `[]` when it is off. */
 function optional(enabled: boolean, plugin: () => Plugin): Plugin[] {
@@ -58,7 +59,13 @@ export async function dtsPlugins(ctx: PluginContext, aliasEntries: AliasEntry[])
 
   return [
     ...aliases(ctx, aliasEntries),
-    dts({ tsconfig: ctx.tsConfigPath, respectExternal: true }),
+    dts({
+      tsconfig: ctx.tsConfigPath,
+      respectExternal: true,
+      // The plugin turns this on. A package that pnpm links then cannot find its own dependencies, and every type
+      // inferred from them is silently written as `any`.
+      compilerOptions: { preserveSymlinks: false },
+    }),
     dtsGlobalModule(),
   ];
 }
