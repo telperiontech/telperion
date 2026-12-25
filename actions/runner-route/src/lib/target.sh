@@ -76,13 +76,13 @@ target_queue_check() {
 }
 
 # The target's status check (passes when it has no status), done once per run: a second
-# call for the same target repeats the first answer instead of asking the endpoint again.
+# call for the same target repeats the first answer instead of asking the endpoints again.
 target_status() {
   local target="$1" work="$2" name="$3" reason rc=0
   local cache="$work/status-$name"
   if [ ! -f "$cache.rc" ]; then
     if jq -e 'has("status")' <<<"$target" >/dev/null; then
-      reason="$(status_check "$(jq -c .status <<<"$target")" "$cache.json")" || rc=$?
+      reason="$(status_check "$(jq -c .status <<<"$target")" "$cache.json" "$name")" || rc=$?
     else
       reason=""
     fi

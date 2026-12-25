@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # runner-route: picks the runner for a later job.
 #   1. The first target of the profile, in order, with free room and, when it has a status
-#      endpoint, a fresh status passing its accept rule ("idle"). Free room is an online,
+#      endpoint, a fresh status (from its url, else a backup) passing its accept rule ("idle"). Free room is an online,
 #      idle self-hosted runner carrying all its labels, or, when its status has a `free`
 #      rule (autoscaled runners), that rule above 0.
 #   2. Else, with when_busy "fallback" (the default): the config's fallback.

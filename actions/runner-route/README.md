@@ -13,7 +13,8 @@ A target qualifies when:
    status says so (a `free` rule above 0, see [Autoscaled runners](#autoscaled-runners)), and
 2. if the target has a `status` endpoint, that URL answers `200` within 5 seconds with a
    JSON object whose `time` (unix seconds) is at most `max_age` seconds old and on which
-   the `accept` jq expression is `true`.
+   the `accept` jq expression is `true`. If the URL gives no usable status, its
+   [backups](#backup-addresses) are asked.
 
 The first qualifying target in the profile's order wins. If none qualifies, the fallback
 is used, unless the config says to queue instead (see [When every target is busy](#when-every-target-is-busy)).
@@ -121,6 +122,7 @@ runner-route: target=desktop runner=["self-hosted","desktop-box"] decision=idle
 | `targets.<name>.labels` | The labels a runner needs, all of them. Also the `runner` output when the target is chosen. |
 | `targets.<name>.status` | Optional. An endpoint the route runner can reach that tells whether the machine should take jobs now. |
 | `status.url` | `http://` or `https://` URL answering a JSON object with a numeric `time` field (unix seconds). No credentials are sent. |
+| `status.backup_urls` | Optional. An array of further URLs serving the same status, asked in order while `status.url` gives no usable one. See [Backup addresses](#backup-addresses). |
 | `status.max_age` | Seconds; an older `time` means the machine is not taking jobs (asleep, offline). Default `120`. |
 | `status.accept` | A jq expression on the status JSON; the target qualifies only when it is exactly `true`. Default `true` (any fresh status). |
 | `status.free` | Optional. A jq expression on the status JSON giving the number of jobs the machine can start now. When set, the target's room comes from its status instead of the runner list. See [Autoscaled runners](#autoscaled-runners). |
@@ -226,6 +228,37 @@ web server the route runner can reach serves it:
 `max_age` catches a machine that is asleep or gone: its file stops changing. `accept` holds
 the rule, e.g. `.power == "ac"`, or `.power == "ac" and .network != "metered"`. A rule
 that errors on the answer (e.g. `test` on a missing field) only skips the target.
+
+#### Backup addresses
+
+When one service answers for every machine, it is a single point of failure. `backup_urls`
+names other places that serve the same status, e.g. the machine itself:
+
+```json
+"status": {
+  "url": "http://panel.example.com/status/laptop.json",
+  "backup_urls": ["http://laptop.example.com/status.json"],
+  "accept": ".power == \"ac\""
+}
+```
+
+- The next address is asked only when one gives no **usable** status: no answer within 5
+  seconds, not `200`, not a JSON object, no numeric `time`, or older than `max_age`.
+- The first usable status is final. If `accept` or `free` then rules the target out, no
+  other address is asked.
+- `max_age`, `accept`, `free` and `capacity` apply to every address, so all of them must
+  serve the fields the rules read.
+- Each address that hangs costs up to 5 seconds, once per run: at worst 20 seconds for two
+  targets with two addresses each.
+
+The log counts the backups from 1 and does not show their URLs:
+
+```
+  laptop: status read from backup 1, because its status endpoint did not answer (curl exit 7)
+  laptop: chosen
+```
+
+Versions up to v1.2.0 ignore `backup_urls` and read only `url`.
 
 ## Owners
 

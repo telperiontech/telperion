@@ -163,9 +163,12 @@ change, only another `status.url`:
 matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that has not
 reported since the server started gets `404`.
 
-**This makes Switchyard part of the build path.** If it is down, no target passes and
-`runner-route` uses its fallback, which may cost GitHub-hosted minutes. Therefore:
+**This makes Switchyard part of the build path.** While it is down, `runner-route` asks the target's
+`status.backup_urls`, e.g. the status a machine publishes itself. Without a backup that answers, no
+target passes and `runner-route` uses its fallback, which may cost GitHub-hosted minutes. Therefore:
 
+- each target should name a backup that serves the same fields. It is also asked on a `404` or an old
+  `time`, but not when Switchyard says that a machine is full or on battery;
 - it runs next to the route runner, so the two are usually up or down together;
 - the status comes from memory and does not depend on GitHub or on a database read;
 - `/healthz` does not look at the database either, so a full disk does not restart a server that can
