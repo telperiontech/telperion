@@ -1158,6 +1158,17 @@ const str = 'foobarbaz';
 limit(str, 3); // 'foo'
 ```
 
+#### [Slugify](https://open-source.telperion.tr/js-utils/string/slugify)
+Makes the part of an address that names something, from its name: lower-case letters `a` to `z`, digits, and single hyphens between them. Accents are dropped, also from letters Unicode has no plain form for (`ı`, `ß`, `ø`, `æ`, `ł`, …), and the result does not depend on the runtime's locale. Everything else, other scripts included, separates words, so the slug may be empty: have a fallback (`slugify(name) || 'project'`). `limit` is the most characters it has; it never ends in a hyphen.
+
+```typescript
+import { slugify } from "@telperion/js-utils/string";
+
+slugify('Çınaraltı Kahvesi');                // 'cinaralti-kahvesi'
+slugify('Çınaraltı Kahvesi', { limit: 10 }); // 'cinaralti'
+slugify('Straße & Smørrebrød');              // 'strasse-smorrebrod'
+```
+
 ### Time
 
 Time utility functions for converting time units to milliseconds. These are particularly useful for setTimeout, setInterval, and Date operations.
