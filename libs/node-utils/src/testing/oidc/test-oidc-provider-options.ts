@@ -27,7 +27,7 @@ export interface TestOidcProviderOptions {
   /**
    * The address to listen on, e.g. `0.0.0.0` in a container. The issuer stays `http://localhost:<port>`.
    *
-   * @default 'localhost'
+   * @default '127.0.0.1'
    */
   readonly host?: string;
 }

@@ -1325,7 +1325,7 @@ provider.available = false; // an outage: 503 to every request
 await provider.close();
 ```
 
-- `TestOidcProvider.listen({ clientId, clientSecret, redirectUri, postLogoutRedirectUris?, accounts?, port?, host = 'localhost' })`: starts on a free port, or on `port`. `issuer` is `http://localhost:<port>`, also with another `host` (`0.0.0.0` in a container)
+- `TestOidcProvider.listen({ clientId, clientSecret, redirectUri, postLogoutRedirectUris?, accounts?, port?, host = '127.0.0.1' })`: starts on a free port, or on `port`. `issuer` is `http://localhost:<port>`, also with another `host` (`0.0.0.0` in a container)
 - `account(values?)`: adds an account (`subject`, `name`, `email`, `emailVerified`, `picture`) and makes up what you leave out; one with the same `subject` replaces it. `null` leaves a claim out
 - `approve(authorizationUrl, account)` and `decline(authorizationUrl)`: where the browser goes next, the client's callback with a `code` or with `error=access_denied`. Both throw when the URL names another client or redirect URI
 - `forget(account)`: its refresh tokens are refused, as when the account is deleted or signed out everywhere
