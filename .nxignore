@@ -1,2 +1,2 @@
-# Standalone apps that install the published packages from npm; see examples/README.md
-/examples
+# Standalone apps that install the published packages from npm, so they are no projects of this workspace
+/libs/*/example

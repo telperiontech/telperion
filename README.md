@@ -468,7 +468,7 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 
 - [Website](https://telperion.tr)
 - [Documentation](https://open-source.telperion.tr)
-- [Examples](./examples), ready to open in StackBlitz
+- Examples to try in StackBlitz: [messenger](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/messenger/example?file=src/main.ts), [elements](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/elements/example?file=index.html), [ng-pack](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/ng-pack/example?file=src/app/app.ts)
 
 ---
 

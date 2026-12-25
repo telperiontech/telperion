@@ -1,6 +1,6 @@
 # messenger: a web worker called like a class
 
-[Open in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/examples/messenger-worker?file=src/main.ts)
+[Open in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/messenger/example?file=src/main.ts)
 
 - [`src/main.ts`](./src/main.ts) is the client: `primes.count(limit)` returns an `Observable` of the worker's progress, `primes.isPrime(value)` a `Promise`.
 - [`src/primes.worker.ts`](./src/primes.worker.ts) is the host: each `@Listen` method answers one request.

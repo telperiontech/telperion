@@ -10,6 +10,7 @@
   },
   "exclude": [
     "docs-app/**",
+    "example/**",
     "**/*.spec.ts",
     "test-setup.ts",
     "jest.config.ts",

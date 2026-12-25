@@ -1,6 +1,6 @@
 # elements: web components in plain HTML
 
-[Open in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/examples/elements-form?file=index.html)
+[Open in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/elements/example?file=index.html)
 
 Everything is in [`index.html`](./index.html):
 

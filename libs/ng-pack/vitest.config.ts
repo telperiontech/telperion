@@ -25,7 +25,7 @@ export default defineConfig(() => ({
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
       include: ['*/src/**/*.ts', '*/*/src/**/*.ts'],
-      exclude: ['**/index.ts', '**/*.spec.ts', '**/*.stories.ts', '.tmp/**', 'src/**'],
+      exclude: ['**/index.ts', '**/*.spec.ts', '**/*.stories.ts', '.tmp/**', 'example/**', 'src/**'],
     },
   },
 }));
