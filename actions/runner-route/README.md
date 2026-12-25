@@ -280,6 +280,193 @@ runner itself is registered per scope too: for each organization or personal rep
 that routes jobs, one small route runner (or a few) with that scope's token and the same
 label, sharing one config. The workflows stay the same for every owner.
 
+## Needs and offers (design for 1.4.0, not released)
+
+A job says **what it needs**; each group of runners says **what it offers**; the action matches the
+two. A profile stays what it is: an order of preference between targets.
+
+```yaml
+- id: route
+  uses: telperiontech/telperion/actions/runner-route@runner-route-v1.4.0
+  with:
+    profile: ci
+    needs: linux android
+```
+
+- `needs` holds one or more names, separated by spaces, commas or line breaks. Without it a job
+  needs `linux`, so existing workflows change only the version they pin.
+- Names are plain (`a-z`, `0-9`, `.`, `_`, `-`) and match exactly. There is no version comparison: a
+  group that should match both `xcode` and `xcode-27` offers both.
+- `needs` is the whole list. `android` alone also matches a macOS machine that has the Android SDK;
+  a job with Linux steps asks for `linux android`.
+
+### Where offers come from
+
+A target is a machine. It has one or more **groups**: runners with the same image and the same
+label. The action reads them from the first place that has them:
+
+1. the target's status (`groups` in the answer, [below](#groups-in-a-status)), from any of its addresses and **however old**
+   the answer is: `max_age` decides whether the machine is up, not what it offers;
+2. `targets.<name>.groups` in the config: for a setup without Switchyard, and for the time it is down;
+3. else one group with the target's own `labels` that offers `linux`. This is today's meaning of a
+   target.
+
+All three become one list before anything is chosen, and so do the GitHub-hosted runners:
+
+```json
+{ "target": "desktop", "group": "android", "runs_on": ["self-hosted", "desktop-box-android"],
+  "offers": ["linux", "amd64", "android"], "state": "free", "limit": 2 }
+```
+
+A group's room is `min(group limit − group busy, the machine's free rule)`; a part that is not known
+does not limit. For a target without a `free` rule or reported groups, it is the number of idle
+runners with the group's labels, from the runner list.
+
+### Config
+
+All new keys are ignored by v1.0.0 to v1.3.0, so one file serves old and new versions.
+
+```json
+{
+  "fallback": "ubuntu-latest",
+  "when_busy": "queue",
+  "fallback_quota": { "included_usd": 12, "reserve_usd": 1.2 },
+  "hosted": {
+    "linux": { "runs_on": "ubuntu-latest", "offers": ["linux", "amd64", "android"], "usd_per_minute": 0.006 },
+    "macos": { "runs_on": "macos-26", "offers": ["macos", "arm64", "xcode", "xcode-26"], "usd_per_minute": 0.062 }
+  },
+  "report_url": "http://panel.example.com/decisions",
+  "targets": {
+    "desktop": {
+      "labels": ["self-hosted", "desktop-box"],
+      "status": { "url": "http://panel.example.com/status/desktop.json", "free": ".capacity - .busy" },
+      "groups": [
+        { "name": "linux", "labels": ["self-hosted", "desktop-box"], "offers": ["linux", "amd64"] },
+        { "name": "android", "labels": ["self-hosted", "desktop-box-android"], "offers": ["linux", "amd64", "android"] }
+      ]
+    }
+  },
+  "profiles": { "default": ["desktop"] }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `hosted.<name>` | A GitHub-hosted runner: `runs_on` (a label or an array), `offers`, `usd_per_minute`. Every profile may use every one of them. Default: one target named `fallback`, made from `fallback`, that offers `linux`. |
+| `targets.<name>.groups` | Optional. `name`, `labels`, `offers`, and optionally `limit` (jobs at a time). Used while no status has groups. |
+| `report_url` | Optional. Where the decision is posted, see [below](#reporting-the-decision). |
+| `fallback`, `targets.<name>.labels` | Still required. Older versions read them. |
+
+- A machine with **no** Linux group (macOS only) needs its `groups` in the config as well: without
+  them, and with no status, rule 3 would take it for a Linux machine. Do not put it into a profile
+  that v1.3.0 or older still uses.
+- `hosted` is for GitHub's standard runners. Larger runners cost money for public repositories too,
+  which the quota rule below does not know.
+
+### The decision
+
+Groups and hosted targets that do not offer **every** need are out. So are groups with no scale set
+for the workflow's owner or repository (`serves`, below). Each remaining group is in one state:
+
+| State | When |
+| --- | --- |
+| `free` | the status is fresh and passes `accept`, the group's scale set for this owner is ready, and there is room |
+| `busy` | the same, without room |
+| `off` | no address gives a fresh status, or the autoscaler or its scale set is not ready, or no runner is online |
+| `refused` | the status is fresh, but `accept` is not true (e.g. on battery) |
+
+The first row with a candidate wins:
+
+| # | Candidate | `decision` |
+| --- | --- | --- |
+| 1 | a `free` group | `idle` |
+| 2 | a hosted target, if it has room | `fallback` |
+| 3 | a `busy` group | `queue` |
+| 4 | an `off` group: the job waits until the machine is back. GitHub fails a job that was queued for 24 hours | `queue` |
+| 5 | a `refused` group, with a warning: its autoscaler still takes the job, so it runs there at once | `queue` |
+| 6 | a hosted target without room, with a warning: GitHub may refuse to start the job | `fallback` |
+| 7 | nothing offers the needs: **the action fails** and names the missing need | |
+
+- **Between groups in one row:** the fewest offers that were not asked for, so an ordinary job takes
+  an Android runner only when no plain one is in that row; in rows 3 to 5 then the highest `limit`,
+  as today; then profile order.
+- **Between hosted targets:** the cheapest, then the fewest offers not asked for, then their order in
+  the config.
+- **Hosted room** is `fallback_quota`, asked only when row 1 has nothing. An unreadable quota counts
+  as no room, as today. For a public repository there is always room, since standard runners are free
+  there: `GET /repos/{owner}/{repo}` has to answer `private: false`, everything else counts as
+  private.
+- **Without `fallback_quota`** the quota is not known. With `when_busy: "fallback"` there is always
+  room. With `"queue"`, row 2 moves behind row 3: as today, a busy machine is preferred to a hosted
+  runner, and a hosted runner to a machine that is off.
+- **A Linux job never fails for missing knowledge.** Rule 3 above and the default hosted target both
+  offer `linux`. A job with other needs fails when nobody is known to offer them; the message says
+  when that is because a target could not be read.
+
+| Example | Needs | Result |
+| --- | --- | --- |
+| laptop and desktop free, profile `laptop, desktop` | `linux` | laptop |
+| desktop's plain group full, its Android group has room | `linux` | desktop, Android group |
+| Android group full, quota has room | `linux android` | hosted `linux` |
+| Android group full, quota used up | `linux android` | queue on the Android group |
+| everything off, quota used up | `linux` | queue on the first machine (today: a hosted job that fails) |
+| laptop off, hosted has no `xcode` | `xcode` | queue on the laptop |
+| nobody offers it | `xcode-99` | fails: `nothing offers "xcode-99"` and the list of what is offered |
+
+Because the number of extra offers comes before profile order, groups that are meant to be equal must
+offer equally much: `linux, arm64` and `linux, amd64` are equal, `linux, arm64, docker` is not.
+
+### Outputs
+
+`runner` as before. `target` is the target's name, or that of the hosted target (`fallback` when
+`hosted` is not configured). `decision` keeps its three values; `fallback` means any GitHub-hosted
+runner. New: `group`, the chosen group's name, empty for a hosted one.
+
+### Groups in a status
+
+A status may have `groups`, next to the fields the rules read. Switchyard sends them; a machine's own
+status file can carry the same, and then the config needs none:
+
+```json
+{
+  "time": 1766150000, "power": "ac", "busy": 3, "capacity": 8,
+  "groups": [
+    { "name": "linux", "labels": ["self-hosted", "desktop-box"], "offers": ["linux", "amd64"],
+      "busy": 3, "limit": 8,
+      "serves": [{ "scope": "your-org", "ready": true }, { "scope": "alice/app", "ready": true }] },
+    { "name": "android", "labels": ["self-hosted", "desktop-box-android"], "offers": ["linux", "amd64", "android"],
+      "busy": 0, "limit": 2, "serves": [{ "scope": "your-org", "ready": true }] }
+  ]
+}
+```
+
+Only `name`, `labels` and `offers` are required. `serves` lists the organizations and repositories
+the group has a scale set for; without it the group serves everyone. A group that `alice/app` has no
+scale set for would leave its job queued until GitHub gives up. When a status has groups, `free`
+defaults to `.capacity - .busy`.
+
+All targets are read at the same time, since the best match may be the last one: at worst 5 seconds
+per address of one target.
+
+### Reporting the decision
+
+With `report_url`, the action posts what it decided, also when it fails:
+
+```json
+{ "repo": "your-org/app", "run_id": 123, "run_attempt": 1, "profile": "ci", "needs": ["linux", "android"],
+  "target": "desktop", "group": "android", "runner": ["self-hosted", "desktop-box-android"],
+  "decision": "queue", "reason": "its 2 slots are busy; hosted quota: no room" }
+```
+
+It waits 2 seconds at most and sends no token. A failure is one line in the log and changes nothing.
+
+### Why this is a minor version
+
+Inputs, outputs and the config keep their meaning, and new keys are optional. With an unchanged
+config two results differ, both on purpose: with `when_busy: "queue"` and a used-up quota a job waits
+for a machine that is off instead of going to a hosted runner that does not start, and the quota is
+asked in that case too; and a public repository no longer queues because of the quota.
+
 ## Requirements
 
 The runner that runs the action needs `bash`, `curl` (7.55 or later) and `jq` (1.6 or
