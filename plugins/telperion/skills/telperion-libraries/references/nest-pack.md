@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, a self-hosted npm registry, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, a self-hosted npm registry, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, vite, vite plugin, watch, restart
 
 ## `@telperion/nest-pack/access`
 
@@ -150,6 +150,13 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 ## `@telperion/nest-pack/validation`
 
 - `Trim` *function* — A class-transformer decorator that trims string values when a plain object becomes a DTO (`plainToInstance`, which `ValidationPipe` runs before validating), so `' '` fails `@IsNotEmpty()` and `' a@example.com '` passes `@IsEmail()`. Other values (numbers, `null`, arrays, …) pass unchanged.
+
+## `@telperion/nest-pack/vite`
+
+- `nestService` *function* — Vite plugins that build a NestJS service as ES modules for Node: `dist/<entry>.js`, with the code that entries share beside them. `vite build --watch` also runs `dist/main.js` and restarts it after each build ({@link restartOnBuild}).
+- `NestServiceOptions` *interface*
+- `restartOnBuild` *function* — Vite plugin that runs a service after each build of `vite build --watch`, and ends the running one first. Without `--watch` it does nothing.
+- `RestartOnBuildOptions` *interface*
 
 ## `@telperion/nest-pack/webhooks`
 

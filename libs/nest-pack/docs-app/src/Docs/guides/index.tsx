@@ -17,6 +17,7 @@ import serviceCli from './content/service-cli.md';
 import signIn from './content/sign-in.md';
 import signingKeys from './content/signing-keys.md';
 import spa from './content/spa.md';
+import vite from './content/vite.md';
 import webhooks from './content/webhooks.md';
 
 /** Each guide's markdown, and the live demos its `<!-- demo: <name> -->` markers place */
@@ -35,6 +36,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	spa: { source: spa, demos: {} },
 	'npm-registry': { source: npmRegistry, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },
+	vite: { source: vite, demos: {} },
 	'license-gate': { source: licenseGate, demos: {} },
 	dtos: { source: dtos, demos: { dtos: <LiveDemo demo="dtos" /> } },
 };
