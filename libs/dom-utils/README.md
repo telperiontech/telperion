@@ -36,6 +36,7 @@ pnpm add @telperion/dom-utils
 - 🛎️ **Custom events** — `defineEvent` makes events that work like native ones, running their source only while listened; ready ones for scrolling, size changes, pointer drags and close requests, along logical axes (`block`/`inline`, `start`/`end`)
 - ⚓ **`anchorPosition`** — Place a floating element next to its anchor where CSS anchor positioning is missing, with flipping
 - 🗄️ **Storage quota and persistence** — `storageUsage`, `storageUsages`, `persistStorage` and `storagePersisted` over `navigator.storage`, in windows, workers and Service Workers
+- 🔒 **`WebLock`** — A lock shared by every tab and worker of the origin, held while you are subscribed, e.g. to elect a leader; with `FakeLocks` for tests
 - 📶 **`meteredConnection`** — Whether the visitor likely pays for their traffic (cellular or data saver), as far as the browser says, and every change of it
 - 📐 **Iframe auto-sizing** — `IframeAutoSizeClient` / `IframeAutoSizeHost` size an `<iframe>` to its content, over `@telperion/messenger`
 - 📦 Tree-shakable imports by topic (`@telperion/dom-utils/media`) or per file (`@telperion/dom-utils/media/audio/audio-level`), see [Entry points](#entry-points)
@@ -43,7 +44,7 @@ pnpm add @telperion/dom-utils
 
 ## Entry points
 
-Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`). The `event/*-events` files define their events when imported, so they are imported one by one and left out of `event` and the root.
+Every folder is an entry point that exports its files, and every file is one too. The root `@telperion/dom-utils` exports everything except `iframe` (which needs the optional `@telperion/messenger`) and `lock/testing` (for tests). The `event/*-events` files define their events when imported, so they are imported one by one and left out of `event` and the root.
 
 | Entry point | Exports | Files |
 | --- | --- | --- |
@@ -52,6 +53,8 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/event` | `events`, `defineEvent`, `LogicalAxes` | `event/event-iterator`, `event/define-event`, `event/logical-axes`; the events, each imported for its side effect: `event/scroll-events`, `event/size-events`, `event/pointer-drag-events`, `event/close-request-events` |
 | `@telperion/dom-utils/file` | `downloadBlob` | `file/download-blob` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
+| `@telperion/dom-utils/lock` | `WebLock`, `WebLocksUnavailableError` | `lock/web-lock`, `lock/errors` |
+| `@telperion/dom-utils/lock/testing` | `FakeLocks` | `lock/testing/fake-locks` |
 | `@telperion/dom-utils/media` | `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `displayMediaSupported`, `displayMediaFailure`, `audioLevel` | `media/media-devices`, `media/user-media-track`, `media/display-media-tracks`, `media/display-media-failure`, `media/audio` (`/audio-level`) |
 | `@telperion/dom-utils/network` | `meteredConnection` | `network/metered-connection` |
 | `@telperion/dom-utils/script` | `loadScript`, `ScriptLoadError` | `script/load-script` |
@@ -407,6 +410,51 @@ interface StorageUsage {
 - They read `globalThis.navigator`, never `window` or `document`, so they run in windows, workers and Service Workers. `persist()` exists only in windows: in a worker `persistStorage` resolves with `null`; call it from a page.
 - `storageUsages` reads once right away and then `interval` milliseconds (default `30_000`) after the loop asks for the next value; browsers fire no event when usage changes. It follows the [async iterator](#async-iterators) rules: aborting `signal`, `break` and `return()` end it at once and clear the timer.
 - Browsers round `usage` and `quota` and may pad `usage`, so treat them as an estimate; a missing number counts as `0`.
+
+### `WebLock`
+
+A [Web Lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) of the origin by name, as Observables. Tabs, frames and workers share the names, and the browser frees the lock of a context that is closed or crashes. That elects one leader among tabs, and tells the others when it is gone.
+
+```typescript
+import { WebLock } from '@telperion/dom-utils/lock';
+import { switchMap } from 'rxjs';
+
+const leader = new WebLock('my-app/leader');
+
+// One tab at a time keeps the connection; the next one takes over when it closes
+leader.hold().pipe(switchMap(() => connection$)).subscribe();
+```
+
+```typescript
+new WebLock(name: string, options?: { locks?: WebLockManager }); // navigator.locks by default
+
+hold(): Observable<void>; // emits when this subscription has the lock, and holds it until unsubscribe
+free(): Observable<void>; // emits once nobody holds it, then completes
+held(): Observable<boolean>; // whether somebody holds it now, then completes
+```
+
+- Every subscription is a request of its own, also within one tab. Unsubscribing while it waits leaves the queue.
+- **`free` waits in the same queue as `hold`:** when another tab waited for the lock before, that one gets it first, and `free` emits only after that one let go too.
+- `held` is a snapshot. To do something only while nobody else does, use `hold`.
+- **No Web Locks → `WebLocksUnavailableError`** from every method: a page that is not a secure context, Node before 24.5, an old browser. `hold` also errors when other code takes the lock away with `steal`.
+
+For tests, `FakeLocks` keeps the locks in memory, with contexts that can die as tabs do:
+
+```typescript
+import { FakeLocks } from '@telperion/dom-utils/lock/testing';
+
+const locks = new FakeLocks();
+const [first, second] = [locks.context(), locks.context()];
+
+new WebLock('leader', { locks: first }).hold().subscribe();
+new WebLock('leader', { locks: second }).hold().subscribe(() => console.log('second leads'));
+
+first.die(); // second leads
+
+vi.stubGlobal('navigator', { locks: locks.context() }); // for code that reads the global
+```
+
+It supports the modes and `signal`; `ifAvailable` and `steal` reject.
 
 ### `defineEvent`
 

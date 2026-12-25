@@ -2,11 +2,11 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, whether the connection is metered, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, the resolved values of CSS custom properties as they change (for canvas colours), saving a Blob as a download, loading a script once on demand, and expiring cookies across parent domains
+DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, whether the connection is metered, Web Locks held while subscribed, with a fake for tests, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, the resolved values of CSS custom properties as they change (for canvas colours), saving a Blob as a download, loading a script once on demand, and expiring cookies across parent domains
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
-Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url, indexeddb, idb, migrations, offline storage, broadcastchannel, storage, navigator.storage, storage manager, storage quota, storage estimate, persistent storage, persist, eviction, network information, navigator.connection, metered connection, save data, worker, service worker, script loader, load script, third-party script, css custom properties, registerProperty, computed style, theme change, canvas colors, cookies, expire cookie, delete cookie
+Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, selectors, events, attributes, node, document, query, traversal, style, class, visibility, position, async iterator, for await, abort signal, media devices, getUserMedia, getDisplayMedia, screen sharing, screen capture, camera, microphone, audio level, web audio, analyser, rms, resize observer, element size, iframe, auto size, iframe resize, adoptedStyleSheets, constructable stylesheets, anchor positioning, popover, download, blob, object url, indexeddb, idb, migrations, offline storage, broadcastchannel, storage, navigator.storage, storage manager, storage quota, storage estimate, persistent storage, persist, eviction, web locks, navigator.locks, leader election, mutex, network information, navigator.connection, metered connection, save data, worker, service worker, script loader, load script, third-party script, css custom properties, registerProperty, computed style, theme change, canvas colors, cookies, expire cookie, delete cookie
 
 ## `@telperion/dom-utils/cookie`
 
@@ -85,6 +85,13 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `IndexedDbUnavailableError` *class* — IndexedDB cannot be used here: there is none (Node, server-side rendering), the browser blocks it (private browsing in some browsers, storage turned off, a sandboxed frame), or it closed the database (e.g. the user cleared the site's data). Fall back to working without the database.
 - `IndexedDbUpdate` *type* — Gives the new value of a record for {@link IndexedDbStore.update}: the value itself keeps the record as it is, `undefined` deletes it. It runs inside the transaction: it must not wait for anything.
 - `KeyRange` *class* — Key ranges for compound (array) keys, and between `IDBKeyRange` and plain {@link IndexedDbKeyBounds}.
+
+## `@telperion/dom-utils/lock`
+
+- `WebLock` *class* — A Web Lock of the origin by name, as Observables: held for as long as you are subscribed.
+- `WebLockManager` *type* — The part of `navigator.locks` that {@link WebLock} uses
+- `WebLockOptions` *interface* — Options of {@link WebLock}
+- `WebLocksUnavailableError` *class* — There are no Web Locks here: Node before 24.5, a page that is not a secure context (`https:` or `localhost`), or an old browser. Nothing is known about other tabs then; decide whether to go on as if this context were the only one.
 
 ## `@telperion/dom-utils/media`
 
