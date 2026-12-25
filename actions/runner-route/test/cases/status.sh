@@ -102,12 +102,12 @@ test_status_defaults_max_age_to_120_and_accept_to_true() {
   assert_chosen spare '["self-hosted","spare-box"]'
 }
 
-test_status_is_not_fetched_when_the_runners_already_rule_a_target_out() {
+test_status_is_read_once_for_every_target() {
   runner a online busy self-hosted fast-box
   runner b online idle self-hosted spare-box
   serve_runners
   status 10 '{"power": "ac"}'
   run_action
   assert_chosen spare '["self-hosted","spare-box"]'
-  assert_eq "status calls" "$(grep -c "^$STATUS_URL" "$STUB_DIR/calls")" 0
+  assert_eq "status calls" "$(grep -c "^$STATUS_URL" "$STUB_DIR/calls")" 1
 }

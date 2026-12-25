@@ -44,15 +44,3 @@ runners_fetch() {
 
   printf '[]\n' >"$out"
 }
-
-# Prints "<with labels> <online> <online and idle>" (tab-separated) for the runners in
-# file $1 that carry all labels $2 (a JSON array; case-insensitive, as GitHub matches them).
-runners_counts() {
-  jq -r --argjson want "$2" '
-    ($want | map(ascii_downcase)) as $want
-    | map(select(($want - [.labels[].name | ascii_downcase]) | length == 0))
-    | [length,
-       (map(select(.status == "online")) | length),
-       (map(select(.status == "online" and (.busy | not))) | length)]
-    | @tsv' "$1"
-}

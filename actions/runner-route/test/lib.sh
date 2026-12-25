@@ -77,7 +77,7 @@ status() {
 # run_action [VAR=value ...]: runs the action as outside Actions (no masking, no step
 # summary, even when the tests themselves run in a workflow) with the fixture config and test token,
 # overridable by the arguments. Sets $rc, $log (stdout and stderr) and the outputs
-# $out_runner, $out_target.
+# $out_runner, $out_target, $out_group, $out_decision.
 run_action() {
   local output="$STUB_DIR/github-output"
   : >"$output"
@@ -85,10 +85,11 @@ run_action() {
   log="$(env \
     GITHUB_ACTIONS= GITHUB_STEP_SUMMARY= GITHUB_API_URL="$API" GITHUB_OUTPUT="$output" \
     GITHUB_REPOSITORY_OWNER="$OWNER" GITHUB_REPOSITORY="$REPO" \
-    INPUT_PROFILE=default INPUT_CONFIG="$FIXTURES/config.json" INPUT_TOKEN="$TOKEN" INPUT_OWNER="" INPUT_ORG="" \
+    INPUT_PROFILE=default INPUT_CONFIG="$FIXTURES/config.json" INPUT_TOKEN="$TOKEN" INPUT_OWNER="" INPUT_ORG="" INPUT_NEEDS="" \
     "$@" bash "$ACTION_SRC/route.sh" 2>&1)" || rc=$?
   out_runner="$(sed -n 's/^runner=//p' "$output")"
   out_target="$(sed -n 's/^target=//p' "$output")"
+  out_group="$(sed -n 's/^group=//p' "$output")"
   out_decision="$(sed -n 's/^decision=//p' "$output")"
 }
 
