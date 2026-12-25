@@ -43,7 +43,7 @@
     "publish/prepare/install-deps": {
       "executor": "nx:run-commands",
       "options": {
-        "commands": ["pnpm install"],
+        "commands": ["pnpm install --ignore-workspace"],
         "cwd": "libs/ng-ui/.tmp"
       }
     },
