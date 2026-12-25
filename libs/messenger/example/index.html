@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>A web worker called like a class</title>
+		<link rel="stylesheet" href="/src/style.css" />
+		<script type="module" src="/src/main.ts"></script>
+	</head>
+	<body>
+		<main>
+			<h1>A web worker called like a class</h1>
+			<p>The page calls methods. The worker answers them, once or as a stream.</p>
+
+			<form id="count">
+				<label>
+					Count the primes up to
+					<input name="limit" type="number" min="100" max="20000000" value="5000000" required />
+				</label>
+				<button>Count</button>
+			</form>
+			<progress id="progress" max="100" value="0" aria-label="Progress"></progress>
+			<output id="found">Press Count to start.</output>
+
+			<label>
+				Is this a prime?
+				<input id="candidate" type="number" min="0" value="97" />
+			</label>
+			<output id="verdict"></output>
+		</main>
+	</body>
+</html>

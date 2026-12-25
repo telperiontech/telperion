@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Web components in plain HTML</title>
+		<link rel="stylesheet" href="/src/style.css" />
+		<script type="module" src="/src/main.ts"></script>
+	</head>
+	<body>
+		<main>
+			<h1>Order a T-shirt</h1>
+			<p>The page opened <tp-date id="opened" format="relative"></tp-date>. No framework, only HTML elements.</p>
+
+			<form id="order">
+				<!-- A form field like any other: it has a name and a value, and FormData reads it. -->
+				<label>
+					Size
+					<tp-fan name="size" value="m">
+						<tp-option value="s">S</tp-option>
+						<tp-option value="m">M</tp-option>
+						<tp-option value="l">L</tp-option>
+						<tp-option value="xl">XL</tp-option>
+					</tp-fan>
+				</label>
+				<label>
+					Name on the back
+					<input name="print" value="Telperion" required />
+				</label>
+				<button>Review the order</button>
+			</form>
+
+			<!-- An accordion of native <details>: one stays open. -->
+			<tp-details-set min-open-items="1" max-open-items="1">
+				<details open>
+					<summary>Delivery</summary>
+					<p>Two to four working days.</p>
+				</details>
+				<details>
+					<summary>Returns</summary>
+					<p>Free within 30 days.</p>
+				</details>
+			</tp-details-set>
+
+			<p>Coupon: <tp-copy value="TELPERION10">TELPERION10</tp-copy></p>
+
+			<tp-dialog id="review" label="Review the order" closedby="any">
+				<form method="dialog">
+					<p id="summary"></p>
+					<button value="cancel">Back</button>
+					<button value="confirm">Order</button>
+				</form>
+			</tp-dialog>
+
+			<output id="status"></output>
+		</main>
+	</body>
+</html>

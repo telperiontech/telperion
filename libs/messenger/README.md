@@ -12,6 +12,8 @@ Javascript messaging library for cross-context communication
 
 **Documentation:** [open-source.telperion.tr/messenger](https://open-source.telperion.tr/messenger): guides with detailed diagrams and live demos, and the API reference.
 
+**Try it:** [open the example in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/messenger/example?file=src/main.ts): a web worker called like a class.
+
 ## Installation
 
 ```bash

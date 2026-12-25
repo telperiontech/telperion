@@ -8,6 +8,8 @@ A collection of Angular utilities and libraries
 
 **Documentation:** [open-source.telperion.tr/ng-pack](https://open-source.telperion.tr/ng-pack)
 
+**Try it:** [open the example in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/ng-pack/example?file=src/app/app.ts): `localStorage` and a live event stream as signals.
+
 ## Installation
 
 ```bash

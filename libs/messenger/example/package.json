@@ -1,0 +1,17 @@
+{
+	"name": "telperion-example-messenger-worker",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"start": "vite --port 10580",
+		"build": "tsc && vite build"
+	},
+	"dependencies": {
+		"@telperion/messenger": "^9.0.1",
+		"rxjs": "^7.8.1"
+	},
+	"devDependencies": {
+		"typescript": "~5.9.3",
+		"vite": "^7.3.8"
+	}
+}

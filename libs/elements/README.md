@@ -8,6 +8,8 @@ A collection of custom web components built with [Lit Elements](https://lit.dev/
 
 **Documentation:** [open-source.telperion.tr/elements](https://open-source.telperion.tr/elements)
 
+**Try it:** [open the example in StackBlitz](https://stackblitz.com/github/telperiontech/telperion/tree/main/libs/elements/example?file=index.html): a form, an accordion, a dialog and a live date in plain HTML.
+
 ## ✨ Features
 
 - 🌐 **Framework Independent**: Built as custom web elements, works with any framework (React, Vue, Angular, Vanilla JS)
