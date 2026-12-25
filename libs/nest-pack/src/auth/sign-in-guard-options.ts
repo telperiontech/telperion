@@ -22,7 +22,21 @@ export interface SignIn<Principal> {
    * not when the session was last used. A `Date` or milliseconds since the epoch.
    */
   authTime: Date | number;
+
+  /**
+   * When the session was issued, for {@link SignInGuardOptions.revokedBefore}: a `Date` or milliseconds since the
+   * epoch. A session that is renewed without a new sign-in has a later `issuedAt` than its `authTime`.
+   *
+   * @default `authTime`
+   */
+  issuedAt?: Date | number;
 }
+
+/**
+ * The time before which a principal's sessions are revoked, see {@link SignInGuardOptions.revokedBefore}:
+ * a `Date`, milliseconds since the epoch, or `null`/`undefined` when none is revoked
+ */
+export type SignInRevocation = Date | number | null | undefined;
 
 /**
  * How a sign-in guard answers a refusal: the message of Nest's own exception, or a function that
@@ -35,7 +49,7 @@ export type SignInGuardRefusal<Request> = string | ((request: Request) => HttpEx
  */
 export interface SignInGuardOptions<Principal, Request extends SignInGuardRequest = SignInGuardRequest, Deps extends unknown[] = unknown[]> {
   /**
-   * Providers handed to `resolve`, `allows` and `maxAge`, e.g. `[SessionsService, AccountsService, AppConfig]`
+   * Providers handed to `resolve`, `allows`, `revokedBefore` and `maxAge`, e.g. `[SessionsService, AccountsService, AppConfig]`
    *
    * @default []
    */
@@ -68,6 +82,16 @@ export interface SignInGuardOptions<Principal, Request extends SignInGuardReques
   allows?: (principal: Principal, request: Request, ...deps: Deps) => boolean | Promise<boolean>;
 
   /**
+   * When the principal's sessions were revoked, e.g. the "signed out at" of the account that a sign-out everywhere or
+   * an admin who removes the user sets: a sign-in issued before it (its `issuedAt`, else its `authTime`) answers 401,
+   * so a stateless (sealed cookie) session can be ended on the server before it expires. `null` or `undefined` when
+   * none is revoked.
+   *
+   * @default no session is revoked
+   */
+  revokedBefore?: (principal: Principal, request: Request, ...deps: Deps) => SignInRevocation | Promise<SignInRevocation>;
+
+  /**
    * A header every request but `GET`, `HEAD` and `OPTIONS` must carry (with any value), else 403.
    * A cross-site page can't send a custom header without a CORS preflight, so it protects cookie
    * sessions against CSRF. The client sends it with its writes, e.g. `x-admin: 1`.
@@ -77,7 +101,7 @@ export interface SignInGuardOptions<Principal, Request extends SignInGuardReques
   header?: string;
 
   /**
-   * The answer without a sign-in, or with one older than `maxAge`: **401**
+   * The answer without a sign-in, with one older than `maxAge`, or with a revoked one: **401**
    *
    * @default 'Unauthorized'
    */

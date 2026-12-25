@@ -49,6 +49,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `SignInGuardRefusal` *type* — How a sign-in guard answers a refusal: the message of Nest's own exception, or a function that builds the exception for the request, e.g. one with a `{ code }` body of the app's API
 - `SignInGuardRequest` *interface* — The parts of an HTTP request a sign-in guard reads itself: the method and the headers (for `header`)
 - `SignInGuardType` *interface* — The guard class {@link createSignInGuard } returns
+- `SignInRevocation` *type* — The time before which a principal's sessions are revoked, see {@link SignInGuardOptions.revokedBefore}: a `Date`, milliseconds since the epoch, or `null`/`undefined` when none is revoked
 
 ## `@telperion/nest-pack/bootstrap`
 
