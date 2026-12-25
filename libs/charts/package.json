@@ -34,7 +34,7 @@
   "dependencies": {
     "@lit-labs/signals": "*",
     "@telperion/dom-utils": "^3.2.0",
-    "@telperion/elements": "^9.17.0",
+    "@telperion/elements": "^9.17.0 || ^10.0.0",
     "@telperion/js-utils": "^4.24.0",
     "@telperion/lit-kit": "^1.0.0",
     "@telperion/messenger": "^9.0.0",
