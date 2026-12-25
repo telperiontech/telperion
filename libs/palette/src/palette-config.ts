@@ -38,7 +38,7 @@ export type ColorScheme = 'light' | 'dark';
 
 /** A pair of colours to check, text and its background, by token, and the contrast it needs */
 export interface ContrastPair {
-  /** The text (or icon, or border) colour */
+  /** The text (or icon, or border) colour; `auto` for the one computed from `background` (`text-auto`) */
   readonly text: string;
   /** The colour behind it */
   readonly background: string;

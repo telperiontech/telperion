@@ -22,12 +22,13 @@ import type { ColorScheme, ContrastPair, ContrastProblem, PaletteConfig, Palette
  * | `primary-300` | a shade: below 500 mixed with white, above it with black |
  * | `neutral`, `neutral-40` | white (0) to black (1000); `neutral` is 500 |
  * | `contrast` | black |
- * | `on-primary`, `on-neutral`, `on-contrast` | the readable text colour on it: black or white |
  * | `text` | a semantic colour of `schemes`: its light or its dark token |
  *
  * With `dark: 'swap-ends'` (the Sass `$dark: swap-ends`) white and black trade places in the dark scheme, so
  * every shade, `neutral` included, is computed from the swapped ends there: `color('neutral-40', 'dark')` is
- * near the black end. The base colours (500) and their `on-` colours stay.
+ * near the black end. The base colours (500) stay.
+ *
+ * `auto` as the text of a pair is the colour `text-auto` computes: the readable end on that background.
  *
  * * * *
  * Example usage:
@@ -59,6 +60,9 @@ export class ThemePalette {
   /** The light end of every scale when the config names none */
   static readonly DEFAULT_WHITE = '#ffffff';
 
+  /** The text of a pair whose colour the browser computes from its background */
+  static readonly AUTO = 'auto';
+
   /** The dark end of every scale, `#rrggbb` */
   readonly black: string;
 
@@ -88,26 +92,27 @@ export class ThemePalette {
 
   /**
    * The colour of a token as `#rrggbb`.
-   * @param token A token: `primary`, `primary-300`, `neutral-40`, `on-primary`, `black`, a semantic colour…
+   * @param token A token: `primary`, `primary-300`, `neutral-40`, `black`, a semantic colour…
    * @param scheme Which of a semantic colour's pair to read. Default `light`
    * @throws RangeError for a token the palette does not have
    */
   color(token: string, scheme: ColorScheme = 'light'): string {
     const pair = this.#schemes[token];
-    const [, on, name = '', shade] = /^(on-)?(.+?)(?:-(\d+))?$/.exec(token) ?? [];
-    const color = pair ? this.color(pair[scheme === 'light' ? 0 : 1], scheme) : this.#shade(name, shade === undefined ? 500 : Number(shade), token, scheme);
+    const [, name = '', shade] = /^(.+?)(?:-(\d+))?$/.exec(token) ?? [];
 
-    return on && !pair ? this.on(color) : color;
+    return pair ? this.color(pair[scheme === 'light' ? 0 : 1], scheme) : this.#shade(name, shade === undefined ? 500 : Number(shade), token, scheme);
   }
 
   /** The readable text colour on `color`: the palette's black or white, whichever contrasts more with it */
-  on(color: string): string {
+  readable(color: string): string {
     return contrastRatio(color, this.black) >= contrastRatio(color, this.white) ? this.black : this.white;
   }
 
-  /** The WCAG 2 contrast ratio of two tokens, in a scheme (default `light`) */
+  /** The WCAG 2 contrast ratio of two tokens, in a scheme (default `light`); `text` may be `auto`, the readable end on `background` */
   contrast(text: string, background: string, scheme: ColorScheme = 'light'): number {
-    return contrastRatio(this.color(text, scheme), this.color(background, scheme));
+    const behind = this.color(background, scheme);
+
+    return contrastRatio(text === ThemePalette.AUTO ? this.readable(behind) : this.color(text, scheme), behind);
   }
 
   /**

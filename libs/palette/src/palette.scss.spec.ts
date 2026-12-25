@@ -23,7 +23,7 @@ describe('the palette() mixin', () => {
 
   it('writes the same colours as ThemePalette, shade by shade', () => {
     const palette = new ThemePalette({ colors, black: '#111111', white: '#ffffff' });
-    const tokens = [...props.keys()].map(name => name.replace('--tp-color-', '')).filter(token => !/^(contrast|on-contrast)$/.test(token));
+    const tokens = [...props.keys()].filter(name => name.startsWith('--tp-color-')).map(name => name.replace('--tp-color-', '')).filter(token => token !== 'contrast');
 
     expect(tokens.length).toBeGreaterThan(290);
     expect(tokens.filter(token => hex(props.get(`--tp-color-${token}`) ?? '') !== palette.color(token))).toEqual([]);
@@ -36,15 +36,13 @@ describe('the palette() mixin', () => {
     expect(props.get('--tp-color-primary-500')).toBe('#1f5aa6');
   });
 
-  it('writes the readable text colour on each colour', () => {
-    expect(props.get('--tp-color-on-primary')).toBe('#ffffff');
-    expect(props.get('--tp-color-on-warning')).toBe('#111111');
-    expect(props.get('--tp-color-on-contrast')).toBe('var(--tp-color-white)');
+  it('names no text colours: they are computed from the colour behind the text', () => {
+    expect([...props.keys()].filter(name => name.includes('-on-'))).toEqual([]);
   });
 
   it('writes every --tp-color-* name @telperion/elements reads', () => {
     const contract = compile(`:root { @include palette.palette((${TP_COLOR_NAMES.map(name => `${name}: #808080`).join(', ')})); }`);
-    const names = ['black', 'white', 'contrast', 'on-contrast', 'neutral', 'on-neutral', ...TP_COLOR_NAMES.flatMap(name => [name, `on-${name}`])];
+    const names = ['black', 'white', 'contrast', 'neutral', ...TP_COLOR_NAMES];
 
     expect(names.filter(name => !contract.has(`--tp-color-${name}`))).toEqual([]);
   });
@@ -64,6 +62,15 @@ describe('the palette() mixin', () => {
     expect(runtime.get('--tp-color-neutral-250')).toBe('color-mix(in oklab, var(--tp-color-black) 25%, var(--tp-color-white))');
   });
 
+  it('writes the ends for @telperion/elements with the default prefix only', () => {
+    expect(Number(props.get('--tp-contrast-white-y'))).toBeCloseTo(1, 5);
+    expect(compile(`:root { @include palette.palette((brand: #336699), $prefix: 'color'); }`).has('--tp-contrast-threshold')).toBe(false);
+  });
+
+  it('writes pure ends by default: the threshold where black and white contrast equally', () => {
+    expect(Number(compile(`:root { @include palette.contrast-ends; }`).get('--tp-contrast-threshold'))).toBeCloseTo(0.17913, 5);
+  });
+
   describe('with $dark: swap-ends', () => {
     const swapped = compile(`:root { @include palette.palette((primary: #1f5aa6), $black: #1a1a1a, $mode: runtime, $step: 250, $dark: swap-ends); }`);
 
@@ -78,9 +85,8 @@ describe('the palette() mixin', () => {
       expect(swapped.get('--tp-color-contrast')).toBe('var(--tp-color-black)');
     });
 
-    it('keeps the base colours and their on- colours', () => {
+    it('keeps the base colours', () => {
       expect(swapped.get('--tp-color-primary')).toBe('#1f5aa6');
-      expect(swapped.get('--tp-color-on-primary')).toBe('#ffffff');
     });
 
     it('flips to the colours ThemePalette computes for the dark scheme: those of the swapped ends', () => {

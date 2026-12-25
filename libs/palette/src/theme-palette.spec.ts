@@ -26,10 +26,12 @@ describe('ThemePalette', () => {
   });
 
   it('picks the readable text colour on each colour', () => {
-    expect(palette.color('on-primary')).toBe('#ffffff');
-    expect(palette.color('on-warning')).toBe('#111111');
-    expect(palette.color('on-contrast')).toBe('#ffffff');
-    expect(palette.color('on-primary-100')).toBe('#111111');
+    expect(palette.readable(palette.color('primary'))).toBe('#ffffff');
+    expect(palette.readable(palette.color('warning'))).toBe('#111111');
+    expect(palette.readable(palette.color('contrast'))).toBe('#ffffff');
+    expect(palette.readable(palette.color('primary-100'))).toBe('#111111');
+    expect(palette.contrast('auto', 'primary')).toBe(palette.contrast('white', 'primary'));
+    expect(palette.contrast('auto', 'primary-100')).toBe(palette.contrast('black', 'primary-100'));
   });
 
   it('reads a semantic colour in light and in dark', () => {
@@ -69,10 +71,11 @@ describe('ThemePalette', () => {
       expect(swapped.color('primary-300', 'dark')).toBe(new ThemePalette({ colors: { primary: '#1f5aa6' }, black: '#ffffff', white: '#1a1a1a' }).color('primary-300'));
     });
 
-    it('keeps the base colours and their on- colours', () => {
+    it('keeps the base colours, and picks the text on each colour as it is in the scheme', () => {
       expect(swapped.color('primary', 'dark')).toBe('#1f5aa6');
-      expect(swapped.color('on-primary', 'dark')).toBe('#ffffff');
-      expect(swapped.color('on-contrast', 'dark')).toBe('#1a1a1a');
+      expect(swapped.readable(swapped.color('primary', 'dark'))).toBe('#ffffff');
+      expect(swapped.contrast('auto', 'contrast', 'dark')).toBe(swapped.contrast('white', 'contrast', 'dark'));
+      expect(swapped.contrast('auto', 'primary-100', 'dark')).toBe(swapped.contrast('black', 'primary-100', 'dark'));
     });
 
     it('checks a pair with each scheme\'s own shades', () => {
