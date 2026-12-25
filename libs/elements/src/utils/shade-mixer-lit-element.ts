@@ -1,4 +1,4 @@
-import { css, LitElement } from "lit";
+import { css, type CSSResult, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 import { minMax } from "@telperion/js-utils/math/min-max";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
@@ -70,6 +70,15 @@ export class ShadeMixerLitElement extends LitElement {
   })();
 
   /**
+   * The text color on `background`, a CSS color: the palette's white where that contrasts more,
+   * else its black. See {@link shadedElementStyles} for how it is computed.
+   */
+  static contrastOf = (background: CSSResult): CSSResult => css`color(from ${background} xyz-d65
+      calc(var(--tp-contrast-black-x, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-x, 0.95046) - var(--tp-contrast-black-x, 0)))
+      calc(var(--tp-contrast-black-y, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-y, 1) - var(--tp-contrast-black-y, 0)))
+      calc(var(--tp-contrast-black-z, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-z, 1.08906) - var(--tp-contrast-black-z, 0))))`;
+
+  /**
    * The color math. It works in every supported engine (Safari 17, Chrome 119, Firefox 128).
    *
    * - Shade: `--tp-shade` (written on the host by {@link willUpdate}); `attr(shade type(<number>))`
@@ -90,10 +99,7 @@ export class ShadeMixerLitElement extends LitElement {
     --tp-shade-mixer-color: var(--tp-color-white);
     --tp-shade-mixer-percent: 100%;
     --tp-calc-element-color: color-mix(in oklab, var(--tp-element-color) var(--tp-shade-mixer-percent), var(--tp-shade-mixer-color) calc(100% - var(--tp-shade-mixer-percent)));
-    --tp-calc-contrast-color: color(from var(--tp-calc-element-color) xyz-d65
-      calc(var(--tp-contrast-black-x, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-x, 0.95046) - var(--tp-contrast-black-x, 0)))
-      calc(var(--tp-contrast-black-y, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-y, 1) - var(--tp-contrast-black-y, 0)))
-      calc(var(--tp-contrast-black-z, 0) + clamp(0, (var(--tp-contrast-threshold, 0.17913) - y) * 100000, 1) * (var(--tp-contrast-white-z, 1.08906) - var(--tp-contrast-black-z, 0))));
+    --tp-calc-contrast-color: ${ShadeMixerLitElement.contrastOf(css`var(--tp-calc-element-color)`)};
 
     @supports (width: attr(x type(<length>))) {
       --tp-shade-attr: attr(shade type(<number>), 500);

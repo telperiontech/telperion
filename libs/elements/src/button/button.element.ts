@@ -131,7 +131,7 @@ declare global {
  * @attr {"none" | "black" | "white"} [mixer="none"] - Auto-derived from `shade` (read-only output).
  *
  * @cssprop --tp-button-color - Resolved background/text color (defaults to the calculated palette color).
- * @cssprop --tp-button-contrast-color - Resolved contrast color used for `solid` text.
+ * @cssprop --tp-button-contrast-color - Text color of `solid`: black or white, computed from `--tp-button-color`.
  * @cssprop --tp-button-active-mixer-color - Color blended into `--tp-button-color` to compute the hover/active color. Defaults to `transparent` for `outline` / `ghost` (subtle tint), to `CanvasText` for `text` (away from the page) and, for `solid`, to the inverse of `--tp-button-contrast-color` (away from its text: darker under white text, lighter under black text). A `solid` button with `color="contrast"` is at the end of the scale already and mixes `--tp-button-contrast-color` itself.
  * @cssprop --tp-button-active-mixer-percentage - Amount of `--tp-button-color` retained when blending against the mixer color. Defaults to `10%` for `outline` / `ghost` and `80%` for `solid` / `text`. Lower values produce a stronger hover effect.
  * @cssprop --tp-button-disabled-mixer-color - Color a disabled button fades into. Defaults to `Canvas`, the page color of the used `color-scheme`.
@@ -171,7 +171,7 @@ export class ButtonElement extends ShadeMixerLitElement {
         tp-button {
           ${ShadeMixerLitElement.shadedElementStyles}
           --tp-button-color: var(--tp-calc-element-color);
-          --tp-button-contrast-color: var(--tp-calc-contrast-color);
+          --tp-button-contrast-color: ${ShadeMixerLitElement.contrastOf(css`var(--tp-button-color)`)};
           --tp-button-active-mixer-color: transparent;
           --tp-button-active-mixer-percentage: 10%;
           --tp-button-active-color: color-mix(in oklab, var(--tp-button-color) var(--tp-button-active-mixer-percentage), var(--tp-button-active-mixer-color) calc(100% - var(--tp-button-active-mixer-percentage)));
