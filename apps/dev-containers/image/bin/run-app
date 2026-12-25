@@ -1,6 +1,7 @@
 #!/bin/sh
 # Starts a script of the app (run-app <script>), but not before the firewall of its network stands, however the
 # containers were started (the CLI, Docker Desktop, docker start).
+# The services the app uses answer on its localhost meanwhile (forward-ports).
 tries=0
 until ip link show lo | grep -q 'alias confined'; do
 	tries=$((tries + 1))
@@ -11,4 +12,5 @@ until ip link show lo | grep -q 'alias confined'; do
 	sleep 0.1
 done
 mkdir -p "$HOME"
+forward-ports &
 exec pnpm run "$@"

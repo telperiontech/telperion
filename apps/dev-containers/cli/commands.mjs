@@ -2,13 +2,16 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { appNetwork, composeDefinition, serialize } from './compose.mjs';
+import { placeholdersOf, readIdentity } from './addresses.mjs';
+import { composeDefinition, serialize } from './compose.mjs';
 import { installDependencies } from './dependencies.mjs';
-import { docker, ensure, labelFilters, LABELS, quiet, words } from './docker.mjs';
+import { docker, ensureNetworks, labelFilters, LABELS, quiet, words } from './docker.mjs';
+import { writeEnvFiles } from './env-files.mjs';
 import { DevError } from './errors.mjs';
 import { exportBuilds } from './export.mjs';
 import { assertExportTarget } from './export-files.mjs';
 import { forwardChanges } from './forward-changes.mjs';
+import { infraCommands } from './infra-commands.mjs';
 import { sourcePaths } from './workspace.mjs';
 
 function appOf(config, name) {
@@ -35,9 +38,6 @@ async function assertNotRunningElsewhere({ root, config }, app) {
 		throw new DevError(`${app.name} is running from another checkout (${checkout}, ${path}), on the same ports. Stop it there first: the "stop ${app.name}" command in that folder.`);
 	}
 }
-
-/** The networks shared by all checkouts: they outlive the infrastructure, so stopped app containers can start again */
-const ensureNetworks = (config, apps) => Promise.all(apps.map((app) => ensure('network', appNetwork(config.name, app), config.name)));
 
 /** Attaches this terminal to the container's (output, keys, Ctrl+C) until its script ends */
 function attach(container) {
@@ -97,13 +97,19 @@ export const commands = {
 		}
 	},
 
-	async infra({ root, image, config }) {
-		if (!config.infrastructure) {
-			throw new DevError('dev-containers.json names no "infrastructure" file');
+	...infraCommands,
+
+	async env({ root, config }) {
+		if (!config.envTemplates.length) {
+			throw new DevError('dev-containers.json names no "envTemplates"');
 		}
-		await ensureNetworks(config, Object.keys(config.apps));
-		// The file can use the image for a firewall of its own (README.md)
-		await docker(['compose', '--project-name', config.name, '-f', join(root, config.infrastructure), 'up', '-d', '--remove-orphans'], { env: { DEV_CONTAINERS_IMAGE: image } });
+		const identity = readIdentity(root, config);
+		console.log(`Addresses: ${identity ? `https://${identity.base}` : 'localhost'}`);
+		writeEnvFiles(root, config.envTemplates, placeholdersOf(config, identity)).forEach(({ path, unset, kept }) => {
+			console.log(`Wrote ${path}`);
+			[['still to fill in', unset], ['kept, though not in the template', kept]].filter(([, keys]) => keys.length)
+				.forEach(([what, keys]) => console.log(`  ${what}: ${keys.join(', ')}`));
+		});
 	},
 
 	async stop(context, ...names) {

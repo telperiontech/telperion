@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// Makes the project's services answer on this container's localhost, at the ports they have on the developer's machine, so an
+// address means the same in both places. An OIDC issuer, for one, must be the same for the browser and the server.
+//
+//   FORWARD_PORTS   JSON list of { "port": 4013, "host": "accounts", "to": 8080 }
+
+import { connect, createServer } from 'node:net';
+
+JSON.parse(process.env.FORWARD_PORTS ?? '[]').forEach(({ port, host, to }) => createServer((client) => {
+	const service = connect(to, host);
+	client.pipe(service).pipe(client);
+	client.on('error', () => service.destroy());
+	service.on('error', () => client.destroy());
+}).on('error', (error) => console.error(`localhost:${port} does not lead to ${host}: ${error.message}`)).listen(port, '127.0.0.1'));

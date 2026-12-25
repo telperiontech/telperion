@@ -68,6 +68,7 @@ describe('development containers', { concurrency: true }, () => [{ linker: 'isol
 			.catch((error) => { throw new Error(`${error.message}\n${output.web}\n${output.builder}`); });
 	});
 	after(async () => {
+		await cli('infra', 'reset').catch(() => {});
 		await cli('recreate').catch(() => {});
 		const volumes = (await docker('volume', 'ls', '--quiet', '--filter', `name=^${name}-`)).split('\n').filter(Boolean);
 		await docker('volume', 'rm', ...volumes);
@@ -128,6 +129,39 @@ describe('development containers', { concurrency: true }, () => [{ linker: 'isol
 		const neighbour = (to) => docker('run', '--rm', '--network', `${name}-app-web`, image, 'node', '-e', CONNECT, 'web', String(to));
 		assert.equal(await neighbour(3000), 'open');
 		assert.notEqual(await neighbour(9229), 'open');
+	});
+	test('a service has the same address in the container of an app that uses it as on the host', async () => {
+		await cli('infra');
+		const url = `http://localhost:${port + 2}/`;
+		await until('the service', async () => (await fetch(url)).ok, 30);
+		assert.match(await docker('exec', container('builder'), 'node', '-e', 'fetch(process.argv[1]).then((r) => r.text()).then(console.log)', url), new RegExp(`"host":"localhost:${port + 2}"`));
+		assert.notEqual(await connect('web', 'localhost', port + 2), 'open');
+		assert.equal(await docker('port', `${name}-echo-net-1`), `8080/tcp -> 127.0.0.1:${port + 2}`);
+	});
+	test('the tunnel makes a service public, and stops', async () => {
+		assert.equal(await cli('tunnel'), 'echo: https://echo.pc.alice.dev.example.com');
+		const visit = () => docker('exec', `${name}-frps-1`, 'wget', '-qO-', '--header', 'Host: echo.pc.alice.dev.example.com', 'http://127.0.0.1:8080/');
+		await until('the tunnel', visit, 30);
+		assert.match(await visit(), /"host":"echo\.pc\.alice\.dev\.example\.com".*"x-forwarded-proto":"https"/);
+		await cli('tunnel', 'stop');
+		await assert.rejects(visit());
+	});
+	test('env writes the addresses of the tunnel, or of localhost without a dev.env', async () => {
+		const path = join(root, 'apps/builder/.env');
+		await cli('env');
+		const [, secret] = /^ECHO_URL=https:\/\/echo\.pc\.alice\.dev\.example\.com\nWEB_URL=http:\/\/localhost:\d+\nSECRET=(.{43})\n$/.exec(readFileSync(path, 'utf8'));
+		renameSync(join(root, 'dev.env'), join(root, 'dev.env.secret'));
+		assert.ok(!(await cli('env')).includes(secret));
+		assert.equal(readFileSync(path, 'utf8'), `ECHO_URL=http://localhost:${port + 2}\nWEB_URL=http://localhost:${port}\nSECRET=${secret}\n`);
+	});
+	test('infra stop keeps the data, reset deletes it; the apps run on', async () => {
+		const left = async (kind) => (await docker(kind, 'ls', '--quiet', '--filter', `label=com.docker.compose.project=${name}`));
+		await cli('infra', 'stop');
+		assert.equal(await left('container'), '');
+		assert.equal(await left('volume'), `${name}_data`);
+		await cli('infra', 'reset');
+		assert.equal(await left('volume'), '');
+		assert.equal(await page(), 'hello');
 	});
 	test('a build is copied to the host, and one with a link is refused whole', async () => {
 		writeFileSync(join(root, 'apps/builder/src/index.html'), 'two');
