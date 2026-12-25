@@ -96,6 +96,32 @@ describe("<tp-button> disabled and hover colors", () => {
     expect(getComputedStyle(el).color).toBe("rgb(1, 2, 3)");
   });
 
+  describe("text of a solid button with its own --tp-button-color", () => {
+    it.each([
+      ["#1f5aa6", "white"],
+      ["#ffe27a", "black"],
+    ])("computes it from %s, not from the palette color", async (color, text) => {
+      for (const palette of ["#000", "#fff"]) {
+        const el = await setup(`<tp-button style="--tp-color-contrast: ${palette}; --tp-button-color: ${color}">Save</tp-button>`);
+
+        expect(rgb(resolveVar(el, "--tp-button-contrast-color"))).toEqual(rgb(text));
+      }
+    });
+
+    it("hovers away from that text", async () => {
+      const el = await setup(`<tp-button color="warning" style="--tp-button-color: #1f5aa6">Save</tp-button>`);
+      const textColor = resolveVar(el, "--tp-button-contrast-color");
+
+      expect(contrast(resolveVar(el, "--tp-button-active-color"), textColor)).toBeGreaterThan(contrast(resolve("#1f5aa6"), textColor));
+    });
+
+    it("leaves a text color of the page's own alone", async () => {
+      const el = await setup(`<tp-button style="--tp-button-color: #1f5aa6; --tp-button-contrast-color: rgb(1 2 3)">Save</tp-button>`);
+
+      expect(rgb(resolveVar(el, "--tp-button-contrast-color"))).toEqual([1, 2, 3]);
+    });
+  });
+
   describe("hover", () => {
     /** The ends of a palette whose dark theme swaps them, as `@telperion/palette` with `$dark: swap-ends`. */
     const SWAPPED_ENDS = "--tp-color-black: light-dark(#1a1a1a, #fff); --tp-color-white: light-dark(#fff, #1a1a1a)";
