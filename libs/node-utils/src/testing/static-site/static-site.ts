@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 
 /**
  * A built static site (e.g. the `browser` folder of a prerendered Angular app) served on a free port of
@@ -18,6 +18,15 @@ import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
  * await page.goto(site.url('/pricing')); // dist/apps/site/browser/pricing/index.html
  * expect((await fetch(site.url('/missing'))).status).toBe(404); // 404/index.html
  * await site.close();
+ * ```
+ *
+ * `headers` adds response headers, fixed ones or by the requested path, e.g. the Content-Security-Policy the real
+ * server sends:
+ *
+ * ```typescript
+ * const site = await StaticSite.serve('dist/apps/site/browser', {
+ *   headers: path => ({ 'content-security-policy': path === '/checkout' ? checkoutPolicy : defaultPolicy }),
+ * });
  * ```
  *
  * Files are read on every request, so a rebuild needs no restart. Every method is answered alike; paths outside the
@@ -53,12 +62,12 @@ export class StaticSite {
   /**
    * The answer when there is no 404 page
    */
-  static readonly #NOT_FOUND: StaticSite.Answer = { status: 404, type: 'text/plain; charset=utf-8', body: Buffer.from('Not Found') };
+  static readonly #NOT_FOUND: StaticSite.Answer = { status: 404, type: 'text/plain; charset=utf-8', headers: new Headers(), body: Buffer.from('Not Found') };
 
   /**
    * The answer to a path that is not valid percent-encoding
    */
-  static readonly #BAD_REQUEST: StaticSite.Answer = { status: 400, type: 'text/plain; charset=utf-8', body: Buffer.from('Bad Request') };
+  static readonly #BAD_REQUEST: StaticSite.Answer = { status: 400, type: 'text/plain; charset=utf-8', headers: new Headers(), body: Buffer.from('Bad Request') };
 
   /**
    * Where the site is served, e.g. `http://127.0.0.1:53124`
@@ -82,13 +91,20 @@ export class StaticSite {
    * Serves a folder on a free port of `127.0.0.1`
    *
    * @param root The built site, e.g. `dist/apps/site/browser`
-   * @param options The 404 page and extra content types
+   * @param options The 404 page, extra content types and response headers
    */
-  static serve(root: string, { notFound = '404/index.html', types = {} }: StaticSite.Options = {}): Promise<StaticSite> {
+  static serve(root: string, { notFound = '404/index.html', types = {}, headers = {} }: StaticSite.Options = {}): Promise<StaticSite> {
     const dir = resolve(root);
-    const settings = { root: dir, notFound: join(dir, notFound), types: { ...StaticSite.#TYPES, ...types } };
+    const settings = {
+      root: dir,
+      notFound: join(dir, notFound),
+      types: { ...StaticSite.#TYPES, ...types },
+      headers: typeof headers === 'function' ? headers : () => headers,
+    };
     const server = createServer((request: IncomingMessage, response: ServerResponse) =>
-      StaticSite.#answer(settings, request.url ?? '/').then(({ status, type, body }) => response.writeHead(status, { 'content-type': type, 'content-length': body.length }).end(body)),
+      StaticSite.#answer(settings, request.url ?? '/').then(({ status, type, headers, body }) =>
+        response.setHeader('content-type', type).setHeaders(headers).setHeader('content-length', body.length).writeHead(status).end(body),
+      ),
     ).listen(0, '127.0.0.1');
 
     return once(server, 'listening').then(() => new StaticSite(server, dir));
@@ -116,25 +132,48 @@ export class StaticSite {
   }
 
   /**
-   * The answer to a request URL: its path decoded, then the first of its file, its `index.html` and the 404 page
-   * that exists inside the root, else a plain 404
+   * The answer to a request URL: what its path finds, with the headers of that path; 400 when the path cannot be
+   * decoded, 500 with the message when `headers` throws or returns an invalid header
    */
-  static #answer({ root, notFound, types }: StaticSite.Settings, url: string): Promise<StaticSite.Answer> {
-    return Promise.resolve(new URL(url, 'http://localhost').pathname)
-      .then(decodeURIComponent)
+  static #answer(settings: StaticSite.Settings, url: string): Promise<StaticSite.Answer> {
+    return Promise.resolve(url)
+      .then(StaticSite.#path)
       .then(
-        path => {
-          const file = join(root, path);
-          const candidates = [
-            { status: 200, file },
-            { status: 200, file: join(file, 'index.html') },
-            { status: 404, file: notFound },
-          ].filter(candidate => StaticSite.#inside(root, candidate.file));
-
-          return Promise.all(candidates.map(candidate => StaticSite.#read(candidate, types))).then(answers => answers.find(answer => answer !== undefined) ?? StaticSite.#NOT_FOUND);
-        },
+        path =>
+          StaticSite.#find(settings, path)
+            .then(answer => ({ ...answer, headers: new Headers(settings.headers(path)) }))
+            .catch(StaticSite.#failed),
         () => StaticSite.#BAD_REQUEST,
       );
+  }
+
+  /**
+   * The answer when `headers` fails: its error as text
+   */
+  static #failed(error: unknown): StaticSite.Answer {
+    return { status: 500, type: 'text/plain; charset=utf-8', headers: new Headers(), body: Buffer.from(String(error)) };
+  }
+
+  /**
+   * The path of a request URL as nginx's `$uri` starts out: without the query, decoded, `..` and repeated slashes
+   * resolved. Throws when it is not valid percent-encoding
+   */
+  static #path(url: string): string {
+    return posix.normalize(decodeURIComponent(new URL(url.replace(/^\/+/, '/'), 'http://localhost').pathname));
+  }
+
+  /**
+   * The first of a path's file, its `index.html` and the 404 page that exists inside the root, else a plain 404
+   */
+  static #find({ root, notFound, types }: StaticSite.Settings, path: string): Promise<StaticSite.Answer> {
+    const file = join(root, path);
+    const candidates = [
+      { status: 200, file },
+      { status: 200, file: join(file, 'index.html') },
+      { status: 404, file: notFound },
+    ].filter(candidate => StaticSite.#inside(root, candidate.file));
+
+    return Promise.all(candidates.map(candidate => StaticSite.#read(candidate, types))).then(answers => answers.find(answer => answer !== undefined) ?? StaticSite.#NOT_FOUND);
   }
 
   /**
@@ -142,7 +181,7 @@ export class StaticSite {
    */
   static #read({ status, file }: { status: number; file: string }, types: Readonly<Record<string, string>>): Promise<StaticSite.Answer | undefined> {
     return readFile(file).then(
-      body => ({ status, type: types[extname(file).toLowerCase()] ?? 'application/octet-stream', body }),
+      body => ({ status, type: types[extname(file).toLowerCase()] ?? 'application/octet-stream', headers: new Headers(), body }),
       () => undefined,
     );
   }
@@ -160,6 +199,11 @@ export class StaticSite {
 // eslint-disable-next-line @typescript-eslint/no-namespace -- the site's types belong to StaticSite
 export namespace StaticSite {
   /**
+   * Response headers by name, in any case
+   */
+  export type HeaderMap = Readonly<Record<string, string>>;
+
+  /**
    * Options of {@link StaticSite.serve}
    */
   export interface Options {
@@ -175,6 +219,14 @@ export namespace StaticSite {
      * e.g. `{ '.md': 'text/markdown' }`
      */
     readonly types?: Readonly<Record<string, string>>;
+
+    /**
+     * Response headers, fixed or by the requested path: decoded, without the query, `..` and repeated slashes
+     * resolved, a trailing slash kept (`/pricing`, not the `/pricing/index.html` it finds). The 404 page gets the
+     * headers of the path that was asked for. They may override `content-type`, not `content-length`. When the
+     * function throws, the answer is a 500 with the message
+     */
+    readonly headers?: HeaderMap | ((path: string) => HeaderMap);
   }
 
   /**
@@ -187,6 +239,8 @@ export namespace StaticSite {
     readonly notFound: string;
     /** Content types by extension */
     readonly types: Readonly<Record<string, string>>;
+    /** The response headers of a path */
+    readonly headers: (path: string) => HeaderMap;
   }
 
   /**
@@ -195,6 +249,8 @@ export namespace StaticSite {
   export interface Answer {
     readonly status: number;
     readonly type: string;
+    /** The headers of `Options.headers`, which win over `type` */
+    readonly headers: Headers;
     readonly body: Buffer;
   }
 }

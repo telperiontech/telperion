@@ -84,6 +84,68 @@ describe('StaticSite', () => {
     await other.close();
   });
 
+  describe('headers', () => {
+    const serving = async <T>(headers: StaticSite.Options['headers'], use: (other: StaticSite) => Promise<T>) => {
+      const other = await StaticSite.serve(root, { headers });
+
+      return use(other).finally(() => other.close());
+    };
+    const echo = (path: string) => ({ 'x-path': encodeURI(path) });
+
+    it('should send fixed headers with every answer, the 404 page included', () =>
+      serving({ 'X-Frame-Options': 'DENY' }, async other => {
+        const answers = await Promise.all(['/', '/main.js', '/missing'].map(path => fetch(other.url(path))));
+
+        expect(answers.map(({ status, headers }) => [status, headers.get('x-frame-options')])).toEqual([[200, 'DENY'], [200, 'DENY'], [404, 'DENY']]);
+      }));
+
+    it.each([
+      ['/', '/'],
+      ['/pricing', '/pricing'],
+      ['/pricing/?ref=a', '/pricing/'],
+      ['/pricing/index.html', '/pricing/index.html'],
+      ['/a%20file.txt', '/a%20file.txt'],
+      ['/missing', '/missing'],
+      ['/docs/..%2Fpricing', '/pricing'],
+      ['/docs//x', '/docs/x'],
+    ])('should ask for the headers of %s with the path %s', (url, path) =>
+      serving(echo, async other => expect((await fetch(other.origin + url)).headers.get('x-path')).toBe(path)));
+
+    it('should read a path that starts with two slashes as one', () =>
+      serving(echo, async other => {
+        const answer = await fetch(`${other.origin}//pricing`);
+
+        expect(answer.headers.get('x-path')).toBe('/pricing');
+        expect(await answer.text()).toBe('<h1>Pricing</h1>');
+      }));
+
+    it('should let them override content-type in any case, but not content-length', () =>
+      serving({ 'Content-Type': 'text/x-custom', 'Content-Length': '3' }, async other => {
+        const answer = await fetch(other.url('/main.js'));
+
+        expect(answer.headers.get('content-type')).toBe('text/x-custom');
+        expect(await answer.text()).toBe('console.log(1);');
+      }));
+
+    it('should answer 400 without asking for headers', () =>
+      serving(echo, async other => {
+        const answer = await fetch(`${other.origin}/%E0%A4%A`);
+
+        expect(answer.status).toBe(400);
+        expect(answer.headers.has('x-path')).toBe(false);
+      }));
+
+    it('should answer 500 with the message when the function throws or a header is invalid', async () => {
+      await serving(() => { throw new Error('no policy'); }, async other => {
+        const answer = await fetch(other.url('/'));
+
+        expect(answer.status).toBe(500);
+        expect(await answer.text()).toBe('Error: no policy');
+      });
+      await serving({ 'not a name': 'x' }, async other => expect((await fetch(other.url('/'))).status).toBe(500));
+    });
+  });
+
   it('should answer a plain 404 without a 404 page', async () => {
     await rm(join(root, '404'), { recursive: true });
 

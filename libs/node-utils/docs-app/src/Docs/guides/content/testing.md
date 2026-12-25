@@ -173,7 +173,16 @@ expect((await fetch(site.url('/missing'))).status).toBe(404); // 404/index.html
 await site.close();
 ```
 
-- `StaticSite.serve(root, { notFound = '404/index.html', types? })`: starts on a free port of `127.0.0.1`. `notFound` is relative to the root; without that file, a plain `Not Found`. `types` adds or overrides content types by extension (`{ '.md': 'text/markdown' }`)
+`headers` sends the response headers the real server would, e.g. a Content-Security-Policy that differs by path:
+
+```typescript
+const site = await StaticSite.serve('dist/apps/site/browser', {
+  headers: path => ({ 'content-security-policy': path === '/checkout' ? checkoutPolicy : defaultPolicy }),
+});
+```
+
+- `StaticSite.serve(root, { notFound = '404/index.html', types?, headers? })`: starts on a free port of `127.0.0.1`. `notFound` is relative to the root; without that file, a plain `Not Found`. `types` adds or overrides content types by extension (`{ '.md': 'text/markdown' }`)
+- `headers`: response headers by name, or a function that returns them for a path. The function gets the requested path: decoded, without the query, `..` and repeated slashes resolved, a trailing slash kept (`/pricing`, not the `/pricing/index.html` it finds; nginx's `$uri` is the found file by then). The 404 page gets the headers of the path that was asked for, a 400 gets none. They may override `content-type`, not `content-length`. When the function throws, the answer is a 500 with the message
 - `origin` (`http://127.0.0.1:<port>`), `root` (the served folder, absolute) and `url(path = '/')`, the absolute URL of a path
 - `close()`: closes the connections and the port
 
