@@ -12,6 +12,8 @@ type History interface {
 	Record(ctx context.Context, c Change) error
 	// Extend confirms every current state until at.
 	Extend(ctx context.Context, at time.Time) error
+	// Remember keeps the machines' last reports.
+	Remember(ctx context.Context, last map[string]Last) error
 }
 
 // Recorder writes changes to the history on its own goroutine, so a slow disk
@@ -19,6 +21,8 @@ type History interface {
 type Recorder struct {
 	History History
 	Log     *slog.Logger
+	// Last are the reports to remember (Registry.Last); nil: none.
+	Last    func() map[string]Last
 	changes chan Change
 }
 
@@ -36,7 +40,8 @@ func (r *Recorder) Add(c Change) {
 	}
 }
 
-// extendEvery bounds how much history a crash loses.
+// extendEvery bounds how much history a crash loses, and how much older than
+// it was a last report can look after it.
 const extendEvery = time.Minute
 
 // Run writes changes until ctx ends, then the queued ones, and confirms the
@@ -81,5 +86,11 @@ func (r *Recorder) record(ctx context.Context, c Change) {
 func (r *Recorder) extend(ctx context.Context) {
 	if err := r.History.Extend(context.WithoutCancel(ctx), time.Now()); err != nil {
 		r.Log.Error("machine history not extended", "err", err)
+	}
+	if r.Last == nil {
+		return
+	}
+	if err := r.History.Remember(context.WithoutCancel(ctx), r.Last()); err != nil {
+		r.Log.Error("last reports not kept", "err", err)
 	}
 }

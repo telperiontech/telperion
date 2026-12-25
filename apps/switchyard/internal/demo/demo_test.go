@@ -41,8 +41,8 @@ func TestJobsFitTheMachines(t *testing.T) {
 			}
 		}
 	}
-	if n := len(d.Board.Now().Queued); n != 5 {
-		t.Errorf("%d jobs wait, want 5", n)
+	if n := len(d.Board.Now().Queued); n != 6 {
+		t.Errorf("%d jobs wait, want 6", n)
 	}
 	page, total, err := st.History(ctx, store.HistoryQuery{Place: func(match.Job) bool { return true }, Limit: 10})
 	if err != nil || len(page) != 10 || total < 3000 {

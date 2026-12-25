@@ -27,6 +27,8 @@ type Report struct {
 	Busy     int    `json:"busy"`
 	Capacity int    `json:"capacity"`
 	Version  string `json:"version"`
+	// Groups are what the machine offers; nil when its agent does not say.
+	Groups []Group `json:"groups,omitempty"`
 }
 
 // maxSlots and maxVersion bound what a report may claim.
@@ -50,6 +52,7 @@ func (r Report) Validate() error {
 	if len(r.Version) > maxVersion {
 		errs = append(errs, fmt.Errorf("version: at most %d bytes", maxVersion))
 	}
+	errs = append(errs, ValidateGroups(r.Groups))
 	return errors.Join(errs...)
 }
 
@@ -81,14 +84,15 @@ type View struct {
 	Busy     int    `json:"busy"`
 	Capacity int    `json:"capacity"`
 	Version  string `json:"version,omitempty"`
+	// Groups are what it offers, or last offered when it is not online: then
+	// nothing about them is busy or ready.
+	Groups []GroupView `json:"groups,omitempty"`
 }
 
-// Status is the JSON runner-route reads; the only contract between the two.
-type Status struct {
-	Time     int64 `json:"time"` // when the server received the report, unix seconds
-	Power    Power `json:"power"`
-	Busy     int   `json:"busy"`
-	Capacity int   `json:"capacity"`
+// Last is a machine's last report, which outlives the server.
+type Last struct {
+	Report   Report
+	Received time.Time
 }
 
 // State is the part of a machine the history keeps.

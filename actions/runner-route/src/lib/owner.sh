@@ -4,8 +4,8 @@
 # billing report). Resolved once into a scope, so the rest of the action runs one path.
 
 # Prints the scope of owner $2 (for a user: of repository $3) as a JSON object:
-#   {kind, owner, name (for messages: the org, or the repository), description, runners_url, usage_url, public_repos_url, billing_hint}
-# where the URLs have no query string beyond the fixed filters (the callers add paging and
+#   {kind, owner, repo, scopes, name (for messages: the org, or the repository), description, runners_url, usage_url, public_repos_url, billing_hint}
+# where scopes are the owner and the repository in lower case (what a group may serve), and the URLs have no query string beyond the fixed filters (the callers add paging and
 # the month). The owner's type comes from GET /users/{owner}. An unknown owner or a
 # rejected token fails the action; any other failure (network, 5xx, bad JSON) is logged
 # and the owner is taken as an organization, as before v1.2.0. $1 API URL, $4 auth header
@@ -49,5 +49,5 @@ owner_scope() {
         public_repos_url: "\($api)/users/\($owner)/repos?type=owner",
         billing_hint: "the account permission Plan: read"
       }
-    }[$type]'
+    }[$type] + {repo: $repo, scopes: ([$owner, $repo] | map(select(. != "") | ascii_downcase))}'
 }

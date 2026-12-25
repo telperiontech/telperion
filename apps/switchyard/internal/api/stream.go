@@ -23,6 +23,9 @@ func (o AdminOptions) stream(w http.ResponseWriter, r *http.Request) {
 		defer cancel()
 	}
 
+	decided, stop := o.Decisions.Subscribe()
+	defer stop()
+
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{}) // the listener's write timeout does not apply
 	h := w.Header()
@@ -47,6 +50,8 @@ func (o AdminOptions) stream(w http.ResponseWriter, r *http.Request) {
 		case <-changes:
 			message = o.message()
 		case <-jobChanges:
+			message = o.message()
+		case <-decided:
 			message = o.message()
 		case <-ping.C:
 			message = ": ping\n\n"

@@ -48,7 +48,11 @@ func serve() error {
 			src.wake()
 		}
 	}
+	src.machines.OnRefused = func(machine string, labels []string) {
+		log.Warn("labels refused: a machine's groups are called by its own label in the config, or by that and \"-…\"", "machine", machine, "labels", labels)
+	}
 	registry := machines.New(src.machines)
+	recorder.Last = registry.Last
 
 	background, end := context.WithCancel(ctx)
 	var running sync.WaitGroup
@@ -60,9 +64,9 @@ func serve() error {
 	defer end()
 
 	agents := httpserver.New(set.AgentsAddr, api.NewAgents(api.AgentOptions{Registry: registry, ByToken: src.config.ByToken, Log: log}))
-	internal := httpserver.New(set.InternalAddr, api.NewInternal(registry, src.board, version))
+	internal := httpserver.New(set.InternalAddr, api.NewInternal(api.InternalOptions{Registry: registry, Jobs: src.board, Decisions: src.decisions, Version: version}))
 	admin := httpserver.New(set.AdminAddr, api.NewAdmin(api.AdminOptions{
-		Registry: registry, Jobs: src.board, History: src.store, HistoryDays: src.config.HistoryDays, UI: web.Handler(), Log: log, Version: version, Demo: set.Demo,
+		Registry: registry, Jobs: src.board, Decisions: src.decisions, History: src.store, HistoryDays: src.config.HistoryDays, UI: web.Handler(), Log: log, Version: version, Demo: set.Demo,
 		Auth: &session.Auth{Password: set.AdminPassword, Key: key, Cookie: "switchyard_session", AllowBasic: true},
 	}))
 	// Open SSE streams end with ctx. Otherwise they would hold up the shutdown,

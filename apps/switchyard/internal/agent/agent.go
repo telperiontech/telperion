@@ -16,8 +16,11 @@ type Agent struct {
 	Power    func(context.Context) (machines.Power, error)
 	Capacity CapacitySource
 	Send     func(context.Context, machines.Report) error
-	Version  string
-	Log      *slog.Logger
+	// Keep, if set, also keeps every report on the machine (StatusFile.Write).
+	Keep    func(at time.Time, rep machines.Report) error
+	Groups  Groups // what the machine offers; none: it does not say
+	Version string
+	Log     *slog.Logger
 	// Every is the time between two reports; default ReportEvery.
 	Every time.Duration
 
@@ -45,7 +48,9 @@ func (a *Agent) Measure(ctx context.Context) machines.Report {
 	if err != nil {
 		slots = Slots{}
 	}
-	return machines.Report{Power: power, Busy: slots.Busy, Capacity: slots.Capacity, Version: a.Version}
+	groups, err := a.Groups.now(slots.Sets)
+	a.note("scale sets", err)
+	return machines.Report{Power: power, Busy: slots.Busy, Capacity: slots.Capacity, Version: a.Version, Groups: groups}
 }
 
 // Run reports until ctx ends. A failed report is not repeated but measured
@@ -53,7 +58,11 @@ func (a *Agent) Measure(ctx context.Context) machines.Report {
 func (a *Agent) Run(ctx context.Context) {
 	failures := 0
 	for {
-		err := a.Send(ctx, a.Measure(ctx))
+		rep := a.Measure(ctx)
+		if a.Keep != nil {
+			a.note("status file", a.Keep(time.Now(), rep)) // before Send: it may take long to fail
+		}
+		err := a.Send(ctx, rep)
 		if ctx.Err() != nil {
 			return
 		}

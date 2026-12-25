@@ -2,7 +2,7 @@ package store
 
 // migrations are applied in order (go-kit sqlitex, PRAGMA user_version).
 // Never edit a released migration: append a new one.
-var migrations = []string{schemaV1, schemaV2}
+var migrations = []string{schemaV1, schemaV2, schemaV3}
 
 // A machine_states row is one unchanged state of a machine, from since to
 // until (unix seconds). until of the newest row is moved on while the server
@@ -78,4 +78,14 @@ CREATE INDEX jobs_by_run ON jobs (run_id);
 CREATE INDEX jobs_unfinished ON jobs (repo_id) WHERE status <> 'completed';
 CREATE INDEX jobs_by_completed ON jobs (completed DESC, id DESC) WHERE status = 'completed';
 CREATE INDEX jobs_by_repo ON jobs (repo_id, completed DESC, id DESC) WHERE status = 'completed';
+`
+
+// The last report of each machine, as JSON (machines.Report), so that what a
+// machine offers is known while it is off, also after a restart.
+const schemaV3 = `
+CREATE TABLE machine_reports (
+	machine  TEXT PRIMARY KEY,
+	received INTEGER NOT NULL,
+	report   TEXT NOT NULL
+);
 `

@@ -4,7 +4,8 @@
 # where <answer> is a file under $STUB_DIR (sent as the body, code 200 unless given) or
 # @exit:<n> (curl fails with exit code n, e.g. 28 for a timeout). An unknown URL fails
 # with exit 6 (could not resolve host). Each call appends "<url> auth=<yes|no>" to
-# "$STUB_DIR/calls"; auth=yes when a header file with a bearer token was passed.
+# "$STUB_DIR/calls"; auth=yes when a header file with a bearer token was passed. A body that is
+# posted is kept in "$STUB_DIR/posted.json".
 set -euo pipefail
 
 out="" write="" url="" auth="no"
@@ -13,6 +14,7 @@ while [ $# -gt 0 ]; do
     -o) out="$2"; shift 2 ;;
     -w) write="$2"; shift 2 ;;
     --max-time) shift 2 ;;
+    --data-binary) printf '%s' "$2" >"$STUB_DIR/posted.json"; shift 2 ;;
     -H)
       if [ "${2#@}" != "$2" ] && grep -q '^Authorization: Bearer ' "${2#@}"; then
         auth="yes"

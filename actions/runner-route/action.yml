@@ -1,10 +1,9 @@
 name: Runner Route
 description: >-
-  Picks the runner for a later job: the first self-hosted target of a profile with free room
-  (an online, idle runner, or free capacity on its status for autoscaled runners; optionally a
-  fresh status endpoint whose JSON passes a jq rule), else a fallback such as ubuntu-latest,
-  or, once the hosted quota runs low, a queue on the target with the most runners or capacity.
-  Works for organizations and personal accounts.
+  Picks the runner for a later job by what the job needs: a self-hosted group of runners that
+  offers it and has room, else a GitHub-hosted runner while the quota lasts, else a queue on a
+  matching group. Reads machines from a status endpoint (also for autoscaled runners) or from
+  GitHub's runner list. Works for organizations and personal accounts.
 author: Telperion
 branding:
   icon: shuffle
@@ -15,6 +14,12 @@ inputs:
     description: Key in the config's `profiles`; its targets are tried in order.
     required: false
     default: default
+  needs:
+    description: >-
+      What the job needs, e.g. `linux android`: plain names separated by spaces, commas or line
+      breaks. Only runners that offer all of them are considered. Empty means `linux`.
+    required: false
+    default: ''
   config:
     description: Path of the JSON config on the runner. Empty reads the env variable RUNNER_ROUTE_CONFIG.
     required: false
@@ -40,16 +45,21 @@ inputs:
 outputs:
   runner:
     description: >-
-      JSON for runs-on (read it with fromJSON(needs.<job>.outputs.runner)): the chosen target's
-      label array, or the config's fallback.
+      JSON for runs-on (read it with fromJSON(needs.<job>.outputs.runner)): the chosen group's
+      label array, or the label (or label array) of a GitHub-hosted runner.
     value: ${{ steps.route.outputs.runner }}
   target:
-    description: Name of the chosen target, or `fallback`.
+    description: >-
+      Name of the chosen target, or of the GitHub-hosted runner (`fallback` when the config has no
+      `hosted`).
     value: ${{ steps.route.outputs.target }}
+  group:
+    description: Name of the chosen group of the target; empty for a GitHub-hosted runner.
+    value: ${{ steps.route.outputs.group }}
   decision:
     description: >-
-      Why: `idle` (the target has an idle runner or free capacity), `queue` (all busy; the job waits for the
-      target, with when_busy "queue") or `fallback`.
+      Why: `idle` (the group has room), `queue` (the job waits for the group: it is busy, or its
+      machine is off) or `fallback` (a GitHub-hosted runner).
     value: ${{ steps.route.outputs.decision }}
 
 runs:
@@ -59,6 +69,7 @@ runs:
       shell: bash
       env:
         INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_NEEDS: ${{ inputs.needs }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_TOKEN: ${{ inputs.token }}
         INPUT_OWNER: ${{ inputs.owner }}

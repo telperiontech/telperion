@@ -70,14 +70,35 @@ test_queue_asks_a_status_endpoint_once() {
   assert_eq "status calls" "$(grep -c "^$STATUS_URL" "$STUB_DIR/calls")" 1
 }
 
-test_queue_falls_back_when_no_target_is_online() {
+test_queue_without_a_quota_falls_back_when_no_target_is_online() {
   runner a offline idle self-hosted fast-box
   serve_runners
-  queue_config '{"included_usd": 12}'
+  queue_config
   run_action INPUT_CONFIG="$STUB_DIR/config.json"
   assert_chosen fallback '"ubuntu-latest"' fallback
   assert_log "no target has an online runner or capacity to queue on: fallback"
-  assert_eq "billing calls" "$(grep -c '/settings/billing/' "$STUB_DIR/calls")" 0
+}
+
+test_quota_is_asked_when_no_target_is_online() {
+  runner a offline idle self-hosted fast-box
+  serve_runners
+  serve_usage "$(usage_item app-one "Actions Linux" 100 0.006)"
+  serve_public_repos
+  queue_config '{"included_usd": 12}'
+  run_action INPUT_CONFIG="$STUB_DIR/config.json"
+  assert_chosen fallback '"ubuntu-latest"' fallback
+  assert_log "no matching machine takes jobs now, and the hosted quota has room: fallback"
+}
+
+test_quota_without_room_queues_on_a_target_that_is_off() {
+  runner a offline idle self-hosted fast-box
+  serve_runners
+  serve_usage "$(usage_item app-one "Actions Linux" 2000 0.006)"
+  serve_public_repos
+  queue_config '{"included_usd": 12}'
+  run_action INPUT_CONFIG="$STUB_DIR/config.json"
+  assert_chosen fast '["self-hosted","fast-box"]' queue
+  assert_log "queued on fast, which is off: the job waits until it is back"
 }
 
 test_quota_with_room_falls_back() {

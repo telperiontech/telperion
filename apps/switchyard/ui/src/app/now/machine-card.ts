@@ -4,6 +4,7 @@ import '@telperion/elements/date';
 import '@telperion/elements/icon';
 
 import { Job, Machine, Power, Presence } from '../core/api';
+import { MachineGroups } from './machine-groups';
 import { RunningJobs } from './running-jobs';
 import { SlotBar } from './slot-bar';
 
@@ -16,7 +17,7 @@ interface Wording {
 /** One machine: whether it is there, how full it is, what runs on it, and its power. */
 @Component({
   selector: 'app-machine-card',
-  imports: [NgTemplateOutlet, RunningJobs, SlotBar],
+  imports: [MachineGroups, NgTemplateOutlet, RunningJobs, SlotBar],
   templateUrl: './machine-card.html',
   host: { class: 'flex flex-col rounded-lg border border-neutral-120 bg-white p-4 sm:p-5' },
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

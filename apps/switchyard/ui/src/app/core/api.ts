@@ -18,6 +18,23 @@ export interface Machine {
   capacity: number;
   /** The agent's version. */
   version?: string;
+  /** What it offers, or last offered while it is not online; absent when its agent does not say. */
+  groups?: MachineGroup[];
+}
+
+/** Runners with one image and one label. */
+export interface MachineGroup {
+  name: string;
+  /** What jobs ask for, together with `self-hosted`. */
+  label: string;
+  offers: string[];
+  busy: number;
+  /** Jobs at a time; absent when only the machine's slots limit it. */
+  limit?: number;
+  /** The organizations and repositories whose jobs it takes, and whether it could now. */
+  serves: { scope: string; ready: boolean }[];
+  /** The label is not the machine's own, so no job is sent to it. */
+  refused?: boolean;
 }
 
 /** One message of GET /api/events: the whole state, sent at once and after every change. */
@@ -68,6 +85,10 @@ export interface Job {
   started?: string;
   completed?: string;
   url: string;
+  /** Why it waits, as far as the server knows; only while it is queued. */
+  waits?: { text: string; lastReport?: string };
+  /** What `runner-route` said when it sent the job there; only while it is queued. */
+  routed?: { needs: string[]; reason: string };
 }
 
 /** GET /api/jobs. */

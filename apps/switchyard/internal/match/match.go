@@ -27,10 +27,66 @@ type Machine struct {
 	Name   string
 	Labels []string
 	Router bool // runs runner-route's own short jobs, which totals leave out
+
+	own []string // the labels no other machine has (New)
 }
 
 // Machines are the declared machines.
 type Machines []Machine
+
+// New returns the machines with the labels that are each one's own: those no
+// other machine has, except "self-hosted". A machine's groups may be called by
+// an own label, or by one followed by "-" and more ("desktop-box-android").
+func New(ms []Machine) Machines {
+	out := slices.Clone(ms)
+	for i, m := range out {
+		out[i].own = slices.DeleteFunc(slices.Clone(m.Labels), func(label string) bool {
+			return strings.EqualFold(label, selfHosted) || slices.ContainsFunc(ms, func(o Machine) bool {
+				return o.Name != m.Name && Covers(o.Labels, []string{label})
+			})
+		})
+	}
+	return out
+}
+
+// Owns says whether a label is the machine's own, or one of its groups'.
+func (ms Machines) Owns(machine, label string) bool {
+	return slices.ContainsFunc(ms, func(m Machine) bool { return m.Name == machine && m.owns(label) })
+}
+
+func (m Machine) owns(label string) bool {
+	return slices.ContainsFunc(m.own, func(own string) bool { return strings.EqualFold(own, label) || Extends(label, own) })
+}
+
+// has says whether the machine can have a runner with all of a job's labels.
+func (m Machine) has(labels []string) bool {
+	return !slices.ContainsFunc(labels, func(l string) bool { return !Covers(m.Labels, []string{l}) && !m.owns(l) })
+}
+
+// Extends says whether label is own followed by "-" and more, ignoring case.
+func Extends(label, own string) bool {
+	return len(label) > len(own)+1 && strings.EqualFold(label[:len(own)+1], own+"-")
+}
+
+// Overlap is a pair of machines of which one could report a label of the other's.
+type Overlap struct{ Machine, Label, Other, Longer string }
+
+// Overlaps are the own labels that begin with another machine's own label and "-".
+func (ms Machines) Overlaps() []Overlap {
+	var found []Overlap
+	for _, a := range ms {
+		for _, b := range ms {
+			for _, short := range a.own {
+				for _, long := range b.own {
+					if a.Name != b.Name && Extends(long, short) {
+						found = append(found, Overlap{Machine: a.Name, Label: short, Other: b.Name, Longer: long})
+					}
+				}
+			}
+		}
+	}
+	return found
+}
 
 // Job is what a job's place depends on.
 type Job struct {
@@ -42,7 +98,8 @@ type Job struct {
 
 // Place is where a job runs, ran or waits for: a machine's name, Hosted,
 // Unknown or Nowhere. A machine fits when it has all of the job's labels, as
-// in GitHub's own matching.
+// in GitHub's own matching. A group's label counts by its beginning, whether the
+// machine reports the group now or not, so old jobs keep their machine.
 func (ms Machines) Place(j Job) string {
 	if j.Runner == "" && j.Ended {
 		return Nowhere
@@ -52,7 +109,7 @@ func (ms Machines) Place(j Job) string {
 	}
 	var fits []string
 	for _, m := range ms {
-		if len(j.Labels) > 0 && Covers(m.Labels, j.Labels) {
+		if len(j.Labels) > 0 && m.has(j.Labels) {
 			fits = append(fits, m.Name)
 		}
 	}

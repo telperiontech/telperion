@@ -2,6 +2,7 @@ package machines
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"sync"
 	"time"
@@ -15,6 +16,13 @@ type Options struct {
 	Names []string
 	// Past is what the history knows of them, by name.
 	Past map[string]Past
+	// Last are their last reports from before the server's start, by name.
+	Last map[string]Last
+	// Owns says whether a machine may report a group with this label (default:
+	// none may). See match.Machines.Owns.
+	Owns func(machine, label string) bool
+	// OnRefused is called when a machine begins to report labels it may not.
+	OnRefused func(machine string, labels []string)
 	// OnChange is called, in order, for every change of a machine's State. It
 	// must not block: reports wait for it.
 	OnChange func(Change)
@@ -28,6 +36,8 @@ type Options struct {
 type Registry struct {
 	names    []string
 	onChange func(Change)
+	owns     func(machine, label string) bool
+	refused  func(machine string, labels []string)
 	started  time.Time
 	now      func() time.Time
 
@@ -40,6 +50,8 @@ type machine struct {
 	past     Past
 	report   *Report   // nil: none since the server's start
 	received time.Time // of report
+	last     *Last     // report, or the one from before the start; nil: never any
+	refused  []string  // labels in report that it may not use
 	since    time.Time // online since; zero while it is not
 	shown    Presence  // as last published
 }
@@ -47,7 +59,7 @@ type machine struct {
 // New returns a registry in which nobody has reported yet.
 func New(o Options) *Registry {
 	r := &Registry{
-		names: o.Names, onChange: o.OnChange, started: o.Started, now: o.Now,
+		names: o.Names, onChange: o.OnChange, owns: o.Owns, refused: o.OnRefused, started: o.Started, now: o.Now,
 		machines: map[string]*machine{},
 	}
 	if r.now == nil {
@@ -59,8 +71,17 @@ func New(o Options) *Registry {
 	if r.onChange == nil {
 		r.onChange = func(Change) {}
 	}
+	if r.owns == nil {
+		r.owns = func(string, string) bool { return false }
+	}
+	if r.refused == nil {
+		r.refused = func(string, []string) {}
+	}
 	for _, name := range o.Names {
 		r.machines[name] = &machine{past: o.Past[name], shown: Waiting}
+		if last, ok := o.Last[name]; ok {
+			r.machines[name].last = &last
+		}
 	}
 	return r
 }
@@ -81,14 +102,29 @@ func (r *Registry) Report(name string, rep Report) bool {
 		m.since = m.cameOnline(now)
 		m.shown = Online
 	}
-	m.report, m.received = &rep, now
+	m.report, m.received, m.last = &rep, now, &Last{Report: rep, Received: now}
+	r.judge(name, m)
 	if !known || before.state() != rep.state() {
 		r.onChange(Change{Machine: name, At: now, State: rep.state()})
 	}
-	if !known || *before != rep {
+	if !known || !reflect.DeepEqual(*before, rep) {
 		r.hub.Notify()
 	}
 	return true
+}
+
+// judge announces the labels the machine reports but may not use, when they change.
+func (r *Registry) judge(name string, m *machine) {
+	var refused []string
+	for _, g := range m.report.Groups {
+		if !r.owns(name, g.Label) {
+			refused = append(refused, g.Label)
+		}
+	}
+	if len(refused) > 0 && !slices.Equal(refused, m.refused) {
+		r.refused(name, refused)
+	}
+	m.refused = refused
 }
 
 // cameOnline is the start of the time online that a report at now begins, or
@@ -176,7 +212,25 @@ func (r *Registry) view(name string, m *machine, now time.Time) View {
 		v.Since = optional(m.since)
 		v.Power, v.Busy, v.Capacity, v.Version = m.report.Power, m.report.Busy, m.report.Capacity, m.report.Version
 	}
+	if m.last != nil {
+		v.Groups = r.groupViews(name, m.last.Report.Groups, v.Presence == Online)
+	}
 	return v
+}
+
+func (r *Registry) groupViews(name string, groups []Group, online bool) []GroupView {
+	var views []GroupView
+	for _, g := range groups {
+		if !online { // only what does not change by itself
+			g.Busy = 0
+			g.Serves = slices.Clone(g.Serves)
+			for i := range g.Serves {
+				g.Serves[i].Ready = false
+			}
+		}
+		views = append(views, GroupView{Group: g, Refused: !r.owns(name, g.Label)})
+	}
+	return views
 }
 
 func optional(t time.Time) *time.Time {
@@ -188,15 +242,29 @@ func optional(t time.Time) *time.Time {
 }
 
 // Status is a machine's last report for runner-route, however old: its time
-// tells. It is false for a machine that has not reported since the start.
+// tells whether the machine is up, and its groups what it offers when it is.
+// It is false for a machine that never reported.
 func (r *Registry) Status(name string) (Status, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	m, ok := r.machines[name]
-	if !ok || m.report == nil {
+	if !ok || m.last == nil {
 		return Status{}, false
 	}
-	return Status{Time: m.received.Unix(), Power: m.report.Power, Busy: m.report.Busy, Capacity: m.report.Capacity}, true
+	return m.last.Report.Status(m.last.Received, func(label string) bool { return r.owns(name, label) }), true
+}
+
+// Last are the machines' last reports, by name.
+func (r *Registry) Last() map[string]Last {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	last := map[string]Last{}
+	for name, m := range r.machines {
+		if m.last != nil {
+			last[name] = *m.last
+		}
+	}
+	return last
 }
 
 // Subscribe returns a channel that gets a value after every visible change

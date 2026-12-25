@@ -5,7 +5,7 @@ import { Job } from '../core/api';
 import { JobTitle } from '../jobs/job-title';
 import { PlacePipe } from '../jobs/place.pipe';
 
-/** The jobs that wait for a runner, and the labels each waits for. */
+/** The jobs that wait for a runner, the labels each waits for, and why. */
 @Component({
   selector: 'app-job-queue',
   imports: [JobTitle, PlacePipe],

@@ -98,7 +98,7 @@ func TestStatus(t *testing.T) {
 	r.Report("laptop", Report{Power: Battery, Busy: 1, Capacity: 4})
 	want := Status{Time: start.Unix(), Power: Battery, Busy: 1, Capacity: 4}
 	c.advance(time.Hour)
-	if got, ok := r.Status("laptop"); !ok || got != want {
+	if got, ok := r.Status("laptop"); !ok || !reflect.DeepEqual(got, want) {
 		t.Errorf("status = %+v %v, want the last report with its old time", got, ok)
 	}
 	for _, name := range []string{"desktop", "nobody"} {

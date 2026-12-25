@@ -5,8 +5,7 @@ their own. It shows what runs where right now, what waits, and how well the mach
 also gives [`runner-route`](../../actions/runner-route) the machine status it routes by. In a
 railway switchyard, trains are sorted onto the right track; the name is a working name.
 
-This is the design plan. Phases 1 (machines) and 2 (jobs from GitHub) are released, and the use page
-of phase 3 is built; the switch of `runner-route` is not. The [roadmap](ROADMAP.md) lists the phases.
+This is the design. The [roadmap](ROADMAP.md) lists the phases.
 
 ## Why another runner dashboard
 
@@ -160,8 +159,8 @@ change, only another `status.url`:
 ```
 
 `time` is when the **server** received the last report, so a wrong clock on a machine does not
-matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that has not
-reported since the server started gets `404`.
+matter. When reports stop, `time` stays and `max_age` takes the machine out. A machine that never reported gets
+`404`. What it offers comes [with it](#status-and-memory).
 
 **This makes Switchyard part of the build path.** While it is down, `runner-route` asks the target's
 `status.backup_urls`, e.g. the status a machine publishes itself. Without a backup that answers, no
@@ -173,11 +172,176 @@ target passes and `runner-route` uses its fallback, which may cost GitHub-hosted
 - the status comes from memory and does not depend on GitHub or on a database read;
 - `/healthz` does not look at the database either, so a full disk does not restart a server that can
   still answer;
-- after a restart it is complete again within one report interval (15 s);
+- after a restart it is complete at once, and fresh again within one report interval (15 s);
 - moving `runner-route` over is its own phase, after the panel has proved stable.
 
 The JSON is the only contract between the two. `runner-route` keeps working without Switchyard, and
 Switchyard's tests run the real action from `actions/runner-route` against its status answers.
+
+## Platforms (0.3)
+
+A CI job can say what it needs (`linux`, `android`, `xcode`), a machine says what it offers, and
+[`runner-route`](../../actions/runner-route/README.md#the-decision)
+matches the two. Switchyard carries the offers from the machine to the action, remembers them while
+the machine is off, and shows them. It does not choose: the order, the hosted runners and their
+price are the action's, so routing also works without Switchyard.
+
+A new platform is an image and a declaration on its machine. Neither project has a list of names.
+
+### Declared on the machine
+
+A **group** is a set of runners with one image and one label. The agent reads the machine's groups
+from a file of its own, next to the autoscaler's config, where the image is chosen:
+
+```yaml
+# SWITCHYARD_GROUPS=/etc/switchyard/groups.yaml
+groups:
+  linux:
+    label: desktop-box
+    offers: [linux, amd64]
+    limit: 8
+    scale_sets:                       # the autoscaler's name for it: whom it serves
+      desktop-box: alice/app
+      desktop-box-your-org: your-org
+  android:
+    label: desktop-box-android
+    offers: [linux, amd64, android]
+    limit: 2
+    scale_sets:
+      desktop-box-android-your-org: your-org
+```
+
+| Key | Meaning |
+| --- | --- |
+| `label` | What jobs ask for, together with `self-hosted`. The scale sets must have exactly these two labels. |
+| `offers` | Plain names, matched exactly |
+| `limit` | Optional: jobs at a time, over all its scale sets. The autoscaler does not report its own `max-runners`, so it is repeated here. macOS allows 2 guests per machine. |
+| `scale_sets` | Every scale set of the group and the organization or repository it is registered at. A group may serve fewer owners than its machine. |
+
+It is read at the start; a mistake stops the agent with every problem listed, and
+`switchyard-agent check` shows the result. Without `SWITCHYARD_GROUPS` the agent reports what it does
+without groups. The file is not part of the autoscaler's config, which warns about keys it does not know.
+
+A report then also has:
+
+```json
+{ "power": "ac", "busy": 3, "capacity": 8, "version": "0.3.0",
+  "groups": [
+    { "name": "linux", "label": "desktop-box", "offers": ["linux", "amd64"], "busy": 3, "limit": 8,
+      "serves": [{ "scope": "alice/app", "ready": true }, { "scope": "your-org", "ready": true }] },
+    { "name": "android", "label": "desktop-box-android", "offers": ["linux", "amd64", "android"], "busy": 0, "limit": 2,
+      "serves": [{ "scope": "your-org", "ready": true }] }
+  ] }
+```
+
+- `busy` is the scale sets' `busy` + `provisioning`: a runner that is starting has its job already.
+- `ready` is the scale set's connection to GitHub. A scale set the autoscaler does not know is not
+  ready, and the agent logs it.
+- If the autoscaler does not answer, the groups are still reported, with nothing ready: what a machine
+  offers does not depend on whether it works right now.
+- Servers up to 0.2 refuse a report above 4,096 bytes and ignore fields they do not know. The agent
+  refuses a file whose report could be larger, so it can always be updated before the server.
+
+### Which labels a machine may report
+
+A token must not be able to send other machines' jobs, or jobs for other labels, to its machine.
+
+- A machine's **own labels** are those in its config, except `self-hosted`, that no other machine
+  has. A reported label counts if it is an own label, or one followed by `-` and more
+  (`desktop-box`, `desktop-box-android`), ignoring case.
+- Another label is **refused**: the group is left out of the status, logged once, and shown on the
+  card with the reason. The rest of the report counts.
+- The config is refused at the start if one machine's own label is another's plus `-` and more
+  (`desktop` and `desktop-box`), routers included. So every label belongs to one machine at most.
+
+`internal/match` uses the same rule instead of the last report: `desktop-box-anything` is a job of the
+desktop. It holds for groups that have been removed, for old jobs and after a restart, and the
+machine is still worked out from the config alone. Without groups nothing changes.
+
+### Status and memory
+
+`/status/<machine>.json` has `groups`, in the
+[form the action reads](../../actions/runner-route/README.md#groups-in-a-status): instead of `label`
+it has `labels`, ready for `runs-on`. A machine whose agent reports no groups has no such key.
+
+The **last report** of each machine is kept in the database (`machine_reports`: machine, received,
+report) and loaded at the start. It is written once a minute and at shutdown, on the recorder's
+goroutine; status answers still come from memory. So after a restart the status is
+there at once, with the `time` of the last report the database knows. After a crash that is up to a
+minute too old, never too new, and `max_age` keeps its meaning. A machine that is not in the config is
+forgotten: `404`, and its report is deleted at the next start, so no job waits for it.
+
+| Machine | Status |
+| --- | --- |
+| up | `200`, fresh `time`, groups |
+| off | `200`, old `time`, the groups as last reported: offered, but off |
+| never reported, or not in the config | `404`: nothing is known |
+
+runner-route 1.2 and 1.3 treat an old `time` like a `404`. What changes for them is only the moment
+after a restart: a report from less than `max_age` ago is used, where they got a `404` until now.
+
+### The agent's status file
+
+While the server is down nothing answers for the machines. A backup that has only totals keeps routing
+going but does not know what a machine offers, unless the action's config repeats it. So the agent can
+also **keep its report in a file** (`SWITCHYARD_STATUS_FILE`), in the form the server answers it: `labels`
+instead of `label`, and `time` from the machine's own clock. It is written before each report is sent, so also while the server does not
+answer, and replaced by a rename. Any web server on the machine serves it as `backup_urls`.
+
+The file has every declared group, also one whose label the server refuses: the rule needs the config of all
+machines, which the agent does not have. The file is only read from an address that the action's config
+names for this machine.
+
+### Decisions of runner-route
+
+`POST /decisions` on the internal listener takes the
+[action's decision](../../actions/runner-route/README.md#reporting-the-decision) and answers `204`.
+Anybody who reaches that listener can post, so it is **display only**: no status, metric or match uses
+it. At most 4 KB, 5 a second over all senders after a burst of 50 (else `429`), each field with a
+length limit, control characters refused. The last 500 are kept in memory only; losing them loses a
+hint.
+
+### Why a job waits
+
+For a queued job the server works out the reason from what it knows itself: the job's label → machine
+and group → state.
+
+| Reason | When |
+| --- | --- |
+| No group of desktop has the labels … | a typo, or a group that was removed |
+| desktop is offline, last report … | no report; the job starts when it is back |
+| The autoscaler on desktop does not answer, or allows no jobs | 0 of 0 slots |
+| android of desktop is not ready for your-org/app | the scale set for the job's owner is not connected, or there is none |
+| All 2 android slots of desktop are busy | the group is full |
+| All 8 slots of desktop are busy | the machine is full |
+| laptop reports the label …, which is not its own | a refused label |
+| Its labels fit none of the machines, or more than one | no machine is known for it |
+| (none) | there is room: GitHub is about to start it, or the server has just started |
+
+Below it, if a decision with the same repo, run and labels is known, is what `runner-route` said,
+marked as its words, e.g. "runner-route: needs linux, android; all busy; queued on desktop/android (capacity 2)".
+
+The machine card lists its groups: offers, `1 of 2 busy`, a group that is not ready, a refused label.
+An offline machine shows the remembered ones as "Offers when it is back".
+
+### What was checked at GitHub (2026-12-25)
+
+- **Labels of scale sets.** A runner must have all labels of the job, and may have more: that is
+  documented for [self-hosted runners](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow).
+  The [scale set client](https://github.com/actions/scaleset#readme) says scale sets are matched "just
+  like regular self-hosted runners". No source has an example of a job with fewer labels than the set, or
+  says which of two fitting sets gets it. So a plain job may land on an Android set that also carries the
+  plain label: **groups never share a label besides `self-hosted`.**
+- **Labels cannot be changed** on an existing scale set: the update answers 200 and does nothing
+  ([scaleset#140](https://github.com/actions/scaleset/issues/140), open). A new group is a new scale set.
+- **Prices** ([list](https://docs.github.com/en/billing/reference/actions-runner-pricing)): Linux 2-core 0.006, Linux arm64 0.005,
+  Windows 0.010, macOS 0.062 USD a minute. Standard runners are free for public repositories, larger ones are not.
+- **A machine that is off:** a job waits in GitHub's queue for its scale set, which must stay registered. runscaler never
+  removes its scale sets when it stops, only on an explicit `runner scaleset delete`; jobs that were assigned meanwhile are
+  picked up once it connects again (read in the source of 0.26.2). GitHub fails a job after 24 hours in the queue. Not checked
+  live yet.
+- **Hosted images:** `ubuntu-24.04` has the Android SDK, so the hosted Linux runner can offer `android`. The
+  macOS images have it too, and several Xcode versions each.
 
 ## Listeners
 
@@ -185,7 +349,7 @@ Switchyard's tests run the real action from `actions/runner-route` against its s
 | --- | --- | --- |
 | `:7800` agents | `POST /agent/v1/report` | the machines, through the HTTPS proxy |
 | `:7801` admin | UI, JSON API, SSE | the browser, through the HTTPS proxy |
-| `:7802` internal | `/status/*.json`, `/metrics`, `/healthz` | the same host or network only |
+| `:7802` internal | `/status/*.json`, `/metrics`, `/healthz`; planned: `POST /decisions` | the same host or network only |
 
 `/status` has no login, because `runner-route` sends no credentials. That is why it has its own
 listener, which is never published.
@@ -291,7 +455,8 @@ If GitHub cannot be reached, the page says how old the job data is and keeps sho
 - **Login:** one admin password with go-kit's `session`, as in frp-gate and Beacon.
 - **Agent tokens:** one per machine, compared in constant time. Each machine is rate limited
   (`ratelimit`), and an unknown token waits a second for its answer (`apitoken`). A stolen one can
-  only fake that machine's status.
+  only fake that machine's status; with platforms, also what it offers, but only
+  [under its own labels](#which-labels-a-machine-may-report).
 - **Private repo names** are in the UI, so nothing but `/login` is served without a session.
   `/metrics` has machine labels only, no repo names.
 - **No Docker socket** on the server or in the agent.
@@ -340,7 +505,5 @@ budget), which Beacon uses too.
 ## Open questions
 
 1. **Name.** Switchyard is a common word; check the registries before the first release.
-2. **Why a job went where it went.** The reason is only in the route job's log. `runner-route` could
-   post its decision to the internal listener (optional input, a new minor version). Phase 4.
-3. **Fixed runners without an autoscaler.** They need GitHub's runner list, and with it a permission
+2. **Fixed runners without an autoscaler.** They need GitHub's runner list, and with it a permission
    the App does not ask for now. Wait for someone who needs it.

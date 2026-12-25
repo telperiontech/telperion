@@ -68,6 +68,10 @@ FROM server-src AS test
 RUN apk add --no-cache bash curl jq
 # hadolint ignore=DL3022
 COPY --from=workspace actions/runner-route /src/actions/runner-route
+# Released versions that workflows may still pin: they must understand today's status too.
+ADD https://github.com/telperiontech/telperion.git#runner-route-v1.2.0:actions/runner-route /old/1.2.0
+ADD https://github.com/telperiontech/telperion.git#runner-route-v1.3.0:actions/runner-route /old/1.3.0
+ENV OLD_RUNNER_ROUTES=/old
 RUN go vet ./... && GOOS=darwin go vet ./cmd/switchyard-agent ./internal/agent/... \
     && GOOS=windows go vet ./cmd/switchyard-agent ./internal/agent/... && go test ./...
 

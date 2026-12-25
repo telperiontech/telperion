@@ -40,9 +40,12 @@ Released as 0.1.0, together with phase 1.
 
 Value: what runs where, what waits.
 
-## Phase 3 (0.3): use, and the switch of runner-route
+## Phase 3 (0.2): use, and the switch of runner-route
 
-- The use page. **Built,** not released yet. **Measured** with a history of 50,000 jobs and 86,000
+Released as 0.2.0; `runner-route` 1.3.0 reads its status from Switchyard, with the old addresses as
+`backup_urls`.
+
+- The use page. **Measured** with a history of 50,000 jobs and 86,000
   machine states: 30 days take 0.2 s, and the server stays below 28 MB RSS while they are asked for
   every 2 s.
 - `runner-route` reads its status from Switchyard. The old status endpoints stay for two weeks as
@@ -51,8 +54,25 @@ Value: what runs where, what waits.
 
 Value: how well the machines are used, and one status path less to maintain.
 
-## Phase 4: later, if wanted
+## Phase 4 (0.3, with runner-route 1.4): platforms
 
-- `runner-route` reports its decisions; the job page shows why a machine was chosen.
+**Built,** not released: [Switchyard](DESIGN.md#platforms-03),
+[runner-route](../../actions/runner-route/README.md#the-decision).
+
+- Agent: the groups file, groups in the report, and the status file as the backup address.
+- Server: label rule, groups in the status, the last report kept over a restart, `POST /decisions`.
+- `runner-route`: `needs`, groups, hosted targets with offers and a price, the new order of choice.
+- UI: offers on the machine card, and why a job waits.
+- **Check:** every row of the decision table as a unit test; the contract test with the real action,
+  and with 1.2.0 and 1.3.0 against the new status; an old agent with the new server and the other way
+  round; the memory check. **Measured** with 8 groups on each of two machines and a full history: at most 28 MB RSS.
+- **Still to check,** live: a job queued for a machine that is off starts when it is back.
+- **Order of the move:** agents, server and `runner-route` in any order. The config's new keys can go in first.
+  Back to 0.2 needs a copy of the database from before the update, as with every new schema.
+
+Value: a job lands on a machine that can build it, or waits for one.
+
+## Later, if wanted
+
 - Webhooks that wake a poll.
 - More capacity sources; fixed runners.
