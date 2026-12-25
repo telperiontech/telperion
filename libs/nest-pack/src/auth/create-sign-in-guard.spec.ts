@@ -160,6 +160,66 @@ describe('createSignInGuard', () => {
     await asynchronous.app.close();
   });
 
+  it('answers 401 for a sign-in issued before revokedBefore, and lets later ones through', async () => {
+    const signedOutAt = new Map<string, number>([['ada', Date.now() - minutes(5)]]);
+    const sessions = new Map<string, { authTime: number; issuedAt?: number }>([
+      ['before', { authTime: Date.now() - minutes(10) }],
+      ['after', { authTime: Date.now() - minutes(1) }],
+      ['renewed', { authTime: Date.now() - minutes(10), issuedAt: Date.now() - minutes(1) }],
+    ]);
+    const revocable = await start(
+      {
+        ...adminOptions,
+        resolve: ({ headers }) => [sessions.get(headers.session ?? '')].map(found => found && { principal: ada, ...found })[0],
+        revokedBefore: async (account) => signedOutAt.get(account.id),
+        unauthorized: () => new HttpException({ code: 'sign_in_required' }, HttpStatus.UNAUTHORIZED),
+      },
+      directory,
+    );
+
+    expect(await revocable.call('GET', '/admin/me', { session: 'before' })).toEqual({ status: 401, body: { code: 'sign_in_required' } });
+    expect(await revocable.call('GET', '/admin/me', { session: 'after' })).toEqual({ status: 200, body: { id: 'ada' } });
+    expect(await revocable.call('GET', '/admin/me', { session: 'renewed' })).toEqual({ status: 200, body: { id: 'ada' } });
+
+    signedOutAt.set('ada', Date.now());
+
+    expect(await revocable.call('GET', '/admin/me', { session: 'after' })).toMatchObject({ status: 401 });
+    expect(await revocable.call('GET', '/admin/me', { session: 'renewed' })).toMatchObject({ status: 401 });
+    await revocable.app.close();
+  });
+
+  it('takes a Date or null from revokedBefore, and keeps it in recent()', async () => {
+    const revokedAt = { value: null as Date | null };
+    const options = { ...adminOptions, revokedBefore: () => revokedAt.value };
+    const plain = await start(options, directory);
+
+    expect(await plain.call('GET', '/admin/me', { session: 'fresh' })).toMatchObject({ status: 200 });
+    revokedAt.value = new Date();
+    expect(await plain.call('GET', '/admin/me', { session: 'fresh' })).toMatchObject({ status: 401 });
+    expect(await plain.call('GET', '/admin/me', { session: 'stranger' })).toMatchObject({ status: 401 });
+    await plain.app.close();
+
+    const Recent = createSignInGuard(options).recent({ maxAge: minutes(5) });
+
+    @Controller('recent-revoked')
+    @UseGuards(Recent)
+    class RecentRevokedController {
+      @Get()
+      get() {
+        return {};
+      }
+    }
+
+    @Module({ controllers: [RecentRevokedController], providers: [{ provide: DIRECTORY, useValue: directory }] })
+    class RecentRevokedModule {}
+
+    const app = (await Test.createTestingModule({ imports: [RecentRevokedModule] }).compile()).createNestApplication({ logger: false });
+    await app.listen(0, '127.0.0.1');
+
+    expect((await fetch(`${await app.getUrl()}/recent-revoked`, { headers: { session: 'fresh' } })).status).toBe(401);
+    await app.close();
+  });
+
   it('keeps the principal for principalOf only on requests it let through', () => {
     const Guard = createSignInGuard({ resolve: () => null });
 

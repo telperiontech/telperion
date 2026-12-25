@@ -7,7 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import type { RecentSignInOptions, SignIn, SignInGuardOptions, SignInGuardRequest, SignInGuardType } from './sign-in-guard-options';
+import type { RecentSignInOptions, SignIn, SignInGuardOptions, SignInGuardRequest, SignInGuardType, SignInRevocation } from './sign-in-guard-options';
 import { injectDependencies } from '../internal/inject-dependencies';
 import { refusal } from '../internal/refusal';
 
@@ -18,11 +18,12 @@ import { refusal } from '../internal/refusal';
  * on a cookie session. `resolve` finds the request's sign-in through the app's own services, then:
  *
  * - no sign-in, or one whose `authTime` is older than `maxAge` (like OIDC's `max_age`): **401** `unauthorized`
+ * - a sign-in issued before the time `revokedBefore` gives for its principal (e.g. a sign-out everywhere): **401** `unauthorized`
  * - a principal `allows` refuses (e.g. an email address that is not in the allow-list): **403** `forbidden`
  * - a request other than `GET`, `HEAD` and `OPTIONS` without the `header` (CSRF protection): **403** `forbidden`
  * - otherwise the request passes, and the principal is kept on the request for `@Guard.principal()`
  *
- * `resolve`, `allows` and `maxAge` receive the `inject` providers, so the guard works with Nest's
+ * `resolve`, `allows`, `revokedBefore` and `maxAge` receive the `inject` providers, so the guard works with Nest's
  * dependency injection: provide it where its dependencies are. `maxAge` is read once, when Nest creates the guard. HTTP only.
  *
  * * * *
@@ -40,6 +41,7 @@ import { refusal } from '../internal/refusal';
  *   maxAge: 15 * 60 * 1000,
  *   allows: ({ account }, _request, _sessions, _accounts, config: AppConfig) =>
  *     account.emailVerified && config.adminEmails.has(account.email.toLowerCase()),
+ *   revokedBefore: ({ account }) => account.signedOutAt,
  *   header: 'x-admin',
  *   unauthorized: () => new HttpException({ code: 'sign_in_required' }, HttpStatus.UNAUTHORIZED),
  *   forbidden: () => new HttpException({ code: 'not_admin' }, HttpStatus.FORBIDDEN),
@@ -72,7 +74,7 @@ import { refusal } from '../internal/refusal';
 export function createSignInGuard<Principal, Request extends SignInGuardRequest = SignInGuardRequest, Deps extends unknown[] = unknown[]>(
   options: SignInGuardOptions<Principal, Request, Deps>,
 ): SignInGuardType<Principal, Request, Deps> {
-  const { inject = [], resolve, maxAge = Infinity, allows = () => true, header, unauthorized = 'Unauthorized', forbidden = 'Forbidden' } = options;
+  const { inject = [], resolve, maxAge = Infinity, allows = () => true, revokedBefore = () => null, header, unauthorized = 'Unauthorized', forbidden = 'Forbidden' } = options;
   const principalKey = Symbol('sign-in-guard:principal');
 
   @Injectable()
@@ -108,6 +110,11 @@ export function createSignInGuard<Principal, Request extends SignInGuardRequest 
       return header === undefined || SignInGuard.SAFE_METHODS.has(method.toUpperCase()) || headers[header.toLowerCase()] !== undefined;
     }
 
+    /** Whether the sign-in was issued before its principal's sessions were revoked; never without a revocation */
+    private static revoked({ issuedAt, authTime }: SignIn<Principal>, revokedAt: SignInRevocation): boolean {
+      return Number(issuedAt ?? authTime) < Number(revokedAt ?? -Infinity);
+    }
+
     private static notGuarded(): never {
       throw new Error('The principal of a sign-in guard is read on a route without the guard; add `@UseGuards()` with it to the route or controller');
     }
@@ -123,6 +130,11 @@ export function createSignInGuard<Principal, Request extends SignInGuardRequest 
       return Promise.resolve(resolve(request, ...this.deps))
         .then(signIn => {
           if (!signIn || !this.recent(signIn)) throw refusal<Request>(unauthorized, UnauthorizedException)(request);
+
+          return Promise.all([signIn, revokedBefore(signIn.principal, request, ...this.deps)]);
+        })
+        .then(([signIn, revokedAt]) => {
+          if (SignInGuard.revoked(signIn, revokedAt)) throw refusal<Request>(unauthorized, UnauthorizedException)(request);
 
           return Promise.all([signIn.principal, allows(signIn.principal, request, ...this.deps)]);
         })
