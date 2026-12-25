@@ -1,12 +1,13 @@
 # shellcheck shell=bash
 # Loading and validating the runner-route config:
-# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {"url", "max_age", "accept", "free", "capacity"}}},
+# {"fallback": "...", "targets": {"<name>": {"labels": [...], "status": {"url", "backup_urls", "max_age", "accept", "free", "capacity"}}},
 #  "profiles": {"<profile>": ["<target>", ...]},
 #  "when_busy": "fallback" | "queue", "fallback_quota": {"included_usd": <n>, "reserve_usd": <n>}}
 
 # Every problem of a parsed config, one per line; nothing when it is valid.
 # shellcheck disable=SC2016 # a jq program, not a shell string
 CONFIG_PROBLEMS_JQ='
+def url_ok: type == "string" and test("^https?://");
 def labels_ok: type == "array" and length > 0 and all(.[]; type == "string" and length > 0);
 if type != "object" then "the config is not a JSON object" else
   (.fallback
@@ -19,8 +20,10 @@ if type != "object" then "the config is not a JSON object" else
           (if has("status") | not then empty
            elif (.status | type) != "object" then "targets.\($k).status must be an object"
            else .status
-             | (.url | if type == "string" and test("^https?://") then empty
+             | (.url | if url_ok then empty
                        else "targets.\($k).status.url must be an http(s) URL" end),
+               (if has("backup_urls") and (.backup_urls | type != "array" or (all(.[]; url_ok) | not))
+                then "targets.\($k).status.backup_urls must be an array of http(s) URLs" else empty end),
                (if has("max_age") and ((.max_age | type) != "number" or .max_age <= 0)
                 then "targets.\($k).status.max_age must be a positive number of seconds" else empty end),
                (("accept", "free", "capacity") as $rule
@@ -58,7 +61,7 @@ end
 
 # Prints the config at $1 as compact JSON with the defaults filled in (when_busy
 # "fallback"; each status: max_age 120, accept true, and with free: capacity .capacity;
-# fallback_quota: reserve_usd 0).
+# fallback_quota: reserve_usd 0) and each status's addresses, in order, as its `urls`.
 # Fails the action when it is missing or invalid.
 config_load() {
   local path="$1" config problems name rule expr rc
@@ -70,7 +73,8 @@ config_load() {
 
   config="$(jq -c '{when_busy: "fallback"} + .
     | .targets |= map_values(if has("status")
-        then .status |= ({max_age: 120, accept: "true"} + (if has("free") then {capacity: ".capacity"} else {} end) + .)
+        then .status |= ({max_age: 120, accept: "true"} + (if has("free") then {capacity: ".capacity"} else {} end) + .
+          + {urls: ([.url] + (.backup_urls // []))})
         else . end)
     | if has("fallback_quota") then .fallback_quota |= ({reserve_usd: 0} + .) else . end' <<<"$config")"
 

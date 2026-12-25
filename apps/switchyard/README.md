@@ -212,8 +212,11 @@ Point a target's `status` at the internal listener:
 
 `time` is when the server received the last report, so a machine's wrong clock does not matter. A
 machine that has not reported since the server started gets a `404`; after a restart the status is
-complete again within about 15 s. While Switchyard is down, `runner-route` uses its fallback, so run
-the two on the same host.
+complete again within about 15 s.
+
+While Switchyard is down, `runner-route` asks the target's
+[`backup_urls`](../../actions/runner-route/README.md#backup-addresses), if it has any that serve the
+same fields, and else uses its fallback. So name a backup, and run the two on the same host.
 
 ## Metrics
 
