@@ -1,3 +1,5 @@
+import { Server } from 'node:net';
+
 import { OidcRelyingParty } from '../../oidc/oidc-relying-party';
 import type { OidcRelyingPartyOptions } from '../../oidc/oidc-relying-party-options';
 
@@ -197,6 +199,21 @@ describe('TestOidcProvider', () => {
       expect((await signOut()).status).toBe(400);
       expect(provider.signOuts).toEqual([]);
     });
+  });
+
+  it('should listen on 127.0.0.1 unless told otherwise, whatever localhost resolves to', async () => {
+    await provider.close();
+
+    // Where it listens is what counts: a request would also pass wherever localhost happens to be 127.0.0.1
+    const listen = jest.spyOn(Server.prototype, 'listen');
+    provider = await TestOidcProvider.listen(CLIENT);
+
+    const [args] = listen.mock.calls;
+    listen.mockRestore();
+
+    expect(args).toEqual([0, '127.0.0.1']);
+    expect(new URL(provider.issuer).hostname).toBe('localhost');
+    expect((await fetch(`${provider.issuer}/.well-known/openid-configuration`)).status).toBe(200);
   });
 
   it('should listen where it is told, with the accounts and addresses it is given', async () => {

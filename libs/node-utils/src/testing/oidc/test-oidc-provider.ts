@@ -67,6 +67,12 @@ export class TestOidcProvider {
   static readonly #KEY_ID = 'test';
 
   /**
+   * The address to listen on unless the options say otherwise. Not `localhost`: without IPv6, e.g. in a container, a
+   * server may resolve it to `::1` while its clients only try `127.0.0.1`
+   */
+  static readonly #HOST = '127.0.0.1';
+
+  /**
    * Whether the provider works; while `false` it answers every request with 503
    */
   available = true;
@@ -141,7 +147,7 @@ export class TestOidcProvider {
   static async listen(options: TestOidcProviderOptions): Promise<TestOidcProvider> {
     const { privateKey, publicKey } = await generateKeyPair('RS256');
     const jwk = { ...(await exportJWK(publicKey)), kid: TestOidcProvider.#KEY_ID, alg: 'RS256', use: 'sig' };
-    const server = createServer().listen(options.port ?? 0, options.host ?? 'localhost');
+    const server = createServer().listen(options.port ?? 0, options.host ?? TestOidcProvider.#HOST);
 
     await once(server, 'listening');
 
