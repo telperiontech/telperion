@@ -7,4 +7,4 @@
 
 See the [ng-pack docs](https://open-source.telperion.tr/ng-pack) for the rest of the package.
 
-`package.json` holds `lru-cache`, which the Angular CLI uses, at 11.5: version 11.6.6 fails in StackBlitz with "Cannot write private member #e".
+`lru-cache` is listed in `package.json` only to keep the Angular CLI on version 11.5: 11.6.6 fails in StackBlitz with "Cannot write private member #e".

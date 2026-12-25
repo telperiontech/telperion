@@ -20,11 +20,7 @@
 		"@angular/build": "^21.0.0",
 		"@angular/cli": "^21.0.0",
 		"@angular/compiler-cli": "^21.0.0",
+		"lru-cache": "~11.5.4",
 		"typescript": "~5.9.3"
-	},
-	"overrides": {
-		"@angular/cli": {
-			"lru-cache": "~11.5.4"
-		}
 	}
 }
