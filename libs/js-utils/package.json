@@ -209,6 +209,7 @@
     "array/proto/gather",
     "array/proto/intersection",
     "array/proto/limit",
+    "array/proto/neighbours",
     "array/proto/remove",
     "array/proto/replace",
     "array/proto/slice-after",

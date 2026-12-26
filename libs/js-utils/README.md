@@ -184,6 +184,11 @@ const pages = ["intro", "server", "cli"];
 neighbours(pages, "server"); // { previous: "intro", next: "cli" }
 neighbours(pages, "intro"); // { previous: undefined, next: "server" }
 neighbours(pages, "missing"); // { previous: undefined, next: undefined }
+
+// Or as a method of every array
+import "@telperion/js-utils/array/proto/neighbours";
+
+pages.neighbours("server"); // { previous: "intro", next: "cli" }
 ```
 
 #### [Remove](https://open-source.telperion.tr/js-utils/modules/_array_remove_.html)

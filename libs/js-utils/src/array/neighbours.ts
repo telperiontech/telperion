@@ -24,6 +24,13 @@ export interface Neighbours<T> {
  * neighbours(pages, "intro"); // { previous: undefined, next: "server" }
  * neighbours(pages, "missing"); // { previous: undefined, next: undefined }
  * ```
+ *
+ * Prototype Example:
+ * ```typescript
+ * import "@telperion/js-utils/array/proto/neighbours";
+ *
+ * ["intro", "server", "cli"].neighbours("server"); // { previous: "intro", next: "cli" }
+ * ```
  * * * *
  * @param array List in order
  * @param item Item to look around, compared by identity; `undefined` when there is none yet
