@@ -28,12 +28,13 @@ Utility functions for Node.js development
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
 | `@telperion/node-utils/net` | `isPublicAddress`, `resolvePublic`, `publicOnlyConnector`, `HostAllowlist`, `NonPublicAddressError` | `undici` 6 or 7 for `publicOnlyConnector` (optional peer dependency) |
 | `@telperion/node-utils/promtext` | `family`, `summary`, `histogram`, `processFamilies`, `processStats`, `header`, `sample`, `labels`, `quote`, `escapeHelp`, `formatValue`, `CONTENT_TYPE`, `PromtextNameError` | |
-| `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseVendor`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseWatchOptions`, `LicenseIssue` | `rxjs` 7 (optional peer dependency) |
+| `@telperion/node-utils/license` | `LicenseKey`, `LicenseWatch`, `LicenseVendor`, `LicenseError`, types `LicenseTerms`, `LicenseVerifyOptions`, `LicenseKeyPair`, `LicenseProblem`, `LicenseStatus`, `LicenseStatusOptions`, `LicenseWatchOptions`, `LicenseIssue` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/event-loop` | `eventLoopDelay` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/child-process` | `spawnLines`, `runProcess`, `ProcessExitError`, `ProcessTree`, types `ProcessLine`, `ProcessOutput`, `SpawnLinesOptions` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/signals` | `interrupted` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/watch` | `watchFiles`, type `WatchFilesOptions` | `rxjs` 7 and `glob-watcher` 6 (optional peer dependencies) |
 | `@telperion/node-utils/terminal` | `terminalSymbols`, `supportsUnicode`, `UNICODE_SYMBOLS`, `ASCII_SYMBOLS`, types `TerminalSymbols`, `TerminalEnvironment` | |
+| `@telperion/node-utils/stdio` | `flushStdio` | |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
 | `@telperion/node-utils/markdown` | `renderMarkdown`, `renderMarkdownFiles`, `markdownModule`, `writeMarkdownModule`, types `RenderedMarkdown`, `RenderMarkdownOptions`, `MarkdownModuleOptions`, `WriteMarkdownModuleOptions`, `WrittenMarkdownModule` | `marked` 16 or later (optional peer dependency) |
 | `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, `PgPredicates`, `PgSql`, `PgOutboxWatermark`, `PgRelay`, `pgRows`, `pgIdentifier`, types `PgStatement`, `PgErrorFields`, `PgQueryable`, `PgName` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
@@ -45,7 +46,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/testing/static-site` | `StaticSite` | |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
-The root entry point does not include `child-process`, `signals`, `watch`, `terminal`, `license`, `event-loop`, `net`, `oidc`, `markdown`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
+The root entry point does not include `child-process`, `signals`, `watch`, `terminal`, `stdio`, `license`, `event-loop`, `net`, `oidc`, `markdown`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
 
 ## File System
 
@@ -479,7 +480,7 @@ LicenseKey.recheck(process.env['LICENSE_KEY'], options, 24 * 60 * 60 * 1000).sub
 
 ### License Watch
 
-`LicenseWatch` keeps a license status live in a long-running process. `watch(keys$, options)` verifies each new key of `keys$` (repeats and whitespace are ignored) and re-checks a valid key every `recheckEvery` ms (one hour by default), so a new, removed or expired license is noticed without a restart. It emits a `LicenseStatus`: `{ state: 'valid', license }`, `{ state: 'missing' }` (no key) or `{ state: 'invalid', error }` (a `LicenseError`, `expired` once a valid license ran out). Equal statuses in a row are emitted once. `status(key, options)` gives the status of a key now, without throwing.
+`LicenseWatch` keeps a license status live in a long-running process. `watch(keys$, options)` verifies each new key of `keys$` (repeats and whitespace are ignored) and re-checks a working key every `recheckEvery` ms (one hour by default), so a new, removed or expired license is noticed without a restart. It emits a `LicenseStatus`: `{ state: 'valid', license }`, `{ state: 'grace', license, graceUntil }` (only with `grace`, see below), `{ state: 'missing' }` (no key) or `{ state: 'invalid', error, expiredLicense }` (a `LicenseError`, `expired` once a valid license ran out). Equal statuses in a row are emitted once. `status(key, options)` gives the status of a key now, without throwing.
 
 Feed it a key that can change, e.g. one stored in Postgres and read again on `NOTIFY` with `PgNotifications.liveQuery`:
 
@@ -490,8 +491,21 @@ import { map } from 'rxjs';
 const keys$ = notifications.liveQuery('licenses', () => licenses.findOneBy({ id: 1 })).pipe(map(row => row?.licenseKey));
 
 LicenseWatch.watch(keys$, { trustedKeys: [VENDOR_PUBLIC_KEY], parse: payload => payload }).subscribe(status => {
-  // status.state: 'valid' | 'missing' | 'invalid'
+  // status.state: 'valid' | 'grace' | 'missing' | 'invalid'
 });
+```
+
+With `grace` (in ms), a license keeps working for some time after its end: its state is then `grace`, and `graceUntil` (seconds since the epoch, like `validUntil`) says until when. `license` is set in `valid` and `grace`, so `status.license` tells whether the app may work. `LicenseKey.verify` knows no grace period.
+
+An expired status names the license that ended in `expiredLicense`, e.g. for an admin panel. `license` stays `null`, so it cannot pass for a valid one, and `expiredLicense` is `null` for every other problem (the payload cannot be trusted) and when `parse` cannot read it.
+
+```typescript
+import { days } from '@telperion/js-utils/time';
+
+const status = LicenseWatch.status(key, { trustedKeys: [VENDOR_PUBLIC_KEY], parse, grace: days(14) });
+
+if (status.state === 'grace') showWarning(`Works until ${new Date(status.graceUntil * 1000).toISOString()}`);
+if (status.state === 'invalid' && status.expiredLicense) showExpired(status.expiredLicense.customer, status.expiredLicense.validUntil);
 ```
 
 ### License CLI
@@ -602,6 +616,17 @@ console.log(`${ok} built 12 files`);
 
 terminalSymbols({ platform: 'win32', env: {} }); // ASCII_SYMBOLS: environment and platform default to this process
 supportsUnicode(); // boolean
+```
+
+### Flush Stdio
+`flushStdio()` resolves once everything written to stdout and stderr so far has been handed over. Await it before `process.exit()`: on Linux writes to a pipe are asynchronous, and `process.exit()` drops what is still queued, so output beyond the pipe's buffer (about 64 KB) is cut off without an error. It never rejects, also when the reader closed the pipe early (`my-cli | head`), and it waits for a slow reader.
+
+```typescript
+import { flushStdio } from '@telperion/node-utils/stdio';
+
+console.log(report);
+await flushStdio();
+process.exit(0);
 ```
 
 ### Interrupted

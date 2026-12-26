@@ -47,6 +47,42 @@ describe('LicenseWatch.status', () => {
   ])('is invalid (%s) without throwing', (problem, key) => {
     expect(LicenseWatch.status(key, options)).toMatchObject({ state: 'invalid', license: null, error: { problem } });
   });
+
+  it('keeps the license of an expired key as expiredLicense, and of no other', () => {
+    const forged = `${keyFor(-1).split('.')[0]}.${keyFor(30).split('.')[1]}`;
+
+    expect(LicenseWatch.status(keyFor(-1), options)).toMatchObject({ license: null, expiredLicense: { customer: 'Acme', validUntil: seconds(-DAY) } });
+    expect(LicenseWatch.status(keyFor(-1, 'Acme', other.privateKey), options)).toMatchObject({ error: { problem: 'untrusted' }, expiredLicense: null });
+    expect(LicenseWatch.status(forged, options)).toMatchObject({ error: { problem: 'untrusted' }, expiredLicense: null });
+  });
+
+  it('is still expired, without expiredLicense, when parse cannot read the ended license', () => {
+    const unreadable = LicenseKey.sign({ issuedAt: 0, validUntil: -1 }, vendor.privateKey);
+
+    expect(LicenseWatch.status(unreadable, options)).toMatchObject({ state: 'invalid', error: { problem: 'expired' }, expiredLicense: null });
+  });
+
+  it('is in grace from the end of the license until the grace period ran out', () => {
+    const key = keyFor(30);
+    const at = (now: number) => LicenseWatch.status(key, { ...options, grace: 14 * DAY, now });
+
+    expect(at(30 * DAY - 1).state).toBe('valid');
+    expect(at(30 * DAY)).toEqual({
+      state: 'grace',
+      license: expect.objectContaining({ customer: 'Acme' }),
+      graceUntil: seconds(44 * DAY),
+      error: null,
+    });
+    expect(at(44 * DAY - 1).state).toBe('grace');
+    expect(at(44 * DAY)).toMatchObject({ state: 'invalid', error: { problem: 'expired' }, expiredLicense: { customer: 'Acme' } });
+  });
+
+  it('gives no grace to a key that never verified', () => {
+    expect(LicenseWatch.status(keyFor(-1, 'Acme', other.privateKey), { ...options, grace: 14 * DAY })).toMatchObject({
+      state: 'invalid',
+      error: { problem: 'untrusted' },
+    });
+  });
 });
 
 describe('LicenseWatch.watch', () => {
@@ -68,6 +104,20 @@ describe('LicenseWatch.watch', () => {
       [3, 'invalid', 'expired'],
     ]);
     expect(completed).toBe(true);
+  });
+
+  it('emits grace, then the expiry once the grace period ran out', () => {
+    const scheduler = new VirtualTimeScheduler(undefined, 30 * DAY);
+    const seen: ReturnType<typeof summary>[] = [];
+
+    LicenseWatch.watch(of(keyFor(2.5)), { ...options, grace: 3 * DAY, scheduler }).subscribe(status => seen.push(summary(scheduler, status)));
+    scheduler.flush();
+
+    expect(seen).toEqual([
+      [0, 'valid', 'Acme'],
+      [3, 'grace', 'Acme'],
+      [6, 'invalid', 'expired'],
+    ]);
   });
 
   it('follows the keys: verifies each new one, ignores repeats and reports a removed one as missing', () => {

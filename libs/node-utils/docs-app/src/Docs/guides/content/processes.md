@@ -76,6 +76,17 @@ terminalSymbols({ platform: 'win32', env: {} }); // ASCII_SYMBOLS: environment a
 supportsUnicode(); // boolean
 ```
 
+## Flush Stdio
+`flushStdio()` resolves once everything written to stdout and stderr so far has been handed over. Await it before `process.exit()`: on Linux writes to a pipe are asynchronous, and `process.exit()` drops what is still queued, so output beyond the pipe's buffer (about 64 KB) is cut off without an error. It never rejects, also when the reader closed the pipe early (`my-cli | head`), and it waits for a slow reader.
+
+```typescript
+import { flushStdio } from '@telperion/node-utils/stdio';
+
+console.log(report);
+await flushStdio();
+process.exit(0);
+```
+
 ## Interrupted
 `interrupted(signals?)` emits the signal once when this process is asked to stop (`SIGINT` for Ctrl+C and `SIGTERM` by default), then completes. End long-running work on it with `takeUntil`, so its `finalize` steps (closing watchers, ending child processes) run before the process exits. While it is subscribed the signals no longer end the process by themselves; the process exits once nothing else keeps it running.
 
