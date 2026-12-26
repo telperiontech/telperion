@@ -35,6 +35,7 @@ generateApiModel({
 		'testing/http': { title: 'Testing: HTTP', description: 'An HTTP session with a cookie jar for e2e tests, and Server-Sent Events read as an observable.' },
 		'testing/webhooks': { title: 'Testing: webhooks', description: 'A webhook endpoint on this machine that keeps what it receives, answers the statuses a test queues and verifies signatures.' },
 		'testing/oidc': { title: 'Testing: OpenID Connect', description: 'An OpenID Connect provider on this machine that signs in test accounts, with or without a browser.' },
+		'testing/pg': { title: 'Testing: Postgres', description: 'An empty Postgres database for a spec, in WebAssembly or on a real server, and a free port.' },
 		'testing/mail': { title: 'Testing: mail', description: 'A nodemailer transport that keeps sent mails in memory for tests.' },
 		'testing/typeorm': { title: 'Testing: TypeORM', description: 'In-memory TypeORM repositories and data source with transactions, for unit tests without a database.' },
 		fs: { title: 'File system', description: 'A directory that exists, created with its parents when missing (also as the `nu ensure-dir` command), and files written at once, so readers never see a part of them.' },

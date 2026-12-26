@@ -99,6 +99,40 @@ await provider.close();
 
 It checks what a strict provider checks: the client id and secret (`client_secret_basic` or `client_secret_post`), the redirect URI, and the PKCE verifier (`S256`) when the request had a challenge. Codes and refresh tokens work once, and every refresh gives the next token. A browser that opens the authorization URL gets a page to pick an account from, so it also serves local development. Anyone signs in as anyone: never use it in production.
 
+## Postgres Database
+An empty Postgres database for the tests of one spec, reached by its URL like any other, so the code under test connects with its own driver, pool and migrations.
+
+```typescript
+import { TestDatabase } from '@telperion/node-utils/testing/pg';
+
+const database = await TestDatabase.start({ external: process.env.TEST_DATABASE_URL });
+
+const app = await startApi({ DATABASE_URL: database.url, DATABASE_POOL_SIZE: String(database.poolSize) });
+// … requests …
+await app.close();
+await database.stop();
+```
+
+- By default it is [PGlite](https://pglite.dev), Postgres in WebAssembly, on a free port of `127.0.0.1`: no Docker, no server. Requires `@electric-sql/pglite` and `@electric-sql/pglite-socket`. It runs one session, so its clients must use a pool of one connection
+- With `external`, the URL of a real Postgres server (13 or later), it is a new database there named `test_<random>`, which `stop()` drops along with the connections still open to it. Requires `pg`, and `CREATEDB` for the URL's user. The database in the URL is only connected to, never changed. An empty or missing `external` starts PGlite, so one environment variable set in CI chooses
+- `url`: the connection URL. `poolSize`: how many connections the code under test may open, 1 for PGlite and 10 for an external server
+- `concurrent`: whether requests run at the same time, only on an external server: skip the tests of races without it
+- `stop()`: ends the database and what is in it. Close the app's connections first
+
+PGlite loads its files with a dynamic `import()`, which Jest only allows under `node --experimental-vm-modules`; Vitest needs nothing.
+
+## Free Port
+A TCP port of this machine that nobody listens on right now, on IPv4 and IPv6: for a server that must be told its port before it starts, or whose address others need first.
+
+```typescript
+import { freePort } from '@telperion/node-utils/testing/pg';
+
+const port = await freePort();
+const api = spawn('node', ['dist/main.js'], { env: { ...process.env, PORT: String(port) } });
+```
+
+The port is free when it is found, not reserved. A server that can listen on port `0` needs no free port.
+
 ## Memory Mail Transport
 A nodemailer transport that keeps every mail in memory instead of sending it: no network, no SMTP server.
 

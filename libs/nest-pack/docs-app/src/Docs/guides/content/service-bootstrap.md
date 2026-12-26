@@ -7,7 +7,7 @@
 - a global `ValidationPipe` with `whitelist` and `transform`
 - the `handlers`, before the routes, on every path (e.g. the [assets of a single-page app](./spa))
 - URI versioning: with `apiVersion: '1'` every route is under `/v1`
-- shutdown hooks, `GET /health` answering `{ "status": "ok" }`, and the API document (Swagger UI, bearer auth) at `/docs`, its JSON at `/docs-json`
+- shutdown hooks, `GET /health` answering `{ "status": "ok" }` (or a [health check](./health) of the service's dependencies), and the API document (Swagger UI, bearer auth) at `/docs`, its JSON at `/docs-json`
 
 It listens on `PORT`, or else `defaultPort`, and answers the started app.
 
