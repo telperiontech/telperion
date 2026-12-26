@@ -14,7 +14,7 @@ Keywords: rxjs, rxjs-operators, observable, operators, reactive, reactive-progra
 
 ## `@telperion/rx-utils/cache-by-key`
 
-- `cacheByKey` *function* — A lazily filled cache of Observables by key: each entry is created once with `create`, shared and replayed (`shareReplay(1)`), and dropped when it fails, so the next caller retries instead of getting the cached error. Useful for expensive lookups per key, such as the discovery of an OIDC client per identity provider or a connection per database URL.
+- `cacheByKey` *function* — A lazily filled cache of Observables by key: each entry is created once with `create`, shared and replayed (`shareReplay(1)`), and dropped when it fails, so the next caller retries instead of getting the cached error, or when a stream or timer given as `dropOn` says its value is done. Useful for expensive lookups per key, such as the discovery of an OIDC client per identity provider or a connection per database URL.
 - `CacheByKey` *interface* — The cache of {@link cacheByKey}
 - `CacheByKeyOptions` *interface* — Options of {@link cacheByKey}
 
