@@ -269,6 +269,67 @@ $default-prefix: 'tp-color' !default;
   }
 }
 
+/// What `tailwind-prose()` colours: a variable of `@tailwindcss/typography` and the shade it takes
+$-prose-colors: (
+  body: neutral-900,
+  headings: black,
+  lead: neutral-800,
+  bold: black,
+  counters: neutral-700,
+  bullets: neutral-400,
+  hr: neutral-150,
+  quotes: neutral-900,
+  quote-borders: neutral-200,
+  captions: neutral-700,
+  kbd: black,
+  kbd-shadows: neutral-300,
+  code: black,
+  pre-code: black,
+  pre-bg: neutral-50,
+  th-borders: neutral-300,
+  td-borders: neutral-100,
+);
+
+/// The `prose` class of `@tailwindcss/typography` (running text as plain HTML: a docs page, rendered Markdown) in the
+/// palette's colours. Include it at the top level of the stylesheet Tailwind compiles, next to
+/// `@plugin '@tailwindcss/typography'`
+///
+/// The colours are shades of the palette, so with `$dark: swap-ends` the text follows the colour scheme without
+/// `prose-invert`. It also drops the backticks the plugin writes around inline code, for a tint behind it, and lets a
+/// wide table scroll on its own. `not-prose` keeps an element out of these as well
+///
+/// @param {String} $links - The palette token of links, e.g. `primary-700`
+/// @param {String} $prefix - The custom properties' prefix, as given to `palette()`
+@mixin tailwind-prose($links: primary-700, $prefix: 'color') {
+  $outside: ':not(:where([class~="not-prose"], [class~="not-prose"] *))';
+
+  @utility prose {
+    @each $name, $token in map.merge($-prose-colors, (links: $links)) {
+      --tw-prose-#{$name}: var(--#{$prefix}-#{$token});
+    }
+
+    :where(:not(pre) > code)#{$outside} {
+      padding: 0.1em 0.35em;
+      border-radius: 0.3em;
+      background-color: var(--#{$prefix}-neutral-50);
+      font-weight: inherit;
+      overflow-wrap: break-word;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+
+    :where(table)#{$outside} {
+      display: block;
+      width: max-content;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+  }
+}
+
 /// Every shade as its `color-mix()`, for Tailwind's `@theme inline`: `bg-primary-700` is then mixed where it is used,
 /// so it follows a `--color-primary` overridden on any ancestor. `palette()` alone mixes the shades on `:root`, where
 /// only an override of the shade itself moves it

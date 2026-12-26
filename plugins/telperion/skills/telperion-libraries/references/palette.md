@@ -6,7 +6,7 @@ Colour palettes for design systems: shades of each base colour mixed in OKLab (a
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/palette
 
-Keywords: palette, color, colour, theme, design tokens, css custom properties, sass, scss, oklab, color-mix, shades, light-dark, dark mode, contrast, wcag, accessibility
+Keywords: palette, color, colour, theme, design tokens, css custom properties, sass, scss, oklab, color-mix, shades, light-dark, dark mode, contrast, wcag, accessibility, tailwindcss, typography, prose
 
 ## `@telperion/palette`
 
