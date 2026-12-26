@@ -928,7 +928,7 @@ A Nest app with a JWT guard comes to about 145 KB gzipped this way and is ready 
 ## CLI
 
 ### Run Service CLI
-`runServiceCli(AppModule, commands)` runs one command of a service's CLI (`node dist/cli.js <command> [args]`, e.g. inside the service's container): it starts the module without HTTP, runs the command named by the first argument, prints its answer (or the error, with exit code 1) and exits. A `CliCommand` receives the application context and the remaining arguments and answers the text to print.
+`runServiceCli(AppModule, commands)` runs one command of a service's CLI (`node dist/cli.js <command> [args]`, e.g. inside the service's container): it starts the module without HTTP, runs the command named by the first argument, prints its answer (or the error, with exit code 1) and exits once all of it is written, so long output through a pipe arrives complete. A `CliCommand` receives the application context and the remaining arguments and answers the text to print.
 
 ```typescript
 import { type CliCommand, runServiceCli } from '@telperion/nest-pack/cli';
@@ -983,8 +983,9 @@ What the config sets under `build` wins over the plugin, e.g. `build: { emptyOut
 - The key is verified before `start` is called, so before the app is created. A refusal is logged as fatal and thrown as the key's `LicenseError`, and `start` is never called. Without a key, the service starts only when `required` is `false`; a missing key that is required is refused as `malformed` (`LicenseGate.MISSING`). A key that is set is always verified.
 - A valid key logs `Licensed to <licensee> until <ISO date>`, `licensee(license)` naming the licensee. The key itself is never logged.
 - After the start, the key is verified again on the watch's timer (`recheckEvery`, one hour by default; `scheduler` for tests). On the first refusal (e.g. `expired`) the app is closed with `app.close()` and `process.exitCode` is set to 1.
+- With a `grace` period (in ms, e.g. `days(14)`), the service still starts and keeps running for that long after the end of the license. A warning names the licensee, the end and the day the service stops.
 
-The requirement holds the `key`, `required`, `licensee` and the `LicenseWatchOptions` (`trustedKeys`, `parse`, `recheckEvery`, `scheduler`). `start` may return anything with `close()`: the app of `bootstrapService`, a Nest application context, … The verdicts go to a Nest `Logger` with the context `License`, or to the `logger` passed as the third argument (`log` and `fatal`).
+The requirement holds the `key`, `required`, `licensee` and the `LicenseWatchOptions` (`trustedKeys`, `parse`, `grace`, `recheckEvery`, `scheduler`). `start` may return anything with `close()`: the app of `bootstrapService`, a Nest application context, … The verdicts go to a Nest `Logger` with the context `License`, or to the `logger` passed as the third argument (`log`, `fatal` and optionally `warn` for the grace period).
 
 ```typescript
 // main.ts
