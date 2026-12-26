@@ -1,11 +1,11 @@
-import { from, Observable, of, Subject } from 'rxjs';
+import { defer, from, Observable, of, Subject } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 
 import { MessageEndpoint } from './message-endpoint';
 import { ListenerStorage } from './listener-storage.type';
 import { SuccessfulMessageResponse } from './message-response.type';
 import { Message } from './message.interface';
-import { LISTEN, MESSAGE_LISTENERS, RESPONSE, TERMINATE_MESSAGE$ } from './selectors';
+import { LISTEN, LISTENS_TO, MESSAGE_LISTENERS, RESPONSE, TERMINATE_MESSAGE$ } from './selectors';
 
 /**
  * Message Host: answers requests with {@link Listen}, and publishes and subscribes to events like every
@@ -28,13 +28,12 @@ export abstract class MessageHost extends MessageEndpoint {
         .pipe(filter(({ path: messagePath }) => path === messagePath))
         .subscribe(({ body, id }) => {
           for (const listener of listeners) {
-            let result$: Observable<any> = listener.call(this, body);
+            // Deferred, so that a listener that throws answers with its error, as one that rejects does
+            const result$ = defer((): Observable<unknown> => {
+              const result = listener.call(this, body) as unknown;
 
-            if (result$ instanceof Promise) {
-              result$ = from(result$);
-            } else if (!(result$ instanceof Observable)) {
-              result$ = of(result$);
-            }
+              return result instanceof Promise ? from(result) : result instanceof Observable ? result : of(result);
+            });
 
             result$.pipe(
               takeUntil(this[TERMINATE_MESSAGE$].pipe(filter(terminatedMessageId => terminatedMessageId === id))),
@@ -53,6 +52,15 @@ export abstract class MessageHost extends MessageEndpoint {
         });
     }
   };
+
+  /**
+   * Whether a listener of this host answers requests on `path`, for transports that refuse the others
+   *
+   * @param path The path of a request
+   */
+  protected [LISTENS_TO](path: string): boolean {
+    return this.#getListeners().has(path);
+  }
 
   /**
    * Build a reponse method to send the responses to the requests by using the communication methods of the platform

@@ -3,6 +3,7 @@ export const RESPONSES$ = Symbol('Responses');
 export const SEND = Symbol('Send');
 export const GET_NEW_ID = Symbol('Get New Id');
 export const LISTEN = Symbol('Listen');
+export const LISTENS_TO = Symbol('Listens To');
 export const TERMINATE_MESSAGE$ = Symbol('Terminate Message');
 export const RESPONSE = Symbol('Response');
 export const EVENTS$ = Symbol('Events');
