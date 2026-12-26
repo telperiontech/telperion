@@ -1,7 +1,7 @@
 {
   "name": "@telperion/nest-pack",
   "version": "0.0.0",
-  "description": "NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, a self-hosted npm registry, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
+  "description": "NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination",
   "keywords": [
     "nestjs",
     "nest",
@@ -82,7 +82,12 @@
     "vite",
     "vite plugin",
     "watch",
-    "restart"
+    "restart",
+    "openid connect",
+    "oidc",
+    "sign-in",
+    "login",
+    "readiness"
   ],
   "homepage": "https://open-source.telperion.tr/nest-pack",
   "repository": {
@@ -204,6 +209,9 @@
     "fetch/node/stream",
     "fetch/node/tls",
     "fetch/node/util",
+    "health/",
+    "health/create-health-check",
+    "health/health-check-options",
     "host/",
     "host/create-host-resolver",
     "host/host-resolver-options",
@@ -227,6 +235,9 @@
     "relay/",
     "relay/pg-relay-runner",
     "relay/pg-relay.module",
+    "sign-in/",
+    "sign-in/oidc-sign-in",
+    "sign-in/oidc-sign-in-options",
     "signing-keys/",
     "signing-keys/signing-key-schedule",
     "signing-keys/signing-key.entity",

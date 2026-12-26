@@ -19,11 +19,13 @@ generateApiModel({
 	// One category per entry point, in sidebar order
 	categories: {
 		auth: { title: 'Auth', description: 'A global JWT guard with public routes, a fixed bearer token guard, and tokens bound to a claim of the request.' },
+		'sign-in': { title: 'Sign-in', description: 'Signing people in at an OpenID provider with full-page redirects, from the login route to the callback.' },
 		access: { title: 'Access', description: 'Guards for routes about one entity: resolve the caller\'s access from a route parameter, then check the route\'s requirements.' },
 		host: { title: 'Host', description: 'A middleware that resolves each request\'s host to an entity, such as the tenant of a subdomain.' },
 		'signing-keys': { title: 'Signing keys', description: 'RS256 signing keys in the database, encrypted at rest, published as a JWKS and rotated without downtime.' },
 		relay: { title: 'Relay', description: 'An outbox relay run by the service: a table handed to consumers in order, each inside the transaction that moves its cursor.' },
 		bootstrap: { title: 'Bootstrap', description: 'Creating and starting a service\'s HTTP app with helmet, cookies, CORS, validation, /health and the API document.' },
+		health: { title: 'Health', description: 'A /health answer from named checks of what the service depends on, required or optional.' },
 		spa: { title: 'SPA', description: 'Serving a single-page app\'s build from the service\'s origin: pages with strict headers, hashed assets cached for good, a 404 page for browsers.' },
 		fetch: { title: 'Fetch', description: 'Nest on fetch runtimes (Service Workers, Cloudflare Workers, Deno, Bun): an HTTP adapter that answers web Requests with web Responses.' },
 		cli: { title: 'CLI', description: 'Commands of a service\'s own CLI, run against its module without HTTP.' },
@@ -38,6 +40,6 @@ generateApiModel({
 		'relay/pg-relay.module': 'PgRelayModule',
 		'signing-keys/signing-key-schedule': 'SigningKeySchedule',
 	},
-	// Internal: the verifier lookup shared by the auth guards
-	exclude: ['auth/verifier-source'],
+	// Internal: the verifier lookup shared by the auth guards, and the cookie of OidcSignIn
+	exclude: ['auth/verifier-source', 'sign-in/sign-in-cookie'],
 });

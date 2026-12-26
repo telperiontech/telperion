@@ -33,8 +33,8 @@ const SESSION_STORAGE = new InjectionToken<ReactiveWebSessionStorage>('Telperion
  *
  * **Namespacing:**
  * The `appName` parameter prefixes all sessionStorage keys to prevent conflicts:
- * - With appName: `my-app:store:key`
- * - Without appName: `store:key`
+ * - With appName: `my-app/store`
+ * - Without appName: `app/store` (the default name is `app`)
  *
  * **Server-side rendering:**
  * The storage is created with each app (each server render gets its own), and where there is no
@@ -62,7 +62,7 @@ const SESSION_STORAGE = new InjectionToken<ReactiveWebSessionStorage>('Telperion
  *
  * @example
  * ```typescript
- * // Without namespace
+ * // Without a name of its own: keys are prefixed with `app/`
  * export const appConfig: ApplicationConfig = {
  *   providers: [
  *     provideSessionStorage(),
@@ -102,9 +102,9 @@ export function provideSessionStorage(appName?: string): Provider {
  * Must call {@link provideSessionStorage} in application config before using this function.
  *
  * **Storage Key:**
- * The actual sessionStorage key is formed as:
- * - With app name: `appName:store:key`
- * - Without app name: `store:key`
+ * A store is one sessionStorage item, `appName/store` (`app/store` without an app name), that holds the
+ * store's keys as one JSON object: key `theme` of store `settings` is `theme` in the item
+ * `my-app/settings`, e.g. `{"theme":"dark"}`.
  *
  * **Type Safety:**
  * Values are automatically serialized/deserialized as JSON:

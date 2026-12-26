@@ -1,6 +1,7 @@
 export * from './aes-gcm-cipher';
 export * from './derive-key';
 export * from './hmac-seal';
+export * from './issue-token';
 export * from './legacy-password-format';
 export * from './phc-password-hasher';
 export * from './phc-string';

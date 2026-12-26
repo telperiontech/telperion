@@ -13,7 +13,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'markdown', title: 'Markdown', summary: 'Markdown files rendered at build time into a TypeScript module a prerendered site imports, with editor notes dropped and drafts marked.' },
 	{ id: 'metrics', title: 'Metrics', summary: 'A Prometheus /metrics endpoint without a client library, and the event loop delay per window.' },
 	{ id: 'processes', title: 'Processes and terminal', summary: 'Child processes as Observables of their output lines, with exit codes, abort and the whole process tree ended on unsubscribe, a promise form, Ctrl+C as an Observable, file watching, and status markers that fall back to ASCII.' },
-	{ id: 'testing', title: 'Testing', summary: 'HTTP sessions, event streams, a webhook receiver and a static site server for e2e tests, a mail transport in memory, and TypeORM repositories without a database.' },
+	{ id: 'testing', title: 'Testing', summary: 'HTTP sessions, event streams, a webhook receiver, a Postgres database and a static site server for e2e tests, a mail transport in memory, and TypeORM repositories without a database.' },
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];

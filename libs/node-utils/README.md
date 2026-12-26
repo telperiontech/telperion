@@ -19,10 +19,10 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `writeFileAtomic`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `WebhookVerificationError` | |
+| `@telperion/node-utils` | `ensureDirectory`, `writeFileAtomic`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `issueToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `WebhookVerificationError` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
 | `@telperion/node-utils/write-file-atomic` | `writeFileAtomic`, type `WriteFileAtomicOptions` | |
-| `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, types `LegacyPasswordFormat`, `PasswordNormalization`, `PasswordHashExport` | `@node-rs/argon2` 2 for Argon2 and `bcryptjs` 3 for bcrypt in `PhcPasswordHasher` (optional peer dependencies, loaded on first use) |
+| `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `issueToken`, `pkceChallenge`, `safeEqual`, types `IssuedToken`, `LegacyPasswordFormat`, `PasswordNormalization`, `PasswordHashExport` | `@node-rs/argon2` 2 for Argon2 and `bcryptjs` 3 for bcrypt in `PhcPasswordHasher` (optional peer dependencies, loaded on first use) |
 | `@telperion/node-utils/webhooks` | `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `webhookSecretKey`, `webhookSignature`, `WebhookVerificationError`, types `WebhookHeaders`, `WebhookBody`, `WebhookSecrets`, `VerifiedWebhook`, `WebhookVerificationFailure` | |
 | `@telperion/node-utils/oidc` | `OidcRelyingParty`, `OidcIdTokenVerifier`, `ClientSecretJwt`, types `OidcRelyingPartyOptions`, `OidcIdTokenVerifierOptions`, `OidcNonceUse`, `OidcClientSecret`, `OidcControlledAuthorizationParam`, `ClientSecretJwtOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6, `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/env` | `defineEnv`, `EnvField`, `EnvFieldError`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `EnvValidationError`, types `EnvOf`, `TypedEnv` | |
@@ -42,6 +42,7 @@ Utility functions for Node.js development
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/webhooks` | `WebhookReceiver`, `ReceivedWebhook` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/testing/oidc` | `TestOidcProvider`, types `TestOidcAccount`, `TestOidcProviderOptions` | `jose` 6 (optional peer dependency) |
+| `@telperion/node-utils/testing/pg` | `TestDatabase`, `freePort` | `@electric-sql/pglite` 0.6 and `@electric-sql/pglite-socket` 0.3, or `pg` 8 for an external server (optional peer dependencies, loaded on first use) |
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
 | `@telperion/node-utils/testing/static-site` | `StaticSite` | |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
@@ -367,6 +368,24 @@ import { randomToken } from '@telperion/node-utils/crypto';
 randomToken(); // 32 bytes, 43 characters
 randomToken(48); // 48 bytes, 64 characters
 ```
+
+### Issue Token
+Issues an API token (a personal access token, an API key, an npm token) the way it should be kept: the token goes to its owner once, and only its hash and its recognizable start are stored. It is a [random token](#random-token) with 256 bits of entropy behind a prefix that says whose it is, also to secret scanners.
+
+```typescript
+import { issueToken, sha256 } from '@telperion/node-utils/crypto';
+
+const { token, hash, prefix } = issueToken('acme_');
+await tokens.save({ hash, prefix, name: 'CI', userId }); // prefix: 'acme_q3mX', for lists
+return { token }; // 'acme_q3mX0v7...', shown once
+
+// later, with what the client sends
+await tokens.findOneBy({ hash: sha256(presented, 'hex') });
+```
+
+- `token`: the prefix and a `randomToken()` (43 characters)
+- `hash`: the token's SHA-256 as hex, to store and to find the token by
+- `prefix`: the given prefix and the first four random characters
 
 ### PKCE Challenge
 Derives the PKCE `S256` code challenge from a code verifier (RFC 7636): the base64url SHA-256 of the verifier. The verifier must be 43 to 128 characters from `A-Z a-z 0-9 - . _ ~`, which `randomToken(32)` to `randomToken(96)` produce; `pkceChallenge` does not validate it.
@@ -1373,6 +1392,40 @@ await provider.close();
 - `refreshes`, `revoked` and `signOuts`: how many refresh tokens were exchanged, the tokens the client revoked, and where sign-outs went back to
 
 It checks what a strict provider checks: the client id and secret (`client_secret_basic` or `client_secret_post`), the redirect URI, and the PKCE verifier (`S256`) when the request had a challenge. Codes and refresh tokens work once, and every refresh gives the next token. A browser that opens the authorization URL gets a page to pick an account from, so it also serves local development. Anyone signs in as anyone: never use it in production.
+
+### Postgres Database
+An empty Postgres database for the tests of one spec, reached by its URL like any other, so the code under test connects with its own driver, pool and migrations.
+
+```typescript
+import { TestDatabase } from '@telperion/node-utils/testing/pg';
+
+const database = await TestDatabase.start({ external: process.env.TEST_DATABASE_URL });
+
+const app = await startApi({ DATABASE_URL: database.url, DATABASE_POOL_SIZE: String(database.poolSize) });
+// … requests …
+await app.close();
+await database.stop();
+```
+
+- By default it is [PGlite](https://pglite.dev), Postgres in WebAssembly, on a free port of `127.0.0.1`: no Docker, no server. Requires `@electric-sql/pglite` and `@electric-sql/pglite-socket`. It runs one session, so its clients must use a pool of one connection
+- With `external`, the URL of a real Postgres server (13 or later), it is a new database there named `test_<random>`, which `stop()` drops along with the connections still open to it. Requires `pg`, and `CREATEDB` for the URL's user. The database in the URL is only connected to, never changed. An empty or missing `external` starts PGlite, so one environment variable set in CI chooses
+- `url`: the connection URL. `poolSize`: how many connections the code under test may open, 1 for PGlite and 10 for an external server
+- `concurrent`: whether requests run at the same time, only on an external server: skip the tests of races without it
+- `stop()`: ends the database and what is in it. Close the app's connections first
+
+PGlite loads its files with a dynamic `import()`, which Jest only allows under `node --experimental-vm-modules`; Vitest needs nothing.
+
+### Free Port
+A TCP port of this machine that nobody listens on right now, on IPv4 and IPv6: for a server that must be told its port before it starts, or whose address others need first.
+
+```typescript
+import { freePort } from '@telperion/node-utils/testing/pg';
+
+const port = await freePort();
+const api = spawn('node', ['dist/main.js'], { env: { ...process.env, PORT: String(port) } });
+```
+
+The port is free when it is found, not reserved. A server that can listen on port `0` needs no free port.
 
 ### Static Site
 A built static site (e.g. the `browser` folder of a prerendered Angular app) served on a free port of `127.0.0.1`, for end-to-end tests of the build itself. It answers the way nginx does with `try_files $uri $uri/index.html =404` and `error_page 404 /404/index.html`: a path is its file, else its prerendered `index.html`, else the 404 page with status 404.

@@ -1,5 +1,5 @@
 # @telperion/nest-pack
-NestJS utilities: auth and access guards, host resolution, rotating signing keys, service bootstrap and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: auth and access guards, an OpenID sign-in flow, host resolution, rotating signing keys, service bootstrap, health checks and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 [![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
 [![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
@@ -25,11 +25,13 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/access` | `createAccessGuard` | |
 | `@telperion/nest-pack/host` | `createHostResolver` | |
 | `@telperion/nest-pack/auth` | `createJwtAuthGuard`, `createBearerTokenGuard`, `createSignInGuard`, `createApiKeyGuard`, `createClaimBoundVerifier` | `@nestjs/jwt` 11 or 12 (optional peer dependency) for `createJwtAuthGuard` and `createClaimBoundVerifier`, unless they have a `verifier` |
+| `@telperion/nest-pack/sign-in` | `OidcSignIn`, types `OidcSignInOptions`, `OidcSignInCookieOptions`, `OidcSignInReason`, `OidcSignInState` | `express` and `cookie-parser` (optional peer dependencies, with `@nestjs/platform-express`), and `jose` 6 for `OidcRelyingParty` |
 | `@telperion/nest-pack/webhooks` | `RawJsonBody`, types `RawJson`, `RawJsonBodyOptions` | |
 | `@telperion/nest-pack/signing-keys` | `SigningKeys`, `SigningKeySchedule`, `SigningKeyRecord`, `SigningKeysModule`, `SigningKeysCommand` | `@nestjs/typeorm`, `typeorm`, `jose` 6, `rxjs` 7 and `pg` 8 (optional peer dependencies) |
 | `@telperion/nest-pack/relay` | `PgRelayModule`, `PgRelayRunner`, types `PgRelayConsumer`, `PgRelayModuleOptions` | `@nestjs/typeorm`, `typeorm` and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/nest-pack/signing-keys/testing` | `TestSigningKeys` | as `signing-keys` |
 | `@telperion/nest-pack/bootstrap` | `bootstrapService` | `@nestjs/platform-express`, `@nestjs/swagger`, `helmet` and `cookie-parser` (optional peer dependencies) |
+| `@telperion/nest-pack/health` | `createHealthCheck`, types `HealthCheckOptions`, `HealthChecks`, `HealthReport`, `HealthStatus`, `HealthCheckType` | `rxjs` 7 and `express` (optional peer dependencies, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/spa` | `createSpaController`, `createNotFoundFilter` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry` | `createNpmRegistry`, `FilesystemArtifactStorage`, `NpmRegistryError`, `NpmVersionExistsError`, types `NpmPackageStore`, `NpmVersion`, `ArtifactStorage`, `NpmRegistryOptions`, `NpmRegistryConfigured`, `NpmUnauthorizedMessages`, `NpmRegistryMiddleware`, `NpmPrincipal`, `NpmClient`, `NpmDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry/testing` | `MemoryNpmPackageStore`, `MemoryArtifactStorage` | as `npm-registry` |
@@ -41,7 +43,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 | `@telperion/nest-pack/vite` | `nestService`, `restartOnBuild`, types `NestServiceOptions`, `RestartOnBuildOptions` | `vite` 6, 7 or 8 (optional peer dependency); usually with `unplugin-swc` |
 
-The root entry point does not include `auth`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `spa`, `npm-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `sign-in`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -364,6 +366,82 @@ export const AuthGuard = createJwtAuthGuard<TokenPayload>({ verifier: TenantToke
 })
 export class AppModule {}
 ```
+
+## Sign-In
+
+### OIDC Sign-In
+
+`OidcSignIn` is the browser's way through a sign-in at an OpenID provider, as full-page redirects: to the provider, back to the callback, and into the app. `OidcRelyingParty` of `@telperion/node-utils/oidc` talks to the provider; this class does what is left between the two routes:
+
+- keeps the sign-in under way (`state`, `nonce`, the PKCE verifier and what the app carries along) in a sealed cookie, `HttpOnly`, `Secure` and `SameSite=Lax`, for one use: only the browser that started a sign-in can finish it, and nothing is stored on the server
+- checks the callback's `state` before it reads anything else the callback says
+- ends every failure at `failed` with a reason the app can explain, a provider that can't be reached included, and logs what went wrong
+
+Users, sessions, controllers, rate limits and API docs stay in the app.
+
+```typescript
+import { OidcSignIn } from '@telperion/nest-pack/sign-in';
+import { OidcRelyingParty } from '@telperion/node-utils/oidc';
+
+// What the app carries along, and the reasons of its own
+export class SignIn extends OidcSignIn<{ next: string | null }, 'email_missing'> {}
+
+const signInProvider = {
+  provide: SignIn,
+  inject: [AppConfig, OidcRelyingParty, UsersService, SessionsService],
+  useFactory: (config: AppConfig, provider: OidcRelyingParty, users: UsersService, sessions: SessionsService) =>
+    new SignIn({
+      provider,
+      cookie: { name: 'acme_sign_in', secret: config.cookieSecret, purpose: 'acme sign-in' },
+      finished: async ({ identity }, { next }) => {
+        if (!identity.email) {
+          throw new OidcSignIn.Failed('email_missing');
+        }
+        const user = await users.signIn(identity);
+
+        return `https://app.example.com/welcome?code=${await sessions.issueCode(user, next)}`;
+      },
+      failed: reason => `https://app.example.com/login?error=${reason}`,
+    }),
+};
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly signIn: SignIn) {}
+
+  @Get('login')
+  login(@Query() { next }: LoginQuery, @Res() response: Response) {
+    return this.signIn.start(response, { next: next ?? null });
+  }
+
+  @Get('callback')
+  callback(@Req() request: Request, @Res() response: Response) {
+    return this.signIn.finish(request, response);
+  }
+
+  @Get('logout')
+  logout(@Res() response: Response) {
+    return this.signIn.signOut(response, 'https://app.example.com/');
+  }
+}
+```
+
+- `start(response, state, params?)`: sends the browser to the provider. `state` is what `finished` and `failed` get back, as JSON; it is signed, not encrypted. Check a `next` page before you redirect to it: it comes from the URL. `params` adds parameters to the provider's page for this sign-in, e.g. `{ prompt: 'login' }` to sign in as someone else
+- `finish(request, response)`: the provider's callback. Exchanges the code and verifies the identity, then sends the browser where `finished` says
+- `signOut(response, homeUrl, unavailableUrl = homeUrl)`: sends the browser to the provider's sign-out, which sends it back to `homeUrl`; to `unavailableUrl` when the provider has none or can't be reached. The relying party needs `providerLogout: true`, and the app ends its own session before
+
+`finished` and `failed` also receive the response, e.g. to set or clear a session cookie; the redirect is sent after them.
+
+#### Reasons
+
+| Reason | When |
+| --- | --- |
+| `access_denied` | The person declined at the provider |
+| `expired` | The browser has no such sign-in under way: it took longer than `cookie.lifetime` (default 10 minutes), was finished already, or started in another browser. `failed` gets `null` as the state when the cookie is gone |
+| `failed` | Anything else, e.g. the provider can't be reached or its answer can't be trusted; the log says what |
+| your own | `finished` threw an `OidcSignIn.Failed` with it |
+
+The cookie's `path` (default `'/auth'`) must cover both routes. Requires Express with `cookie-parser` (`bootstrapService` sets it up), and a provider that answers in the callback's query: a `SameSite=Lax` cookie does not come along on `response_mode=form_post`. For tests, `TestOidcProvider` of `@telperion/node-utils/testing/oidc` signs people in without a browser.
 
 ## Access
 
@@ -713,7 +791,7 @@ The service's own migration creates the cursor table and one row per consumer; s
 - a global `ValidationPipe` with `whitelist` and `transform`
 - the `handlers` before the body parsers and routes, on every path (e.g. `assets()` of a [SPA controller](#create-spa-controller)); a middleware class among the app's providers (e.g. an [npm registry](#create-npm-registry)) runs as the app's instance of it
 - URI versioning with `apiVersion` (`'1'` puts every route under `/v1`), shutdown hooks
-- `GET /health` answering `{ "status": "ok" }`, and the API document (Swagger UI, bearer auth) at `/docs`
+- `GET /health` answering `{ "status": "ok" }` (a [health check](#create-health-check) among the `handlers` asks the service's dependencies instead), and the API document (Swagger UI, bearer auth) at `/docs`
 
 It listens on `PORT`, or else `defaultPort`, and answers the started app. Idle keep-alive connections stay open for `keepAliveTimeout` (default `120_000` ms, `bootstrapService.KEEP_ALIVE_TIMEOUT`), longer than the reverse proxy in front reuses them, so the proxy closes them, not the service; `headersTimeout` defaults to `keepAliveTimeout + 1_000`. The variables come from `env` (default `process.env`), read once the module is created, so after `ConfigModule.forRoot()` loaded its `.env` file. `docsPath`, `documentVersion`, `helmet`, `validation` (both over the defaults) and `application` (options of `NestFactory.create`) change the rest.
 
@@ -728,6 +806,44 @@ await bootstrapService(AppModule, {
   handlers: [WebController.assets()],
 });
 ```
+
+## Health
+
+### Create Health Check
+
+`createHealthCheck` creates a middleware that answers `GET /health` from named checks of what the service depends on: its databases, Redis, a storage folder. All of them run at once, on every request:
+
+| Checks | Status | Body |
+| --- | --- | --- |
+| all pass | **200** | `{ "status": "ok", "failing": [] }` |
+| only `optional` ones fail | **200** | `{ "status": "degraded", "failing": ["cache"] }` |
+| any other fails | **503** | `{ "status": "error", "failing": ["database"] }` |
+
+```typescript
+import { createHealthCheck } from '@telperion/nest-pack/health';
+
+export const HealthCheck = createHealthCheck({
+  inject: [DataSource, RedisClient],
+  checks: (database: DataSource, redis: RedisClient) => ({
+    database: () => database.query('SELECT 1'),
+    cache: () => redis.ping(),
+  }),
+  optional: ['cache'], // the service works without it, only slower
+});
+
+@Module({ providers: [HealthCheck] })
+export class AppModule {}
+
+await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPort: 3000, handlers: [HealthCheck] });
+```
+
+- `checks`: any number of named functions, made from the `inject` providers. A check passes when it returns or its promise resolves, and fails when it throws, rejects or takes longer than `timeout` (default `3000` ms). Convert an Observable with `firstValueFrom`
+- `optional`: the checks the service works without. Every other check is required
+- `path` (default `'/health'`): other paths pass through
+
+The answer is public, so it says which checks fail and never why. The log does, once when a check starts failing (`database failed: connect ECONNREFUSED …`, `cache failed: no answer within 3000 ms`) and once when it recovers, not on every request.
+
+As one of the `handlers` of [`bootstrapService`](#bootstrap-service) it answers before guards, rate limits and the service's own `/health`. Express only.
 
 ## SPA
 

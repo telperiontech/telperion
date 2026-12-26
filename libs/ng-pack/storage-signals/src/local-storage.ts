@@ -22,8 +22,8 @@ const LOCAL_STORAGE = new InjectionToken<ReactiveWebLocalStorage>('Telperion Loc
  *
  * **Namespacing:**
  * The `appName` parameter prefixes all localStorage keys to prevent conflicts:
- * - With appName: `my-app:store:key`
- * - Without appName: `store:key`
+ * - With appName: `my-app/store`
+ * - Without appName: `app/store` (the default name is `app`)
  *
  * **Server-side rendering:**
  * The storage is created with each app (each server render gets its own), and where there is no
@@ -51,7 +51,7 @@ const LOCAL_STORAGE = new InjectionToken<ReactiveWebLocalStorage>('Telperion Loc
  *
  * @example
  * ```typescript
- * // Without namespace (keys are not prefixed)
+ * // Without a name of its own: keys are prefixed with `app/`
  * export const appConfig: ApplicationConfig = {
  *   providers: [
  *     provideLocalStorage(),
@@ -85,9 +85,9 @@ export function provideLocalStorage(appName?: string): Provider {
  * Must call {@link provideLocalStorage} in application config before using this function.
  *
  * **Storage Key:**
- * The actual localStorage key is formed as:
- * - With app name: `appName:store:key`
- * - Without app name: `store:key`
+ * A store is one localStorage item, `appName/store` (`app/store` without an app name), that holds the
+ * store's keys as one JSON object: key `theme` of store `settings` is `theme` in the item
+ * `my-app/settings`, e.g. `{"theme":"dark"}`.
  *
  * **Type Safety:**
  * Values are automatically serialized/deserialized as JSON:

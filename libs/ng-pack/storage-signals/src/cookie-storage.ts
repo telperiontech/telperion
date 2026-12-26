@@ -118,8 +118,8 @@ class CookieStorageProvider {
  *
  * **Cookie Namespacing:**
  * The `appName` parameter prefixes all cookie names to prevent conflicts:
- * - With appName: `my-app:store:key`
- * - Without appName: `store:key`
+ * - With appName: `my-app_store`
+ * - Without appName: `app_store` (the default name is `app`)
  *
  * **Base Options:**
  * The `options` parameter provides default cookie configuration for all signals.
@@ -201,9 +201,9 @@ export function provideCookieStorage(
  * Must call {@link provideCookieStorage} in application config before using this function.
  *
  * **Cookie Name:**
- * The actual cookie name is formed as:
- * - With app name: `appName:store:key`
- * - Without app name: `store:key`
+ * A store is one cookie, `appName_store` (`app_store` without an app name), that holds the store's
+ * keys as one JSON object, URL-encoded: key `token` of store `auth` is `token` in the cookie
+ * `my-app_auth`. The keys of a store share its size limit.
  *
  * **Size Limitations:**
  * Cookies have a ~4KB size limit. The underlying ReactiveCookieStorage enforces a 4000 byte
