@@ -1203,6 +1203,20 @@ const str = 'foobarbaz';
 limit(str, 3); // 'foo'
 ```
 
+#### [Safe File Name](https://open-source.telperion.tr/js-utils/string/safe-file-name)
+Makes a file name every system takes from a name that came from elsewhere: another device, an upload, a title. Folder separators, the characters Windows refuses and control characters become `_`; invisible marks that change the direction of text (they can make `.exe` look like `.jpg`) and the dots and spaces around the name are removed; a name Windows keeps for a device (`CON`, `nul.txt`) gets a `_` in front. A name longer than `maxBytes` (UTF-8, 240 by default) is shortened before its extension, never inside a character. The result is the same on every system. It cleans one name and does not check a path: join the result to a folder you chose yourself.
+
+```typescript
+import { safeFileName } from "@telperion/js-utils/string";
+
+safeFileName('Q3: plan/draft.pdf');            // 'Q3_ plan_draft.pdf'
+safeFileName('../../etc/passwd');              // '_.._etc_passwd'
+safeFileName('con.txt');                       // '_con.txt'
+safeFileName('...');                           // 'file'
+safeFileName('', { fallback: 'untitled' });    // 'untitled'
+safeFileName('holiday.jpeg', { maxBytes: 9 }); // 'holi.jpeg'
+```
+
 #### [Slugify](https://open-source.telperion.tr/js-utils/string/slugify)
 Makes the part of an address that names something, from its name: lower-case letters `a` to `z`, digits, and single hyphens between them. Accents are dropped, also from letters Unicode has no plain form for (`ı`, `ß`, `ø`, `æ`, `ł`, …), and the result does not depend on the runtime's locale. Everything else, other scripts included, separates words, so the slug may be empty: have a fallback (`slugify(name) || 'project'`). `limit` is the most characters it has; it never ends in a hyphen.
 
