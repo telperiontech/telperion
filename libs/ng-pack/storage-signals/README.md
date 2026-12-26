@@ -338,6 +338,19 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+## What Is Stored
+
+Each store is one item (or cookie) that holds all of its keys as one JSON object. For the app name `my-app`, the store `settings` and the key `theme`:
+
+| Storage | Name | Value |
+| --- | --- | --- |
+| localStorage, sessionStorage | `my-app/settings` | `{"theme":"dark"}` |
+| Cookies | `my-app_settings` | the same JSON, URL-encoded |
+
+- Without an app name, the name is `app`: `app/settings` and `app_settings`.
+- A signal does not read an item that your app wrote under another name. To take over such a value, read it once and `set()` it.
+- The ~4KB limit of a cookie is for the whole store, not for each key.
+
 ## API Reference
 
 ### `provideLocalStorage(appName?: string): Provider`
