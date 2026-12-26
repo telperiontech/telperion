@@ -17,6 +17,7 @@ Syntax-highlighted code, inline or as a block, powered by [Shiki](https://shiki.
 - **CSS-variable theming only.** Tokens are colored with `--tp-code-*` variables whose defaults come from the shared `--tp-color-*` palette. No Shiki theme is shipped.
 - **No layout shift.** Plain text renders immediately and is swapped for highlighted tokens once the grammar loads.
 - **No WASM.** Uses Shiki's pure-JavaScript regex engine.
+- **Labelled.** A file name, or any markup, in a header above the code.
 - **Framework-safe.** Renders into shadow DOM, leaving the light-DOM children untouched as the source of truth; changes to them re-highlight.
 
 ## Setup
@@ -63,10 +64,32 @@ The same CDN loader is available to bundler users via `@telperion/elements/code/
 | `line-numbers`    | `lineNumbers`    | `boolean`              | `false`    | Block only. Shows line numbers. |
 | `line-start`      | `lineStart`      | `number`               | `1`        | Block only. Number of the first line. |
 | `highlight-lines` | `highlightLines` | `string`               | `""`       | Block only. Lines to emphasize, e.g. `"2, 4-6"`. Uses **displayed** numbers (respects `line-start`). |
-| `copyable`        | `copyable`       | `boolean`              | `false`    | Block only. Shows a copy-to-clipboard button. |
+| `copyable`        | `copyable`       | `boolean`              | `false`    | Block only. Shows a copy-to-clipboard button: in the header when there is a label, else over the code. |
+| `label`           | `label`          | `string`               | `""`       | Block only. What the code is, e.g. its file name, in a header above it. See [Label](#label). |
 | &mdash;           | `code`           | `string \| undefined`  | &mdash;    | Source override. Set back to `undefined` to use the children again. Not in server-rendered HTML: see [Server-side rendering](#server-side-rendering-and-prerendering). |
 
 Read-only: `source` (the normalized code being shown) and `highlightComplete` (a promise for the current highlight pass). Method: `copy()` (through the copy button when `copyable`, so its copied state shows).
+
+## Label
+
+`label` puts a header with a file name, or whatever says what the code is, above a block:
+
+```html
+<tp-code variant="block" language="ts" label="server.ts" copyable>const answer = 42;</tp-code>
+```
+
+For more than plain text, give a direct child `slot="label"`. It is your own markup, styled by the page's CSS, and it is part of neither the code nor what the copy button copies:
+
+```html
+<tp-code variant="block" language="ts" copyable>
+  <div slot="label"><tp-icon>description</tp-icon> server.ts <em>new</em></div>
+  <pre>const answer = 42;</pre>
+</tp-code>
+```
+
+- With both, the slot shows. With neither (or an empty `label`) there is no header.
+- The copy button sits in the header, always visible; without a header it stays over the code, visible on hover and focus.
+- The label names the code for assistive technology.
 
 ## Source
 
@@ -81,7 +104,7 @@ In priority order:
      </template>
    </tp-code>
    ```
-3. The element's text content.
+3. The element's text content, without a `slot="label"` child.
 
 Raw text content is still parsed as HTML, so escape `<` and `&` there (`Promise&lt;User&gt;`) or use a `<template>`. Template markup is the browser's serialization of it: attribute quoting is normalized and boolean attributes become `required=""`.
 
@@ -109,6 +132,15 @@ tp-code[variant="block"]:not(:defined) {
   display: block;
   white-space: pre;
   font-family: ui-monospace, monospace;
+}
+```
+
+A `slot="label"` child is text in the HTML too, so crawlers and readers without JavaScript get it. Make it a block element (`<div>`), so it has a line of its own above the code. A `label` attribute only shows once the element upgrades, unless the page's CSS shows it until then:
+
+```css
+tp-code[label]:not(:defined)::before {
+  content: attr(label);
+  display: block;
 }
 ```
 
@@ -156,6 +188,9 @@ All colors are CSS variables and may be set on `tp-code` **or any ancestor**:
 | `--tp-code-line-number-gap` | `1.5em` |
 | `--tp-code-line-highlight-background` | 14% `--tp-color-primary` |
 | `--tp-code-line-highlight-border-color` | `--tp-color-primary` |
+| `--tp-code-header-background` | the code's background |
+| `--tp-code-header-color` | 75% foreground |
+| `--tp-code-header-border-color` | 14% foreground |
 | `--tp-code-copy-background` / `-color` / `-success-color` | `Canvas` / foreground / `--tp-color-success` |
 | `--tp-code-font-family` | `ui-monospace, …, monospace` |
 | `--tp-code-font-size` | `0.875em` |
@@ -169,7 +204,7 @@ The color variables map to Shiki's [CSS-variables theme](https://shiki.style/gui
 
 ### Parts
 
-`pre`, `code`, `line`, `highlighted-line`, `copy-button` (the [`<tp-copy>`](../copy/README.md) element; its own parts are not forwarded, its success state is `[copied]`).
+`pre`, `code`, `line`, `highlighted-line`, `header`, `label`, `copy-button` (the [`<tp-copy>`](../copy/README.md) element; its own parts are not forwarded, its success state is `[copied]`).
 
 ```css
 tp-code::part(copy-button) { border-radius: 999px; }

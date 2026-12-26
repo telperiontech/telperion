@@ -17,6 +17,7 @@ interface Args {
   lineStart: number;
   highlightLines: string;
   copyable: boolean;
+  label: string;
 }
 
 const VARIANTS: CodeVariant[] = ["inline", "block"];
@@ -69,6 +70,10 @@ const meta: Meta<Args> = {
       control: { type: "boolean" },
       table: { category: "block" },
     },
+    label: {
+      control: { type: "text" },
+      table: { category: "block" },
+    },
   },
   args: {
     variant: "block",
@@ -78,6 +83,7 @@ const meta: Meta<Args> = {
     lineStart: 1,
     highlightLines: "6-9",
     copyable: true,
+    label: "get-user.ts",
   },
 };
 
@@ -95,6 +101,7 @@ export const Playground: Story = {
       highlight-lines=${args.highlightLines}
       ?line-numbers=${args.lineNumbers}
       ?copyable=${args.copyable}
+      label=${args.label}
       .code=${args.code}
     ></tp-code>
   `,
@@ -143,6 +150,26 @@ export const Copyable: Story = {
     <tp-code variant="block" language="sh" copyable>
       pnpm add @telperion/elements
       pnpm nx run elements:build
+    </tp-code>
+  `,
+};
+
+/** `label` names the code in a header above it, which also holds the copy button. */
+export const Label: Story = {
+  render: () => html`
+    <tp-code variant="block" language="ts" label="server.ts" copyable>
+      const answer = 42;
+      console.log(answer);
+    </tp-code>
+  `,
+};
+
+/** Markup for the label goes in the `label` slot: it is not part of the code. */
+export const LabelMarkup: Story = {
+  render: () => html`
+    <tp-code variant="block" language="ts" copyable>
+      <div slot="label"><strong>server.ts</strong> <em>new</em></div>
+      <pre>const answer = 42;</pre>
     </tp-code>
   `,
 };

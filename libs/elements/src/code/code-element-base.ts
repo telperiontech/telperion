@@ -5,7 +5,7 @@ import type { ThemedToken } from "shiki/core";
 import { copyText } from "../copy/copy-text";
 import { tokenize } from "./highlighter";
 import { parseLineRanges, type LineRanges } from "./line-ranges";
-import { normalizeSource, readSource } from "./source";
+import { hasSlottedLabel, normalizeSource, readSource } from "./source";
 import { codeStyles } from "./styles";
 import { renderBlock, renderInline, type CodeLine } from "./templates";
 import type { CodeCopyEventDetail, CodeHighlightEventDetail, CodeVariant } from "./types";
@@ -20,14 +20,15 @@ declare global {
      *
      * Source comes from the element's text content (or a `<template>` child, or
      * the `code` property). Variants: `inline` (default) and `block` (with
-     * optional `line-numbers`, `highlight-lines`, and `copyable`). Colors are
+     * optional `line-numbers`, `highlight-lines`, `copyable`, and a `label` above
+     * the code, as an attribute or as `slot="label"` markup). Colors are
      * entirely `--tp-code-*` CSS variables.
      *
      * @example
      * ```html
      * <p>Run <tp-code language="sh">pnpm install</tp-code> first.</p>
      *
-     * <tp-code variant="block" language="ts" line-numbers highlight-lines="2" copyable>
+     * <tp-code variant="block" language="ts" label="answer.ts" line-numbers highlight-lines="2" copyable>
      *   const answer = 42;
      *   console.log(answer);
      * </tp-code>
@@ -62,7 +63,10 @@ declare global {
  * @attr {boolean} [line-numbers=false] - Block only. Shows line numbers.
  * @attr {number} [line-start=1] - Block only. Number of the first line.
  * @attr {string} [highlight-lines=""] - Block only. Lines to emphasize, e.g. `"2, 4-6"` (in displayed line numbers).
- * @attr {boolean} [copyable=false] - Block only. Shows a copy-to-clipboard button.
+ * @attr {boolean} [copyable=false] - Block only. Shows a copy-to-clipboard button: in the header when there is a label, else over the code.
+ * @attr {string} [label=""] - Block only. What the code is, e.g. its file name, in a header above it.
+ *
+ * @slot label - Block only. The label as markup (an icon, a link, a badge); replaces the `label` attribute. It is not part of the code.
  *
  * @fires tp-code-highlight - After each highlight pass. `detail: { language, highlighted }`.
  * @fires tp-code-copy - After the copy button is used. `detail: { code, success }`.
@@ -72,6 +76,8 @@ declare global {
  * @csspart line - Every line (block).
  * @csspart highlighted-line - Lines matched by `highlight-lines`.
  * @csspart copy-button - The copy button.
+ * @csspart header - The bar above the code, when there is a label.
+ * @csspart label - The label in the header.
  *
  * @cssprop --tp-code-foreground - Text color. Defaults to `--tp-color-contrast`.
  * @cssprop --tp-code-background - Surface color. Defaults to a 6% tint of the foreground.
@@ -101,6 +107,9 @@ declare global {
  * @cssprop --tp-code-line-number-gap - Space between line numbers and code. Defaults to `1.5em`.
  * @cssprop --tp-code-line-highlight-background - Highlighted line background. Defaults from `--tp-color-primary`.
  * @cssprop --tp-code-line-highlight-border-color - Highlighted line edge marker.
+ * @cssprop --tp-code-header-background - Header background. Defaults to the code's.
+ * @cssprop --tp-code-header-color - Label color. Defaults to 75% of the foreground.
+ * @cssprop --tp-code-header-border-color - Line between the header and the code.
  * @cssprop --tp-code-copy-background - Copy button background. Defaults to `Canvas`.
  * @cssprop --tp-code-copy-color - Copy button icon color.
  * @cssprop --tp-code-copy-success-color - Copy button color after a successful copy.
@@ -133,6 +142,13 @@ export class CodeElement extends LitElement {
   copyable = false;
 
   /**
+   * Block only. What the code is, e.g. its file name: shown in a header above it. For markup, give
+   * a child `slot="label"` instead; it replaces this text.
+   */
+  @property()
+  label = "";
+
+  /**
    * Source code. When set, it overrides the light-DOM content; set it back to
    * `undefined` to fall back to the children again.
    */
@@ -142,6 +158,10 @@ export class CodeElement extends LitElement {
   /** Raw source read from `code` or the light DOM. */
   @state()
   private rawSource = "";
+
+  /** Whether a child fills the `label` slot. */
+  @state()
+  private labelSlotted = false;
 
   @state()
   private tokens?: ThemedToken[][];
@@ -165,9 +185,9 @@ export class CodeElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
 
-    this.#observer ??= new MutationObserver(() => this.#syncSource());
-    this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
-    this.#syncSource();
+    this.#observer ??= new MutationObserver(() => this.#syncChildren());
+    this.#observer.observe(this, { childList: true, characterData: true, subtree: true, attributeFilter: ["slot"] });
+    this.#syncChildren();
   }
 
   override disconnectedCallback(): void {
@@ -206,6 +226,8 @@ export class CodeElement extends LitElement {
       lineStart: Number.isFinite(this.lineStart) ? Math.trunc(this.lineStart) : 1,
       highlightedLines: this.#ranges,
       copyable: this.copyable,
+      labelled: this.labelSlotted || !!this.label,
+      label: this.label,
       source: this.#source,
       onCopied: this.#onCopied,
     });
@@ -244,6 +266,11 @@ export class CodeElement extends LitElement {
         detail: { code, success },
       }),
     );
+  }
+
+  #syncChildren(): void {
+    this.labelSlotted = hasSlottedLabel(this);
+    this.#syncSource();
   }
 
   #syncSource(): void {

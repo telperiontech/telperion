@@ -53,12 +53,16 @@ export interface BlockOptions {
   lineStart: number;
   highlightedLines: LineRanges;
   copyable: boolean;
+  /** Whether there is a label, from the property or the slot: it puts a header above the code. */
+  labelled: boolean;
+  /** The label's text, shown while its slot is empty. */
+  label: string;
   /** The source the copy button copies. */
   source: string;
   onCopied: (event: CustomEvent<CopyEventDetail>) => void;
 }
 
-/** `variant="block"`: `<pre><code>` with one block-level `.line` per source line. */
+/** `variant="block"`: `<pre><code>` with one block-level `.line` per source line, below a header when labelled. */
 export function renderBlock(options: BlockOptions): TemplateResult {
   const { lines, lineNumbers, lineStart, highlightedLines } = options;
   const lastLine = lineStart + lines.length - 1;
@@ -70,8 +74,15 @@ export function renderBlock(options: BlockOptions): TemplateResult {
 
     return html`<span part=${highlighted ? "line highlighted-line" : "line"} class="line" ?data-highlighted=${highlighted}>${renderLineContent(line)}</span>`;
   });
+  const pre = html`<pre part="pre" class=${lineNumbers ? "block numbered" : "block"}><code part="code" style=${codeStyle}>${rendered}</code></pre>`;
+  const copyButton = options.copyable ? renderCopyButton(options.source, options.onCopied) : nothing;
 
-  return html`<pre part="pre" class=${lineNumbers ? "block numbered" : "block"}><code part="code" style=${codeStyle}>${rendered}</code></pre>${options.copyable ? renderCopyButton(options.source, options.onCopied) : nothing}`;
+  return options.labelled ? renderLabelled(options.label, pre, copyButton) : html`${pre}${copyButton}`;
+}
+
+/** The code as a figure named by its label, with the copy button in the header. */
+function renderLabelled(label: string, pre: TemplateResult, copyButton: unknown): TemplateResult {
+  return html`<figure class="figure" aria-labelledby="label"><figcaption part="header" class="header"><div part="label" class="label" id="label"><slot name="label">${label}</slot></div>${copyButton}</figcaption>${pre}</figure>`;
 }
 
 function renderCopyButton(source: string, onCopied: BlockOptions["onCopied"]): TemplateResult {
