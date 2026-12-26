@@ -1,11 +1,12 @@
 // tslint:disable:max-classes-per-file no-empty ban-types
 import { TestScheduler } from 'rxjs/testing';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { MessageHost } from './message-host';
 import { Message } from './message.interface';
-import { LISTEN, MESSAGE_LISTENERS, RESPONSE } from './selectors';
+import { EVENTS$, LISTEN, LISTENS_TO, MESSAGE_LISTENERS, PUBLISH, RESPONSE } from './selectors';
+import { Listen } from './listen.decorator';
 
 function getTestScheduler() {
   return new TestScheduler((actual, expected) => {
@@ -141,6 +142,44 @@ describe('Message Host', () => {
       expect(superBar[RESPONSE]).toHaveBeenNthCalledWith(6, { id: '2', completed: true });
       expect(superBar[RESPONSE]).toHaveBeenNthCalledWith(7, { id: '4', body: 'fooListener', completed: false });
       expect(superBar[RESPONSE]).toHaveBeenNthCalledWith(8, { id: '4', completed: true });
+    });
+  });
+
+  describe('with a decorated listener', () => {
+    class Host extends MessageHost {
+      readonly [EVENTS$] = NEVER;
+      readonly responses: unknown[] = [];
+
+      [PUBLISH]() {}
+
+      [RESPONSE](message: unknown) {
+        this.responses.push(message);
+      }
+
+      @Listen('broken')
+      broken() {
+        throw new Error('broken');
+      }
+
+      listensTo(path: string) {
+        return this[LISTENS_TO](path);
+      }
+
+      constructor() {
+        super();
+        this[LISTEN](of({ path: 'broken', id: '1', body: null }));
+      }
+    }
+
+    it('should answer with the error a listener throws', () => {
+      expect(new Host().responses).toEqual([{ completed: true, id: '1', error: new Error('broken') }]);
+    });
+
+    it('should tell which paths it listens to, inherited ones included', () => {
+      class Child extends Host {}
+
+      expect(new Child().listensTo('broken')).toBe(true);
+      expect(new Child().listensTo('other')).toBe(false);
     });
   });
 });

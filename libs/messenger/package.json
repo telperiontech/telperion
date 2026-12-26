@@ -19,7 +19,9 @@
     "iframe",
     "broadcast",
     "rtc",
-    "webrtc"
+    "webrtc",
+    "electron",
+    "ipc"
   ],
   "homepage": "https://open-source.telperion.tr/messenger",
   "repository": {
@@ -31,6 +33,14 @@
     "@telperion/js-utils": "^4.1.0",
     "rxjs": "*",
     "tslib": "*"
+  },
+  "peerDependencies": {
+    "electron": ">=28.0.0"
+  },
+  "peerDependenciesMeta": {
+    "electron": {
+      "optional": true
+    }
   },
   "type": "module",
   "module": "./index.js",
@@ -55,6 +65,11 @@
     "rtc/",
     "rtc/message-client",
     "rtc/message-host",
-    "rtc/message-service"
+    "rtc/message-service",
+    "electron/",
+    "electron/message-client",
+    "electron/message-host",
+    "electron/message-service",
+    "electron/preload"
   ]
 }

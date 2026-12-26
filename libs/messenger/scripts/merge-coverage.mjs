@@ -9,7 +9,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const coverageDir = path.join(process.cwd(), 'coverage/libs/messenger');
-const submodules = ['core', 'worker', 'chrome', 'broadcast', 'iframe'];
+const submodules = ['core', 'worker', 'chrome', 'broadcast', 'iframe', 'electron'];
 
 console.log('📊 Merging coverage reports for Messenger library...\n');
 

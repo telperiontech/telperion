@@ -24,6 +24,7 @@ generateApiModel({
 		broadcast: { title: 'Broadcast Channel', description: 'Tabs, windows and frames of one origin, over a BroadcastChannel.' },
 		rtc: { title: 'WebRTC', description: 'Two peers, over an RTCDataChannel.' },
 		chrome: { title: 'Chrome extension', description: 'Content scripts and the background of a Chrome extension, over runtime ports.' },
+		electron: { title: 'Electron', description: 'A window’s page and the main process of an Electron app, over a MessagePort.' },
 	},
 	exclude: [
 		// Internal: symbol keys, storage shapes and transport plumbing that are not entry points
@@ -31,6 +32,9 @@ generateApiModel({
 		'listener-storage.type',
 		'broadcast/default-channel-name',
 		'chrome/default-connection-name',
+		'electron/channel',
+		'electron/connection',
+		'electron/port',
 		'iframe/channel-path-splitter',
 		'iframe/default-channel-name',
 		'iframe/iframe.type',

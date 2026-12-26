@@ -6,7 +6,7 @@ Javascript messaging library
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/messenger
 
-Keywords: javascript, typescript, decorators, messaging, send, message, chrome, extension, extensions, nodejs, child, process, webworkers, iframe, broadcast, rtc, webrtc
+Keywords: javascript, typescript, decorators, messaging, send, message, chrome, extension, extensions, nodejs, child, process, webworkers, iframe, broadcast, rtc, webrtc, electron, ipc
 
 ## `@telperion/messenger/broadcast`
 
@@ -18,6 +18,17 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 - `ChromeMessageClient` *class* — Sends requests from any extension context (a content script, a popup, an offscreen document) to the {@link ChromeMessageHost } of the extension, over a `chrome.runtime` port named `name`. Clients with the same name share one port. Publishes events to the host, and subscribes to the events the host publishes.
 - `ChromeMessageHost` *class* — Answers the requests of the {@link ChromeMessageClient }s that connect to a `chrome.runtime` port named `name`, usually in the extension's background script. Any extension context can connect: content scripts, popups, options pages and offscreen documents.
+
+## `@telperion/messenger/electron`
+
+- `ElectronEmitter` *interface* — The part of Node's `EventEmitter` the transport uses of Electron's objects
+- `ElectronMessageClient` *class* — Sends requests between a page in an Electron window and the main process, and publishes and subscribes to events. Create it without options in the page, and with the `window` in the main process. The window's preload script opens the way with `exposeMessenger()`.
+- `ElectronMessageHost` *class* — Answers requests between a page in an Electron window and the main process, and publishes and subscribes to events. Create it with the `window` in the main process, and without options in the page.
+- `ElectronMessageService` *class* — An {@link ElectronMessageClient} and an {@link ElectronMessageHost} in one: sends and answers requests on the same channel. Create it with the `window` in the main process, and without options in the page.
+- `ElectronOptions` *type* — Options of `ElectronMessageClient`, `ElectronMessageHost` and `ElectronMessageService`: with a `window` in the main process, without one in a page
+- `ElectronPageOptions` *interface* — Options in a page: its other side is always the main process
+- `ElectronWindow` *interface* — A `BrowserWindow`, a `WebContentsView`, or anything else with Electron's `webContents`. Written out, so that a page does not need Electron's types.
+- `ElectronWindowOptions` *interface* — Options in the main process: the window to talk to
 
 ## `@telperion/messenger/event-message.interface`
 
@@ -82,6 +93,7 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 - `EVENTS$` *const*
 - `GET_NEW_ID` *const*
 - `LISTEN` *const*
+- `LISTENS_TO` *const*
 - `MESSAGE_LISTENERS` *const*
 - `PUBLISH` *const*
 - `PUBLISHER_ID` *const*
