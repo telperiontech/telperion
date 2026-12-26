@@ -19,8 +19,9 @@ Utility functions for Node.js development
 
 | Import path | Contents | Extra requirements |
 | --- | --- | --- |
-| `@telperion/node-utils` | `ensureDirectory`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `WebhookVerificationError` | |
+| `@telperion/node-utils` | `ensureDirectory`, `writeFileAtomic`, `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, `defineEnv`, `EnvField`, `IdentityAllowlist`, `parseTrustProxy`, `substituteEnv`, `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `WebhookVerificationError` | |
 | `@telperion/node-utils/ensure-directory` | `ensureDirectory` | |
+| `@telperion/node-utils/write-file-atomic` | `writeFileAtomic`, type `WriteFileAtomicOptions` | |
 | `@telperion/node-utils/crypto` | `AesGcmCipher`, `HmacSeal`, `deriveKey`, `PhcPasswordHasher`, `PhcString`, `ScryptParamsPasswordFormat`, `ScryptPasswordHasher`, `sha256`, `randomToken`, `pkceChallenge`, `safeEqual`, types `LegacyPasswordFormat`, `PasswordNormalization`, `PasswordHashExport` | `@node-rs/argon2` 2 for Argon2 and `bcryptjs` 3 for bcrypt in `PhcPasswordHasher` (optional peer dependencies, loaded on first use) |
 | `@telperion/node-utils/webhooks` | `signWebhook`, `verifyWebhook`, `generateWebhookSecret`, `webhookSecretKey`, `webhookSignature`, `WebhookVerificationError`, types `WebhookHeaders`, `WebhookBody`, `WebhookSecrets`, `VerifiedWebhook`, `WebhookVerificationFailure` | |
 | `@telperion/node-utils/oidc` | `OidcRelyingParty`, `OidcIdTokenVerifier`, `ClientSecretJwt`, types `OidcRelyingPartyOptions`, `OidcIdTokenVerifierOptions`, `OidcNonceUse`, `OidcClientSecret`, `OidcControlledAuthorizationParam`, `ClientSecretJwtOptions`, `ClaimMapping`, `OidcIdentity`, `OidcProfile`, `OidcRequest`, `OidcSignIn`, `OidcRefresh`, `OidcLogger` | `jose` 6, `rxjs` 7 (optional peer dependencies) |
@@ -62,6 +63,20 @@ Also available on the command line:
 ```bash
 npx nu ensure-dir dist/assets/icons
 ```
+
+### Write File Atomic
+Writes a file at once: readers see the old content or the new, never a part of it. The content goes into a temporary file next to the target, which is then renamed over it. Parent directories are created.
+
+```typescript
+import { writeFileAtomic } from '@telperion/node-utils/write-file-atomic';
+
+await writeFileAtomic('/data/keys.json', JSON.stringify(keys), { mode: 0o600 });
+```
+
+- When it fails, the old file stays as it was and the temporary file is removed. A process killed meanwhile can leave `<path>.<uuid>.tmp` behind.
+- The target is replaced, not changed: it gets the permissions of `mode` (`0o666` less the umask by default), and a symbolic link becomes a file.
+- The content is not flushed to the disk (`fsync`), so a power cut can still lose it.
+- On Windows, replacing a file that another program holds open can fail.
 
 ## Environment
 

@@ -1,4 +1,4 @@
-import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
+import { EMPTY, firstValueFrom, Observable, of, Subject, throwError, timer } from 'rxjs';
 
 import { cacheByKey } from './cache-by-key';
 
@@ -114,5 +114,123 @@ describe('cacheByKey', () => {
 
     await expect(old).rejects.toThrow('late failure');
     expect([...cache.keys()]).toEqual(['acme']);
+  });
+
+  describe('dropOn', () => {
+    /** A cache whose entries hold `<id> <n>`, counting the creations, and drop at `dropOn` */
+    const counting = (dropOn: (value: string) => Observable<unknown> | Promise<unknown>) => {
+      let calls = 0;
+
+      return cacheByKey((id: string) => of(`${id} ${++calls}`), { dropOn });
+    };
+
+    it('drops the entry at the first value, so the next get creates it again', async () => {
+      const done = new Subject<void>();
+      const asked: string[] = [];
+      const cache = counting(value => (asked.push(value), done));
+
+      expect(await firstValueFrom(cache.get('a'))).toBe('a 1');
+      expect(await firstValueFrom(cache.get('a'))).toBe('a 1');
+      expect(asked).toEqual(['a 1']);
+
+      done.next();
+
+      expect([...cache.keys()]).toEqual([]);
+      expect(done.observed).toBe(false);
+      expect(await firstValueFrom(cache.get('a'))).toBe('a 2');
+    });
+
+    it('drops only the entry it was asked for', async () => {
+      const done = new Subject<void>();
+      const cache = counting(value => (value.startsWith('a') ? done : EMPTY));
+
+      await Promise.all([firstValueFrom(cache.get('a')), firstValueFrom(cache.get('b'))]);
+      done.next();
+
+      expect([...cache.keys()]).toEqual(['b']);
+    });
+
+    it('drops the entry after a time', async () => {
+      jest.useFakeTimers();
+
+      try {
+        const cache = counting(() => timer(1_000));
+
+        cache.get('a').subscribe();
+        jest.advanceTimersByTime(999);
+        expect([...cache.keys()]).toEqual(['a']);
+        jest.advanceTimersByTime(1);
+        expect([...cache.keys()]).toEqual([]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('accepts a promise', async () => {
+      const cache = counting(() => Promise.resolve());
+
+      cache.get('a').subscribe();
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect([...cache.keys()]).toEqual([]);
+    });
+
+    it('keeps the entry when it completes without a value', async () => {
+      const cache = counting(() => EMPTY);
+
+      expect(await firstValueFrom(cache.get('a'))).toBe('a 1');
+      expect(await firstValueFrom(cache.get('a'))).toBe('a 1');
+    });
+
+    it.each([
+      ['errors', () => throwError(() => new Error('no expiry'))],
+      ['throws', () => { throw new Error('no expiry'); }],
+      ['drops at once', () => of(null)],
+    ])('still gives the value to its subscriber when it %s, and drops the entry', async (_, dropOn: () => Observable<unknown>) => {
+      const cache = counting(dropOn);
+
+      expect(await firstValueFrom(cache.get('a'))).toBe('a 1');
+      expect([...cache.keys()]).toEqual([]);
+    });
+
+    it('waits for the value before it is asked, and not for a deleted entry', () => {
+      const pending = new Subject<string>();
+      const asked: string[] = [];
+      const cache = cacheByKey((_: string) => pending, { dropOn: value => (asked.push(value), EMPTY) });
+      const received: string[] = [];
+
+      cache.get('a').subscribe(value => received.push(value));
+      expect(asked).toEqual([]);
+
+      cache.delete('a');
+      pending.next('late');
+
+      expect(received).toEqual(['late']);
+      expect(asked).toEqual([]);
+    });
+
+    it('is unsubscribed when the entry is deleted', () => {
+      const done = new Subject<void>();
+      const cache = counting(() => done);
+
+      cache.get('a').subscribe();
+      expect(done.observed).toBe(true);
+      cache.delete('a');
+      expect(done.observed).toBe(false);
+    });
+
+    it('follows the newest value of a create with several', () => {
+      const values = new Subject<string>();
+      const done = { first: new Subject<void>(), second: new Subject<void>() };
+      const cache = cacheByKey((_: string) => values, { dropOn: value => done[value as keyof typeof done] });
+
+      cache.get('a').subscribe();
+      values.next('first');
+      values.next('second');
+
+      expect(done.first.observed).toBe(false);
+      done.second.next();
+      expect([...cache.keys()]).toEqual([]);
+    });
   });
 });

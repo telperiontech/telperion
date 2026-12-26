@@ -1,8 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { access, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join } from 'node:path';
+import { access, mkdir, rm, stat } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 import type { Readable } from 'node:stream';
+
+import { writeFileAtomic } from '@telperion/node-utils/write-file-atomic';
 
 import type { ArtifactStorage } from './artifact-storage';
 
@@ -40,14 +41,7 @@ export class FilesystemArtifactStorage implements ArtifactStorage {
   }
 
   async put(key: string, data: Buffer): Promise<void> {
-    const target = this.#path(key);
-    const temporary = `${target}.${randomBytes(6).toString('hex')}.tmp`;
-
-    await mkdir(dirname(target), { recursive: true });
-    // A rename within one folder is atomic
-    await writeFile(temporary, data, { flag: 'wx' })
-      .then(() => rename(temporary, target))
-      .catch((error: unknown) => rm(temporary, { force: true }).then(() => Promise.reject(error)));
+    await writeFileAtomic(this.#path(key), data);
   }
 
   createReadStream(key: string): Readable {

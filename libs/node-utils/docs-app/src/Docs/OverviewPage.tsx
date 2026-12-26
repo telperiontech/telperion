@@ -50,8 +50,9 @@ export function OverviewPage() {
 				</p>
 				<CodeLine code={`pnpm add ${model.packageName}`} language="sh" prompt="$" className="mt-6 max-w-md bg-neutral-10" />
 				<p className="mt-3 max-w-2xl text-sm text-neutral-550">
-					The root entry point holds only <span className="font-mono">crypto</span>, <span className="font-mono">env</span> and{' '}
-					<span className="font-mono">ensureDirectory</span>; import the others by their own path.
+					The root entry point holds only <span className="font-mono">crypto</span>, <span className="font-mono">env</span>,{' '}
+					<span className="font-mono">webhooks</span>, <span className="font-mono">ensureDirectory</span> and{' '}
+					<span className="font-mono">writeFileAtomic</span>; import the others by their own path.
 				</p>
 			</header>
 

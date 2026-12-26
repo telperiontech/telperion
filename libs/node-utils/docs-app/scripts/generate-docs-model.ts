@@ -16,7 +16,7 @@ generateApiModel({
 	tagPrefix: 'node-utils-v',
 	basePath: BASE_PATH,
 	out: 'libs/node-utils/docs-app/src/generated/docs-model.json',
-	// `ensure-directory`, the one root-level module
+	// The root-level modules, `ensure-directory` and `write-file-atomic`
 	rootCategory: 'fs',
 	// One category per entry point, in sidebar order
 	categories: {
@@ -37,7 +37,7 @@ generateApiModel({
 		'testing/oidc': { title: 'Testing: OpenID Connect', description: 'An OpenID Connect provider on this machine that signs in test accounts, with or without a browser.' },
 		'testing/mail': { title: 'Testing: mail', description: 'A nodemailer transport that keeps sent mails in memory for tests.' },
 		'testing/typeorm': { title: 'Testing: TypeORM', description: 'In-memory TypeORM repositories and data source with transactions, for unit tests without a database.' },
-		fs: { title: 'File system', description: 'A directory that exists, created with its parents when missing; also as the `nu ensure-dir` command.' },
+		fs: { title: 'File system', description: 'A directory that exists, created with its parents when missing (also as the `nu ensure-dir` command), and files written at once, so readers never see a part of them.' },
 	},
 	// Internal helpers: neither a barrel nor the package's exports reach them
 	exclude: [

@@ -80,6 +80,20 @@ chosenOrFirst(workspaces, "z", workspace => workspace.id); // { id: "a" }
 chosenOrFirst([], "b", (workspace: { id: string }) => workspace.id); // null
 ```
 
+#### [Chunk](https://open-source.telperion.tr/js-utils/array/chunk)
+Splits an array into lists of at most `size` items, in order. Throws a `RangeError` when `size` is not a whole number from 1.
+
+```typescript
+import { chunk } from "@telperion/js-utils/array";
+
+chunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
+
+// Or as a method of every array
+import "@telperion/js-utils/array/proto/chunk";
+
+[1, 2, 3, 4, 5].chunk(2); // [[1, 2], [3, 4], [5]]
+```
+
 #### [Compact](https://open-source.telperion.tr/js-utils/modules/_array_compact_.html)
 Filters falsy values of an array
 
@@ -325,6 +339,19 @@ Compares two byte arrays in constant time, for signatures, MACs and tokens. The 
 import { bytesEqual, hexToBytes } from "@telperion/js-utils/bytes";
 
 bytesEqual(hexToBytes(receivedDigest), expectedDigest);
+```
+
+#### [Collect Bytes](https://open-source.telperion.tr/js-utils/bytes/collect-bytes)
+Reads a source of byte chunks (a Node.js request or file stream, a web `body`) into one `Uint8Array`, up to a required limit. Stops at the first chunk that goes over it, releases the source and rejects with a `ByteLimitError`.
+
+```typescript
+import { ByteLimitError, collectBytes } from "@telperion/js-utils/bytes";
+import { catchInstance } from "@telperion/js-utils/error";
+
+const bytes = await collectBytes(request.body ?? [], { limit: 1_048_576 });
+
+// An answer of your own for a body that is too large
+const body = await collectBytes(request, { limit: 1_048_576 }).catch(catchInstance(ByteLimitError, () => null));
 ```
 
 #### [Compare Bytes](https://open-source.telperion.tr/js-utils/bytes/compare-bytes)

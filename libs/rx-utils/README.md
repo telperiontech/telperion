@@ -31,7 +31,7 @@ This library provides useful utilities for working with RxJS Observables:
 - **acquire**: Hold an asynchronously created resource (a mounted app, a camera track, a wake lock) while subscribed and release it exactly once, even when it arrives too late
 - **collectByKey**: RxJS operator that keeps a keyed collection (`ReadonlyMap`) from snapshots, upserts and removals
 - **replayByKey**: Split a stream by key and replay the latest values of each key, like a `ReplaySubject` per key
-- **cacheByKey**: A lazily filled cache of shared Observables by key that drops failed entries, so the next caller retries
+- **cacheByKey**: A lazily filled cache of shared Observables by key that drops failed entries, so the next caller retries, and drops a value when a stream or timer you give says so
 - **debounceTimeBuffer**: RxJS operator that buffers values and emits them as an array after a silence period
 - **exponentialMovingAverage**: RxJS operator that smooths a number stream with an exponential moving average
 - **auditFrame**: RxJS operator that lets through the latest value once per animation frame (pointer, scroll and resize streams that drive rendering)
@@ -514,6 +514,7 @@ A lazily filled cache of Observables by key. Each entry is created once with `cr
 - `create` may return a Promise, an Observable or any other `ObservableInput`.
 - `key` maps inputs to cache keys (the input itself by default), e.g. a config hashed into a string.
 - `delete(input)` drops an entry so it is created again; current subscribers keep their value.
+- `dropOn` says when a value is done: it gets the value and returns an Observable or a Promise, whose first value drops the entry. Without it, entries stay until they fail or are deleted. Completing without a value keeps the entry; an error drops it.
 
 ```typescript
 import { cacheByKey } from '@telperion/rx-utils/cache-by-key';
@@ -524,6 +525,21 @@ const clients = cacheByKey((config: IdpConfig) => discover(config), {
 
 clients.get(config).subscribe(client => client.authorizationUrl());
 ```
+
+```typescript
+import { filter, timer } from 'rxjs';
+
+// for an hour
+cacheByKey(loadPrice, { dropOn: () => timer(3_600_000) });
+
+// for as long as the value itself says
+cacheByKey(openSession, { dropOn: ({ expiresAt }) => timer(new Date(expiresAt)) });
+
+// until something says it changed
+cacheByKey(loadUser, { dropOn: ({ id }) => userChanged$.pipe(filter(changed => changed === id)) });
+```
+
+A pending `timer` keeps a Node.js process alive, holds at most about 24.8 days, and may run late after the computer slept: a value that must not be used past its time needs a check of its own.
 
 **Returns:**
 - `{ get(input: I): Observable<T>; delete(input: I): void; keys(): IterableIterator<K> }`

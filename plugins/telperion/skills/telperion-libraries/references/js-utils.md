@@ -17,6 +17,7 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `arrayize` *function* — Encapsulates a non array value with an array that contains it unless the value is already an array
 - `asyncMap` *function* — Maps an array, or a promise of an array, with a mapper that may return a value or a promise
 - `chosenOrFirst` *function* — The item whose key equals the chosen key when the list has it, else the first item, else `null`. A choice that is not in the list (a stale stored id, a removed item, nothing chosen yet) falls back to the first item without being cleared, so the same choice applies again once the list has it.
+- `chunk` *function* — Splits an array into lists of at most `size` items, in order; the last one holds what is left. For work that takes a limited number of items at a time, such as the ids of one request. The given array stays as it is.
 - `compact` *function* — Filters falsy values of the given array * does not modify the original array * Values to be filtered: `[undefined, null, "", 0, false, NaN]` * The result type drops the falsy members of `T` (see {@link Truthy}): `compact([track])` with `track: MediaStreamTrack | null` is a `MediaStreamTrack[]`
 - `difference` *function* — Gets the difference of the two arrays or sets
 - `findByKey` *function* — Finds an object in an array by matching the value set on the key
@@ -46,10 +47,13 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 - `base64ToBytes` *function* — Decodes standard base64 (RFC 4648 §4), padded or not, into bytes
 - `base64UrlToBytes` *function* — Decodes base64url (RFC 4648 §5) or standard base64, padded or not, into bytes
+- `ByteLimitError` *class* — Thrown by {@link collectBytes} when a source holds more bytes than its limit
 - `bytesEqual` *function* — Compares two byte arrays in constant time
 - `bytesToBase64` *function* — Encodes bytes as standard, padded base64 (RFC 4648 §4)
 - `bytesToBase64Url` *function* — Encodes bytes as base64url (RFC 4648 §5) without padding
 - `bytesToHex` *function* — Encodes bytes as lowercase hexadecimal, two characters per byte
+- `collectBytes` *function* — Reads a source of byte chunks into one byte array, up to a limit
+- `CollectBytesOptions` *interface* — Options of {@link collectBytes}
 - `compareBytes` *function* — Compares two byte arrays in lexicographic order
 - `hexToBytes` *function* — Decodes hexadecimal text, upper or lower case, into bytes
 - `toArrayBuffer` *function* — Copies the bytes a view covers into a new, standalone `ArrayBuffer`
