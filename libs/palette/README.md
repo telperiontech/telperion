@@ -143,6 +143,34 @@ Include `tailwind-auto-text()` at the top level of the stylesheet Tailwind compi
 - A background set in your own CSS has to name its colour too: `--tp-surface: var(--color-primary)`.
 - For an icon, `fill-current` or `stroke-current` next to `text-auto`.
 
+#### Long text: `tailwind-prose($links, $prefix)`
+
+The `prose` class of [`@tailwindcss/typography`](https://github.com/tailwindlabs/tailwindcss-typography) styles running
+text that is plain HTML, such as a docs page or rendered Markdown. This mixin gives it the palette's colours. Install the
+plugin, and include the mixin at the top level of the stylesheet Tailwind compiles:
+
+```scss
+@plugin '@tailwindcss/typography';
+
+@theme {
+  @include palette.palette($colors, $black, $white, $prefix: 'color', $mode: runtime, $dark: swap-ends);
+}
+
+@include palette.tailwind-prose($links: primary-700);
+```
+
+```html
+<article class="prose">…</article>
+```
+
+- `$links` is the palette token of links, `primary-700` by default; everything else takes black and the neutral shades.
+- With `$dark: swap-ends` the text follows the colour scheme. Leave out `prose-invert` and the plugin's gray themes
+  (`prose-slate`): they replace the palette's colours with grays.
+- Inline code gets a tint instead of the backticks the plugin writes around it.
+- A table wider than the text scrolls on its own, without a wrapper; a narrow one is as wide as its content.
+- `prose-lg`, `prose-a:…` and `not-prose` work as the plugin documents them.
+- To change one colour, set the plugin's variable on the element: `[--tw-prose-body:var(--color-black)]` or your own CSS.
+
 #### Without Tailwind: `auto-text($background, $black, $white)`
 
 ```scss

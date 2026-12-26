@@ -18,7 +18,10 @@
     "dark mode",
     "contrast",
     "wcag",
-    "accessibility"
+    "accessibility",
+    "tailwindcss",
+    "typography",
+    "prose"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/palette",
   "repository": {

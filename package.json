@@ -124,6 +124,7 @@
     "@swc/helpers": "~0.5.11",
     "@tailwindcss/cli": "^4.3.0",
     "@tailwindcss/postcss": "^4.1.18",
+    "@tailwindcss/typography": "^0.5.20",
     "@testing-library/react": "15.0.6",
     "@types/chrome": "^0.1.32",
     "@types/cookie-parser": "^1.4.10",
