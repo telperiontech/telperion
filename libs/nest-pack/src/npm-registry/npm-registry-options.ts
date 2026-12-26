@@ -3,8 +3,8 @@ import type { RequestHandler } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { Configured } from '../internal/configured';
+import type { AuthLockoutOptions } from '../internal/registry/auth-lockout';
 import type { ArtifactStorage } from './artifact-storage';
-import type { NpmAuthLockoutOptions } from './npm-auth-lockout';
 import type { NpmPackageStore } from './npm-package-store';
 
 /**
@@ -168,7 +168,7 @@ export interface NpmRegistryOptions<Reader, Tokens extends readonly InjectionTok
    *
    * @default 20 within 15 minutes
    */
-  lockout?: NpmRegistryConfigured<NpmAuthLockoutOptions, Tokens>;
+  lockout?: NpmRegistryConfigured<AuthLockoutOptions, Tokens>;
 }
 
 /**

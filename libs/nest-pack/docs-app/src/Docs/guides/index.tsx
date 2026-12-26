@@ -6,6 +6,7 @@ import access from './content/access.md';
 import apiKeys from './content/api-keys.md';
 import bearerToken from './content/bearer-token.md';
 import claimBinding from './content/claim-binding.md';
+import dockerRegistry from './content/docker-registry.md';
 import dtos from './content/dtos.md';
 import health from './content/health.md';
 import host from './content/host.md';
@@ -39,6 +40,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	health: { source: health, demos: {} },
 	spa: { source: spa, demos: {} },
 	'npm-registry': { source: npmRegistry, demos: {} },
+	'docker-registry': { source: dockerRegistry, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },
 	vite: { source: vite, demos: {} },
 	'license-gate': { source: licenseGate, demos: {} },

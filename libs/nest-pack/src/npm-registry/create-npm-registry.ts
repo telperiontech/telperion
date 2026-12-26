@@ -8,11 +8,11 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { ArtifactStorage } from './artifact-storage';
-import type { NpmClient, NpmPrincipal, NpmRegistryMiddleware, NpmRegistryOptions, NpmRegistryType, NpmUnauthorizedMessages } from './npm-registry-options';
+import type { NpmPrincipal, NpmRegistryMiddleware, NpmRegistryOptions, NpmRegistryType, NpmUnauthorizedMessages } from './npm-registry-options';
 import { configured } from '../internal/configured';
 import { injectDependencies } from '../internal/inject-dependencies';
-import { NpmAuthLockout } from './npm-auth-lockout';
-import { NpmCredential } from './npm-credential';
+import { RegistryAddress } from '../internal/registry/registry-address';
+import { RegistrySignIn } from '../internal/registry/registry-sign-in';
 import { NpmHttp } from './npm-http';
 import { NpmNames } from './npm-names';
 import { type NpmPackageStore, NpmVersionExistsError } from './npm-package-store';
@@ -106,10 +106,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private static readonly logger = new Logger('NpmRegistry');
 
     private readonly dependencies: InjectedDependencies<Tokens>;
-    /** The base URL, ending with `/` */
-    private readonly baseUrl: string;
-    private readonly host: string;
-    private readonly pathPrefix: string;
+    private readonly address: RegistryAddress;
     private readonly publishToken: string | undefined;
     private readonly store: NpmPackageStore;
     private readonly artifacts: ArtifactStorage;
@@ -121,7 +118,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private readonly unauthorized: Required<NpmUnauthorizedMessages>;
     /** The largest publish body in bytes */
     private readonly maxPublishBytes: number;
-    private readonly lockout: NpmAuthLockout;
+    private readonly signIn: RegistrySignIn<NpmPrincipal<Reader>>;
     /** Publishes run one at a time, so the existence check, file write and record can't interleave (one replica) */
     private readonly publishes = concurrencyLimit(1);
 
@@ -142,10 +139,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     constructor(...dependencies: unknown[]) {
       this.dependencies = dependencies as InjectedDependencies<Tokens>;
 
-      const url = new URL(options.url(...this.dependencies));
-      this.pathPrefix = url.pathname.replace(/\/*$/, '/');
-      this.host = url.hostname.toLowerCase();
-      this.baseUrl = `${url.origin}${this.pathPrefix}`;
+      this.address = new RegistryAddress(options.url(...this.dependencies));
       this.publishToken = options.publishToken(...this.dependencies) || undefined;
       this.store = options.store(...this.dependencies);
       this.artifacts = options.artifacts(...this.dependencies);
@@ -153,7 +147,23 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       this.realm = configured(options.realm ?? 'npm', ...this.dependencies);
       this.unauthorized = { ...createNpmRegistry.UNAUTHORIZED, ...configured(options.unauthorized ?? {}, ...this.dependencies) };
       this.maxPublishBytes = configured(options.maxPublishBytes ?? createNpmRegistry.MAX_PUBLISH_BYTES, ...this.dependencies);
-      this.lockout = new NpmAuthLockout(configured(options.lockout ?? {}, ...this.dependencies));
+      this.signIn = new RegistrySignIn<NpmPrincipal<Reader>>({
+        lockout: configured(options.lockout ?? {}, ...this.dependencies),
+        authenticate: async (credential, client) => {
+          if (this.publishToken !== undefined && safeEqual(credential, this.publishToken)) {
+            return { kind: 'publisher' };
+          }
+
+          const reader = await options.authenticate(credential, client, ...this.dependencies);
+
+          return reader === null || reader === undefined ? undefined : { kind: 'reader', reader };
+        },
+        refusals: {
+          locked: retryAfter => new NpmRegistryError(429, 'Too many failed authentication attempts', { 'Retry-After': String(retryAfter) }),
+          missing: () => NpmRegistryError.unauthorized(this.realm, this.unauthorized.missing),
+          invalid: () => NpmRegistryError.unauthorized(this.realm, this.unauthorized.invalid),
+        },
+      });
 
       if ((this.publishToken?.length ?? Infinity) < createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH) {
         throw new Error(`The registry's publish token must be a random value of at least ${createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH} characters`);
@@ -164,11 +174,6 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       const registry = app.get(NpmRegistry);
 
       return (request, response, next) => registry.use(request, response, next);
-    }
-
-    /** The client's IP and user agent */
-    private static clientOf(request: Request): NpmClient {
-      return { ip: request.ip ?? request.socket.remoteAddress ?? '', userAgent: request.get('user-agent') };
     }
 
     /** The path with its escapes (e.g. the scope's `%2f`) decoded, or **400** */
@@ -220,7 +225,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     }
 
     use(request: Request, response: Response, next: NextFunction): void {
-      const path = this.pathOf(request);
+      const path = this.address.pathOf(request);
 
       if (path === undefined) {
         next();
@@ -228,13 +233,6 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
         return;
       }
       this.answer(request, response, path).catch((error: unknown) => NpmRegistry.fail(request, response, error));
-    }
-
-    /** The path relative to the base URL, or `undefined` for a request that is not the registry's */
-    private pathOf(request: Request): string | undefined {
-      const ours = (request.hostname ?? '').toLowerCase() === this.host && request.path.startsWith(this.pathPrefix);
-
-      return ours ? request.path.slice(this.pathPrefix.length) : undefined;
     }
 
     /** Answers with the route of the path and method: **405** for a path of another method, **404** for any other */
@@ -253,36 +251,9 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
         });
     }
 
-    /** Who signed in: the publisher, a reader, or **401** (counted against the IP) */
-    private authenticate(request: Request): Promise<NpmPrincipal<Reader>> {
-      const client = NpmRegistry.clientOf(request);
-
-      return Promise.resolve(NpmCredential.of(request.get('authorization'))).then(credential => {
-        this.lockout.assertOpen(client.ip);
-
-        if (!credential) {
-          throw NpmRegistryError.unauthorized(this.realm, this.unauthorized.missing);
-        }
-
-        if (this.publishToken !== undefined && safeEqual(credential, this.publishToken)) {
-          return { kind: 'publisher' } as const;
-        }
-
-        return Promise.resolve(options.authenticate(credential, client, ...this.dependencies)).then(reader => {
-          if (reader === null || reader === undefined) {
-            this.lockout.fail(client.ip);
-
-            throw NpmRegistryError.unauthorized(this.realm, this.unauthorized.invalid);
-          }
-
-          return { kind: 'reader', reader } as const;
-        });
-      });
-    }
-
     /** Who signed in, when they may read the package; **404** for a package of another scope or one they may not read */
     private reading(request: Request, name: string): Promise<NpmPrincipal<Reader>> {
-      return this.authenticate(request).then(principal =>
+      return this.signIn.authenticate(request).then(principal =>
         Promise.resolve(names.accepts(name) && (principal.kind === 'publisher' || canRead(principal.reader, name, ...this.dependencies))).then(readable =>
           readable ? principal : Promise.reject(NpmRegistryError.notFound()),
         ),
@@ -297,7 +268,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     }
 
     private whoami({ request, response }: NpmCall): Promise<void> {
-      return this.authenticate(request).then(principal =>
+      return this.signIn.authenticate(request).then(principal =>
         NpmHttp.json(response, 200, { username: principal.kind === 'publisher' ? this.publisher : options.username(principal.reader, ...this.dependencies) }),
       );
     }
@@ -305,7 +276,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private packument({ request, response, params: [name = ''] }: NpmCall): Promise<void> {
       return this.reading(request, name)
         .then(() => Promise.all([this.versionsOf(name), this.store.distTags(name)]))
-        .then(([versions, tags]) => NpmHttp.revalidated(request, response, NpmPackument.of(name, versions, tags, this.baseUrl).body));
+        .then(([versions, tags]) => NpmHttp.revalidated(request, response, NpmPackument.of(name, versions, tags, this.address.baseUrl).body));
     }
 
     private tarball({ request, response, params: [name = '', filename = ''] }: NpmCall): Promise<void> {
@@ -324,7 +295,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
         }
         await (principal.kind === 'reader'
           ? Promise.resolve()
-              .then(() => downloaded({ name, version, reader: principal.reader, ...NpmRegistry.clientOf(request) }, ...this.dependencies))
+              .then(() => downloaded({ name, version, reader: principal.reader, ...RegistrySignIn.clientOf(request) }, ...this.dependencies))
               .catch((error: unknown) => NpmRegistry.logger.error(`The download of ${name}@${version} was not recorded: ${describeError(error)}`))
           : undefined);
 
@@ -334,7 +305,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     }
 
     private publish({ request, response, params: [name = ''] }: NpmCall): Promise<void> {
-      return this.authenticate(request)
+      return this.signIn.authenticate(request)
         .then(principal => {
           NpmRegistry.requirePublisher(principal);
 

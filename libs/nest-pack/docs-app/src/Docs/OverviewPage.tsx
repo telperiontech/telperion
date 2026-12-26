@@ -35,6 +35,7 @@ const REQUIREMENTS = [
 	{ entry: 'health', needs: 'rxjs and express (with @nestjs/platform-express)' },
 	{ entry: 'spa', needs: 'express (with @nestjs/platform-express)' },
 	{ entry: 'npm-registry', needs: 'express (with @nestjs/platform-express)' },
+	{ entry: 'docker-registry', needs: 'express (with @nestjs/platform-express)' },
 	{ entry: 'signing-keys', needs: '@nestjs/typeorm, typeorm, jose, rxjs and pg' },
 	{ entry: 'relay', needs: '@nestjs/typeorm, typeorm and rxjs' },
 	{ entry: 'license', needs: 'rxjs' },

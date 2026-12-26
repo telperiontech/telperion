@@ -1,9 +1,7 @@
-import { NpmRegistryError } from './npm-registry-error';
-
 /**
  * How many failed sign-ins an IP may make within a window before further attempts answer **429**
  */
-export interface NpmAuthLockoutOptions {
+export interface AuthLockoutOptions {
   /**
    * Failed attempts allowed per IP within the window
    *
@@ -22,9 +20,9 @@ export interface NpmAuthLockoutOptions {
 /**
  * Counts failed sign-ins per IP, in memory (one replica's view), so tokens can't be guessed at speed.
  *
- * Internal to this entry point: not exported.
+ * Internal to this package: not exported.
  */
-export class NpmAuthLockout {
+export class AuthLockout {
   /** Above this many tracked IPs, expired entries are dropped before a new one is added */
   static readonly #PRUNE_ABOVE = 10_000;
 
@@ -37,7 +35,7 @@ export class NpmAuthLockout {
    * @param now The clock
    */
   constructor(
-    options: NpmAuthLockoutOptions,
+    options: AuthLockoutOptions,
     private readonly now: () => number = Date.now,
   ) {
     this.#attempts = options.attempts ?? 20;
@@ -46,14 +44,12 @@ export class NpmAuthLockout {
 
   /**
    * @param ip The client's IP
-   * @throws {NpmRegistryError} **429** with `Retry-After` while the IP is locked out
+   * @returns The seconds until the IP may try again, or `undefined` when it is not locked out
    */
-  assertOpen(ip: string): void {
+  retryAfter(ip: string): number | undefined {
     const entry = this.#current(ip);
 
-    if (entry && entry.count >= this.#attempts) {
-      throw new NpmRegistryError(429, 'Too many failed authentication attempts', { 'Retry-After': String(Math.ceil((entry.resetAt - this.now()) / 1000)) });
-    }
+    return entry && entry.count >= this.#attempts ? Math.ceil((entry.resetAt - this.now()) / 1000) : undefined;
   }
 
   /**
@@ -65,7 +61,7 @@ export class NpmAuthLockout {
     const now = this.now();
     const entry = this.#current(ip) ?? { count: 0, resetAt: now + this.#window };
 
-    if (this.#failures.size > NpmAuthLockout.#PRUNE_ABOVE) {
+    if (this.#failures.size > AuthLockout.#PRUNE_ABOVE) {
       [...this.#failures].filter(([, failure]) => failure.resetAt <= now).forEach(([key]) => this.#failures.delete(key));
     }
     this.#failures.set(ip, { count: entry.count + 1, resetAt: entry.resetAt });

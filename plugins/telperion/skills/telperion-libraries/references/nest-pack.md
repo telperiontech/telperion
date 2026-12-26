@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a gate for private container images, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, docker, docker registry, container registry, oci, ghcr, container images, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
 
 ## `@telperion/nest-pack/access`
 
@@ -61,6 +61,26 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 - `CliCommand` *type* — A command of a service CLI ({@link runServiceCli }): runs against the service's application context and answers the text to print
 - `runServiceCli` *function* — Runs one command of a service's CLI (`node dist/cli.js <command> [args]`, in production inside the service's container): starts the service's module without HTTP, runs the command named by the first argument, prints its answer (or the error, exit code 1) and exits once all of it is written, also to a pipe. Without a known command it prints the command names.
+
+## `@telperion/nest-pack/docker-registry`
+
+- `createDockerRegistry` *function* — Creates a read-only gate in front of a product's private container images, for images that customers run themselves: they sign in with `docker login registry.example.com` and their token as the password, then `docker pull`. The images stay where they are (the `source`, e.g. GitHub's container registry); the gate decides who reads what.
+- `DockerClient` *interface* — The client of a registry request
+- `DockerDownload` *interface* — An image a reader pulled, for `downloaded`
+- `DockerRegistryConfigured` *type* — An option of `createDockerRegistry` given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => ({ server: config.getOrThrow('SERVER_REPOSITORY') })`
+- `DockerRegistryError` *class* — An answer of the OCI distribution protocol that is not a success: the registry writes it as `{ "errors": [{ "code", "message" }] }` with its `status` and `headers`. Throw it from the callbacks of `createDockerRegistry` (e.g. `authenticate`, to say why a token no longer works); any other error answers **500**.
+- `DockerRegistryErrorCode` *type* — The error codes of the gate's answers: those of the OCI distribution protocol, and `UNAVAILABLE` and `UNKNOWN` for failures behind the gate
+- `DockerRegistryOptions` *interface* — Options of `createDockerRegistry`
+- `DockerRegistryType` *interface* — The middleware class `createDockerRegistry` returns
+- `DockerUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product
+- `GhcrImageSource` *class* — Reads images from GitHub's container registry (`ghcr.io`) with one token of the product, for `createDockerRegistry`. GitHub answers a layer with a signed, short-lived link to another host. The client gets that link and downloads the layer there, so layers never pass through the service, and the product's token never leaves it.
+- `GhcrImageSourceOptions` *interface* — Options of {@link GhcrImageSource}
+- `ImageSource` *interface* — Where the images behind a `createDockerRegistry` registry are kept, read only. `GhcrImageSource` reads GitHub's container registry; `MemoryImageSource` of `@telperion/nest-pack/docker-registry/testing` keeps images in memory.
+- `ImageSourceError` *class* — Why an {@link ImageSource} could not answer. The registry passes the status on to the client with a message of its own; this message is only logged. It must not contain a token or a signed link.
+- `SourceBlob` *type* — Where a blob is: behind a (signed, short-lived) link the client follows on its own, so it never passes through the service, or its content, which the registry streams (`size` in bytes, when the source knows it)
+- `SourceBlobRequest` *interface* — Which blob (a layer or an image's config) a registry asks its source for
+- `SourceManifest` *interface* — A manifest (or an index of manifests) as the source keeps it
+- `SourceManifestRequest` *interface* — Which manifest a registry asks its source for
 
 ## `@telperion/nest-pack/fetch`
 

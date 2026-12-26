@@ -1,5 +1,5 @@
 # @telperion/nest-pack
-NestJS utilities: auth and access guards, an OpenID sign-in flow, host resolution, rotating signing keys, service bootstrap, health checks and CLI commands, an offline license gate, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: auth and access guards, an OpenID sign-in flow, host resolution, rotating signing keys, service bootstrap, health checks and CLI commands, an offline license gate, private npm and container registries, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 [![npm](https://img.shields.io/npm/v/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
 [![npm](https://img.shields.io/npm/dm/@telperion/nest-pack.svg)](https://www.npmjs.com/package/@telperion/nest-pack)
@@ -35,6 +35,8 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/spa` | `createSpaController`, `createNotFoundFilter` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry` | `createNpmRegistry`, `FilesystemArtifactStorage`, `NpmRegistryError`, `NpmVersionExistsError`, types `NpmPackageStore`, `NpmVersion`, `ArtifactStorage`, `NpmRegistryOptions`, `NpmRegistryConfigured`, `NpmUnauthorizedMessages`, `NpmRegistryMiddleware`, `NpmPrincipal`, `NpmClient`, `NpmDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry/testing` | `MemoryNpmPackageStore`, `MemoryArtifactStorage` | as `npm-registry` |
+| `@telperion/nest-pack/docker-registry` | `createDockerRegistry`, `GhcrImageSource`, `DockerRegistryError`, `ImageSourceError`, types `ImageSource`, `SourceManifest`, `SourceBlob`, `DockerRegistryOptions`, `DockerRegistryConfigured`, `DockerUnauthorizedMessages`, `DockerRegistryType`, `DockerClient`, `DockerDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
+| `@telperion/nest-pack/docker-registry/testing` | `MemoryImageSource` | as `docker-registry` |
 | `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
 | `@telperion/nest-pack/fetch/node` | `FetchBundling`, and stand-ins for Node built-ins (`fetch/node/http`, `fetch/node/util`, …) | |
 | `@telperion/nest-pack/cli` | `runServiceCli`, type `CliCommand` | |
@@ -43,7 +45,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 | `@telperion/nest-pack/vite` | `nestService`, `restartOnBuild`, types `NestServiceOptions`, `RestartOnBuildOptions` | `vite` 6, 7 or 8 (optional peer dependency); usually with `unplugin-swc` |
 
-The root entry point does not include `auth`, `sign-in`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `sign-in`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `docker-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -978,6 +980,82 @@ await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPo
 import { MemoryArtifactStorage, MemoryNpmPackageStore } from '@telperion/nest-pack/npm-registry/testing';
 
 const TestRegistry = createNpmRegistry({ ...options, store: () => new MemoryNpmPackageStore(), artifacts: () => new MemoryArtifactStorage() });
+```
+
+## Docker Registry
+
+### Create Docker Registry
+`createDockerRegistry(options)` creates a read-only gate in front of a product's private container images, for images customers run themselves. They sign in with their token as the password (the user name is free) and pull:
+
+```sh
+docker login registry.example.com
+docker pull registry.example.com/server:1.2.3
+```
+
+The images stay where they are, e.g. in GitHub's container registry, which can't give access per customer. The gate answers every request for its `url`'s host and passes every other request through to the app, so it runs next to the API in one service. It needs a host of its own: Docker knows no registry under a path.
+
+| Request | Answer |
+| --- | --- |
+| `GET /v2/` (`docker login`) | **200** for a valid token |
+| `GET`, `HEAD /v2/<name>/manifests/<tag or digest>` | the manifest or index, with `Docker-Content-Digest` |
+| `GET`, `HEAD /v2/<name>/blobs/<digest>` | a link to the layer (**307**), or its content, streamed |
+| any other method (`docker push`) | **405** `UNSUPPORTED` |
+| the rest of the protocol (`tags/list`, `referrers`, `_catalog`) | **404** |
+
+- **Tokens:** `authenticate(token)` gives the reader or nothing (**401** with a `Basic` challenge of the `realm`), and is asked on every request, so a token that ended stops the next pull, or the rest of a running one. `unauthorized` changes the messages (`createDockerRegistry.UNAUTHORIZED`), and a `DockerRegistryError` thrown by `authenticate` answers as it is, e.g. `new DockerRegistryError(403, 'DENIED', 'Your subscription ended on 1 May')`. Current Docker versions show only the status, not the message, for `docker login` and for a pull that begins with `HEAD`; skopeo shows the message. After `lockout.attempts` failed tokens (20) within `lockout.window` (15 minutes), an IP gets **429** with `Retry-After`. One pull with an ended token is several attempts.
+- **Images:** `images` maps the names at the gate to repositories at the source, and `canPull(reader, name)` says which of them a reader may pull. Any other name is not found (**404**), in the same words whether it exists or not.
+- **Released versions only:** `isReleased(tag, name)` says which tags are served, by default `1.2.3` and `v1.2.3` (`createDockerRegistry.VERSION_TAG`), not `latest`, `1.2`, `1.2.3-beta.1` or `main`. [The guarantee](#what-the-gate-guarantees) holds for digests too.
+- **Source:** `GhcrImageSource` reads GitHub's container registry with a token of the product that may only read packages (`read:packages`), kept in the service. GitHub answers a layer with a signed, short-lived link, which is handed on, so layers never pass through the service. The registry's short-lived token is cached per repository. Another place is an `ImageSource` of your own: `manifest`, `blob` (a link, or a stream) and `tags`.
+- **A source that fails** is never "not found": a limit is **429** (with the source's `Retry-After`), a timeout (`timeout`, 10 seconds) or its own **503** is **503**, and anything else, e.g. an unreachable source or a refused token of the product, **502**. The reason is in the service's log.
+- **Pulls:** `downloaded(download)` records a pull (image, version, digest of the platform's image, reader, IP, user agent), once per image and not once per layer: when the client reads the image's config, which it does only for an image it doesn't have yet. The pull doesn't wait for it; an error is logged.
+- **Secrets:** the customer's token, the product's token and signed links are in no log line and no error message of the gate. They are taken out of the errors of the product's callbacks as well (credentials of the request, and the query of links).
+
+The callbacks receive the `inject` providers; `url`, `source`, `images`, `realm`, `unauthorized` and `lockout` are read once, when the registry is created. Mount it in the `handlers` of [`bootstrapService`](#bootstrap-service), or with `app.use(DockerRegistry.handler(app))` before `listen()`. Express only; set `trust proxy` behind a proxy, as the host and the client IP come from `X-Forwarded-*` there.
+
+```typescript
+import { bootstrapService } from '@telperion/nest-pack/bootstrap';
+import { createDockerRegistry, GhcrImageSource } from '@telperion/nest-pack/docker-registry';
+
+export const DockerRegistry = createDockerRegistry({
+  inject: [ConfigService, CustomerTokens],
+  url: (config: ConfigService) => config.getOrThrow('REGISTRY_PUBLIC_URL'), // https://registry.example.com
+  source: (config: ConfigService) => new GhcrImageSource({ token: config.getOrThrow('GHCR_TOKEN') }),
+  images: { server: 'acme-corp/server', worker: 'acme-corp/worker' }, // registry.example.com/server → ghcr.io/acme-corp/server
+  // looks the token up by its hash, checks its expiry and revocation
+  authenticate: (token, _client, _config, tokens: CustomerTokens) => tokens.findValid(token),
+  canPull: (customer, name) => customer.images.includes(name),
+  downloaded: (download, _config, tokens: CustomerTokens) => tokens.recordDownload(download),
+  realm: 'acme',
+  unauthorized: { invalid: 'This Acme token is not valid any more: see https://docs.example.com/token' },
+});
+
+@Module({ providers: [CustomerTokens, DockerRegistry] })
+export class AppModule {}
+
+// main.ts
+await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPort: 3000, handlers: [DockerRegistry] });
+```
+
+#### What the gate guarantees
+Everything it hands out, manifest or layer, belongs to an image a released tag leads to. The digest of a development build is not found, even for someone who knows it.
+
+The gate learns what a tag leads to from the manifests as clients read them, so an ordinary pull costs nothing extra. A digest nobody led to yet (a reference pinned by digest after a restart, or at another replica) is looked for in the released tags, newest first. That reads the manifests of those tags once, and takes a few seconds for an image with very many versions.
+
+- What was learnt is kept for an hour, in memory and per replica: a version withdrawn at the source can still be pulled by digest for that long.
+- The list of tags is kept for a minute: a version pinned by digest can be not found that long after its release. By tag it is there at once.
+- A layer that a development build shares with a released version is served, as it is part of the released one.
+- A signed link works for whoever has it until it expires; how long that is, the source decides.
+
+#### Testing
+`MemoryImageSource` of `@telperion/nest-pack/docker-registry/testing` keeps images in memory, for tests and local development:
+
+```typescript
+import { MemoryImageSource } from '@telperion/nest-pack/docker-registry/testing';
+
+const source = new MemoryImageSource(); // { linkTo: 'https://blobs.example.com' } answers layers with links
+const { index, platforms, layers } = source.add('acme-corp/server', '1.2.3', { platforms: ['linux/amd64', 'linux/arm64'] });
+
+const TestRegistry = createDockerRegistry({ ...options, source: () => source });
 ```
 
 ## Fetch
