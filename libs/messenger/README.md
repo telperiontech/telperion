@@ -33,7 +33,7 @@ Messenger provides a unified, decorator-based API for cross-context messaging in
 - 👷 **Web Workers** - Main thread and worker communication
 - 📡 **Broadcast Channel** - Tab-to-tab messaging
 - 🔗 **WebRTC DataChannel** - Peer-to-peer messaging over RTCDataChannel
-- 🖥️ **Electron** - Pages and the main process
+- 🖥️ **Electron** - A window's page and the main process
 
 ## Core Concepts
 
@@ -151,8 +151,7 @@ Where an event goes:
 | Iframe | the target frame given, or `window.parent` without one (client and host alike) | the target frame only, or any window without one |
 | Chrome client | the extension's host | the host |
 | Chrome host | every connected port of its name | any connected port (not relayed to the other ports) |
-| Electron client | the host in the main process | the host |
-| Electron host | every page it accepted | any page it accepted; events are not relayed between pages |
+| Electron | the page of the window given, or the main process from inside a page | the same page, or the main process |
 | WebRTC | the peer | the peer |
 
 The design and its reasons: [Pub/sub design](https://github.com/telperiontech/telperion/blob/main/libs/messenger/docs/PUB-SUB.md).
@@ -346,50 +345,40 @@ const background = new BackgroundScript();
 
 ### Electron
 
-Communicate between the pages of an Electron app and its main process. The page needs no access to Electron: the preload script opens one named way, and the host decides which pages may use it.
+Communicate between a window's page and the main process of an Electron app. Name the window in the main process and nothing in the page, as with a worker. The page needs no access to Electron: the preload script opens the way.
 
 ```mermaid
 sequenceDiagram
-  participant P as Page (client)
-  participant M as Main process (host)
+  participant P as Page
+  participant M as Main process
   P->>M: connects with a MessagePort (preload script)
-  Note over M: accepts(frame)
+  Note over M: compares the page's origin
   P->>M: { path: "read", body, id }
   M-->>P: { id, body, completed: false }
   M-->>P: { id, completed: true }
 ```
 
-Accepting pages, bundling the preload script and large data: [Electron guide](https://open-source.telperion.tr/messenger/guides/electron).
+The origin, reloads, several channels and large data: [Electron guide](https://open-source.telperion.tr/messenger/guides/electron).
 
 #### Preload Script
 
 ```typescript
 import { exposeMessenger } from '@telperion/messenger/electron/preload';
 
-exposeMessenger('files');
-```
-
-#### Page
-
-```typescript
-import { ElectronMessageClient, Request } from '@telperion/messenger/electron';
-
-class FilesClient extends ElectronMessageClient {
-  @Request('read', { single: true })
-  read(range: { id: string; from: number; length: number }): Promise<Uint8Array> {
-    return null!;
-  }
-}
-
-const files = new FilesClient('files');
+exposeMessenger();
 ```
 
 #### Main Process
 
 ```typescript
-import { ElectronMessageHost, Listen } from '@telperion/messenger/electron/main';
+import { ElectronMessageService, Listen, Request } from '@telperion/messenger/electron';
 
-class FilesHost extends ElectronMessageHost {
+class App extends ElectronMessageService {
+  @Request('theme', { single: true })
+  theme(): Promise<string> {
+    return null!;
+  }
+
   @Listen('read')
   read(range: { id: string; from: number; length: number }): Promise<Uint8Array> {
     return readRange(range);
@@ -397,10 +386,32 @@ class FilesHost extends ElectronMessageHost {
 }
 
 // Before the window loads the page
-new FilesHost('files', { accepts: frame => frame.origin === 'app://my-app' });
+const app = new App({ window, origin: 'app://my-app' });
+
+await app.theme(); // waits until the page is there
 ```
 
-Every request is answered: with an error when the page is not accepted, nothing listens on the path, or the body or the answer cannot be copied. When a page is closed, reloaded or crashes, the handlers still answering it are stopped.
+#### Page
+
+```typescript
+import { ElectronMessageService, Listen, Request } from '@telperion/messenger/electron';
+
+class App extends ElectronMessageService {
+  @Request('read', { single: true })
+  read(range: { id: string; from: number; length: number }): Promise<Uint8Array> {
+    return null!;
+  }
+
+  @Listen('theme')
+  theme(): string {
+    return document.documentElement.dataset.theme ?? 'light';
+  }
+}
+
+const app = new App();
+```
+
+A page of another origin gets an error for every request. A request also fails when nothing listens on its path, when its body or answer cannot be copied, and when the page goes away before it answers.
 
 ---
 
@@ -884,24 +895,21 @@ const client = new ChromeMessageClient('extension-port');
 
 #### Electron
 
-**`ElectronMessageClient`**
+**`ElectronMessageClient` / `ElectronMessageHost` / `ElectronMessageService`**
 
 ```typescript
-constructor(name: string)
+constructor(options?: { window: BrowserWindow, origin: string, name?: string } | { name?: string })
 ```
 
-**`ElectronMessageHost`**
-
-```typescript
-constructor(name: string, options: { accepts: (frame: WebFrameMain) => boolean })
-```
-
-- **`name`**: The name given to `exposeMessenger` in the preload script; one host per name
-- **`accepts`**: Whether a page may use the host, called when the page connects
+- **`window`**: The window to communicate with
+  - **In the main process**: Must provide the window, or anything else with `webContents`
+  - **In a page**: Omit
+- **`origin`**: The origin of the app's page, required with `window`
+- **`name`** (optional): Channel name, as given to `exposeMessenger(name)`. Default: `'MessengerElectronChannelDefault'`
 
 **Methods:**
-- **`ElectronMessageClient.isExposed(name)`** *(static)* - whether the preload script exposed the name: `false` in a browser
-- **`terminate()`** *(host only)* - disconnects every page and frees the name
+- **`ElectronMessageClient.isExposed(name?)`** *(static)* - whether the preload script exposed the channel: `false` in a browser
+- **`terminate()`** *(host/service only)* - stops answering requests
 
 #### WebRTC
 
@@ -963,8 +971,9 @@ service.initialize(peerConnection);
 - **`IframeMessageService`** - Bidirectional iframe communication
 - **`ChromeMessageClient`** - Chrome extension client
 - **`ChromeMessageHost`** - Chrome extension host
-- **`ElectronMessageClient`** - Electron page client
-- **`ElectronMessageHost`** - Electron main process host
+- **`ElectronMessageClient`** - Electron client
+- **`ElectronMessageHost`** - Electron host
+- **`ElectronMessageService`** - Bidirectional Electron communication
 - **`WorkerMessageService`** - Bidirectional worker communication
 - **`BroadcastMessageClient`** - Broadcast channel client
 - **`BroadcastMessageHost`** - Broadcast channel host

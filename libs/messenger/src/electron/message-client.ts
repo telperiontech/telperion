@@ -1,5 +1,6 @@
 import { uniqueId } from '@telperion/js-utils/unique-id';
-import { Subject } from 'rxjs';
+import { merge, Observable } from 'rxjs';
+import { filter } from 'rxjs/operators';
 
 import { EventMessage } from '../event-message.interface';
 import { MessageClient } from '../message-client';
@@ -7,13 +8,24 @@ import { MessageEndpoint } from '../message-endpoint';
 import { MessageResponse } from '../message-response.type';
 import { Message } from '../message.interface';
 import { EVENTS$, GET_NEW_ID, PUBLISH, PUBLISHER_ID, RESPONSES$, SEND } from '../selectors';
-import { type ElectronBridge, electronChannel } from './bridge';
+import { DEFAULT_CHANNEL_NAME, electronChannel } from './channel';
+import { ElectronConnection } from './connection';
+import { ElectronOptions } from './options';
+import { isResponse } from './port';
+
+// A symbol key, not a `#private` field: `ElectronMessageService` mixes this class in by copying its own properties
+// and prototype methods, and private fields cannot be copied
+const CONNECTION = Symbol('ElectronMessageClient Connection');
 
 /**
- * Sends requests from a page in an Electron window to the `ElectronMessageHost` named `name` in the main process, and
- * publishes and subscribes to events. The window's preload script opens the way with `exposeMessenger(name)`.
+ * Sends requests between a page in an Electron window and the main process, and publishes and subscribes to events.
+ * Create it without options in the page, and with the `window` in the main process. The window's preload script opens
+ * the way with `exposeMessenger()`.
  *
- * Bodies are copied with the structured clone algorithm, so a `Uint8Array`, a `Date` or a `Map` arrives as one.
+ * - Bodies are copied with the structured clone algorithm, so a `Uint8Array`, a `Date` or a `Map` arrives as one.
+ * - A request fails when nothing on the other side listens on its path.
+ * - In the main process a request waits until the page is there. It fails when the page goes away before it answers,
+ *   and when the window is closed. An event published while there is no page is dropped.
  *
  * ```typescript
  * class FilesClient extends ElectronMessageClient {
@@ -23,47 +35,42 @@ import { type ElectronBridge, electronChannel } from './bridge';
  *   }
  * }
  *
- * const files = new FilesClient('files');
+ * const files = new FilesClient(); // in the page
  * ```
  */
 export class ElectronMessageClient extends MessageClient {
-  readonly #bridge: ElectronBridge;
+  private readonly [CONNECTION]: ElectronConnection;
 
-  protected readonly [RESPONSES$] = new Subject<MessageResponse>();
-  protected readonly [EVENTS$] = MessageEndpoint.eventsOf(this[RESPONSES$]);
+  protected readonly [RESPONSES$]: Observable<MessageResponse>;
+  protected readonly [EVENTS$]: Observable<EventMessage>;
 
   /**
-   * @param name The name given to `exposeMessenger` and to the host
+   * @param options The window in the main process, nothing in a page; and the channel's name, see {@link ElectronOptions}
    */
-  constructor(name: string) {
+  constructor(options?: ElectronOptions) {
     super();
 
-    this.#bridge = ElectronMessageClient.#bridges[electronChannel(name)];
-    this.#bridge.listen(message => this[RESPONSES$].next(message as MessageResponse));
+    this[CONNECTION] = ElectronConnection.of(options);
+    this[RESPONSES$] = merge(this[CONNECTION].message$, this[CONNECTION].failure$).pipe(filter(isResponse));
+    this[EVENTS$] = MessageEndpoint.eventsOf(this[CONNECTION].message$);
   }
 
   /**
-   * Whether the page runs in a window whose preload script called `exposeMessenger(name)`: `false` in a browser, for
-   * an app that runs in both
+   * Whether the page runs in a window whose preload script called `exposeMessenger`: `false` in a browser, for an app
+   * that runs in both
    *
-   * @param name The name given to `exposeMessenger`
+   * @param name The channel's name, when `exposeMessenger` was given one
    */
-  static isExposed(name: string): boolean {
-    return electronChannel(name) in ElectronMessageClient.#bridges;
+  static isExposed(name = DEFAULT_CHANNEL_NAME): boolean {
+    return electronChannel(name) in globalThis;
   }
 
-  /** The preload script's globals */
-  static get #bridges(): Record<string, ElectronBridge> {
-    return globalThis as unknown as Record<string, ElectronBridge>;
-  }
-
-  /** Async, so that a body that cannot be copied fails the request instead of throwing at the caller */
-  protected async [SEND](message: Message): Promise<void> {
-    this.#bridge.post(message);
+  protected [SEND](message: Message): Promise<void> {
+    return this[CONNECTION].request(message);
   }
 
   protected [PUBLISH](event: EventMessage): void {
-    this.#bridge.post(event);
+    this[CONNECTION].post(event);
   }
 
   protected [GET_NEW_ID](): string {

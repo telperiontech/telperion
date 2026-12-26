@@ -4,13 +4,11 @@ import { EventEmitter } from 'node:events';
 class FakePortMain extends EventEmitter {
   constructor(private readonly port: MessagePort) {
     super();
+    (port as unknown as EventEmitter).on('close', () => this.emit('close'));
   }
 
   start(): void {
-    const port = this.port as unknown as EventEmitter;
-
-    port.on('message', (data: unknown) => this.emit('message', { data }));
-    port.on('close', () => this.emit('close'));
+    (this.port as unknown as EventEmitter).on('message', (data: unknown) => this.emit('message', { data }));
   }
 
   postMessage(message: unknown): void {
@@ -22,15 +20,25 @@ class FakePortMain extends EventEmitter {
   }
 }
 
-/** The page the preload script runs in; `null` when it has gone */
-export const page: { frame: { origin: string } | null; ports: MessagePort[] } = { frame: null, ports: [] };
+/** A window, with the `webContents` the transport uses */
+export class FakeWindow {
+  readonly webContents = Object.assign(new EventEmitter(), { ipc: new EventEmitter() });
 
-export const ipcMain = new EventEmitter();
+  close(): void {
+    this.webContents.emit('destroyed');
+  }
+}
+
+/** The frame a preload script runs in: `null` when its page has gone since */
+export type FakeFrame = { origin: string; parent: unknown } | null;
+
+/** Where the next preload script runs, and the page ends of the ports made so far */
+export const page: { window: FakeWindow; frame: FakeFrame; ports: MessagePort[] } = { window: new FakeWindow(), frame: null, ports: [] };
 
 export const ipcRenderer = {
   postMessage: (channel: string, _message: unknown, ports: MessagePort[]): void => {
     page.ports.push(...ports);
-    ipcMain.emit(channel, { senderFrame: page.frame, ports: ports.map(port => new FakePortMain(port)) });
+    page.window.webContents.ipc.emit(channel, { senderFrame: page.frame, ports: ports.map(port => new FakePortMain(port)) });
   },
 };
 

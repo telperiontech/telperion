@@ -21,7 +21,14 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 ## `@telperion/messenger/electron`
 
-- `ElectronMessageClient` *class* — Sends requests from a page in an Electron window to the `ElectronMessageHost` named `name` in the main process, and publishes and subscribes to events. The window's preload script opens the way with `exposeMessenger(name)`.
+- `ElectronEmitter` *interface* — The part of Node's `EventEmitter` the transport uses of Electron's objects
+- `ElectronMessageClient` *class* — Sends requests between a page in an Electron window and the main process, and publishes and subscribes to events. Create it without options in the page, and with the `window` in the main process. The window's preload script opens the way with `exposeMessenger()`.
+- `ElectronMessageHost` *class* — Answers requests between a page in an Electron window and the main process, and publishes and subscribes to events. Create it with the `window` in the main process, and without options in the page.
+- `ElectronMessageService` *class* — An {@link ElectronMessageClient} and an {@link ElectronMessageHost} in one: sends and answers requests on the same channel. Create it with the `window` in the main process, and without options in the page.
+- `ElectronOptions` *type* — Options of `ElectronMessageClient`, `ElectronMessageHost` and `ElectronMessageService`: with a `window` in the main process, without one in a page
+- `ElectronPageOptions` *interface* — Options in a page: its other side is always the main process
+- `ElectronWindow` *interface* — A `BrowserWindow`, a `WebContentsView`, or anything else with Electron's `webContents`. Written out, so that a page does not need Electron's types.
+- `ElectronWindowOptions` *interface* — Options in the main process: the window to talk to
 
 ## `@telperion/messenger/event-message.interface`
 

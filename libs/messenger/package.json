@@ -67,9 +67,9 @@
     "rtc/message-host",
     "rtc/message-service",
     "electron/",
-    "electron/main",
     "electron/message-client",
     "electron/message-host",
+    "electron/message-service",
     "electron/preload"
   ]
 }

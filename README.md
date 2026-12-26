@@ -184,7 +184,7 @@ Cross-context messaging library for seamless communication across iframes, Chrom
 - **worker**: Main thread ↔ Web Worker communication
 - **broadcast**: Tab-to-tab messaging via the Broadcast Channel API
 - **rtc**: Peer-to-peer messaging over negotiated RTCDataChannels with automatic channel ID derivation
-- **electron**: The pages of an Electron app and its main process, through a small bridge in the preload script
+- **electron**: A window's page ↔ the main process of an Electron app
 
 **Highlights**: Iframe messaging, Chrome extension support, Web Workers, Broadcast API, WebRTC DataChannel, RxJS-based, Decorator API
 
