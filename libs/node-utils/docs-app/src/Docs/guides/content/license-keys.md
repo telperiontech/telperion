@@ -40,7 +40,7 @@ LicenseKey.recheck(process.env['LICENSE_KEY'], options, 24 * 60 * 60 * 1000).sub
 
 ## License Watch
 
-`LicenseWatch` keeps a license status live in a long-running process. `watch(keys$, options)` verifies each new key of `keys$` (repeats and whitespace are ignored) and re-checks a valid key every `recheckEvery` ms (one hour by default), so a new, removed or expired license is noticed without a restart. It emits a `LicenseStatus`: `{ state: 'valid', license }`, `{ state: 'missing' }` (no key) or `{ state: 'invalid', error }` (a `LicenseError`, `expired` once a valid license ran out). Equal statuses in a row are emitted once. `status(key, options)` gives the status of a key now, without throwing.
+`LicenseWatch` keeps a license status live in a long-running process. `watch(keys$, options)` verifies each new key of `keys$` (repeats and whitespace are ignored) and re-checks a working key every `recheckEvery` ms (one hour by default), so a new, removed or expired license is noticed without a restart. It emits a `LicenseStatus`: `{ state: 'valid', license }`, `{ state: 'grace', license, graceUntil }` (only with `grace`, see below), `{ state: 'missing' }` (no key) or `{ state: 'invalid', error, expiredLicense }` (a `LicenseError`, `expired` once a valid license ran out). Equal statuses in a row are emitted once. `status(key, options)` gives the status of a key now, without throwing.
 
 Feed it a key that can change, e.g. one stored in Postgres and read again on `NOTIFY` with `PgNotifications.liveQuery`:
 
@@ -51,8 +51,21 @@ import { map } from 'rxjs';
 const keys$ = notifications.liveQuery('licenses', () => licenses.findOneBy({ id: 1 })).pipe(map(row => row?.licenseKey));
 
 LicenseWatch.watch(keys$, { trustedKeys: [VENDOR_PUBLIC_KEY], parse: payload => payload }).subscribe(status => {
-  // status.state: 'valid' | 'missing' | 'invalid'
+  // status.state: 'valid' | 'grace' | 'missing' | 'invalid'
 });
+```
+
+With `grace` (in ms), a license keeps working for some time after its end: its state is then `grace`, and `graceUntil` (seconds since the epoch, like `validUntil`) says until when. `license` is set in `valid` and `grace`, so `status.license` tells whether the app may work. `LicenseKey.verify` knows no grace period.
+
+An expired status names the license that ended in `expiredLicense`, e.g. for an admin panel. `license` stays `null`, so it cannot pass for a valid one, and `expiredLicense` is `null` for every other problem (the payload cannot be trusted) and when `parse` cannot read it.
+
+```typescript
+import { days } from '@telperion/js-utils/time';
+
+const status = LicenseWatch.status(key, { trustedKeys: [VENDOR_PUBLIC_KEY], parse, grace: days(14) });
+
+if (status.state === 'grace') showWarning(`Works until ${new Date(status.graceUntil * 1000).toISOString()}`);
+if (status.state === 'invalid' && status.expiredLicense) showExpired(status.expiredLicense.customer, status.expiredLicense.validUntil);
 ```
 
 ## License CLI

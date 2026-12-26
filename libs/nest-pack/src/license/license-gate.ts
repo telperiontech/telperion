@@ -16,6 +16,8 @@ import type { LicenseVerdict } from './license-verdict';
  *   is set is always verified
  * - while the service runs, the key is verified again on the watch's timer (`recheckEvery`, one hour by default); on
  *   the first refusal (e.g. the license expired) the service is closed and `process.exitCode` is set to 1
+ * - with a `grace` period the service still starts and runs for that long after the end of the license, with a warning
+ *   that says when it stops
  *
  * The log names the licensee and the end of the license, never the key itself.
  *
@@ -65,14 +67,22 @@ export class LicenseGate {
    * One line for the log about a verdict, without the key
    *
    * @param verdict The verdict
-   * @param licensee Names the licensee of a valid license
+   * @param licensee Names the licensee of a license
    */
   static describe<T extends LicenseTerms>({ status, refusal }: LicenseVerdict<T>, licensee: (license: T) => string): string {
-    return refusal
-      ? `License refused (${refusal.problem}): ${refusal.message}`
-      : status.license
-        ? `Licensed to ${licensee(status.license)} until ${new Date(status.license.validUntil * 1000).toISOString()}`
-        : 'No license key: running without a license (none is required)';
+    const refused = (error: LicenseError, expired: T | null) =>
+      [`License refused (${error.problem}): ${error.message}`, ...[expired].filter(license => license !== null).map(license => `licensed to ${licensee(license)}`)].join(', ');
+
+    switch (status.state) {
+      case 'invalid':
+        return refused(status.error, status.expiredLicense);
+      case 'missing':
+        return refusal ? refused(refusal, null) : 'No license key: running without a license (none is required)';
+      case 'grace':
+        return `The license of ${licensee(status.license)} ended on ${LicenseGate.#date(status.license.validUntil)}: the service stops on ${LicenseGate.#date(status.graceUntil)}`;
+      case 'valid':
+        return `Licensed to ${licensee(status.license)} until ${LicenseGate.#date(status.license.validUntil)}`;
+    }
   }
 
   /**
@@ -90,7 +100,7 @@ export class LicenseGate {
     logger: LicenseLogger = new Logger('License'),
   ): Promise<A> {
     const verdicts = LicenseGate.verdicts(requirement).pipe(
-      tap(verdict => (verdict.refusal ? logger.fatal : logger.log).call(logger, LicenseGate.describe(verdict, requirement.licensee))),
+      tap(verdict => LicenseGate.#reporter(verdict, logger).call(logger, LicenseGate.describe(verdict, requirement.licensee))),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     const refusals = verdicts.pipe(
@@ -109,6 +119,16 @@ export class LicenseGate {
     });
 
     return app;
+  }
+
+  /** How loud a verdict is: a refusal is fatal, a grace period a warning */
+  static #reporter<T extends LicenseTerms>({ status, refusal }: LicenseVerdict<T>, { log, warn = log, fatal }: LicenseLogger): LicenseLogger['log'] {
+    return refusal ? fatal : { valid: log, missing: log, invalid: fatal, grace: warn }[status.state];
+  }
+
+  /** An end in seconds since the epoch, as an ISO date */
+  static #date(end: number): string {
+    return new Date(end * 1000).toISOString();
   }
 
   /** Lets a verdict through, or throws its refusal */

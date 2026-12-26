@@ -32,6 +32,7 @@ generateApiModel({
 		'event-loop': { title: 'Event loop', description: 'Event loop delay as an observable, for health checks and metrics.' },
 		'child-process': { title: 'Child processes', description: 'Commands run as observables of their output lines, ending with their exit code, an abort or an unsubscribe; and as a promise of their output.' },
 		terminal: { title: 'Terminal', description: 'Status markers for console output that fall back to ASCII where the terminal cannot render Unicode.' },
+		stdio: { title: 'Standard output', description: 'Output written completely before the process exits.' },
 		'testing/http': { title: 'Testing: HTTP', description: 'An HTTP session with a cookie jar for e2e tests, and Server-Sent Events read as an observable.' },
 		'testing/webhooks': { title: 'Testing: webhooks', description: 'A webhook endpoint on this machine that keeps what it receives, answers the statuses a test queues and verifies signatures.' },
 		'testing/oidc': { title: 'Testing: OpenID Connect', description: 'An OpenID Connect provider on this machine that signs in test accounts, with or without a browser.' },

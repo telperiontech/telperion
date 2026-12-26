@@ -6,18 +6,33 @@ import { LicenseKey, type LicenseTerms, type LicenseVerifyOptions } from './lice
 /**
  * Where a license key stands:
  * - `valid`: it verifies; `license` is what `parse` read
+ * - `grace`: it ended, but less than {@link LicenseStatusOptions.grace} ago: the app still works until `graceUntil`
+ *   (seconds since the epoch, like `validUntil`). Only with the `grace` option.
  * - `missing`: no key (`null`, `undefined` or blank)
- * - `invalid`: it does not verify; `error` says why (`expired` once a valid license ran out)
+ * - `invalid`: it does not verify; `error` says why (`expired` once a valid license, and its grace period, ran out).
+ *   `expiredLicense` is then the license that ended, to say whose it was and when it ended; it is `null` for every
+ *   other problem, and when `parse` cannot read it. It grants nothing: `license` stays `null`.
  */
 export type LicenseStatus<T extends LicenseTerms> =
   | { state: 'valid'; license: T; error: null }
+  | { state: 'grace'; license: T; graceUntil: number; error: null }
   | { state: 'missing'; license: null; error: null }
-  | { state: 'invalid'; license: null; error: LicenseError };
+  | { state: 'invalid'; license: null; error: LicenseError; expiredLicense: T | null };
+
+/** How {@link LicenseWatch.status} reads a key */
+export interface LicenseStatusOptions<T extends LicenseTerms> extends LicenseVerifyOptions<T> {
+  /**
+   * Milliseconds an ended license keeps working, in the state `grace`; `LicenseKey.verify` knows no grace period
+   *
+   * @default 0, no grace period
+   */
+  grace?: number;
+}
 
 /** How {@link LicenseWatch.watch} verifies and re-checks keys */
-export interface LicenseWatchOptions<T extends LicenseTerms> extends Omit<LicenseVerifyOptions<T>, 'now'> {
+export interface LicenseWatchOptions<T extends LicenseTerms> extends Omit<LicenseStatusOptions<T>, 'now'> {
   /**
-   * Milliseconds between two checks of a valid key, so a license that expires while running is noticed
+   * Milliseconds between two checks of a working key, so a license that expires while running is noticed
    *
    * @default one hour
    */
@@ -27,7 +42,7 @@ export interface LicenseWatchOptions<T extends LicenseTerms> extends Omit<Licens
 }
 
 /**
- * Live license status: verifies license keys as they change and re-checks a valid one on a timer, so a long-running
+ * Live license status: verifies license keys as they change and re-checks a working one on a timer, so a long-running
  * process notices a new, removed or expired license without a restart. Builds on {@link LicenseKey}.
  *
  * ```typescript
@@ -38,8 +53,11 @@ export interface LicenseWatchOptions<T extends LicenseTerms> extends Omit<Licens
  * const keys$ = notifications.liveQuery('licenses', () => licenses.findOneBy({ id: 1 })).pipe(map(row => row?.licenseKey));
  *
  * LicenseWatch.watch(keys$, { trustedKeys, parse: payload => payload }).subscribe(status => {
- *   // { state: 'valid', license } | { state: 'missing' } | { state: 'invalid', error }
+ *   // { state: 'valid', license } | { state: 'missing' } | { state: 'invalid', error, expiredLicense }
  * });
+ *
+ * // Two more weeks after the end, as { state: 'grace', license, graceUntil }
+ * LicenseWatch.watch(keys$, { trustedKeys, parse: payload => payload, grace: days(14) });
  * ```
  */
 export class LicenseWatch {
@@ -50,15 +68,15 @@ export class LicenseWatch {
    * The status of a key now; never throws
    *
    * @param licenseKey The key; `null`, `undefined` or blank is `missing`
-   * @param options As for {@link LicenseKey.verify}
+   * @param options As for {@link LicenseKey.verify}, and the grace period
    */
-  static status<T extends LicenseTerms>(licenseKey: string | null | undefined, options: LicenseVerifyOptions<T>): LicenseStatus<T> {
+  static status<T extends LicenseTerms>(licenseKey: string | null | undefined, options: LicenseStatusOptions<T>): LicenseStatus<T> {
     return [LicenseWatch.#key(licenseKey)].filter(key => key !== undefined).map(key => LicenseWatch.#verified(key, options))[0] ?? LicenseWatch.#MISSING;
   }
 
   /**
-   * The status of the latest key of `keys`: emitted for each new key, and again when a re-check finds the valid key
-   * no longer valid (expired). Equal statuses in a row are emitted once; a key equal to the previous one (after
+   * The status of the latest key of `keys`: emitted for each new key, and again when a re-check finds that its
+   * license ended or its grace period ran out. Equal statuses in a row are emitted once; a key equal to the previous one (after
    * trimming) is not verified again.
    *
    * @param keys The current key, e.g. from an environment variable (`of(key)`) or a live database query
@@ -74,12 +92,15 @@ export class LicenseWatch {
         concat(of(0), interval(recheckEvery, scheduler)).pipe(
           map(() => LicenseWatch.status(key, { ...verify, now: scheduler.now() })),
           // A key that does not verify now never will: stop re-checking it
-          takeWhile(status => status.state === 'valid', true),
+          takeWhile(status => status.license !== null, true),
           distinctUntilChanged(LicenseWatch.#same),
         ),
       ),
     );
   }
+
+  /** As of this moment no license has ended: only the signature and the payload count */
+  static readonly #BEFORE_ANY_END = -Infinity;
 
   static readonly #MISSING = { state: 'missing', license: null, error: null } as const;
 
@@ -88,11 +109,30 @@ export class LicenseWatch {
     return licenseKey?.trim() || undefined;
   }
 
-  static #verified<T extends LicenseTerms>(key: string, options: LicenseVerifyOptions<T>): LicenseStatus<T> {
+  /** The status of a key: valid now, or valid `grace` ms ago, or refused */
+  static #verified<T extends LicenseTerms>(key: string, { grace = 0, now = Date.now(), ...verify }: LicenseStatusOptions<T>): LicenseStatus<T> {
+    const valid = LicenseWatch.#asOf(key, { ...verify, now });
+
+    if (valid.error === null) {
+      return { state: 'valid', ...valid };
+    }
+
+    const extended = LicenseWatch.#asOf(key, { ...verify, now: now - grace });
+
+    return extended.error === null
+      ? { state: 'grace', ...extended, graceUntil: extended.license.validUntil + grace / 1000 }
+      : { state: 'invalid', ...extended, expiredLicense: LicenseWatch.#asOf(key, { ...verify, now: LicenseWatch.#BEFORE_ANY_END }).license };
+  }
+
+  /** What a key verifies to as of `now`: its license, or why it is refused */
+  static #asOf<T extends LicenseTerms>(
+    key: string,
+    options: LicenseVerifyOptions<T>,
+  ): { license: T; error: null } | { license: null; error: LicenseError } {
     try {
-      return { state: 'valid', license: LicenseKey.verify(key, options), error: null };
+      return { license: LicenseKey.verify(key, options), error: null };
     } catch (error) {
-      return { state: 'invalid', license: null, error: error as LicenseError };
+      return { license: null, error: error as LicenseError };
     }
   }
 

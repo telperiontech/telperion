@@ -46,6 +46,20 @@ describe('runServiceCli', () => {
     expect(exit).toHaveBeenCalledWith(1);
   });
 
+  it('should exit only once the output is written', async () => {
+    const pending: (() => void)[] = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation(((_chunk: string, written: () => void) => pending.push(written) > 0) as never);
+
+    const run = runServiceCli(AppModule, commands, ['greet', 'Ada']);
+    await vi.waitFor(() => expect(pending).toHaveLength(1));
+    expect(log).toHaveBeenCalledWith('Hello, Ada');
+    expect(exit).not.toHaveBeenCalled();
+
+    pending.forEach(written => written());
+    await run;
+    expect(exit).toHaveBeenCalledWith(0);
+  });
+
   it('should list the commands for an unknown one', async () => {
     await runServiceCli(AppModule, commands, ['nope']);
 

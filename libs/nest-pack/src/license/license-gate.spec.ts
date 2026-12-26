@@ -91,6 +91,43 @@ describe('LicenseGate', () => {
     }
   });
 
+  it('names the licensee of an expired license', async () => {
+    const log = logger();
+
+    await expect(LicenseGate.run(() => Promise.resolve(app()), requirement(key(0), true), log)).rejects.toMatchObject({ problem: 'expired' });
+    expect(log.fatal).toHaveBeenCalledWith(expect.stringMatching(/^License refused \(expired\): .*, licensed to Acme$/));
+  });
+
+  it('starts and keeps running in the grace period with a warning, and closes when it ran out', async () => {
+    const scheduler = new VirtualTimeScheduler();
+    const log = { ...logger(), warn: vi.fn<(message: string) => void>() };
+    const service = app();
+
+    // Ended at 0, two and a half hours of grace
+    await LicenseGate.run(() => Promise.resolve(service), { ...requirement(key(0), true, scheduler), grace: hours(2.5) }, log);
+    expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+      'The license of Acme ended on 1970-01-01T00:00:00.000Z: the service stops on 1970-01-01T02:30:00.000Z',
+    );
+
+    scheduler.maxFrames = hours(2);
+    scheduler.flush();
+    expect(service.close).not.toHaveBeenCalled();
+    expect(log.fatal).not.toHaveBeenCalled();
+
+    scheduler.maxFrames = hours(3);
+    scheduler.flush();
+    await vi.waitFor(() => expect(process.exitCode).toBe(1));
+    expect(service.close).toHaveBeenCalledOnce();
+    expect(log.warn).toHaveBeenCalledOnce();
+  });
+
+  it('logs the grace period with a logger that has no warn', async () => {
+    const log = logger();
+
+    await LicenseGate.run(() => Promise.resolve(app()), { ...requirement(key(0), true), grace: hours(1) }, log);
+    expect(log.log).toHaveBeenCalledWith(expect.stringContaining('The license of Acme ended on'));
+  });
+
   it('closes a running service when its license runs out', async () => {
     const scheduler = new VirtualTimeScheduler();
     const log = logger();

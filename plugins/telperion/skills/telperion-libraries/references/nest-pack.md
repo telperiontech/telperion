@@ -60,7 +60,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 ## `@telperion/nest-pack/cli`
 
 - `CliCommand` *type* — A command of a service CLI ({@link runServiceCli }): runs against the service's application context and answers the text to print
-- `runServiceCli` *function* — Runs one command of a service's CLI (`node dist/cli.js <command> [args]`, in production inside the service's container): starts the service's module without HTTP, runs the command named by the first argument, prints its answer (or the error, exit code 1) and exits. Without a known command it prints the command names.
+- `runServiceCli` *function* — Runs one command of a service's CLI (`node dist/cli.js <command> [args]`, in production inside the service's container): starts the service's module without HTTP, runs the command named by the first argument, prints its answer (or the error, exit code 1) and exits once all of it is written, also to a pipe. Without a known command it prints the command names.
 
 ## `@telperion/nest-pack/fetch`
 
@@ -93,7 +93,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `LicensedApp` *interface* — What `LicenseGate.run` starts and stops: a Nest application or application context, for instance
 - `LicenseGate` *class* — Runs a service only while its offline license allows it, with `LicenseWatch` of `@telperion/node-utils/license`:
 - `LicenseLogger` *interface* — Where `LicenseGate.run` reports its verdicts: Nest's `Logger` fits
-- `LicenseRequirement` *interface* — What a service needs to run under an offline license (see `LicenseGate.run`): the key, whether one is required, and how to verify it (`trustedKeys`, `parse`, and the re-check timer `recheckEvery` / `scheduler`).
+- `LicenseRequirement` *interface* — What a service needs to run under an offline license (see `LicenseGate.run`): the key, whether one is required, and how to verify it (`trustedKeys`, `parse`, the `grace` period, and the re-check timer `recheckEvery` / `scheduler`).
 - `LicenseVerdict` *interface* — Where a service stands under its license: the status of its key, and why it may not run (`null`: it may)
 
 ## `@telperion/nest-pack/npm-registry`
