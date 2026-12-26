@@ -133,6 +133,37 @@ const layout = css`
     box-shadow: inset 3px 0 0 var(--_tp-code-line-highlight-border-color);
   }
 `;
+const header = css`
+  .figure {
+    margin: 0;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    /* The copy button with its borders: as tall without it. */
+    min-block-size: calc(2.25em + 2px);
+    padding-block: 0.25em;
+    padding-inline: var(--tp-code-padding-inline, 1em) 0.5em;
+    border-block-end: 1px solid var(--tp-code-header-border-color, color-mix(in oklab, var(--_tp-code-foreground) 14%, transparent));
+    border-start-start-radius: var(--tp-code-radius, 0.5em);
+    border-start-end-radius: var(--tp-code-radius, 0.5em);
+    background: var(--tp-code-header-background, var(--_tp-code-background));
+    color: var(--tp-code-header-color, color-mix(in oklab, var(--_tp-code-foreground) 75%, transparent));
+  }
+
+  .label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .header + .block {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+`;
 const copyButton = css`
   .copy {
     position: absolute;
@@ -155,6 +186,12 @@ const copyButton = css`
     opacity: 1;
   }
 
+  /* In the header it covers no code, so it always shows. */
+  .header .copy {
+    position: static;
+    opacity: 1;
+  }
+
   @media (hover: none) {
     .copy {
       opacity: 1;
@@ -162,4 +199,4 @@ const copyButton = css`
   }
 `;
 
-export const codeStyles = [variables, layout, copyButton];
+export const codeStyles = [variables, layout, header, copyButton];

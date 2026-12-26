@@ -5,14 +5,28 @@ import type { CodeVariant } from "./types";
  *
  * - A direct `<template>` child wins: its serialized `innerHTML` is used, so
  *   authors can embed HTML samples without escaping `<` / `&`.
- * - Otherwise the host's `textContent` is used.
+ * - Otherwise the host's text is used, without what is in its `label` slot. With
+ *   `<pre>` children only theirs: the whitespace around them is the page's layout.
  */
 export function readSource(host: Element): string {
   const template = host.querySelector(":scope > template");
 
   if (template) return template.innerHTML;
 
-  return host.textContent ?? "";
+  // Comments (Angular leaves some between the nodes it renders) are not text.
+  const nodes = Array.from(host.childNodes).filter(node => node.nodeType !== Node.COMMENT_NODE && !isLabel(node));
+  const pres = nodes.filter(node => node instanceof HTMLPreElement);
+
+  return (pres.length ? pres : nodes).map(node => node.textContent ?? "").join("");
+}
+
+/** Whether a direct child of the host fills its `label` slot. */
+export function hasSlottedLabel(host: Element): boolean {
+  return Array.from(host.children).some(isLabel);
+}
+
+function isLabel(node: Node): boolean {
+  return node instanceof Element && node.slot === "label";
 }
 
 /**

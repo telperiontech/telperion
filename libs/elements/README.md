@@ -607,7 +607,7 @@ Syntax-highlighted code, inline or as a block, powered by [Shiki](https://shiki.
 
 **Features:**
 - `inline` (default) and `block` variants
-- Block extras: `line-numbers` (+ `line-start`), `highlight-lines="2, 4-6"`, `copyable`
+- Block extras: `line-numbers` (+ `line-start`), `highlight-lines="2, 4-6"`, `copyable`, and a `label` above the code (text, or markup in its slot)
 - Themed entirely through `--tp-code-*` CSS variables, with defaults derived from the shared `--tp-color-*` palette
 - Source from text content, a `<template>` child (HTML samples, no escaping), or the `code` property; light-DOM changes re-highlight
 - Server-renderable: code passed as text content is in the server HTML (SSR/SSG) and renders once the element upgrades
