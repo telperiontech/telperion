@@ -32,6 +32,7 @@ const REQUIREMENTS = [
 	{ entry: 'event-loop', needs: 'rxjs' },
 	{ entry: 'testing/http', needs: 'rxjs and @telperion/sse for EventStream' },
 	{ entry: 'testing/webhooks', needs: 'rxjs' },
+	{ entry: 'testing/pg', needs: '@electric-sql/pglite and @electric-sql/pglite-socket, or pg for an external server, loaded on first use' },
 	{ entry: 'testing/typeorm', needs: 'typeorm' },
 ];
 

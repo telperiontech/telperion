@@ -151,7 +151,11 @@
     "markdown",
     "marked",
     "gfm",
-    "static site"
+    "static site",
+    "api token",
+    "test database",
+    "pglite",
+    "free port"
   ],
   "homepage": "https://open-source.telperion.tr/node-utils",
   "repository": {
@@ -179,6 +183,8 @@
     "@node-rs/argon2": "^2.0.0",
     "bcryptjs": "^3.0.0",
     "glob-watcher": "^6.0.0",
+    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite-socket": "^0.3.0",
     "marked": "^16.0.0 || ^17.0.0 || ^18.0.0"
   },
   "peerDependenciesMeta": {
@@ -212,6 +218,12 @@
     "glob-watcher": {
       "optional": true
     },
+    "@electric-sql/pglite": {
+      "optional": true
+    },
+    "@electric-sql/pglite-socket": {
+      "optional": true
+    },
     "marked": {
       "optional": true
     }
@@ -234,6 +246,7 @@
     "crypto/bcrypt-password-algorithm",
     "crypto/derive-key",
     "crypto/hmac-seal",
+    "crypto/issue-token",
     "crypto/legacy-password-format",
     "crypto/password-algorithm",
     "crypto/phc-password-hasher",
@@ -333,6 +346,9 @@
     "testing/oidc/",
     "testing/oidc/test-oidc-provider",
     "testing/oidc/test-oidc-provider-options",
+    "testing/pg/",
+    "testing/pg/free-port",
+    "testing/pg/test-database",
     "testing/mail/",
     "testing/mail/memory-mail-transport",
     "testing/static-site/",

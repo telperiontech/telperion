@@ -97,6 +97,24 @@ randomToken(); // 32 bytes, 43 characters
 randomToken(48); // 48 bytes, 64 characters
 ```
 
+## Issue Token
+Issues an API token (a personal access token, an API key, an npm token) the way it should be kept: the token goes to its owner once, and only its hash and its recognizable start are stored. It is a random token with 256 bits of entropy behind a prefix that says whose it is, also to secret scanners.
+
+```typescript
+import { issueToken, sha256 } from '@telperion/node-utils/crypto';
+
+const { token, hash, prefix } = issueToken('acme_');
+await tokens.save({ hash, prefix, name: 'CI', userId }); // prefix: 'acme_q3mX', for lists
+return { token }; // 'acme_q3mX0v7...', shown once
+
+// later, with what the client sends
+await tokens.findOneBy({ hash: sha256(presented, 'hex') });
+```
+
+- `token`: the prefix and a `randomToken()` (43 characters)
+- `hash`: the token's SHA-256 as hex, to store and to find the token by
+- `prefix`: the given prefix and the first four random characters
+
 ## PKCE Challenge
 Derives the PKCE `S256` code challenge from a code verifier (RFC 7636): the base64url SHA-256 of the verifier. The verifier must be 43 to 128 characters from `A-Z a-z 0-9 - . _ ~`, which `randomToken(32)` to `randomToken(96)` produce; `pkceChallenge` does not validate it.
 
