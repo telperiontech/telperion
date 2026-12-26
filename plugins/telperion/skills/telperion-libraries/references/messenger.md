@@ -6,7 +6,7 @@ Javascript messaging library
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/messenger
 
-Keywords: javascript, typescript, decorators, messaging, send, message, chrome, extension, extensions, nodejs, child, process, webworkers, iframe, broadcast, rtc, webrtc
+Keywords: javascript, typescript, decorators, messaging, send, message, chrome, extension, extensions, nodejs, child, process, webworkers, iframe, broadcast, rtc, webrtc, electron, ipc
 
 ## `@telperion/messenger/broadcast`
 
@@ -18,6 +18,10 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 
 - `ChromeMessageClient` *class* — Sends requests from any extension context (a content script, a popup, an offscreen document) to the {@link ChromeMessageHost } of the extension, over a `chrome.runtime` port named `name`. Clients with the same name share one port. Publishes events to the host, and subscribes to the events the host publishes.
 - `ChromeMessageHost` *class* — Answers the requests of the {@link ChromeMessageClient }s that connect to a `chrome.runtime` port named `name`, usually in the extension's background script. Any extension context can connect: content scripts, popups, options pages and offscreen documents.
+
+## `@telperion/messenger/electron`
+
+- `ElectronMessageClient` *class* — Sends requests from a page in an Electron window to the `ElectronMessageHost` named `name` in the main process, and publishes and subscribes to events. The window's preload script opens the way with `exposeMessenger(name)`.
 
 ## `@telperion/messenger/event-message.interface`
 
@@ -82,6 +86,7 @@ Keywords: javascript, typescript, decorators, messaging, send, message, chrome, 
 - `EVENTS$` *const*
 - `GET_NEW_ID` *const*
 - `LISTEN` *const*
+- `LISTENS_TO` *const*
 - `MESSAGE_LISTENERS` *const*
 - `PUBLISH` *const*
 - `PUBLISHER_ID` *const*

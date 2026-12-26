@@ -8,6 +8,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'broadcast', title: 'Broadcast Channel', summary: 'Messaging between the tabs, windows and frames of one origin.' },
 	{ id: 'rtc', title: 'WebRTC', summary: 'Messaging between two peers over a negotiated RTCDataChannel.' },
 	{ id: 'chrome', title: 'Chrome extensions', summary: 'Messaging between content scripts and the background of an extension.' },
+	{ id: 'electron', title: 'Electron', summary: 'Messaging between the pages of an Electron app and its main process.' },
 ] as const;
 
 export type GuideId = (typeof GUIDE_CATALOG)[number]['id'];

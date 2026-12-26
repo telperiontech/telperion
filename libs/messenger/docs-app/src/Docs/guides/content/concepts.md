@@ -103,5 +103,6 @@ An error response also completes the request.
 | Broadcast Channel | `@telperion/messenger/broadcast` | Tabs, windows and frames of one origin |
 | WebRTC | `@telperion/messenger/rtc` | Two peers of an `RTCPeerConnection` |
 | Chrome extension | `@telperion/messenger/chrome` | Content scripts and the background of an extension |
+| Electron | `@telperion/messenger/electron` | The pages of an Electron app and its main process |
 
 Every transport module also exports `Request` and `Listen`, so one import line is enough. The pages of this guide show each transport; the iframe and worker pages send real requests you can watch on the wire.

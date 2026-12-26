@@ -5,6 +5,7 @@ import { GUIDE_CATALOG, type GuideId } from './catalog';
 import broadcast from './content/broadcast.md';
 import chrome from './content/chrome.md';
 import concepts from './content/concepts.md';
+import electron from './content/electron.md';
 import events from './content/events.md';
 import iframe from './content/iframe.md';
 import requests from './content/requests.md';
@@ -20,6 +21,7 @@ const CONTENT: Record<GuideId, { source: string; demos?: Record<string, ReactNod
 	broadcast: { source: broadcast },
 	rtc: { source: rtc },
 	chrome: { source: chrome },
+	electron: { source: electron },
 };
 
 /** The guide pages for `createApiDocs`, from the catalog and their markdown */

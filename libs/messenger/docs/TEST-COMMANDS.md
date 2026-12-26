@@ -23,6 +23,7 @@ pnpm nx run Messenger:test/coverage
 | `pnpm nx run Messenger:test/worker` | Web Worker APIs | Browser (Chromium) | Medium |
 | `pnpm nx run Messenger:test/chrome` | Chrome extensions | Browser + Chrome APIs | Medium |
 | `pnpm nx run Messenger:test/broadcast` | Broadcast Channel | Browser (Chromium) | Medium |
+| `pnpm nx run messenger:test/electron` | Electron | Node.js, with a fake Electron | Fast |
 | `pnpm nx run Messenger:test/iframe` | iframe communication | Browser (Chromium) | Medium |
 | `pnpm nx run Messenger:test/coverage` | All tests + merge coverage | Mixed | Slowest |
 | `pnpm nx run Messenger:test/prepare/browser` | Install Playwright browsers | - | Slow |

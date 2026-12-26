@@ -176,7 +176,7 @@ React-specific utility hooks and components for modern React development. Simpli
 [![npm](https://img.shields.io/npm/dw/@telperion/messenger.svg)](https://www.npmjs.com/package/@telperion/messenger)
 [![codecov](https://codecov.io/gh/telperiontech/telperion/graph/badge.svg?token=dz46LY3onk&flag=messenger)](https://app.codecov.io/gh/telperiontech/telperion/tree/main?flags%5B0%5D=messenger)
 
-Cross-context messaging library for seamless communication across iframes, Chrome extensions, web workers, broadcast channels, and WebRTC data channels. Built with RxJS for reactive message handling with decorators for clean, declarative APIs.
+Cross-context messaging library for seamless communication across iframes, Chrome extensions, web workers, broadcast channels, WebRTC data channels, and Electron windows. Built with RxJS for reactive message handling with decorators for clean, declarative APIs.
 
 **Sub-modules:**
 - **iframe**: Parent-child window messaging with `IframeMessageClient`, `IframeMessageHost`, and `IframeMessageService`
@@ -184,6 +184,7 @@ Cross-context messaging library for seamless communication across iframes, Chrom
 - **worker**: Main thread ↔ Web Worker communication
 - **broadcast**: Tab-to-tab messaging via the Broadcast Channel API
 - **rtc**: Peer-to-peer messaging over negotiated RTCDataChannels with automatic channel ID derivation
+- **electron**: The pages of an Electron app and its main process, through a small bridge in the preload script
 
 **Highlights**: Iframe messaging, Chrome extension support, Web Workers, Broadcast API, WebRTC DataChannel, RxJS-based, Decorator API
 

@@ -75,6 +75,8 @@ Like a request, an event waits until the transport is ready: the worker or frame
 | iframe | the target frame given, or `window.parent` without one | the target frame only, or any window without one |
 | chrome client | the extension's host over the port | the host over the port |
 | chrome host | every connected port of its name | any connected port; events are not relayed between ports |
+| electron client | the host in the main process | the host |
+| electron host | every page it accepted | any page it accepted; events are not relayed between pages |
 | rtc | the peer on the data channel | the peer on the data channel |
 
 On an iframe, a host without a target frame publishes to `window.parent`, as a client does. A parent page that publishes to several child frames uses one service per frame, each with its frame as the target.
