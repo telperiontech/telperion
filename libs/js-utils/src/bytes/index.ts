@@ -4,6 +4,7 @@ export * from '@telperion/js-utils/bytes/bytes-equal';
 export * from '@telperion/js-utils/bytes/bytes-to-base64';
 export * from '@telperion/js-utils/bytes/bytes-to-base64-url';
 export * from '@telperion/js-utils/bytes/bytes-to-hex';
+export * from '@telperion/js-utils/bytes/collect-bytes';
 export * from '@telperion/js-utils/bytes/compare-bytes';
 export * from '@telperion/js-utils/bytes/hex-to-bytes';
 export * from '@telperion/js-utils/bytes/to-array-buffer';

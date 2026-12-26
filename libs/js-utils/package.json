@@ -177,6 +177,7 @@
     "bytes/bytes-to-base64",
     "bytes/bytes-to-base64-url",
     "bytes/bytes-to-hex",
+    "bytes/collect-bytes",
     "bytes/compare-bytes",
     "bytes/hex-to-bytes",
     "bytes/to-array-buffer",

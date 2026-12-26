@@ -46,10 +46,13 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 
 - `base64ToBytes` *function* — Decodes standard base64 (RFC 4648 §4), padded or not, into bytes
 - `base64UrlToBytes` *function* — Decodes base64url (RFC 4648 §5) or standard base64, padded or not, into bytes
+- `ByteLimitError` *class* — Thrown by {@link collectBytes} when a source holds more bytes than its limit
 - `bytesEqual` *function* — Compares two byte arrays in constant time
 - `bytesToBase64` *function* — Encodes bytes as standard, padded base64 (RFC 4648 §4)
 - `bytesToBase64Url` *function* — Encodes bytes as base64url (RFC 4648 §5) without padding
 - `bytesToHex` *function* — Encodes bytes as lowercase hexadecimal, two characters per byte
+- `collectBytes` *function* — Reads a source of byte chunks into one byte array, up to a limit
+- `CollectBytesOptions` *interface* — Options of {@link collectBytes}
 - `compareBytes` *function* — Compares two byte arrays in lexicographic order
 - `hexToBytes` *function* — Decodes hexadecimal text, upper or lower case, into bytes
 - `toArrayBuffer` *function* — Copies the bytes a view covers into a new, standalone `ArrayBuffer`

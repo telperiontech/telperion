@@ -327,6 +327,19 @@ import { bytesEqual, hexToBytes } from "@telperion/js-utils/bytes";
 bytesEqual(hexToBytes(receivedDigest), expectedDigest);
 ```
 
+#### [Collect Bytes](https://open-source.telperion.tr/js-utils/bytes/collect-bytes)
+Reads a source of byte chunks (a Node.js request or file stream, a web `body`) into one `Uint8Array`, up to a required limit. Stops at the first chunk that goes over it, releases the source and rejects with a `ByteLimitError`.
+
+```typescript
+import { ByteLimitError, collectBytes } from "@telperion/js-utils/bytes";
+import { catchInstance } from "@telperion/js-utils/error";
+
+const bytes = await collectBytes(request.body ?? [], { limit: 1_048_576 });
+
+// An answer of your own for a body that is too large
+const body = await collectBytes(request, { limit: 1_048_576 }).catch(catchInstance(ByteLimitError, () => null));
+```
+
 #### [Compare Bytes](https://open-source.telperion.tr/js-utils/bytes/compare-bytes)
 Lexicographic order of two byte arrays, for `sort`. A prefix comes before the longer array. Not constant time.
 
