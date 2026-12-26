@@ -226,6 +226,7 @@
     "array/gather",
     "array/intersection",
     "array/limit",
+    "array/neighbours",
     "array/remove",
     "array/replace",
     "array/slice-after",

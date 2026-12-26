@@ -173,6 +173,19 @@ const array = ["a", "b", "c", "d", "e", "f"];
 limit(array, 3); // ["a", "b", "c"]
 ```
 
+#### [Neighbours](https://open-source.telperion.tr/js-utils/array/neighbours)
+The items before and after an item of a list, e.g. the previous and next page of a docs site. Both are `undefined` when the list does not have the item.
+
+```typescript
+import { neighbours } from "@telperion/js-utils/array";
+
+const pages = ["intro", "server", "cli"];
+
+neighbours(pages, "server"); // { previous: "intro", next: "cli" }
+neighbours(pages, "intro"); // { previous: undefined, next: "server" }
+neighbours(pages, "missing"); // { previous: undefined, next: undefined }
+```
+
 #### [Remove](https://open-source.telperion.tr/js-utils/modules/_array_remove_.html)
 Removes an item from an array
 

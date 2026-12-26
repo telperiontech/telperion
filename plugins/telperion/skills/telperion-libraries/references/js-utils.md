@@ -25,6 +25,8 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `Inclusion` *type* — Intersection Inclusion Type
 - `intersection` *function* — Intersection
 - `limit` *function* — Returns first `n` children of an array
+- `neighbours` *function* — The items before and after the first occurrence of the given item: the previous and next page of a docs site, photo of a gallery or step of a wizard. Both are `undefined` when the list does not have the item, so an item that is not known yet needs no check.
+- `Neighbours` *interface* — The items next to one in a list, as {@link neighbours} finds them
 - `remove` *function* — Removes an item from the array
 - `replace` *function* — Replaces an item with passed one of an array
 - `ReplaceByMapOptions` *interface* — Replace by Item Matcher Map Options Interface
