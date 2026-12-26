@@ -7,10 +7,12 @@ import apiKeys from './content/api-keys.md';
 import bearerToken from './content/bearer-token.md';
 import claimBinding from './content/claim-binding.md';
 import dtos from './content/dtos.md';
+import health from './content/health.md';
 import host from './content/host.md';
 import jwtAuth from './content/jwt-auth.md';
 import licenseGate from './content/license-gate.md';
 import npmRegistry from './content/npm-registry.md';
+import oidcSignIn from './content/oidc-sign-in.md';
 import relay from './content/relay.md';
 import serviceBootstrap from './content/service-bootstrap.md';
 import serviceCli from './content/service-cli.md';
@@ -26,6 +28,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	'bearer-token': { source: bearerToken, demos: { 'bearer-token': <LiveDemo demo="bearer-token" /> } },
 	'sign-in': { source: signIn, demos: {} },
 	'api-keys': { source: apiKeys, demos: {} },
+	'oidc-sign-in': { source: oidcSignIn, demos: {} },
 	'claim-binding': { source: claimBinding, demos: { 'claim-binding': <LiveDemo demo="claim-binding" /> } },
 	access: { source: access, demos: { access: <LiveDemo demo="access" /> } },
 	host: { source: host, demos: {} },
@@ -33,6 +36,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	relay: { source: relay, demos: {} },
 	webhooks: { source: webhooks, demos: {} },
 	'service-bootstrap': { source: serviceBootstrap, demos: {} },
+	health: { source: health, demos: {} },
 	spa: { source: spa, demos: {} },
 	'npm-registry': { source: npmRegistry, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },

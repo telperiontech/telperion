@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap and CLI commands, an offline license gate, a self-hosted npm registry, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, vite, vite plugin, watch, restart
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
 
 ## `@telperion/nest-pack/access`
 
@@ -72,6 +72,15 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `NestFetchModule` *type* — A root module, as `NestFactory.create` takes it
 - `NestFetchOptions` *interface* — Options of {@link NestFetch.create }: the app's options as for `NestFactory.create`, plus a global prefix
 
+## `@telperion/nest-pack/health`
+
+- `createHealthCheck` *function* — Creates a middleware that answers `GET /health` from named checks of what the service depends on: its databases, Redis, a storage folder. All of them run at once, on every request, and each has `timeout` to answer:
+- `HealthCheckOptions` *interface* — Options of {@link createHealthCheck }
+- `HealthChecks` *type* — The checks of a health check by name, e.g. `{ database: () => db.query('SELECT 1'), redis: () => redis.ping() }`. A check passes when it returns or its promise resolves, whatever the value, and fails when it throws or rejects
+- `HealthCheckType` *type* — The middleware class {@link createHealthCheck } returns
+- `HealthReport` *interface* — The answer of a health check. It is public, so it names the failing checks and never says why they fail
+- `HealthStatus` *type* — How a service is: every check passes (`ok`), only optional ones fail (`degraded`) or a required one fails (`error`)
+
 ## `@telperion/nest-pack/host`
 
 - `createHostResolver` *function* — Creates a middleware that resolves every request's host to an entity before guards and routes run, e.g. the tenant of `acme.example.com` in a multi-tenant app or the site of a custom domain:
@@ -116,6 +125,14 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `PgRelayModule` *class* — Runs an outbox relay (`PgRelay` of `@telperion/node-utils/pg`) in a Nest service with TypeORM: from bootstrap to shutdown it polls the outbox table and hands its rows, in the order of the sequence column and never past the `PgOutboxWatermark`, to the consumers, each inside the transaction that moves its cursor. Failures are logged (`PgRelay` logger) and the relay starts again. Every instance of the service may run it: one at a time feeds a consumer.
 - `PgRelayModuleOptions` *interface* — Options of {@link PgRelayModule.forRoot}
 - `PgRelayRunner` *class* — Runs a relay for as long as the application does: it starts at bootstrap and stops at shutdown (enable the shutdown hooks, `app.enableShutdownHooks()`, so a batch in flight is not followed by another). {@link PgRelayModule } provides it.
+
+## `@telperion/nest-pack/sign-in`
+
+- `OidcSignIn` *class* — The browser's way through a sign-in at an OpenID provider, as full-page redirects: to the provider, back to the callback, and into the app. It works with an `OidcRelyingParty` of `@telperion/node-utils/oidc`, which talks to the provider; this class does what is left between the two routes:
+- `OidcSignInCookieOptions` *interface* — The cookie that keeps a sign-in under way in the browser that started it
+- `OidcSignInOptions` *interface* — Options of `OidcSignIn`
+- `OidcSignInReason` *type* — Why a sign-in ended without one, besides the reasons a product adds with `OidcSignIn.Failed`:
+- `OidcSignInState` *type* — What the app carries along from the start of a sign-in to its end, without the names the sign-in uses itself
 
 ## `@telperion/nest-pack/signing-keys`
 
