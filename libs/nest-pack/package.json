@@ -95,7 +95,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
-    "@telperion/js-utils": "^4.22.0",
+    "@telperion/js-utils": "^4.27.0",
     "@telperion/node-utils": "^2.24.0",
     "path-to-regexp": "^8.0.0",
     "tslib": "*"

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { ByteLimitError, collectBytes } from '@telperion/js-utils/bytes/collect-bytes';
+import { catchInstance } from '@telperion/js-utils/error/catch-instance';
 import type { Request, Response } from 'express';
 
 import { NpmRegistryError } from './npm-registry-error';
@@ -46,24 +48,19 @@ export class NpmHttp {
    * @throws {NpmRegistryError} **413** for a larger body, **400** for one that is not JSON
    */
   static async readJson(request: Request, max: number): Promise<unknown> {
-    const tooLarge = new NpmRegistryError(413, 'Request body is too large', { Connection: 'close' });
-    const chunks: Buffer[] = [];
-    let size = 0;
-
+    // Refused before reading when the request tells its size
     if (Number(request.get('content-length') ?? 0) > max) {
-      throw tooLarge;
+      NpmHttp.#tooLarge();
     }
 
-    for await (const chunk of request as AsyncIterable<Buffer>) {
-      chunks.push(chunk);
-      size += chunk.length;
+    const body = await collectBytes(request as AsyncIterable<Buffer>, { limit: max }).catch(catchInstance(ByteLimitError, NpmHttp.#tooLarge));
 
-      if (size > max) {
-        throw tooLarge;
-      }
-    }
+    return NpmHttp.#parse(new TextDecoder('utf-8', { ignoreBOM: true }).decode(body));
+  }
 
-    return NpmHttp.#parse(Buffer.concat(chunks).toString('utf8'));
+  /** Refuses the body: **413**, and the connection ends as its rest is not read */
+  static #tooLarge(this: void): never {
+    throw new NpmRegistryError(413, 'Request body is too large', { Connection: 'close' });
   }
 
   /** The body as JSON, or **400** */
