@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { Drafts } from '@telperion/ng-pack/draft';
 
 import { authGuard } from './core/auth';
 import { Login } from './login/login';
@@ -27,6 +28,7 @@ export const routes: Routes = [
   },
   {
     path: 'plans/new',
+    ...Drafts.guard('recipe', 'run'),
     canActivate: [authGuard],
     loadComponent: () => import('./plans/plan-builder').then(m => m.PlanBuilder),
     title: 'New plan · Beacon',

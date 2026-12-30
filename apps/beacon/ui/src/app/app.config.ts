@@ -7,9 +7,11 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideSseClient } from '@telperion/ng-pack/sse-client';
 import { provideLocalStorage } from '@telperion/ng-pack/storage-signals';
+import { provideErrorMessages } from '@telperion/ng-pack/utils';
 
 import { routes } from './app.routes';
 import { sessionExpiredInterceptor } from './core/auth';
+import { apiErrors } from './core/errors';
 import { Icons } from './core/icons';
 
 export const appConfig: ApplicationConfig = {
@@ -17,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideHttpClient(withFetch(), withInterceptors([sessionExpiredInterceptor])),
+    provideErrorMessages({ errors: apiErrors, fallback: 'Beacon did not answer.' }),
     provideSseClient(),
     provideLocalStorage('beacon'),
     Icons.provide(),

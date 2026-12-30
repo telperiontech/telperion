@@ -11,7 +11,7 @@
       </div>
     }
 
-    <form (tngValidSubmit)="confirms.next($event)">
+    <form (tngValidSubmit)="start.run($event)">
       <ul class="mb-3 flex flex-col gap-2 text-sm" ngModelGroup="notes">
         @for (s of p.steps; track s.key) {
           <li class="rounded-md bg-neutral-50 p-3 dark:bg-neutral-800">
@@ -117,7 +117,7 @@
           <tp-button
             type="submit"
             [color]="p.major ? 'danger' : 'primary'"
-            [disabled]="p.errors.length > 0 || outcome().status === 'busy'"
+            [disabled]="p.errors.length > 0 || start.pending() || leaving()"
           >
             <tp-icon aria-hidden="true" class="text-base!">play_arrow</tp-icon>
             Start

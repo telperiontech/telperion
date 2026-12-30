@@ -13,6 +13,7 @@ import { ActionRequest, PackageDetail, VersionCells } from '../core/api';
 import { Clock } from '../core/clock';
 import { Live } from '../core/live';
 import { AgePipe } from '../shared/age.pipe';
+import { LoadFailure } from '../shared/load-failure';
 import { StagePipeline } from '../shared/stage-pipeline';
 import { StateBadge } from '../shared/state-badge';
 
@@ -30,7 +31,7 @@ interface ReleaseForm {
 @Component({
   selector: 'bcn-package-page',
   host: { class: 'mx-auto block max-w-5xl' },
-  imports: [RouterLink, DatePipe, FieldModule, StagePipeline, AgePipe, StateBadge, ActionPreview],
+  imports: [RouterLink, DatePipe, FieldModule, StagePipeline, AgePipe, StateBadge, ActionPreview, LoadFailure],
   templateUrl: './package-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +58,7 @@ export class PackagePage {
     url: '/api/packages/:name',
     params: computed(() => ({ name: this.name() })),
     fallback: null,
+    keep: 'same-request',
     reloadOn: inject(Live).changesOf(() => this.name()),
   });
 

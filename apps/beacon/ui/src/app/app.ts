@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import '@telperion/elements/button';
-import { Subject, exhaustMap, filter, map, tap } from 'rxjs';
+import { actionSignal } from '@telperion/ng-pack/action-signal';
+import { navigateOn } from '@telperion/ng-pack/router';
+import { filter, map } from 'rxjs';
 
 import { AppFooter } from './shared/app-footer';
 
@@ -17,24 +18,15 @@ import { AppFooter } from './shared/app-footer';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  readonly #router = inject(Router);
-  readonly #http = inject(HttpClient);
-
   /** The navigation is hidden on the login page. */
   protected readonly loggedIn = toSignal(
-    this.#router.events.pipe(
+    inject(Router).events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map(e => !e.urlAfterRedirects.startsWith('/login')),
     ),
     { initialValue: false },
   );
 
-  protected readonly logouts = new Subject<void>();
-
-  protected readonly loggedOut = toSignal(
-    this.logouts.pipe(
-      exhaustMap(() => this.#http.post('/api/logout', null)),
-      tap(() => this.#router.navigate(['/login'])),
-    ),
-  );
+  protected readonly logout = actionSignal({ request: (_: void, { http }) => http.post('/api/logout', null) });
+  protected readonly leaving = navigateOn(this.logout.succeeded.pipe(map(() => '/login')));
 }

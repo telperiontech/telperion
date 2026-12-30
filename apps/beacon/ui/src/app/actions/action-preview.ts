@@ -1,23 +1,18 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input, output } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, input, output } from '@angular/core';
 import '@telperion/elements/button';
 import '@telperion/elements/icon';
+import { actionSignal, foldActions, onChange, onFailure } from '@telperion/ng-pack/action-signal';
+import { Drafts } from '@telperion/ng-pack/draft';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
+import { navigateOn } from '@telperion/ng-pack/router';
 import { FieldModule } from '@telperion/ng-ui/form/field';
-import { Subject, catchError, exhaustMap, map, merge, of, startWith, tap } from 'rxjs';
+import { map } from 'rxjs';
 
 import { ActionRequest, Preview } from '../core/api';
+import { failureOf } from '../core/failure-of';
 import { PlanGraph } from '../shared/plan-graph';
 import { RequirementChips } from './requirement-chips';
-
-/** What came of the last confirmation. */
-type Outcome =
-  | { status: 'idle' }
-  | { status: 'busy' }
-  | { status: 'refused'; error: string; preview: Preview } // the state moved, or a check failed
-  | { status: 'error'; error: string };
 
 /** What the user confirms: the preview they saw, the tick for a major version, and the release notes by step key. */
 interface Confirmation {
@@ -39,12 +34,9 @@ interface Confirmation {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionPreview {
-  private static failure(err: unknown): Outcome {
-    if (err instanceof HttpErrorResponse && err.error?.preview) {
-      return { status: 'refused', error: err.error.error, preview: err.error.preview as Preview };
-    }
-    const message = err instanceof HttpErrorResponse ? (err.error?.error ?? err.message) : String(err);
-    return { status: 'error', error: message };
+  /** The preview a refusal brings along, when the state moved or a check failed. */
+  private static newer(err: unknown): Preview | null {
+    return err instanceof HttpErrorResponse ? (err.error?.preview ?? null) : null;
   }
 
   /** The major version changes, named for the confirmation: " (lib 1.4.0 → 2.0.0)". */
@@ -52,9 +44,6 @@ export class ActionPreview {
     const list = p.steps.filter(s => s.major).map(s => `${s.package} ${s.from ?? ''} → ${s.version}`);
     return list.length ? ` (${list.join(', ')})` : '';
   }
-
-  readonly #http = inject(HttpClient);
-  readonly #router = inject(Router);
 
   protected readonly majors = ActionPreview.majors;
 
@@ -68,36 +57,23 @@ export class ActionPreview {
     method: 'post',
     body: this.request,
     fallback: null,
+    keep: 'same-request', // the preview of another action never shows for this one
   });
 
-  protected readonly confirms = new Subject<Confirmation>();
-
-  protected readonly outcome = toSignal(
-    merge(
-      toObservable(this.request).pipe(map((): Outcome => ({ status: 'idle' }))),
-      this.confirms.pipe(
-        exhaustMap(confirm =>
-          this.#http.post<{ run: number }>('/api/actions', { ...this.request(), confirm }).pipe(
-            tap(({ run }) => this.#router.navigate(['/runs', run])),
-            map((): Outcome => ({ status: 'idle' })),
-            catchError(err => of(ActionPreview.failure(err))),
-            startWith<Outcome>({ status: 'busy' }),
-          ),
-        ),
-      ),
-    ),
-    { initialValue: { status: 'idle' } as Outcome },
-  );
+  protected readonly start = actionSignal({
+    request: (confirm: Confirmation, { http }) => http.post<{ run: number }>('/api/actions', { ...this.request(), confirm }),
+  });
+  /** What was typed to get here is in the run now, so nothing asks about it. */
+  protected readonly leaving = navigateOn(this.start.succeeded.pipe(map(({ run }) => ({ to: ['/runs', run], info: Drafts.DROP }))));
 
   /** Why the last start was refused or failed. */
-  protected readonly failure = computed(() => {
-    const o = this.outcome();
-    return 'error' in o ? o.error : null;
-  });
+  protected readonly failure = failureOf(this.start, onChange(this.request, () => null));
 
-  /** The preview shown: the server's newer one after a refused start. */
-  protected readonly preview = computed(() => {
-    const o = this.outcome();
-    return o.status === 'refused' ? o.preview : this.fetched();
-  });
+  /** The server's newer preview after a refused start. */
+  readonly #newer = foldActions<Preview | null>(null, [
+    onFailure(this.start, (held, err) => ActionPreview.newer(err) ?? held),
+    onChange(this.request, () => null),
+  ]);
+
+  protected readonly preview = computed(() => this.#newer() ?? this.fetched());
 }

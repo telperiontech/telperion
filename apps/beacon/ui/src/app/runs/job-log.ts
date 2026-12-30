@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
+import { DescribeErrorPipe } from '@telperion/ng-pack/utils';
 
 import { JobLogTail } from '../core/api';
 import { Ansi, AnsiSegment } from '../shared/ansi';
@@ -54,8 +54,9 @@ type LogBlock = { group: null; lines: LogLine[] } | { group: string; lines: LogL
           }
         </div>
       </div>
-    } @else if (message(); as m) {
-      <p class="text-sm text-neutral-500">{{ m }}</p>
+    } @else if (log.error(); as error) {
+      <!-- The server's word for it, e.g. that the job has not finished -->
+      <p class="text-sm text-neutral-500">{{ error | describeError: { fallback: 'The log could not be read.' } }}</p>
     } @else {
       <p class="text-sm text-neutral-500">Loading the log…</p>
     }
@@ -67,7 +68,7 @@ type LogBlock = { group: null; lines: LogLine[] } | { group: string; lines: LogL
       </div>
     </ng-template>
   `,
-  imports: [NgTemplateOutlet],
+  imports: [DescribeErrorPipe, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobLog {
@@ -171,13 +172,4 @@ export class JobLog {
 
   protected readonly shown = computed(() => JobLog.size((this.log()?.size ?? 0) - (this.log()?.start ?? 0)));
   protected readonly total = computed(() => JobLog.size(this.log()?.size ?? 0));
-
-  /** Why there is no log: the server's word for it (e.g. the job has not finished). */
-  protected readonly message = computed(() => {
-    const err = this.log.error();
-
-    if (!err) return null;
-
-    return err instanceof HttpErrorResponse && typeof err.error?.error === 'string' ? err.error.error : 'The log could not be read.';
-  });
 }

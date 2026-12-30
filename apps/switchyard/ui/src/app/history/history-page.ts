@@ -15,6 +15,7 @@ import { Live } from '../core/live';
 import { JobTitle } from '../jobs/job-title';
 import { PlacePipe } from '../jobs/place.pipe';
 import { GitHubNotice } from '../now/github-notice';
+import { Warning } from '../shared/warning';
 import { ResultPipe } from './result.pipe';
 
 /** The filters, as the form names them and the API takes them. */
@@ -27,7 +28,7 @@ interface HistoryFilters {
 /** Finished jobs, the last one first. The list is read again when another job ends. */
 @Component({
   selector: 'app-history-page',
-  imports: [FieldModule, GitHubNotice, JobTitle, PagerComponent, PlacePipe, ResultPipe, ValueChangeDirective],
+  imports: [FieldModule, GitHubNotice, JobTitle, PagerComponent, PlacePipe, ResultPipe, ValueChangeDirective, Warning],
   providers: [Live],
   templateUrl: './history-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import '@telperion/elements/button';
 import { actionSignal } from '@telperion/ng-pack/action-signal';
+import { navigateOn } from '@telperion/ng-pack/router';
 import { httpErrors } from '@telperion/ng-pack/utils';
 import { FieldModule } from '@telperion/ng-ui/form/field';
-import { switchMap } from 'rxjs';
+import { map } from 'rxjs';
 
 /** The admin password form. On success it opens the machines. */
 @Component({
@@ -15,10 +15,9 @@ import { switchMap } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {
-  readonly #router = inject(Router);
-
   protected readonly login = actionSignal({
-    request: (body: { password: string }, { http }) => http.post('/api/login', body).pipe(switchMap(() => this.#router.navigateByUrl('/'))),
+    request: (body: { password: string }, { http }) => http.post('/api/login', body),
     errors: httpErrors({ 401: 'Wrong password.', offline: 'The server did not answer. Try again.' }),
   });
+  protected readonly leaving = navigateOn(this.login.succeeded.pipe(map(() => '/')));
 }
