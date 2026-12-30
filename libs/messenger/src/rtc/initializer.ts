@@ -5,10 +5,9 @@ import { promisify } from "@telperion/js-utils/promise/promisify";
 import { NEVER } from "@telperion/js-utils/promise/never";
 
 import { CHANNEL_CONTROLLER } from "./channel-controller";
+import { parseFrame } from "./parse-frame";
 import { RTCConnectionArg } from "./rtc.type";
 import { Subject } from "rxjs";
-
-import { MessageResponse } from "../message-response.type";
 
 interface InitializerConfig {
   context: any;
@@ -69,11 +68,11 @@ export function initialize({
     if (!channel) return noop;
 
     const listener = (event: MessageEvent) => {
-      const data: MessageResponse & { type: 'response' | 'request' | 'event' } = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      const message = parseFrame(event.data);
       // Each message type this side receives, and the subject it goes to; other types are not for this side
-      const receivers: Partial<Record<string, Subject<unknown>>> = { [messageFilterType]: context[emitter], event: context[events] };
+      const receivers = new Map<unknown, Subject<unknown>>([[messageFilterType, context[emitter]], ['event', context[events]]]);
 
-      receivers[data.type]?.next(data);
+      receivers.get(message.type)?.next(message);
     };
 
     channel.addEventListener('message', listener);

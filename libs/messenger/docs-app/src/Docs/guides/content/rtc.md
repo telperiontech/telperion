@@ -66,3 +66,5 @@ sequenceDiagram
 ## Bodies are JSON
 
 Messages travel as JSON text. Bodies and responses must survive `JSON.stringify`: no `Date` objects, `Map`s or class instances, and an `Error` arrives as an empty object (`{}`).
+
+A frame that is not a message is ignored, and the channel keeps working: text that is not valid JSON, JSON that is not an object, binary data, and an object with an unknown `type`.
