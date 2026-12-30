@@ -18,6 +18,15 @@ export interface FetcherKeepStep<Result = unknown> {
   readonly error: Error | null;
 }
 
+/** Whether a value stays, for one step of a fetcher */
+export type FetcherKeepCheck<Result = unknown> = (step: FetcherKeepStep<Result>) => boolean;
+
+/**
+ * A rule of {@link FetcherKeep} as a function. `inherited` is the rule it stands in for: the one of the nearest
+ * {@link provideFetcherSignal} above, else the default. Ask it to change that rule, leave it out to replace it.
+ */
+export type FetcherKeepRule<Result = unknown> = (step: FetcherKeepStep<Result>, inherited: FetcherKeepCheck) => boolean;
+
 /** A ready-made rule of {@link fetcherKeep} */
 export type FetcherKeepName = 'until-answered' | 'same-request' | 'until-error';
 
@@ -30,20 +39,17 @@ export type FetcherKeepName = 'until-answered' | 'same-request' | 'until-error';
  * - `'same-request'`: only for the same request. It stays when a reload fails, and goes as soon as the request changes.
  *   For the page of one item, where the last item must not show under the next one's address
  * - `'until-error'`: until any request fails, also a reload
+ *
+ * A name, and a function that does not ask `inherited`, replace the app's rule. To add to it, build on `inherited()`:
+ * `everyOf(inherited(), 'same-request')`.
  */
-export type FetcherKeep<Result = unknown> = FetcherKeepName | ((step: FetcherKeepStep<Result>) => boolean);
+export type FetcherKeep<Result = unknown> = FetcherKeepName | FetcherKeepRule<Result>;
 
 /**
- * The ready-made rules of {@link FetcherKeep} as functions, to build others on. What a status means is up to the app:
- *
- * ```ts
- * provideFetcherSignal({
- *   // As always, but nothing stays on the screen of someone who was signed out
- *   keep: step => fetcherKeep['until-answered'](step) && !isSignedOut(step.error),
- * })
- * ```
+ * The ready-made rules of {@link FetcherKeep} by name, as plain functions of a step. To build a rule, `untilAnswered()`,
+ * `sameRequest()`, `inherited()` and `everyOf()` are shorter.
  */
-export const fetcherKeep: Readonly<Record<FetcherKeepName, (step: FetcherKeepStep) => boolean>> = {
+export const fetcherKeep: Readonly<Record<FetcherKeepName, FetcherKeepCheck>> = {
   'until-answered': ({ changed, error }) => error === null || changed.length === 0,
   'same-request': ({ changed }) => changed.length === 0,
   'until-error': ({ error }) => error === null,
@@ -51,31 +57,42 @@ export const fetcherKeep: Readonly<Record<FetcherKeepName, (step: FetcherKeepSte
 
 /** Defaults of every `fetcherSignal` in an injector: see {@link provideFetcherSignal} */
 export interface FetcherSignalDefaults {
-  /** The rule of a `fetcherSignal` without a `keep` of its own */
+  /** The rule of a `fetcherSignal` without a `keep` of its own, and what `inherited` is for one with it */
   keep?: FetcherKeep;
 }
 
-const FETCHER_SIGNAL_DEFAULTS = new InjectionToken<FetcherSignalDefaults>('FETCHER_SIGNAL_DEFAULTS', { factory: () => ({}) });
+/** The rule in force in an injector */
+const INHERITED_KEEP = new InjectionToken<FetcherKeepCheck>('INHERITED_KEEP', { factory: () => fetcherKeep['until-answered'] });
 
 /**
- * Sets the defaults of every `fetcherSignal` in this injector and below.
+ * Sets the defaults of every `fetcherSignal` in this injector and below. In a route it can build on the app's.
  *
  * ```ts
- * providers: [provideFetcherSignal({ keep: 'same-request' })]
+ * // Nothing stays on the screen of someone who may not see it any more. What a status means is up to the app
+ * providers: [provideFetcherSignal({ keep: untilAnswered({ except: [401, 403, 404] }) })]
  * ```
  */
-export function provideFetcherSignal(defaults: FetcherSignalDefaults): Provider {
+export function provideFetcherSignal({ keep }: FetcherSignalDefaults): Provider {
   return {
-    provide: FETCHER_SIGNAL_DEFAULTS,
-    useFactory: () => ({ ...inject(FETCHER_SIGNAL_DEFAULTS, { skipSelf: true, optional: true }), ...defaults }),
+    provide: INHERITED_KEEP,
+    useFactory: () => keepOver(keep, inject(INHERITED_KEEP, { skipSelf: true, optional: true }) ?? fetcherKeep['until-answered']),
   };
 }
 
-/** The rule of one fetcher as a function: its own, the app's, or the default. Internal. */
-export function keepRule<Result>(keep: FetcherKeep<Result> | undefined, injector: { get<T>(token: InjectionToken<T>, notFound: T): T }): (step: FetcherKeepStep<Result>) => boolean {
-  const rule = keep ?? injector.get(FETCHER_SIGNAL_DEFAULTS, {}).keep ?? 'until-answered';
+/** The rule of one fetcher, ready to ask: its own over the inherited one. Internal. */
+export function keepRule<Result>(keep: FetcherKeep<Result> | undefined, injector: { get<T>(token: InjectionToken<T>, notFound: T): T }): FetcherKeepCheck<Result> {
+  return keepOver(keep, injector.get(INHERITED_KEEP, fetcherKeep['until-answered']));
+}
 
-  return typeof rule === 'function' ? rule : fetcherKeep[rule];
+/** A rule as a function, also when it is given by name. Internal. */
+export function asKeepRule<Result>(keep: FetcherKeep<Result>): FetcherKeepRule<Result> {
+  return typeof keep === 'function' ? keep : fetcherKeep[keep];
+}
+
+function keepOver<Result>(keep: FetcherKeep<Result> = (step, inherited) => inherited(step), inherited: FetcherKeepCheck): FetcherKeepCheck<Result> {
+  const rule = asKeepRule(keep);
+
+  return step => rule(step, inherited);
 }
 
 /** A request as its options say it */
