@@ -18,6 +18,7 @@ notifications.listen('orders').pipe(
 - The connection is opened by the first subscriber and closed after the last one leaves. Each channel is `LISTEN`ed while it has subscribers and `UNLISTEN`ed after; subscribers of a channel share one `LISTEN`
 - Late subscribers get the channel's last value again
 - A connection error, or the connection ending (`PgNotifications.ConnectionEndedError`), errors every stream; the next subscriber opens a new connection. A failed `LISTEN` errors only its channel
+- `LISTEN` and `UNLISTEN` run one after another on the connection, never side by side, which `pg` 9 refuses
 - Channel names are quoted, so they are case-sensitive and may contain any character. Postgres truncates them to 63 bytes: use shorter names
 
 **Reading without gaps**: read the current state when `null` arrives. Everything committed before it is in the database, and everything committed after it will be notified. Postgres delivers notifications only after commit and may fold identical ones together, so treat a notification as "something changed, read on", not as the change itself.

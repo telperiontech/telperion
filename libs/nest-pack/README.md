@@ -483,7 +483,7 @@ const answer = await db.transaction(async manager => {
 ```
 
 - **Lock the row** (`SELECT … FOR UPDATE`), in one transaction with the write. Two requests at once must not both see the old state.
-- **`refused` keeps the cookie.** Answer 401 with a code of its own: the browser holds the newer token by now. A client that uses `@telperion/session` throws for it, and answers `null` only when the session is over.
+- **`refused` keeps the cookie.** Answer 401 with a code of its own: the browser holds the newer token by now. A client that uses `@telperion/app-kit/session` throws for it, and answers `null` only when the session is over.
 - **`ended`** ends the session: delete the row, clear the cookie, answer 401.
 - **An error of the database is a 5xx**, never a 401, or a short outage signs everybody out.
 - The row holds no token (`generation`, `nonce`, `previousNonce`, `rotatedAt`), and nobody can make one of it without the key. To change the key pass several: the first one signs, all of them are accepted.

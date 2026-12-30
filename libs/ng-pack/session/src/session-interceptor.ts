@@ -1,6 +1,6 @@
 import { HttpErrorResponse, type HttpInterceptorFn, type HttpRequest } from '@angular/common/http';
-import type { FacetSources, Session } from '@telperion/session';
-import { type ReadRefusal, readUnauthorized, sessionAnswer } from '@telperion/session/http';
+import type { FacetSources, Session } from '@telperion/app-kit/session';
+import { type ReadRefusal, readUnauthorized, sessionAnswer } from '@telperion/app-kit/session/http';
 
 /** Options of {@link sessionInterceptor} */
 export interface SessionInterceptorOptions<Data, Name extends string> {

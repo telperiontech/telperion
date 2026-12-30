@@ -1,11 +1,11 @@
 # @telperion/ng-pack/session
 
-A session of [`@telperion/session`](https://www.npmjs.com/package/@telperion/session) in Angular: its state as a signal, route guards that wait until it is known, and an interceptor that renews it.
+A session of [`@telperion/app-kit/session`](https://www.npmjs.com/package/@telperion/app-kit) in Angular: its state as a signal, route guards that wait until it is known, and an interceptor that renews it.
 
 ## Quick start
 
 ```typescript
-import { createSession, cookieSession } from '@telperion/session';
+import { createSession, cookieSession } from '@telperion/app-kit/session';
 import { noSessionGuard, sessionGuard, sessionInterceptor } from '@telperion/ng-pack/session';
 
 export const session = createSession({

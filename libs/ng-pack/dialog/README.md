@@ -89,6 +89,10 @@ The form lives in `@if (dialog.shown(); as …)`, so every opening starts with a
 </dialog>
 ```
 
+## With an address
+
+[`queryDialog`](../router/README.md#querydialog) of `@telperion/ng-pack/router` is a `dialogSignal` whose target is a query parameter, so the open dialog can be linked to and Back closes it.
+
 ## With a dialog of your own
 
 Any other dialog component is bound by hand, to the state and to `close()`:

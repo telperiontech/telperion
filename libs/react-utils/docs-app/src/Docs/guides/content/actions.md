@@ -1,6 +1,6 @@
 ## Work a user starts
 
-A button that saves, removes or sends needs an "is it running" flag, a decision about the second press, a place for the error and an end when the component leaves. `useAction(work, options)` is those four things in one hook. The rules come from [`@telperion/action`](https://www.npmjs.com/package/@telperion/action), which has no framework in it; the hook gives the action to a component.
+A button that saves, removes or sends needs an "is it running" flag, a decision about the second press, a place for the error and an end when the component leaves. `useAction(work, options)` is those four things in one hook. The rules come from [`@telperion/app-kit/action`](https://www.npmjs.com/package/@telperion/app-kit), which has no framework in it; the hook gives the action to a component.
 
 ```tsx
 import { useAction } from '@telperion/react-utils/hooks/action.hook';

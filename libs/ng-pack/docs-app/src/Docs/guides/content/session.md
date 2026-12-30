@@ -1,14 +1,14 @@
 ## One session for the app
 
-[`@telperion/session`](https://www.npmjs.com/package/@telperion/session) holds a sign-in: whether there is one, whose it is, and one renewal for everybody who needs it. `@telperion/ng-pack/session` connects it to Angular, with the state as a signal, route guards that wait for it, and an interceptor that sends the token.
+[`@telperion/app-kit/session`](https://www.npmjs.com/package/@telperion/app-kit) holds a sign-in: whether there is one, whose it is, and one renewal for everybody who needs it. `@telperion/ng-pack/session` connects it to Angular, with the state as a signal, route guards that wait for it, and an interceptor that sends the token.
 
 ```bash
-pnpm add @telperion/session
+pnpm add @telperion/app-kit
 ```
 
 ```ts
 // session.ts
-import { cookieSession, createSession } from '@telperion/session';
+import { cookieSession, createSession } from '@telperion/app-kit/session';
 
 export const session = createSession({
   // refresh() asks the server: the grant, null when there is no session, an error when it cannot be told

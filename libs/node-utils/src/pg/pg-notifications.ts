@@ -1,3 +1,4 @@
+import { SerialQueue } from '@telperion/rx-utils/serial-queue';
 import pg from 'pg';
 import {
   concat,
@@ -27,10 +28,20 @@ import type { PgStatement } from './pg-statement';
 export type PgConnect = () => Promise<pg.Client>;
 
 /**
+ * An open connection and the statements that wait for it: Postgres runs one at a time, and `pg` 9 refuses a query
+ * sent beside another one
+ */
+interface Connection {
+  readonly client: pg.Client;
+  readonly statements: SerialQueue;
+}
+
+/**
  * Postgres `LISTEN` as observables, over one dedicated connection
  *
  * - The connection is opened by the first subscriber of any channel and closed after the last one leaves.
  * - Each channel is listened to (`LISTEN`) while it has subscribers, and `UNLISTEN`ed after.
+ * - `LISTEN` and `UNLISTEN` run one after another on the connection, never side by side.
  * - Every stream emits `null` first, once `LISTEN` is in place, then the payload of each notification.
  *   Read the current state on `null`: whatever was committed before it is in the database,
  *   and whatever is committed after it will be notified, so nothing is missed in between.
@@ -67,18 +78,18 @@ export class PgNotifications {
    */
   static readonly #RETRY_DELAY = 1000;
 
-  readonly #client$: Observable<pg.Client>;
+  readonly #connection$: Observable<Connection>;
   readonly #channels = new Map<string, Observable<string | null>>();
 
   /**
    * @param connect Opens a new, dedicated connection; not one from a pool, because `LISTEN` belongs to a session
    */
   constructor(connect: PgConnect) {
-    this.#client$ = defer(() => {
+    this.#connection$ = defer(() => {
       const connecting = connect();
 
       return from(connecting).pipe(
-        switchMap(client => merge(of(client), PgNotifications.#failures(client))),
+        switchMap(client => merge(of({ client, statements: new SerialQueue() }), PgNotifications.#failures(client))),
         finalize(() => void connecting.then(client => client.end()).catch(() => undefined)),
       );
     }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
@@ -153,15 +164,15 @@ export class PgNotifications {
    */
   #open(channel: string): Observable<string | null> {
     const quoted = PgNotifications.#quote(channel);
-    const shared = this.#client$.pipe(
-      switchMap(client =>
+    const shared = this.#connection$.pipe(
+      switchMap(({ client, statements }) =>
         concat(
-          defer(() => client.query(`LISTEN ${quoted}`)).pipe(map(() => null)),
+          PgNotifications.#run(client, statements, `LISTEN ${quoted}`).pipe(map(() => null)),
           fromEvent<pg.Notification>(client, 'notification').pipe(
             filter(notification => notification.channel === channel),
             map(notification => notification.payload ?? ''),
           ),
-        ).pipe(finalize(() => void client.query(`UNLISTEN ${quoted}`).catch(() => undefined))),
+        ).pipe(finalize(() => PgNotifications.#run(client, statements, `UNLISTEN ${quoted}`).subscribe({ error: () => undefined }))),
       ),
       finalize(() => this.#channels.delete(channel)),
       shareReplay({ bufferSize: 1, refCount: true }),
@@ -170,6 +181,14 @@ export class PgNotifications {
     this.#channels.set(channel, shared);
 
     return shared;
+  }
+
+  /**
+   * Runs a statement once the earlier ones of the connection have ended. Unsubscribing does not cut it off, as the
+   * server runs it to its end anyway: the next one still waits for it.
+   */
+  static #run(client: pg.Client, statements: SerialQueue, statement: string): Observable<unknown> {
+    return defer(() => statements.run(() => client.query(statement)).pipe(shareReplay(1)));
   }
 
   /**

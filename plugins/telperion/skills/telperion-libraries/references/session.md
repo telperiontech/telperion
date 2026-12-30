@@ -2,11 +2,16 @@
 
 # @telperion/session
 
-The session of an app, wherever it comes from: who it belongs to, why it ended, one renewal at a time across tabs, work that is repeated once after a renewal, and extra facts about it that come and go. Framework-agnostic, built on RxJS, with a fetch layer
+Moved to @telperion/app-kit/session. This package only re-exports it, for code that still imports the old name
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/session
 
-Keywords: session, authentication, access token, refresh token, token renewal, sign-in, cross-tab, fetch, framework-agnostic, rxjs
+Keywords: session, app-kit, deprecated
+
+## `@telperion/session`
+
+- `PendingSignIns` *class* — The sign-ins under way in this browser, for an app that gets its session with a single-use code in its address.
+- `PendingSignInsOptions` *interface* — Options of {@link PendingSignIns}
 
 ## `@telperion/session/cookie-session`
 
@@ -25,11 +30,6 @@ Keywords: session, authentication, access token, refresh token, token renewal, s
 - `SessionAnswer` *interface* — The answer of a server to a request that failed, as far as it tells something about the session
 - `sessionFetch` *function* — `fetch` with a session: it adds the access token, renews the session and sends the request once more when the server does not accept it, and tells the session which facet is missing. Without a session the request goes out without a token.
 - `SessionFetchOptions` *interface* — Options of {@link sessionFetch}
-
-## `@telperion/session/pending-sign-ins`
-
-- `PendingSignIns` *class* — The sign-ins under way in this browser, for an app that gets its session with a single-use code in its address.
-- `PendingSignInsOptions` *interface* — Options of {@link PendingSignIns}
 
 ## `@telperion/session/session-missing`
 

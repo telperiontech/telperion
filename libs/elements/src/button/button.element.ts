@@ -370,7 +370,8 @@ export class ButtonElement extends ShadeMixerLitElement {
       ariaExpanded: null,
       tabindex: null,
       // A disabled link keeps its role but loses its href: not focusable, nothing to follow.
-      anchor: { href: el.disabled ? undefined : el.href ?? undefined, role: "link", ariaDisabled: String(el.disabled) },
+      // The focus is on the anchor, so an item of a menu has to be one there.
+      anchor: { href: el.disabled ? undefined : el.href ?? undefined, role: el.getAttribute("role")?.match(/^menuitem\w*$/)?.[0] ?? "link", ariaDisabled: String(el.disabled) },
     }),
   };
 
@@ -504,6 +505,17 @@ export class ButtonElement extends ShadeMixerLitElement {
 
   /** The element set through {@link commandForElement}; counts while `commandfor` is empty, as on `<button>`. */
   #assignedCommandFor: HTMLElement | null = null;
+
+  /** The host's `role` too: in link mode the anchor takes over that of a menu item. */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, "role"];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+
+    if (name === "role") this.requestUpdate();
+  }
 
   constructor() {
     super();

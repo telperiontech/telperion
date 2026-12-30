@@ -5,13 +5,12 @@
     "entryFile": "src/index.ts"
   },
   "allowedNonPeerDependencies": [
-    "@telperion/action",
+    "@telperion/app-kit",
     "@telperion/analytics",
     "@telperion/reactive-storage",
     "@telperion/js-utils",
     "@telperion/extra-ts-types",
     "@telperion/rx-utils",
-    "@telperion/session",
     "@telperion/sse",
     "@telperion/dom-utils",
     "@telperion/mfe",

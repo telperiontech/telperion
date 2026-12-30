@@ -1,21 +1,24 @@
 ## The shell chooses
 
-`mountMfe` knows nothing about how a remote is built or found. It calls `load`, which returns a module with `bootstrap`, or a Promise of one. `load` is called on every subscription, so nothing is downloaded before a remote is needed.
+`mountMfe` knows nothing about how a remote is built or found. It calls `load`, which returns a module with `bootstrap`, or a Promise of one. `load` is called on every subscription, so nothing is downloaded before a remote is needed. Its `signal` aborts when the mount is over.
 
 ## Plain import()
 
 For remotes that are built together with the shell, `import()` is all it takes. The bundler splits the remote into chunks of its own:
 
 ```ts
-mountMfe({ load: () => import('./calendar/bootstrap'), host, basePath: '/calendar', context });
+mountMfe({ load: () => import('./calendar/bootstrap'), /* … */ });
 ```
 
-A remote that is built and deployed on its own can be a plain ES module at an address. Tell the bundler to leave that import to the browser:
+A remote that is built and deployed on its own can be a plain ES module at an address:
 
 ```ts
-const load = (): Promise<MfeRemoteModule<ShellContext>> =>
-  import(/* webpackIgnore: true */ /* @vite-ignore */ calendarUrl);
+import { importMfe } from '@telperion/mfe';
+
+const load = (signal: AbortSignal) => importMfe('https://calendar.example.com/remote.js', { signal });
 ```
+
+`importMfe` leaves the import to the browser, whatever the bundler. A browser may remember an `import()` that failed until the page reloads, so after a failure the next call asks for another address of the file (`remote.js?retry=1`). With the `signal` it also hears of a remote that loaded and then did not start.
 
 Such a remote brings its own copy of every dependency. Federation is what lets separately built remotes share them.
 

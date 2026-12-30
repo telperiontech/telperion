@@ -1,13 +1,15 @@
 import {
   EntityMetadataNotFoundError,
   type DataSource,
+  type DeepPartial,
   type EntityManager,
   type EntityTarget,
+  type InsertResult,
   type ObjectLiteral,
   type Repository,
 } from 'typeorm';
 
-import { MemoryRepository, type MemoryRepositoryOptions } from './memory-repository';
+import { MemoryRepository, type MemoryRepositoryConflict, type MemoryRepositoryOptions } from './memory-repository';
 
 /**
  * TypeORM's transaction isolation levels (`'SERIALIZABLE'`, …), taken from `EntityManager.transaction`
@@ -57,11 +59,15 @@ export class MemoryDataSource {
   readonly #repositories = new Map<EntityTarget<ObjectLiteral>, MemoryRepository<ObjectLiteral>>();
 
   /**
-   * The entity manager of the data source, also handed to transaction work: `getRepository` and `transaction`
+   * The entity manager of the data source, also handed to transaction work: `getRepository`,
+   * `transaction`, `insert` and `upsert`
    */
   readonly manager: EntityManager = {
     getRepository: <T extends ObjectLiteral>(entity: EntityTarget<T>) => this.getRepository(entity),
     transaction: <T>(...args: TransactionArguments<T>) => this.#transaction(args),
+    insert: <T extends ObjectLiteral>(entity: EntityTarget<T>, values: DeepPartial<T> | DeepPartial<T>[]): Promise<InsertResult> => this.repository(entity).insert(values),
+    upsert: <T extends ObjectLiteral>(entity: EntityTarget<T>, values: DeepPartial<T> | DeepPartial<T>[], conflict: MemoryRepositoryConflict<T>): Promise<InsertResult> =>
+      this.repository(entity).upsert(values, conflict),
   } as unknown as EntityManager;
 
   readonly #dataSource = {

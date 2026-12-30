@@ -1,4 +1,4 @@
-import { action, type Action, type ActionOptions, type ActionState, type ActionWork } from "@telperion/action";
+import { action, type Action, type ActionOptions, type ActionState, type ActionWork } from "@telperion/app-kit/action";
 import { currentValue } from "@telperion/rx-utils/current-value";
 import { useEffect, useInsertionEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { EMPTY } from "rxjs";
@@ -15,7 +15,7 @@ export interface UseActionReturn<Input, Result>
     Pick<Action<Input, Result>, "run" | "call" | "cancel" | "reset" | "started" | "succeeded" | "failed" | "settled"> {}
 
 /**
- * An action of `@telperion/action` that belongs to the component: work started by a press, a submit or a
+ * An action of `@telperion/app-kit/action` that belongs to the component: work started by a press, a submit or a
  * stream, with one rule for overlapping starts (the `strategy`) and its state for the render: `pending`,
  * `inputs`, `value`, `error` and `result`.
  *

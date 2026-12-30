@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, inject, InjectionToken } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { createSession } from '@telperion/session';
+import { createSession } from '@telperion/app-kit/session';
 import { BehaviorSubject, filter, firstValueFrom, Subject } from 'rxjs';
 
 import { nextUrl } from './next-url';

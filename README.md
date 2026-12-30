@@ -126,19 +126,19 @@ RxJS-based reactive wrapper for browser storage APIs (localStorage and sessionSt
 
 **Highlights**: Reactive storage, Observable patterns, Nested property access, Type-safe, FIFO operations, Framework foundation
 
-#### [@telperion/action](libs/action)
-[![npm](https://img.shields.io/npm/v/@telperion/action.svg)](https://www.npmjs.com/package/@telperion/action)
+#### [@telperion/app-kit](libs/app-kit)
+[![npm](https://img.shields.io/npm/v/@telperion/app-kit.svg)](https://www.npmjs.com/package/@telperion/app-kit)
 
-Work that can be started from several places, with one rule for overlapping starts (ignore, replace, queue, run in parallel, share the run, or run once more with the newest input) and a state anyone can follow: pending, inputs, value and error. Framework-agnostic, for the browser and the server.
+Behaviours that apps on any platform share, without a framework and without a look, one import path each:
 
-**Highlights**: Overlap strategies, Per-key rules, Cancellation with AbortSignal, Single flight, RxJS
+- [`app-kit/action`](libs/app-kit/src/action): work that can be started from several places, with one rule for overlapping starts (ignore, replace, queue, run in parallel, share the run, or run once more with the newest input) and a state anyone can follow. For the browser and the server.
+- [`app-kit/draft`](libs/app-kit/src/draft): what somebody typed and has not saved, field by field: whether a page, a panel or the browser's tab may be left, and stores that bring the text back.
+- [`app-kit/notices`](libs/app-kit/src/notices): short messages that go by themselves (toasts), whatever they are: the list, the time and the order, notices from actions, and a list element for keyboard and screen readers.
+- [`app-kit/session`](libs/app-kit/src/session): the session of an app, wherever it comes from: whose it is and why it ended, one renewal at a time across tabs, and work that is repeated once after a renewal. With a `fetch` layer.
 
-#### [@telperion/session](libs/session)
-[![npm](https://img.shields.io/npm/v/@telperion/session.svg)](https://www.npmjs.com/package/@telperion/session)
+ng-pack and react-utils have the bindings. `@telperion/action` and `@telperion/session` are the old names of those two.
 
-The session of an app, wherever it comes from: whose it is and why it ended, one renewal at a time across tabs, work that is repeated once after a renewal, and facts about it that come and go. Framework-agnostic, with a `fetch` layer and bindings in ng-pack and react-utils.
-
-**Highlights**: Cross-tab renewal and sign-out, Cookie and stored sessions, A lost connection signs nobody out, RxJS
+**Highlights**: Overlap strategies, Cancellation with AbortSignal, Cross-tab renewal and sign-out, RxJS
 
 #### [@telperion/rx-utils](libs/rx-utils)
 [![npm](https://img.shields.io/npm/v/@telperion/rx-utils.svg)](https://www.npmjs.com/package/@telperion/rx-utils)
@@ -351,11 +351,8 @@ npm install @telperion/extra-ts-types
 # RxJS utilities
 npm install @telperion/rx-utils
 
-# Actions: async work with a rule for overlaps
-npm install @telperion/action
-
-# The session of an app
-npm install @telperion/session
+# What apps share: actions, drafts, notices and the session
+npm install @telperion/app-kit
 
 # Nx utilities (dev dependency)
 npm install -D @telperion/nx-utils
@@ -443,7 +440,8 @@ telperion/
 │   ├── js-utils/              # JavaScript utilities
 │   ├── ts-utils/              # TypeScript utilities
 │   ├── extra-ts-types/        # TypeScript types
-│   ├── action/                # Async work with a rule for overlapping starts
+│   ├── app-kit/               # Behaviours apps share: actions, the session
+│   ├── action/                # Old name of app-kit/action
 │   ├── analytics/             # Consent-gated analytics
 │   ├── dom-utils/             # DOM utilities
 │   ├── elements/              # Web components
@@ -458,7 +456,7 @@ telperion/
 │   ├── react-utils/           # React utilities
 │   ├── rx-utils/              # RxJS utilities
 │   ├── reactive-storage/      # Reactive storage
-│   ├── session/               # The session of an app
+│   ├── session/               # Old name of app-kit/session
 │   ├── messenger/             # Messaging library
 │   ├── sse/                   # Server-Sent Events client
 │   ├── node-utils/            # Node.js utilities

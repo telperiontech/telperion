@@ -57,6 +57,23 @@ When an `@@` request fails with an expired token (status 401, or what `expired(e
 
 The frame starts without a token, so the three `@@` requests fail with 401 and share one refresh before they are sent again. Expire the token on the server and load again: the server log shows the same single refresh.
 
+## The session of another app
+
+An app shown inside another one, such as a [micro frontend](./micro-frontends), can leave the token there: it gets a `fetch` from the app around it and gives it to `provideApi` in place of `auth`.
+
+```ts
+provideApi({ services: context.api, fetch: context.fetch });
+```
+
+`@@` requests then go out through the other app, and `HttpClient` behaves as usual, except that `fetch` reports no progress of an upload. The other app makes that function with `ApiSession.fetch`, which adds its token and renews it. Check the address before you send the token there:
+
+```ts
+const session = inject(ApiSession);
+const context = {
+  fetch: (input: string | URL | Request, init?: RequestInit) => session.fetch(allowed(input), init),
+};
+```
+
 ## Event streams on the same services
 
 `SseClient` from `@telperion/ng-pack/sse-client` opens Server-Sent Events over `fetch`, as `Observable`s. With `withApiServices()` it takes the same `@@` and `@` URLs, sends the token on every connection attempt, and shares the token refresh with `HttpClient`.

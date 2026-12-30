@@ -2,16 +2,24 @@ import { abortableGenerator } from '@telperion/js-utils/async-iterator/abortable
 import { AbortableQueue } from '@telperion/js-utils/async-iterator/abortable-queue';
 
 import { placeAnchored } from '@telperion/dom-utils/element/anchor-position/anchor-placement';
-import type { AnchoredPosition, AnchorLayout, AnchorPlacement } from '@telperion/dom-utils/element/anchor-position/anchor-placement';
+import type { AnchoredPosition, AnchorLayout, AnchorPlacement, PlaceAnchoredOptions } from '@telperion/dom-utils/element/anchor-position/anchor-placement';
 
 /**
  * Options of {@link anchorPosition}
  */
-export interface AnchorPositionOptions {
+export interface AnchorPositionOptions extends PlaceAnchoredOptions {
   /**
    * Ends the iteration when aborted, even while it waits for the next change
    */
   signal?: AbortSignal;
+}
+
+/**
+ * An anchor that is no element, e.g. the point of a right click: a place in the viewport. It is read
+ * again on every change of the floating element, scroll and resize.
+ */
+export interface VirtualAnchor {
+  getBoundingClientRect(): Pick<DOMRectReadOnly, 'left' | 'top' | 'width' | 'height'>;
 }
 
 /**
@@ -22,7 +30,8 @@ export interface AnchorPositionOptions {
  *   floating element is resized, anything scrolls or the window is resized.
  * - Positions are `left` / `top` values for `position: fixed` (e.g. a popover in the top layer),
  *   flipped like `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`
- *   (see {@link placeAnchored}).
+ *   (see {@link placeAnchored}); with `shift` they also stay inside the viewport.
+ * - The anchor may also be a place without an element ({@link VirtualAnchor}).
  * - Only the latest position is kept while the loop body runs, so a slow loop never falls behind.
  * - Aborting `signal`, `break` and `return()` end it at once and remove the observers.
  *
@@ -38,21 +47,22 @@ export interface AnchorPositionOptions {
  * ```
  *
  * @param floating The element to place; it must have `position: fixed` and be rendered to be measured
- * @param anchor The element to place it next to
+ * @param anchor The element, or the place, to put it next to
  * @param placement Which point of the floating element meets which point of the anchor
- * @param options The signal that ends the iteration
+ * @param options The signal that ends the iteration, and whether to keep it inside the viewport
  * @returns An async generator of positions
  */
-export function anchorPosition(floating: HTMLElement, anchor: Element, placement: AnchorPlacement, { signal }: AnchorPositionOptions = {}): AsyncGenerator<AnchoredPosition, void, undefined> {
+export function anchorPosition(floating: HTMLElement, anchor: Element | VirtualAnchor, placement: AnchorPlacement, { signal, shift }: AnchorPositionOptions = {}): AsyncGenerator<AnchoredPosition, void, undefined> {
   return abortableGenerator(signal, ended => {
     const queue = new AbortableQueue<AnchoredPosition>({ signal: ended, latestOnly: true });
-    const measure = () => queue.push(placeAnchored(layoutOf(floating, anchor), placement));
+    const measure = () => queue.push(placeAnchored(layoutOf(floating, anchor), placement, { shift }));
     const observer = new ResizeObserver(measure);
 
     // Disconnected at once when the iteration ends, even while the loop body runs
     ended.addEventListener('abort', () => observer.disconnect(), { once: true });
     observer.observe(floating);
-    observer.observe(anchor);
+
+    if (anchor instanceof Element) observer.observe(anchor);
     // Capture: a scroll in any scroll container moves the anchor
     window.addEventListener('scroll', measure, { capture: true, passive: true, signal: ended });
     window.addEventListener('resize', measure, { passive: true, signal: ended });
@@ -65,7 +75,7 @@ export function anchorPosition(floating: HTMLElement, anchor: Element, placement
 /**
  * Measures what {@link placeAnchored} needs from the page
  */
-function layoutOf(floating: HTMLElement, anchor: Element): AnchorLayout {
+function layoutOf(floating: HTMLElement, anchor: Element | VirtualAnchor): AnchorLayout {
   const style = getComputedStyle(floating);
   const root = document.documentElement;
 

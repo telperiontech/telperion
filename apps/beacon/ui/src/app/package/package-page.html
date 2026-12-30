@@ -1,5 +1,7 @@
 <a routerLink="/" class="text-sm text-neutral-500 hover:underline">← Packages</a>
 
+<bcn-load-failure class="mt-4 block" [of]="detail" [what]="'Package ' + name()" />
+
 @if (detail(); as d) {
   <header class="mt-2 mb-4 flex flex-wrap items-baseline gap-3">
     <h1 class="text-xl font-semibold">{{ d.name }}</h1>
@@ -151,8 +153,6 @@
       </table>
     }
   </section>
-} @else if (detail.error()) {
-  <p class="mt-4 text-danger" role="alert">No package named {{ name() }}.</p>
-} @else {
+} @else if (!detail.error()) {
   <p class="mt-4 text-neutral-500">Loading…</p>
 }

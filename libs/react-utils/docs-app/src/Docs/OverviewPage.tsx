@@ -18,7 +18,7 @@ function Dashboard({ team }: { team: string }) {
 }`;
 /** What each part of the library builds on */
 const PARTS: readonly { part: string; builtOn: string; imports: string }[] = [
-	{ part: 'Hooks', builtOn: 'React, RxJS, fetch and @telperion/action', imports: 'hooks/…' },
+	{ part: 'Hooks', builtOn: 'React, RxJS, fetch and @telperion/app-kit/action', imports: 'hooks/…' },
 	{ part: 'Storage', builtOn: '@telperion/reactive-storage', imports: 'storage/…' },
 	{ part: 'Form', builtOn: 'react-hook-form', imports: 'form/…' },
 ];

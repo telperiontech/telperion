@@ -12,7 +12,7 @@ What the shell hands to its remotes, the `context`, is yours. Keep its type and 
 ```ts
 export interface ShellContext {
   readonly apiBaseUrl: string;
-  setTitle(title: string): void;
+  readonly user: Signal<User>;
 }
 
 export const SHELL = new InjectionToken<ShellContext>('SHELL');
@@ -36,28 +36,26 @@ export const bootstrap = createNgMfe<ShellContext>(Calendar, ({ context }) => ({
 - The router stays below the path the shell gives, so write the routes as if the app lived at `/`. See [Routing](./routing#more-than-one-router-on-the-page).
 - Nothing else is provided. Leave `provideBrowserGlobalErrorListeners()` to the shell: it listens to the whole page, so every remote that has it reports the same error again.
 
-### Titles
+- `Title`, and so the `title` of a route, names the shell's page.
 
-A route's `title` goes straight to `document.title`. To let the shell decide, replace Angular's `Title`:
-
-```ts
-{
-  provide: Title,
-  useValue: { setTitle: (title: string) => context.setTitle(title), getTitle: () => document.title },
-}
-```
+The router works on the shell's address bar: it follows the shell, and asks it for every change. When the shell refuses, the router returns to where the shell is. In a test, `provideMfe(fakeShell({ basePath, context }).props)` gives a remote's pages the same.
 
 ## An Angular shell
 
-Say once how a remote is loaded and what it gets. `load` returns the remote's module, from Native Federation, Module Federation or a plain `import()`:
+Say once how a remote is loaded and what it gets. `load` returns the remote's module, from `importMfe()`, Native Federation or Module Federation. `contexts` makes what the remotes get, for each [version of the contract](https://www.npmjs.com/package/@telperion/mfe) the shell serves:
 
 ```ts
+import { importMfe } from '@telperion/mfe';
 import { provideMfeOutlet } from '@telperion/ng-pack/mfe';
 
-provideMfeOutlet(() => ({
-  load: (remote) => loadRemoteModule<MfeRemoteModule<ShellContext>>(remote, './bootstrap'),
-  context: inject(SHELL),
-}));
+provideMfeOutlet(() => {
+  const shell = inject(SHELL);
+
+  return {
+    load: (remote, signal) => importMfe(`https://${remote}.example.com/remote.js`, { signal }),
+    contexts: { 1: () => shell },
+  };
+});
 ```
 
 Then place the outlet where the remote goes:
@@ -81,11 +79,11 @@ import { MfeErrorDirective, MfeLoadingDirective, MfeOutletComponent } from '@tel
 export class CalendarPage {}
 ```
 
-`remote` is the name given to `load`, and `path` is where the remote lives below this app's own base path. The remote is unmounted with the outlet, and replaced when an input changes.
+`remote` is the name given to `load`, and `path` is where the remote lives below this app's own base path. The remote is unmounted with the outlet, and replaced when an input changes. The app's `Router` is its address bar, and its title is shown with `Title`.
 
-The outlet has no texts or styles of its own: without a template for a state, nothing shows in it. It does not log errors either; `let-error` on the error template is what failed.
+The outlet has no texts or styles of its own: without a template for a state, nothing shows in it. What failed is `let-error` on the error template, and the app's `ErrorHandler` hears of it.
 
-`retry()` calls `load` again. Some loaders remember a file that failed to download until the page reloads. With one of those, offer a reload instead.
+`retry()` calls `load` again. Some loaders remember a file that failed to download until the page reloads; `importMfe()` does not. With one that does, offer a reload instead.
 
 On the server only the loading template renders. The remote loads in the browser.
 
@@ -100,3 +98,17 @@ export const routes: Routes = [
 ```
 
 It matches `/calendar` and everything below it, and the page stays while the remote navigates inside it.
+
+## Unsaved work
+
+With [`Drafts`](./unsaved-changes) on both sides the person is asked once, wherever they go. The shell guards the route around the wildcard and gives its group to the remotes, and each remote makes its own group a part of it:
+
+```ts
+// Shell
+{ path: 'calendar', ...Drafts.guard(), children: [{ path: '**', component: CalendarPage }] }
+
+// Remote
+provideDrafts({ parent: context.drafts })
+```
+
+The shell puts `inject(Drafts).group` into the context as `drafts`.

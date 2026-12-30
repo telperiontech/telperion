@@ -7,7 +7,7 @@ import type { ActionStrategy } from './action-signal.types';
 /** Lets promises settle. */
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
-describe('actionSignal on @telperion/action', () => {
+describe('actionSignal on @telperion/app-kit/action', () => {
   let injector: EnvironmentInjector;
 
   beforeEach(() => {

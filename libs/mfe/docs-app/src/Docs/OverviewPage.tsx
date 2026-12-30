@@ -12,13 +12,15 @@ export const bootstrap: MfeBootstrap<ShellContext> = (host, { basePath, context 
 
   return () => root.unmount();
 };`;
-const shell = `import { mountMfe } from '@telperion/mfe';
+const shell = `import { browserNavigation, mountMfe } from '@telperion/mfe';
 
-const subscription = mountMfe<ShellContext>({
+const subscription = mountMfe({
   load: () => import('./calendar/bootstrap'), // or Native Federation, Module Federation
   host: document.querySelector('main')!,
   basePath: '/calendar',
-  context: shellContext,
+  navigation: browserNavigation(), // or your router
+  setTitle: title => (document.title = title),
+  contexts: { 1: () => shellContext },
 }).subscribe(({ status }) => console.log(status)); // loading, then ready or error
 
 subscription.unsubscribe(); // takes the remote down`;
@@ -33,8 +35,8 @@ export function OverviewPage() {
 				<h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Micro frontends as a contract and a stream</h1>
 				<p className="mt-4 max-w-2xl text-base leading-relaxed text-neutral-660">
 					A remote is a function that starts an app in an element and returns what stops it. A shell mounts it by
-					subscribing and takes it down by unsubscribing. Any framework on either side, any loader, and nothing left
-					behind when the user leaves early.
+					subscribing and takes it down by unsubscribing. Any framework on either side, any loader, one address bar
+					for all, and nothing left behind when the user leaves early.
 				</p>
 				<CodeLine code={`pnpm add ${model.packageName} rxjs`} language="sh" prompt="$" className="mt-6 max-w-md bg-neutral-10" />
 			</header>

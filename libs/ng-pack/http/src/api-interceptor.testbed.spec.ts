@@ -41,7 +41,7 @@ describe('apiInterceptor', () => {
   let http: HttpTestingController;
   let client: HttpClient;
 
-  function setup(options: Partial<ApiOptions> = {}) {
+  function setup(options: Partial<Pick<ApiOptions, 'services' | 'auth'>> = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([apiInterceptor])),

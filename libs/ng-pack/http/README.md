@@ -11,6 +11,7 @@ An `HttpClient` interceptor for apps that talk to one or more APIs with an acces
 - 🚪 **Session end** — no refresh, a refused refresh or a rejected new token calls your `end()`; a lost connection does not
 - ⏳ **Late base URLs** — a base URL may be an `Observable` or `Promise` (e.g. a runtime config still loading); requests wait for it
 - 🪟 **Token from another context** — `token()` may return a `Promise` or `Observable` (e.g. from a microfrontend host); requests wait for it
+- 🏠 **Session of another app** — a `fetch` instead of `auth`: a micro frontend sends `@@` requests through its shell, and the token stays there
 
 ## Installation
 
@@ -141,6 +142,33 @@ export class RemoteSession implements ApiAuth {
 Only the first value of an `Observable` is used, so it may keep running after that; one that completes
 without a value sends the request without a token.
 
+### Requests through another app
+
+An app that is shown inside another one, such as a micro frontend, may get a `fetch` instead of a token: the app around it adds the token, renews it, and gives the response. Give that function in place of `auth`:
+
+```ts
+provideHttpClient(withInterceptors([apiInterceptor])),
+provideApi({ services: context.api, fetch: context.fetch }),
+```
+
+`@@` requests go out with that `fetch`, `@` requests as always. `HttpClient` behaves as usual: errors, typed responses, `timeout`, cancelling, and the progress of a download. What is different:
+
+- `fetch` reports no progress of an **upload**.
+- Interceptors after `apiInterceptor` do not see `@@` requests, so put your own before it.
+- `SseClient` does not use it: an `@@` event stream goes out without a token.
+
+The app around it makes the function with `ApiSession.fetch`, which sends a request with the session of its own `provideApi({ auth })` and once more when the token had expired:
+
+```ts
+const session = inject(ApiSession);
+
+const context = {
+  fetch: (input: string | URL | Request, init?: RequestInit) => session.fetch(this.allowed(input), init),
+};
+```
+
+**The token goes to whatever address it is called with**, so check the address first (`allowed` above is yours). A refused request gives its response, as `fetch` does; only a request that got no answer fails.
+
 ## API Reference
 
 ### `provideApi(options: ApiOptions): EnvironmentProviders`
@@ -149,6 +177,7 @@ without a value sends the request without a token.
 | --- | --- | --- |
 | `services` | `Record<string, ApiBaseUrl \| (() => ApiBaseUrl)>` | Base URL by service name; `''` is the default service |
 | `auth` | `ProviderToken<ApiAuth>` | The session; without it `@@` requests carry no token |
+| `fetch` | `ApiFetch` | Sends the `@@` requests with the session of the app around this one; instead of `auth` |
 
 ### `apiInterceptor: HttpInterceptorFn`
 
@@ -194,6 +223,7 @@ URLs and share the same token refresh. `withApiServices()` of
 | `ApiUrl.parse(url)` | The `authenticated` flag, `service` and `path` of an `@@`/`@` URL, or `null` |
 | `ApiServices.url(target)` | The full URL of an `ApiUrl`, once its base URL has a value; fails for an unknown service |
 | `ApiSession.authorized(send, failure)` | Calls `send(token)` with the current token and, when it fails as expired, once more with a renewed one; `failure` maps the transport's error to the `HttpErrorResponse` that `ApiAuth.expired` judges, or `null` |
+| `ApiSession.fetch(input, init)` | `fetch` with this session, for an app inside this one; see [above](#requests-through-another-app) |
 
 ## License
 

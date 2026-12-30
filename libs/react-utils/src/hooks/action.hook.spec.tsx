@@ -1,5 +1,5 @@
-import type { ActionOptions, ActionWork } from '@telperion/action';
-import { ActionDropped } from '@telperion/action';
+import type { ActionOptions, ActionWork } from '@telperion/app-kit/action';
+import { ActionDropped } from '@telperion/app-kit/action';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { StrictMode, useEffect } from 'react';
 import { NEVER, of, Subject } from 'rxjs';

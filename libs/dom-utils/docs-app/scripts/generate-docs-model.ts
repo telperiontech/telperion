@@ -19,7 +19,7 @@ generateApiModel({
 	categories: {
 		element: { title: 'Element', description: 'Ancestors, live clones, sizes and anchored positions of elements.' },
 		cookie: { title: 'Cookie', description: 'Expiring cookies on the host and every parent domain.' },
-		event: { title: 'Event', description: 'Events of a target as an async iterator, and custom events that work like native ones: scrolling, size changes, pointer drags and close requests along logical axes.' },
+		event: { title: 'Event', description: 'Events of a target as an async iterator, whether the page is hidden, and custom events that work like native ones: scrolling, size changes, pointer drags and close requests along logical axes.' },
 		file: { title: 'File', description: 'Saving a Blob the page received as a file download.' },
 		'indexed-db': { title: 'IndexedDB', description: 'IndexedDB with promises, batched iterations, migrations and the changes of every tab.' },
 		lock: { title: 'Lock', description: 'Web Locks of the origin, held while subscribed, and a fake of them for tests.' },

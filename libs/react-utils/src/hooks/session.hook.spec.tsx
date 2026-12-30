@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { createSession } from '@telperion/session';
+import { createSession } from '@telperion/app-kit/session';
 import { renderToString } from 'react-dom/server';
 import { BehaviorSubject, defer } from 'rxjs';
 

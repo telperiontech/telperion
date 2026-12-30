@@ -1,12 +1,7 @@
 import { inject, Injector, type Signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { type ActionSignal, isActionSuccess } from '@telperion/ng-pack/action-signal';
-import { distinctUntilChanged, filter, map, mergeMap, NEVER, of, share, startWith, Subject, switchMap, take } from 'rxjs';
+import { Subject } from 'rxjs';
 
-import { DialogPresence } from './dialog-presence';
-
-/** What {@link dialogSignal} uses of an `actionSignal`: any action is one, whatever its input and result */
-export type DialogAction = Pick<ActionSignal<unknown, unknown>, 'reset' | 'started' | 'settled'>;
+import { type DialogAction, dialogOver } from './dialog-over';
 
 /**
  * What a dialog is about, as a signal: its target while it is open, `null` while it is closed.
@@ -58,36 +53,7 @@ export type DialogSignal<T = void> = Signal<T | null> & {
  * @param injector Needed outside an injection context
  */
 export function dialogSignal<T = void>(action?: DialogAction, injector: Injector = inject(Injector)): DialogSignal<T> {
-  const targets = new Subject<T | null>();
-  const presence = new DialogPresence();
-  const succeeded = action ? succeededSince(action) : () => NEVER;
-  // Each opening listens for a success of its own; closing, or another target, stops listening
-  const target$ = targets.pipe(
-    switchMap(target => (target === null ? of(null) : succeeded().pipe(startWith(target)))),
-    distinctUntilChanged(),
-    share(),
-  );
-  const shown$ = target$.pipe(switchMap(target => (target === null ? presence.gone().pipe(map(() => null)) : of(target))));
-  const shown = toSignal(shown$, { initialValue: null, injector });
-  const target = toSignal(target$, { initialValue: null, injector });
+  const target = new Subject<T | null>();
 
-  return Object.assign(DialogPresence.attach(target, presence), {
-    open: (next: T) => {
-      action?.reset();
-      targets.next(next);
-    },
-    close: () => targets.next(null),
-    shown,
-  });
-}
-
-/** Emits `null` once a run that starts after the subscription succeeds */
-function succeededSince({ started, settled }: DialogAction) {
-  const succeeded = settled.pipe(filter(isActionSuccess));
-
-  return () => started.pipe(
-    mergeMap(input => succeeded.pipe(filter(result => result.input === input))),
-    take(1),
-    map(() => null),
-  );
+  return dialogOver({ target, open: next => target.next(next), close: () => target.next(null) }, action, injector);
 }

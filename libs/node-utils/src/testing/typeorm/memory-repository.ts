@@ -7,13 +7,16 @@ import {
   type FindManyOptions,
   type FindOneOptions,
   type FindOptionsWhere,
+  type InsertResult,
   type ObjectLiteral,
   type Repository,
   type UpdateResult,
+  type UpsertOptions,
 } from 'typeorm';
 
 import { ColumnValues } from './column-values';
 import { FindOrder } from './find-order';
+import { InsertConflict } from './insert-conflict';
 import { UnsupportedQueryError } from './unsupported-query-error';
 import { WhereMatcher } from './where-matcher';
 
@@ -65,10 +68,16 @@ export type MemoryRepositoryCriteria<T> =
   | FindOptionsWhere<T>[];
 
 /**
+ * Where `upsert` looks for the row to update: property names, or TypeORM's options with `conflictPaths`
+ */
+export type MemoryRepositoryConflict<T> = string[] | UpsertOptions<T>;
+
+/**
  * Just enough of a TypeORM `Repository` for unit tests, keeping rows in an array
  *
- * Supported: `create`, `save` (one entity or an array), `find`, `findBy`, `findOne`, `findOneBy`, `findOneOrFail`,
- * `findOneByOrFail`, `findAndCount`, `count`, `countBy`, `exists`, `existsBy`, `update`, `delete`, `remove` and `clear`.
+ * Supported: `create`, `save`, `insert`, `upsert` (one entity or an array), `find`, `findBy`, `findOne`, `findOneBy`,
+ * `findOneOrFail`, `findOneByOrFail`, `findAndCount`, `count`, `countBy`, `exists`, `existsBy`, `update`, `delete`,
+ * `remove` and `clear`.
  *
  * - `where`: objects or arrays of objects (OR), with plain equality and the operators `IsNull`, `Not`, `Equal`, `In`,
  *   `Any`, `LessThan`, `LessThanOrEqual`, `MoreThan`, `MoreThanOrEqual`, `Between`, `Like`, `ILike`, `And` and `Or`.
@@ -77,7 +86,10 @@ export type MemoryRepositoryCriteria<T> =
  * - Anything else (`Raw()`, array and JSON operators, relations in `where`/`order`, `null`/`undefined` as a
  *   condition value) throws a {@link MemoryRepository.UnsupportedQueryError}.
  *
- * Rows are the entity objects themselves: `save` stores (and fills in) the entity it receives, as TypeORM does,
+ * The primary key is the only constraint it knows. Test code that relies on a unique index (`orIgnore()`, a unique
+ * violation mapped to a 409) on a real one, e.g. with `TestDatabase` of `@telperion/node-utils/testing/pg`.
+ *
+ * Rows are the entity objects themselves: `save` and `insert` store (and fill in) the entity they receive, as TypeORM does,
  * and `find` returns the stored objects. `rows` exposes them for assertions and seeding.
  *
  * ```typescript
@@ -152,6 +164,41 @@ export class MemoryRepository<T extends ObjectLiteral> {
         ? entityOrEntities.map(entity => this.#saveOne(entity, now))
         : this.#saveOne(entityOrEntities, now),
     );
+  }
+
+  /**
+   * Adds entities, all of them or none. Fills in the primary key and the date columns on the given objects.
+   *
+   * @throws QueryFailedError with the SQLSTATE `23505` (unique violation) when a primary key exists already
+   */
+  insert(entityOrEntities: DeepPartial<T> | DeepPartial<T>[]): Promise<InsertResult> {
+    return MemoryRepository.#settle(() => this.#result(this.#insert(MemoryRepository.#list(entityOrEntities))));
+  }
+
+  /**
+   * Updates the row whose `conflict` properties equal the entity's, else adds the entity; all of them or none. An update
+   * sets the properties the entity has a value for (`null` included) and the update date, and changes the stored row,
+   * not the given object. As in SQL, `NULL` equals nothing, so an entity without a conflict property is added.
+   *
+   * The conflict properties need a unique constraint in the database, which is not checked here.
+   *
+   * @throws QueryFailedError with the SQLSTATE `21000` when two of the entities would write the same row, and `23505`
+   *   when an entity to add has a primary key that exists already
+   * @throws UnsupportedQueryError for the option `indexPredicate`
+   */
+  upsert(entityOrEntities: DeepPartial<T> | DeepPartial<T>[], conflict: MemoryRepositoryConflict<T>): Promise<InsertResult> {
+    return MemoryRepository.#settle(() => {
+      const paths = MemoryRepository.#conflictPaths(conflict);
+      const entities = MemoryRepository.#list(entityOrEntities);
+      const targets = entities.map(entity => ({ entity, row: this.rows.find(row => InsertConflict.matches(row, entity, paths)) }));
+
+      InsertConflict.assertEachOnce(entities, paths);
+      this.#insert(targets.filter(({ row }) => row === undefined).map(({ entity }) => entity));
+
+      const stamp = this.#updateDateColumn ? { [this.#updateDateColumn]: new Date() } : {};
+
+      return this.#result(targets.map(({ entity, row }) => (row === undefined ? (entity as T) : Object.assign(row, MemoryRepository.#defined(entity), stamp))));
+    });
   }
 
   find(options: FindManyOptions<T> = {}): Promise<T[]> {
@@ -267,6 +314,21 @@ export class MemoryRepository<T extends ObjectLiteral> {
     return FindOrder.sort(matching, order).slice(skip, take === undefined ? undefined : skip + take);
   }
 
+  /**
+   * Adds the entities once none of their primary keys is taken, by a row or by another one of them
+   */
+  #insert(entities: DeepPartial<T>[]): T[] {
+    const now = new Date();
+
+    InsertConflict.assertFree(entities, this.rows, this.#primaryKey);
+
+    return entities.map(entity => this.#saveOne(entity, now));
+  }
+
+  #result(rows: T[]): InsertResult {
+    return { raw: [], identifiers: rows.map(row => ({ [this.#primaryKey]: row[this.#primaryKey] })), generatedMaps: rows.map(row => ({ ...row })) };
+  }
+
   #saveOne<E extends DeepPartial<T>>(entity: E, now: Date): E & T {
     const record = entity as Record<string, unknown>;
     const index = !ColumnValues.isNull(record[this.#primaryKey]) ? this.rows.findIndex(row => row[this.#primaryKey] === record[this.#primaryKey]) : -1;
@@ -326,6 +388,31 @@ export class MemoryRepository<T extends ObjectLiteral> {
    */
   static #settle<R>(work: () => R): Promise<R> {
     return new Promise<R>(resolve => resolve(work()));
+  }
+
+  static #list<E>(oneOrMany: E | E[]): E[] {
+    return Array.isArray(oneOrMany) ? oneOrMany : [oneOrMany];
+  }
+
+  /**
+   * The properties `upsert` compares, whichever way they were given
+   */
+  static #conflictPaths<R>(conflict: MemoryRepositoryConflict<R>): string[] {
+    const { conflictPaths, indexPredicate } = Array.isArray(conflict) ? { conflictPaths: conflict, indexPredicate: undefined } : conflict;
+    const paths = Array.isArray(conflictPaths) ? conflictPaths : Object.keys(conflictPaths);
+
+    if (indexPredicate !== undefined || paths.length === 0) {
+      throw new UnsupportedQueryError(paths.length === 0 ? 'upsert needs at least one conflict path' : 'upsert does not support indexPredicate');
+    }
+
+    return paths;
+  }
+
+  /**
+   * The properties with a value; `undefined` ones are not written, as in TypeORM
+   */
+  static #defined<E extends object>(entity: E): Partial<E> {
+    return Object.fromEntries(Object.entries(entity).filter(([, value]) => value !== undefined)) as Partial<E>;
   }
 
   /**

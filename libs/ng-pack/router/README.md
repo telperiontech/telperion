@@ -1,6 +1,6 @@
 # @telperion/ng-pack/router
 
-Parameters and the pattern of the current route as Angular signals, view transition types by route, a router history kept in memory instead of the address bar, and a router that stays below a base path.
+Parameters and the pattern of the current route as Angular signals, a dialog kept in the address, navigation by a stream, view transition types by route, a router history kept in memory instead of the address bar, a router that stays below a base path, and plain links that navigate in the app.
 
 ## Motivation
 
@@ -38,7 +38,70 @@ export class SettingsPage {
 }
 ```
 
-`queryParam(name: string, options?: { injector?: Injector }): Signal<string>`
+`set` writes the parameter into the URL and leaves the other parameters and the fragment alone; `null` or `''` takes it out:
+
+```html
+<button (click)="tab.set('members')">Members</button>
+<input type="search" [value]="search()" (input)="search.set($any($event.target).value, { replaceUrl: true })" />
+```
+
+It is a navigation: it adds a history entry unless `replaceUrl` is set, the signal changes when the router is done, and the promise says whether it navigated. A navigation started before the last one ended replaces it, so change several parameters at once with `router.navigate`.
+
+`queryParam(name: string, options?: { injector?: Injector }): QueryParamSignal`
+
+## `queryDialog`
+
+A [`dialogSignal`](../dialog/README.md) whose target is a query parameter (`?item=42`). The open dialog has an address: it can be linked to, survives a reload, and Back closes it.
+
+```typescript
+import { DialogDirective } from '@telperion/ng-pack/dialog';
+import { queryDialog } from '@telperion/ng-pack/router';
+
+@Component({
+  imports: [DialogDirective, ItemDetails],
+  template: `
+    <button (click)="item.open('42')">Open</button>
+
+    <dialog [tngDialog]="item">
+      @if (item.shown(); as id) { <app-item-details [id]="id" /> }
+    </dialog>
+  `,
+})
+export class ItemsPage {
+  readonly item = queryDialog('item');
+}
+```
+
+- **Opening** navigates, so the dialog shows when the router is done. A `routerLink` with the parameter opens it too. Another target while it is open replaces the address.
+- **Closing** takes back the history entry that `open` added, so Back does not open the dialog again. When the page was opened with the dialog's address, or through a link, it only takes the parameter out.
+- **A refused close** shows the dialog again, e.g. when a guard keeps the page because something typed is not saved. A guard only runs for a change of the query with `runGuardsAndResolvers: 'always'` or `'paramsOrQueryParamsChange'` on its route. Add `withRouterConfig({ canceledNavigationResolution: 'computed' })`, or a refused Back leaves the history one step off, as for every refused Back in Angular.
+- **`action`** is that of `dialogSignal`: every opening resets it, also one by a link, and its success closes the dialog.
+- **The target is text from the address:** never empty, and anyone can write it. Look the item up by it, and show something when there is none. A dialog about nothing in particular takes any text: `create.open('yes')`.
+
+`queryDialog(name: string, options?: { action?: DialogAction; injector?: Injector }): DialogSignal<string>`
+
+## `navigateOn`
+
+Navigates to each target of a stream, e.g. to the new project once it is created.
+
+```typescript
+import { navigateOn } from '@telperion/ng-pack/router';
+
+export class NewProjectPage {
+  readonly create = actionSignal({ request: (name: string, { http }) => http.post<Project>('/api/projects', { name }) });
+  readonly leaving = navigateOn(this.create.succeeded.pipe(map(({ id }) => ['..', id])));
+}
+```
+
+```html
+<button [disabled]="create.pending() || leaving()">Create</button>
+```
+
+- **A target** is an address (`'/members?tab=new'`, `'../members'`), the commands of a `routerLink` (`['..', id]`), a `UrlTree`, or `{ to, ...options }` with one of them and the router's options (`replaceUrl`, `state`; `queryParams` with commands). What does not start with `/` is resolved from the route of the component.
+- **The signal** is `true` while a navigation runs.
+- **It stops with the component**, and the latest target wins. A navigation that fails goes to the `ErrorHandler`, and the next target is still followed.
+
+`navigateOn(targets: Observable<NavigationTarget>, options?: { injector?: Injector }): Signal<boolean>`
 
 ## `routePattern`
 
@@ -134,6 +197,20 @@ bootstrapApplication(Calendar, {
 - **Whole segments.** `/app/calendar` and `/app/calendar/42` belong to the app, `/app/calendars` does not. `'/'` leaves every URL to it.
 - **Any `PlatformLocation`.** It reads the URL through Angular, so it also works with `provideMemoryLocation` (start it at a `url` below the base path).
 - It provides `APP_BASE_HREF` and Angular's `UrlHandlingStrategy`. [`createNgMfe`](../mfe/README.md) includes it.
+
+## `[tngPlainLinks]`
+
+Plain links (`<a href="/projects/7">`) inside the element navigate with the router instead of loading the app again. For content that is not a template of the app, such as HTML from a server or an editor.
+
+```html
+<article tngPlainLinks [innerHTML]="html()"></article>
+```
+
+- **Left to the browser:** links to another origin or outside the app's base path, with a `target` or `download`, clicks that open a tab or a window, and clicks somebody has handled already, such as `routerLink`. `target="_self"` asks for a full page load.
+- **Files look like pages.** When the content links to files of the app's origin, say which addresses are pages: `[tngPlainLinks]="isPage"` with `isPage = (url: URL) => !url.pathname.startsWith('/files/')`.
+- Links in open shadow roots count too.
+
+`appPath()` is the part that knows the app: in an injection context it returns a function that gives a `URL` as the router takes it, without the base path, or `null` when it is outside the app.
 
 ## Notes
 

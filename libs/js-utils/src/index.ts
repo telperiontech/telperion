@@ -22,6 +22,7 @@ export * from '@telperion/js-utils/class';
 export * from '@telperion/js-utils/color';
 export * from '@telperion/js-utils/crypto';
 export * from '@telperion/js-utils/error';
+export * from '@telperion/js-utils/fetch';
 export * from '@telperion/js-utils/function';
 export * from '@telperion/js-utils/lattice';
 export * from '@telperion/js-utils/map';

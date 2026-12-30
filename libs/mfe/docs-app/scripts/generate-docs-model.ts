@@ -18,6 +18,7 @@ generateApiModel({
 	out: 'libs/mfe/docs-app/src/generated/docs-model.json',
 	categories: {
 		core: { title: 'Shell and remotes', description: 'The function a remote exposes, and the stream a shell mounts it with.' },
+		testing: { title: 'Testing', description: 'A shell for the tests of a remote.' },
 	},
 	// The contract is a set of types; the one a remote is written against stands for it
 	primaries: { contract: 'MfeBootstrap' },

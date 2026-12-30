@@ -6,6 +6,9 @@
 <app-github-notice [sources]="sources()" />
 
 @if (page(); as routing) {
+  @if (page.error()) {
+    <app-warning>The decisions could not be read again. This is what the server said last; trying again when the next job ends.</app-warning>
+  }
   <div class="flex flex-col gap-8">
     <dl class="flex flex-wrap gap-px overflow-hidden rounded-lg border border-neutral-120 bg-neutral-120">
       @for (figure of totals(); track figure.label) {

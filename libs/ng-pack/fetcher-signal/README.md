@@ -9,11 +9,12 @@ Reactive, signal-based HTTP fetcher for Angular built on top of `HttpClient` and
 - 🛣️ **Path parameters** — declarative `:name` placeholders filled from the `params` option (URL-encoded)
 - 🔍 **Query parameters** — accept a plain object or `HttpParams`
 - ⚠️ **Built-in `error` and `loading` signals** — first-class request state, no manual bookkeeping
-- 🧯 **Fallback value** — used as the initial signal value and as the emitted value on request error
+- 🧯 **Fallback value** — shown while there is no answer to show
+- 📌 **`keep` option** — whether the last answer stays on screen while the next request loads and when it fails
 - ⏭️ **`skip` option** — no request (nor reload) while it is `true`, e.g. when there are no ids to ask for
 - 🔄 **Manual `reload()`** — re-trigger the current request without changing options; returns a `Promise` that resolves once the new response is in
 - 📡 **`reloadOn` option** — the declarative `reload()`: every emission of an `Observable` (server-sent events, a timer) re-runs the request
-- ⏳ **`loaded` promise** — `await` the next successful (or fallback-on-error) emission without subscribing to signals
+- ⏳ **`loaded` promise** — `await` the next successful answer or failure without subscribing to signals
 - 🧩 **Works inside or outside an injection context** — pass an `Injector` when needed
 - 🎯 **Fully typed generics** — `Result`, `Body`, `Params`, and `QueryParams`
 
@@ -191,7 +192,7 @@ export class CreateUserComponent {
 
 ### Error Handling and Fallback
 
-`fallback` doubles as the initial value of the signal and the value emitted on request error. The `error` signal exposes the underlying error and is reset to `null` on each successful response.
+`fallback` is the value while there is no answer to show: before the first one, and when [`keep`](#what-stays-on-screen) drops one. The `error` signal exposes the underlying error and is reset to `null` on each successful response.
 
 ```typescript
 const profile = fetcherSignal<Profile>({
@@ -206,9 +207,56 @@ effect(() => {
 });
 ```
 
+### What Stays on Screen
+
+`keep` says whether the last answer stays when a request starts and when it fails:
+
+| `keep` | A reload fails | The request changed, no answer yet | The changed request fails | For |
+| --- | --- | --- | --- | --- |
+| `'until-answered'` (default) | stays | stays | `fallback` | lists, pages, searches |
+| `'same-request'` | stays | `fallback` | `fallback` | the page of one item |
+| `'until-error'` | `fallback` | stays | `fallback` | data that must not outlive an error |
+
+```ts
+readonly item = fetcherSignal<Item | null>({
+  url: '/api/items/:id',
+  params: computed(() => ({ id: this.id() })),
+  fallback: null,
+  keep: 'same-request', // item 1 never shows under the address of item 2
+});
+```
+
+`provideFetcherSignal({ keep })` sets the rule of the whole app or a route. By default data also stays after a reload that answered 401, so an app with a sign-in says once which failures empty its pages. What a status means is up to the app:
+
+```ts
+provideFetcherSignal({ keep: untilAnswered({ except: [401, 403, 404] }) })
+```
+
+The `keep` of a fetcher **replaces** that rule, with its exceptions. To add to it, build on `inherited()`:
+
+| `keep` of a page | What it does |
+| --- | --- |
+| *(none)* | the app's rule |
+| `everyOf(inherited(), 'same-request')` | the app's rule, and another item empties the page too. For the page of one item |
+| `inherited({ except: [410] })` | the app's rule, and a 410 empties the page too |
+| `sameRequest({ except: [403, 404] })` | its own rule instead, e.g. to keep a page after a 401 while someone types |
+
+- `untilAnswered()`, `sameRequest()` and `untilError()` are the names as functions. The first two and `inherited()` take `except`: HTTP statuses, or a function of the error.
+- `inherited()` is the rule of the nearest `provideFetcherSignal` above, so a route can build on the app's.
+- `everyOf()` keeps a value while all its rules do. It takes names and functions.
+
+A function of your own decides for itself. It gets a step: the `value` on screen, what `changed` since the request that value answered (`url`, `method`, `headers`, `body`, `queryParams`, `params`, compared by content; empty for a reload) and the `error` (`null` while a request starts). Its second argument is the inherited rule:
+
+```ts
+// The app's rule, but a draft is never dropped
+keep: (step, inherited) => inherited(step) || step.value.isDraft
+```
+
+`stale()` is `true` while the value shown is the answer to an earlier request, whether the latest one is still in flight or failed, e.g. to dim it.
+
 ### Manual Reload
 
-Call `reload()` to re-run the current request without changing any option. It returns a `Promise<void>` that resolves when the next response (or the fallback value, on error) has been emitted into the signal — equivalent to awaiting [`loaded`](#awaiting-the-next-response) right after triggering the reload.
+Call `reload()` to re-run the current request without changing any option. It returns a `Promise<void>` that resolves when the request has an answer or failed — equivalent to awaiting [`loaded`](#awaiting-the-next-response) right after triggering the reload.
 
 ```typescript
 @Component({
@@ -268,7 +316,7 @@ the same stream.
 
 ### Awaiting the Next Response
 
-`loaded` is a getter that returns a fresh `Promise<void>` resolving the next time `loading` flips back to `false` — that is, after the next successful response or after the fallback is emitted on error. It is useful in tests, route resolvers, effects, and anywhere you need to `await` the fetcher without subscribing to the signal.
+`loaded` is a getter that returns a fresh `Promise<void>` resolving the next time `loading` flips back to `false` — that is, once the request has an answer or failed. It is useful in tests, route resolvers, effects, and anywhere you need to `await` the fetcher without subscribing to the signal.
 
 ```typescript
 const users = fetcherSignal<User[]>({ url: '/api/users', fallback: [] });
@@ -280,7 +328,7 @@ console.log(users());     // populated value
 await users.loaded;       // wait for the next response
 ```
 
-Because `loaded` is a getter, each access returns a new promise that tracks the *next* settle of the request — never a cached one. When the fetcher's injector is destroyed before that, the promise resolves (it does not reject).
+Because `loaded` is a getter, each access returns a new promise that tracks the *next* settle of the request — never a cached one. When the fetcher's injector is destroyed before that, or was already, the promise resolves (it does not reject).
 
 ### Skipping the Request
 
@@ -353,7 +401,8 @@ Each field accepts a plain value, `Signal`, `Promise`, or `Observable` of that v
 | `body`        | `Body`                                                     | `null`  | Request body for non-`get` methods.                                           |
 | `queryParams` | `Record<string, string> \| HttpParams`                     | `{}`    | Query string parameters.                                                      |
 | `params`      | `Record<string, string>`                                   | `{}`    | Values for `:name` placeholders in `url`. Missing keys throw at request time. |
-| `fallback`    | `Result`                                                   | `null`  | Initial signal value AND the value emitted when the request errors.           |
+| `fallback`    | `Result`                                                   | `null`  | The value while there is no answer to show.                                   |
+| `keep`        | `FetcherKeep<Result>` (a name or a function)               | the app's, else `'until-answered'` | Whether the last answer stays when a request starts and when it fails. See [What Stays on Screen](#what-stays-on-screen). |
 | `reloadOn`    | `Observable<unknown>` (only an Observable)                 | –       | Every emission re-runs the current request, like `reload()`.                  |
 | `skip`        | `boolean`                                                  | `false` | While `true`, no request is sent or reloaded: the value is `fallback`, `loading` is `false`, `error` is `null`. |
 
@@ -365,16 +414,17 @@ A `Signal<Result>` extended with request state and a manual reload trigger.
 
 | Member     | Type                    | Description                                                                                                                       |
 | ---------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| *(call)*   | `() => Result`          | Reads the latest result (or `fallback` before the first response).                                                                |
+| *(call)*   | `() => Result`          | Reads the latest result (or `fallback` while there is none to show).                                                                |
 | `error`    | `Signal<Error \| null>` | Latest request error; reset to `null` on each successful response.                                                                |
-| `loading`  | `Signal<boolean>`       | `true` while a request is in flight, `false` once a value is emitted.                                                             |
-| `reload()` | `() => Promise<void>`   | Re-runs the current request without changing options. The returned promise resolves once the next value is emitted (see `loaded`). |
-| `loaded`   | `Promise<void>` *(getter)* | A fresh promise that resolves the next time `loading` flips back to `false` (after a successful response or fallback-on-error). |
+| `loading`  | `Signal<boolean>`       | `true` while a request is in flight, `false` once it has an answer or failed.                                                     |
+| `stale`    | `Signal<boolean>`       | The value shown is the answer to an earlier request: the latest one is in flight, or failed. `false` while `fallback` shows.      |
+| `reload()` | `() => Promise<void>`   | Re-runs the current request without changing options. The returned promise resolves once the request has an answer or failed (see `loaded`). |
+| `loaded`   | `Promise<void>` *(getter)* | A fresh promise that resolves the next time `loading` flips back to `false` (after an answer or a failure). |
 
 ## Notes
 
 - **Debounced option changes** — option updates are batched with a 10ms `debounceTime`. Multiple synchronous signal updates produce a single request.
-- **Fallback emission on error** — when a request fails, the `fallback` value is emitted as the next signal value (in addition to populating `error`). Omit `fallback` and read `error` explicitly if you do not want this behavior.
+- **A failed request** — sets `error`; [`keep`](#what-stays-on-screen) decides whether the last answer stays or `fallback` shows.
 - **Path parameter encoding** — values are passed through `encodeURIComponent`. Missing keys throw `Missing parameter '<key>' for URL '<url>'`.
 
 ## License

@@ -1,7 +1,8 @@
 import { type ApplicationConfig, mergeApplicationConfig, reflectComponentType, type Type } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import type { MfeBootstrap, MfeProps } from '@telperion/mfe';
-import { provideBasePathRouting } from '@telperion/ng-pack/router';
+
+import { provideMfe } from './provide-mfe';
 
 /**
  * What the shell hands to an Angular remote, and the element it runs in
@@ -29,7 +30,10 @@ export interface NgMfeProps<C = unknown> extends MfeProps<C> {
  *
  * - Every call is an application of its own, in an element of its own; unmounting destroys both. When the root
  *   component fails to start, the application is destroyed too.
- * - The router stays below the shell's `basePath` (`provideBasePathRouting`). Nothing else is provided.
+ * - The router works on the shell's address bar, below `basePath`, and `Title` (so also the `title` of a route) names
+ *   the shell's page, see `provideMfe`. Nothing else is provided.
+ * - The remote counts as ready when its root component is there. Add `withEnabledBlockingInitialNavigation()` to the
+ *   router to have the shell's loading state stay until the first page is there too.
  * - Leave `provideBrowserGlobalErrorListeners()` to the shell: it listens to the whole page, so every remote that
  *   provides it reports the same error once more.
  *
@@ -40,9 +44,9 @@ export function createNgMfe<C = unknown>(
   root: Type<unknown>,
   config: (props: NgMfeProps<C>) => ApplicationConfig = () => ({ providers: [] }),
 ): MfeBootstrap<C> {
-  return async (host, { basePath, context }) => {
+  return async (host, props) => {
     const app = await createApplication(
-      mergeApplicationConfig({ providers: [provideBasePathRouting(basePath)] }, config({ basePath, context, host })),
+      mergeApplicationConfig({ providers: [provideMfe(props)] }, config({ ...props, host })),
     );
     const element = host.ownerDocument.createElement(tagOf(root));
     const unmount = () => {

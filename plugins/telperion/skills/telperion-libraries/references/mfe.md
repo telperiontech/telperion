@@ -8,15 +8,52 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/mfe
 
 Keywords: micro frontends, microfrontend, mfe, module federation, native federation, remote, shell, framework-agnostic, rxjs
 
+## `@telperion/mfe/browser-navigation`
+
+- `browserNavigation` *function* — The browser's own history as a {@link MfeNavigation}, for a shell without a router, or with one that follows `popstate`:
+- `BrowserNavigationOptions` *interface* — Options of {@link browserNavigation}
+
 ## `@telperion/mfe/contract`
 
 - `MfeBootstrap` *type* — Starts a remote inside `host` and returns what takes it down: the one function a remote exposes, whatever framework renders it.
+- `MfeNavigateOptions` *interface* — How {@link MfeNavigation.navigate} goes to a page
+- `MfeNavigation` *interface* — The address bar, as a shell gives it to a remote. Only the shell writes the browser's history: a remote with a router follows {@link url$} and asks for every change with {@link navigate}. A plain `<a href>` in a remote needs neither, as `mountMfe` takes its click.
 - `MfeProps` *interface* — What a shell hands to a remote when it mounts it
 - `MfeRemoteModule` *interface* — The module a remote exposes
+- `MfeTheme` *type* — The colours the page is shown in
 - `MfeUnmount` *type* — Takes a mounted remote down
+
+## `@telperion/mfe/errors`
+
+- `MfeContractError` *class* — A remote needs a version of the contract that the shell does not serve: one of the two is too old for the other
+- `MfeStylesError` *class* — A stylesheet of a remote did not load
+- `MfeTimeoutError` *class* — A remote was not up in time
+
+## `@telperion/mfe/import-mfe`
+
+- `importMfe` *function* — Loads a remote's ES module with `import()`, for the `load` of `mountMfe`:
+- `ImportMfeOptions` *interface* — Options of {@link importMfe}
 
 ## `@telperion/mfe/mount-mfe`
 
+- `MfeContexts` *type* — Makes the context of each version of the contract, by its number: that of the version a remote asks for is made when it is mounted.
+- `MfeModuleFor` *type* — The module of a remote that is written for one of the versions, see {@link MfeContexts}
+- `MfeMount` *interface* — One mount of a remote, for whoever makes its context
 - `MfeState` *type* — How far a mount is; `error` carries what loading or starting the remote failed with
 - `mountMfe` *function* — Mounts a remote for as long as the Observable is subscribed, and emits how far it is: `loading`, then `ready` or `error`. Unsubscribing takes the remote down.
-- `MountMfeOptions` *interface* — Which remote {@link mountMfe} mounts, and where
+- `MountMfeOptions` *interface* — Which remote {@link mountMfe} mounts, where, and what it gets from the shell
+
+## `@telperion/mfe/mount-props`
+
+- `mountProps` *function* — The shell's side of the contract for one mount: it holds for as long as the remote is there. One that is gone neither navigates nor names the page, and its streams end.
+- `MountSource` *interface* — What the shell gives for one mount, before it is made the remote's own
+
+## `@telperion/mfe/remote-styles`
+
+- `withStyles` *function* — Runs `mounted$` with stylesheets in the page: subscribes to it once all of them are loaded, and removes them after it is torn down. Fails with a {@link MfeStylesError} when one does not load.
+
+## `@telperion/mfe/testing`
+
+- `fakeShell` *function* — A shell for the tests of a remote, without a page around it:
+- `FakeShell` *interface* — A shell for the tests of a remote: what a remote gets, and what it did with it
+- `FakeShellOptions` *interface* — Options of {@link fakeShell}

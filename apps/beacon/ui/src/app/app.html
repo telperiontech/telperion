@@ -13,7 +13,7 @@
       <a routerLink="/tokens" routerLinkActive="font-medium underline">Tokens</a>
       <a routerLink="/audit" routerLinkActive="font-medium underline">Audit</a>
     </nav>
-    <tp-button variant="ghost" color="neutral" class="ml-auto" (click)="logouts.next()">Log out</tp-button>
+    <tp-button variant="ghost" color="neutral" class="ml-auto" [disabled]="logout.pending() || leaving()" (click)="logout.run()">Log out</tp-button>
   }
 </header>
 <main class="mx-auto w-full max-w-7xl flex-1 p-6">

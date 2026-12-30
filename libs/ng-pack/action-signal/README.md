@@ -2,7 +2,7 @@
 
 Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of [`fetcherSignal`](../fetcher-signal/README.md) for requests a user triggers. Work that is not an HTTP request (a message to another window, `getUserMedia`, IndexedDB, …) fits too.
 
-It is an [`action`](../../action/README.md) of `@telperion/action` bound to Angular: that package owns the runs, the strategies and the state, this one adds signals, `HttpClient`, reloads and messages.
+It is an [`action`](../../app-kit/src/action/README.md) of `@telperion/app-kit/action` bound to Angular: that package owns the runs, the strategies and the state, this one adds signals, `HttpClient`, reloads and messages.
 
 ## Features
 
@@ -12,7 +12,7 @@ It is an [`action`](../../action/README.md) of `@telperion/action` bound to Angu
 - 🧩 **One request, any work** — `request` returns an `Observable` or a `Promise`; its context gives `http` and a `fetcher`, resolved only when read, so work that is not an HTTP request needs no `HttpClient`
 - 🛡️ **No silent successes** — returning a fetcher's `[error, value]` tuple does not compile
 - 📝 **Template-driven forms** — `(tngValidSubmit)="invite.run($event)"`, and `[tngResetOn]="invite.succeeded"` clears the form after a success
-- 💬 **Messages by code and status** — `codes: { LAST_OWNER: 'Keep one owner' }` and `messages: { 404: 'This board was deleted' }` word `message` for known refusals
+- 💬 **Errors in your words** — `errors: httpErrors({ 404: 'This board was deleted', LAST_OWNER: 'Keep one owner' })` words `message` for the errors you know, of requests and of any other work
 - 🧮 **State from several actions** — `foldActions(initial, [onSuccess(create, …), onSuccess(revoke, …)])` folds their outcomes into one signal
 - 🌊 **Reactive inside** — the state is folded from the runs; no flags are set in one method and read in another
 
@@ -215,7 +215,7 @@ all, use `exhaust` (the default) or `concat`: its result would be dropped, but t
 
 `trailing` suits saving while someone types: at most one request at a time, and the last text always
 arrives. `join` differs from `exhaust` only for a caller that awaits the answer of its run, which an
-`actionSignal` has no method for: with `run()` they look the same. Use an `action` of `@telperion/action`
+`actionSignal` has no method for: with `run()` they look the same. Use an `action` of `@telperion/app-kit/action`
 and its `call()` for that.
 
 ```ts
@@ -269,63 +269,66 @@ succeeded still reloads its fetchers and settles, so `succeeded` and `settled` r
 outside the component even when a reload removes the component that holds the action (e.g. a
 deleted row).
 
-### Messages by code and status
+### Errors in your words
 
-`message` reads the error with `describeHttpError`. Give `messages` to word the statuses you know:
+`message` is the error as a sentence for the user, and `describe(error)` words any error the same way, such as one from
+`settled`. Say what you know in `errors`: a rule, or a list of rules that are asked in order.
 
 ```ts
+import { httpErrors } from '@telperion/ng-pack/utils';
+
 readonly remove = actionSignal({
   request: (id: string, { http }) => http.delete<void>(`/api/boards/${id}`),
-  messages: { 404: 'This board was deleted', 409: 'The board is locked' },
+  errors: httpErrors({
+    404: 'This board was deleted.',
+    403: ({ serverMessage }) => serverMessage,
+    // The server names its reason: { code: 'LOCKED', by: 'Ada' }
+    LOCKED: ({ body }) => `${body['by']} is editing this board.`,
+    offline: 'The service could not be reached.',
+  }),
+  fallback: 'The board could not be deleted.',
 });
 ```
 
-When the server names the reason of a refusal in a `code` of its body (`{ code: 'LOCKED', message, by }`),
-word it by that code with `codes`, so the client never depends on the server's wording. An entry is a text
-or a function of the body's details, and it comes before `messages`:
+An action is not always a request, so a rule is any function that words an error, or answers `null` for one it does not
+know. `errorOf` and `errorNamed` of `@telperion/js-utils/error` make the common ones:
 
 ```ts
-readonly remove = actionSignal({
-  request: (id: string, { http }) => http.delete<void>(`/api/boards/${id}`),
-  codes: BOARD_ERRORS, // ErrorCodeMessages from @telperion/ng-pack/utils, shared with the templates' describeHttpError pipe
-  messages: { 404: 'This board was deleted' },
-});
+import { errorNamed, errorOf } from '@telperion/js-utils/error';
 
-const BOARD_ERRORS: ErrorCodeMessages = {
-  LOCKED: ({ by }) => `${by} is editing this board`,
-  LAST_BOARD: 'A project needs at least one board.',
-};
-```
-
-Other codes and statuses, and errors that are not an `HttpErrorResponse`, keep `describeHttpError`'s message,
-unless you give a `fallback`. When the server's messages are written for developers, give the page one
-sentence for anything else, and an `offline` one for a request that never got an answer:
-
-```ts
-readonly rename = actionSignal({
-  request: (name: string, { http }) => http.patch<Board>('/api/boards/1', { name }),
-  messages: { 409: 'The name is taken.' },
-  offline: 'The service could not be reached. Please try again.',
-  fallback: 'Something went wrong. Please try again.',
+readonly send = actionSignal({
+  request: (file: File) => this.#peer.send(file),
+  errors: [
+    errorOf(TransferError, ({ reason }) => TRANSFER_TEXTS[reason]),
+    errorNamed({ NotAllowedError: 'Allow access to the file first.' }),
+  ],
 });
 ```
 
-### App-wide messages: `provideHttpErrorMessages`
+These are asked in order, and the first answer counts:
 
-Most pages say the same two sentences: one for a request that got no answer, one for anything else.
-State them once for the app with `provideHttpErrorMessages` from `@telperion/ng-pack/utils`, and let
-each action word only what is its own:
+1. the action's `errors`
+2. the app's `errors` (`provideErrorMessages`)
+3. the action's `fallback`
+4. the app's `fallback`
+5. the error itself: what the server said, else `Cannot reach the server` or the status; the message of any other error
+
+So a general sentence of one action never hides what the app says about a known error. See
+[`httpErrors`](../utils/README.md#errors-in-your-words) for all an entry can read.
+
+### App-wide messages: `provideErrorMessages`
+
+Say what most pages have in common once for the app, and let each action word only what is its own:
 
 ```ts
 // app.config.ts
-import { provideHttpErrorMessages } from '@telperion/ng-pack/utils';
+import { httpErrors, provideErrorMessages } from '@telperion/ng-pack/utils';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpErrorMessages({
-      offline: 'The service could not be reached. Please try again.',
+    provideErrorMessages({
+      errors: httpErrors({ 403: 'You may not do this.', offline: 'The service could not be reached. Please try again.' }),
       fallback: 'Something went wrong. Please try again.',
-      statuses: { 403: 'You may not do this.' },
     }),
   ],
 };
@@ -333,34 +336,31 @@ export const appConfig: ApplicationConfig = {
 // a page
 readonly rename = actionSignal({
   request: (name: string, { http }) => http.patch<Board>('/api/boards/1', { name }),
-  messages: { 409: 'The name is taken.' }, // 403, 0 and the rest come from the app
+  errors: httpErrors({ 409: 'The name is taken.' }), // the rest comes from the app
 });
 ```
 
-An action's options merge over the defaults: its `messages` and `codes` entry by entry over the
-provider's `statuses` and `codes`, its own `offline` and `fallback` in place of the provider's. A
-provider in a route or component injector merges over its parent's the same way, and the
-`describeHttpError` pipe starts from the same defaults, so templates word errors as the actions do.
+A provider in a route or component injector adds to its parent's: its rules are asked first, and its `fallback` takes
+the place of the parent's. The `describeError` pipe and `errorDescriber` say the same as the actions.
 
 ### One message for several actions
 
-When one place shows the error of several actions, read their messages in order: each is already
-worded by its own options over the app defaults. Share the page's status texts as a constant:
+When one place shows the error of several actions, read their messages in order. Share the page's rule as a constant:
 
 ```ts
-const BOARD_MESSAGES = { 404: 'This board was deleted.', 409: 'The board is locked.' };
+const BOARD_ERRORS = httpErrors({ 404: 'This board was deleted.', 409: 'The board is locked.' });
 
-readonly rename = actionSignal({ request: …, messages: BOARD_MESSAGES });
-readonly archive = actionSignal({ request: …, messages: BOARD_MESSAGES });
+readonly rename = actionSignal({ request: …, errors: BOARD_ERRORS });
+readonly archive = actionSignal({ request: …, errors: BOARD_ERRORS });
 readonly error = computed(() => this.rename.message() ?? this.archive.message());
 ```
 
 ### Writes to one API with the same header and codes
 
 When every write to an API carries the same header (e.g. one that its server requires against CSRF)
-and words the same error codes, you don't need a wrapper around `actionSignal`. Give the API a service
+and has the same error codes, you don't need a wrapper around `actionSignal`. Give the API a service
 in [`provideApi()`](../http/README.md) and let [`apiHeadersInterceptor`](../http/README.md#apiheadersinterceptoroptions-httpinterceptorfn)
-add the header to its requests; share the codes as one constant:
+add the header to its requests; share the rule for its codes as one constant:
 
 ```ts
 provideHttpClient(withInterceptors([
@@ -371,20 +371,20 @@ provideApi({ services: { admin: '/api/admin' } }),
 ```
 
 ```ts
-const ADMIN_ERRORS: ErrorCodeMessages = {
+const ADMIN_ERRORS = httpErrors({
   sign_in_required: 'Your sign-in is too old. Sign in again to go on.',
   not_admin: 'This account is not an admin.',
-};
+});
 
 readonly invite = actionSignal({
   request: (body: InviteRequest, { http }) => http.post<Invitation>('@admin/invitations', body),
-  codes: ADMIN_ERRORS,
+  errors: ADMIN_ERRORS,
   reloads: [this.people],
 });
 
 readonly remove = actionSignal({
   request: (id: string, { http }) => http.delete<void>(`@admin/people/${id}`),
-  codes: ADMIN_ERRORS,
+  errors: ADMIN_ERRORS,
   reloads: [this.people],
 });
 ```
@@ -468,10 +468,8 @@ readonly project = foldActions<Project>(initialProject, [
 | `strategy` | `'exhaust' \| 'concat' \| 'merge' \| 'switch' \| 'trailing' \| 'join'` | See [Strategies](#strategies); default `'exhaust'` |
 | `reloads` | `readonly FetcherSignal<unknown>[]` | Reloaded in parallel after each success; a failed reload does not fail the action |
 | `runs` | `Observable<Input>` | More inputs, next to `run()`. See [Inputs from a stream](#inputs-from-a-stream) |
-| `messages` | `Partial<Record<number, string>>` | `message` texts by HTTP status, before `describeHttpError`; over the `statuses` of `provideHttpErrorMessages` |
-| `codes` | `ErrorCodeMessages` | `message` texts (or functions of the body) by the body's `code`, before `messages`; over the `codes` of `provideHttpErrorMessages` |
-| `offline` | `string` | `message` when the request never got an answer (status `0`); default the provider's, else `'Cannot reach the server'` |
-| `fallback` | `string` | `message` of every other error, in place of the server's text; default the provider's |
+| `errors` | `ErrorRule \| readonly ErrorRule[]` | What `message` says about the errors this action knows, asked in order. See [Errors in your words](#errors-in-your-words) |
+| `fallback` | `string` | `message` of an error neither these rules nor the app's know; default the app's, else the error's own message |
 
 ### `ActionContext<E>`
 
@@ -491,7 +489,8 @@ readonly project = foldActions<Project>(initialProject, [
 | `pending` | `Signal<boolean>` | Whether a run is in flight |
 | `inputs` | `Signal<readonly Input[]>` | Inputs of the runs in flight |
 | `error` | `Signal<unknown>` | The last run's error; `null` once a new run starts and after a success. A run that fails with `null` or `undefined` shows only in `message`, `result`, `failed` and `settled` |
-| `message` | `Signal<string \| null>` | `error` as the `codes` text for its body's code, else the `messages` text for its status, else through [`describeHttpError`](../utils/README.md#describe-http-error) |
+| `message` | `Signal<string \| null>` | `error` in words for the user: see [Errors in your words](#errors-in-your-words) |
+| `describe(error)` | `string` | Any error in the words `message` has for it |
 | `result` | `Signal<ActionResult \| null>` | `{ input, value }` or `{ input, error }` of the last run |
 | `started` | `Observable<Input>` | The input of each run as it starts (a run the `strategy` ignores never starts) |
 | `succeeded` | `Observable<Result>` | The result of each successful run |

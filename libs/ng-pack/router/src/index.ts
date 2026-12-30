@@ -1,6 +1,10 @@
 export type { ParamSignalOptions } from './param-signal';
+export { appPath } from './app-path';
 export { provideBasePathRouting } from './base-path-routing';
-export { queryParam } from './query-param';
+export { navigateOn, type NavigationTarget, type NavigationTargetOptions } from './navigate-on';
+export { PlainLinksDirective } from './plain-links.directive';
+export { queryDialog, type QueryDialogOptions } from './query-dialog';
+export { queryParam, type QueryParamSignal } from './query-param';
 export { routeParam } from './route-param';
 export { routeTransitionTypes, type RouteTransitionTypes } from './route-transition-types';
 export { MemoryPlatformLocation, provideMemoryLocation, type MemoryLocationOptions } from './memory-location';

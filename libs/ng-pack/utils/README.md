@@ -133,7 +133,7 @@ A utility function that creates a proxy wrapper around Angular's `HttpClient` to
 - ✅ Returns `[error, response]` tuple for predictable error handling
 - 🔍 The tuple is a discriminated union: `if (error) return;` narrows the response to `T`
 - 🔄 Automatically uses `firstValueFrom` to convert Observables
-- 💬 Turn its errors into messages with [`describeHttpError`](#describe-http-error)
+- 💬 Turn its errors into messages with [`errorDescriber`](#errors-in-your-words)
 - 🛡️ No try-catch blocks needed in your code
 - 💉 Uses Angular's dependency injection
 
@@ -308,117 +308,117 @@ readonly #retrying = constructFetcher().withRetry({ count: 2, delay: 500 });
 4. **DI integration**: Works seamlessly with Angular's dependency injection
 5. **Clean code**: Reduces boilerplate and improves readability
 
-### Describe HTTP Error
+### Errors in your words
 
-Turns a failed request (or any thrown value) into a message to show the user. Knows the NestJS error
-body (`{ message: string | string[] }`).
+What the app says to its user about an error, as rules. A rule words the errors it knows and answers `null` for the
+others. Rules are for `actionSignal`'s `errors`, `provideErrorMessages`, `errorDescriber` and the `describeError` pipe.
+
+#### `httpErrors`
+
+A rule for failed requests: by the `code` the body names, then by status, and `offline` for a request that got no answer.
 
 ```typescript
-import { describeHttpError } from '@telperion/ng-pack/utils';
+import { httpErrors } from '@telperion/ng-pack/utils';
 
-const [error] = await this.fetcher.post('/api/members', body);
-
-if (error) {
-  this.message.set(describeHttpError(error));
-}
-
-describeHttpError(error, { offline: 'Cannot reach the admin API', separator: ', ' });
-
-// The server's messages are written for developers: known statuses get a text, anything else a general one
-describeHttpError(error, { statuses: { 409: 'The name is taken.' }, fallback: 'Something went wrong. Please try again.' });
+export const ORGANIZATION_ERRORS = httpErrors({
+  404: 'This organization no longer exists.',
+  422: ({ serverMessage }) => serverMessage,
+  429: ({ headers }) => `Try again in ${headers.get('retry-after')} seconds.`,
+  LAST_OWNER: 'An organization needs at least one owner. Make someone else an owner first.',
+  MEMBERS_LIMIT: ({ body }) => `The organization has reached its limit of ${body['limit']} members.`,
+  offline: 'The service could not be reached.',
+});
 ```
 
-For an `HttpErrorResponse`, in this order:
+An entry is a text or a function. A function that answers `null` goes on to the next entry that fits, then to the next
+rule. It reads:
 
-| Response | Message |
+| | |
 | --- | --- |
-| body `{ code: 'LAST_OWNER' }` with an entry in `codes` | that entry: a text, or a function of the body |
-| a status with an entry in `statuses` | that entry |
-| status `0` (no answer: offline, CORS, DNS) | `offline` (default `'Cannot reach the server'`) |
-| anything else, with a `fallback` | `fallback` |
-| body `{ message: 'Project not found' }` | `Project not found` |
-| body `{ message: ['email must be an email', 'role is invalid'] }` | the messages joined with `separator` (default `'; '`) |
-| plain text body | that text |
-| anything else | `<status> <statusText>` |
+| `status` | the status; `0` without an answer |
+| `code` | the `code` of the body, else `null` |
+| `body` | the body when it is an object, else an empty one |
+| `headers` | the headers of the answer |
+| `serverMessage` | the `message` of the body (a list of them, as NestJS gives for a validation, joined with `; `), or a plain text body; `null` when there is none |
+| `error` | the `HttpErrorResponse` |
 
-Any other value is the `fallback`, when given, else goes through `describeError` from `@telperion/js-utils/error`: an `Error`'s message with its causes, strings as they are, and so on.
+Rules for other errors come from `@telperion/js-utils/error`: `errorOf(TransferError, …)` for a class,
+`errorNamed({ NotAllowedError: … })` for errors of the browser, and `errorRules([…])` makes one rule of several. Any
+`(error: unknown) => string | null` is a rule.
 
-#### Messages by error code
+#### `provideErrorMessages`
 
-A server that names the reason of a refusal in a `code` of its body (`{ code, message, ...details }`)
-lets the client word it in its own terms, not by the server's text. Keep one `ErrorCodeMessages` map in
-the app; an entry is a text or a function of the body's details. A code without an entry (and a body
-without a code) reads as the other rows describe it.
+What the whole app, or a route, says:
 
 ```typescript
-import { describeHttpError, type ErrorCodeMessages } from '@telperion/ng-pack/utils';
+providers: [
+  provideErrorMessages({
+    errors: [ORGANIZATION_ERRORS, httpErrors({ offline: 'The service could not be reached. Please try again.' })],
+    fallback: 'Something went wrong. Please try again.',
+  }),
+]
+```
 
-export const ORGANIZATION_ERRORS: ErrorCodeMessages = {
-  LAST_OWNER: 'An organization needs at least one owner. Make someone else an owner first.',
-  MEMBERS_LIMIT: ({ limit }) => `The organization has reached its limit of ${limit} members.`,
-};
+A provider in a child injector adds to its parent's: its rules are asked first, and its `fallback` takes the place of
+the parent's.
 
-describeHttpError(error, { codes: ORGANIZATION_ERRORS, statuses: { 404: 'This organization no longer exists.' } });
+#### `errorDescriber` and the `describeError` pipe
+
+`errorDescriber(options?, injector?)` makes the function that words any error, for code without an `actionSignal`. It
+asks its own `errors`, the app's, its own `fallback`, the app's, and last the error itself: what the server said, else
+`Cannot reach the server` or the status; the message of any other error.
+
+```typescript
+readonly #describe = errorDescriber({ errors: httpErrors({ 404: 'This board was deleted.' }) });
+
+const [error, board] = await this.#fetcher.get<Board>('/api/boards/1');
+
+if (error) this.message.set(this.#describe(error));
+```
+
+`DescribeErrorPipe` does it in a template, with the same options as its argument:
+
+```html
+@if (members.error(); as error) {
+  <p role="alert">{{ error | describeError: { errors } }}</p>
+}
 ```
 
 #### A code in a successful answer: `describeErrorCode`
 
 Some refusals come in a successful response, e.g. an info endpoint that answers `{ canJoin: false, reason: 'MEETING_NOT_OPEN', opensAt }`.
-`describeErrorCode(body, codes, fallback?)` words the body's `code` with the same `ErrorCodeMessages`, without faking an
-`HttpErrorResponse`: an own entry of `codes` (a text, or a function of the body), else `fallback` (`undefined` when none is given).
-`describeHttpError` words the `code` of an error body with it.
+`describeErrorCode(body, codes, fallback?)` words the body's `code` with an `ErrorCodeMessages` map: a text, or a function
+of the body. Without an entry it is `fallback` (`undefined` when none is given).
 
 ```typescript
-import { describeErrorCode } from '@telperion/ng-pack/utils';
+import { describeErrorCode, type ErrorCodeMessages } from '@telperion/ng-pack/utils';
+
+const MEETING_ERRORS: ErrorCodeMessages = { MEETING_NOT_OPEN: ({ opensAt }) => `This meeting opens at ${opensAt}.` };
 
 readonly refusal = computed(() => {
   const info = this.info();
 
   return describeErrorCode({ ...info, code: info.reason }, MEETING_ERRORS, '');
 });
+
+// The same map as a rule, for failed requests with these codes
+const meetingErrors: ErrorRule = error => (error instanceof HttpErrorResponse ? describeErrorCode(error.error, MEETING_ERRORS) : null);
 ```
 
-#### `describeHttpError` pipe
+### mediaQuerySignal
 
-`DescribeHttpErrorPipe` words an error in a template, with the options as its argument:
+Whether a media query matches, as a signal: right from the start, and after each change of it or of the query.
 
 ```typescript
-@Component({
-  imports: [DescribeHttpErrorPipe],
-  template: `
-    @if (members.error(); as error) {
-      <p role="alert">{{ error | describeHttpError: { codes } }}</p>
-    }
-  `,
-})
-export class MembersPage {
-  protected readonly codes = ORGANIZATION_ERRORS;
-}
+import { mediaQuerySignal } from '@telperion/ng-pack/utils';
+
+readonly wide = mediaQuerySignal('(min-width: 64rem)');
+// @if (wide()) { <app-details [id]="id()" /> }
 ```
 
-`actionSignal`'s `message` signal (`@telperion/ng-pack/action-signal`) uses it, with its `codes`, `messages` (statuses), `offline` and `fallback` options.
+The query may be a signal. On a server it answers `fallback` (`false`). Where only the look changes, use `@media` in the CSS: it needs no script and is right in server-rendered HTML too.
 
-#### App-wide defaults: `provideHttpErrorMessages`
-
-`provideHttpErrorMessages(options)` sets the options that every `describeHttpError` pipe and every
-`actionSignal`'s `message` start from in its injector, so the app states its general sentences once:
-
-```typescript
-providers: [
-  provideHttpErrorMessages({
-    offline: 'The service could not be reached. Please try again.',
-    fallback: 'Something went wrong. Please try again.',
-    codes: ORGANIZATION_ERRORS,
-  }),
-]
-```
-
-- Options given to the pipe or the action merge over them: `codes` and `statuses` entry by entry,
-  `offline`, `fallback` and `separator` in place of the defaults.
-- A provider in a child injector (a lazy route, a component) merges over its parent's the same way.
-- `HTTP_ERROR_MESSAGES` is the token (no defaults without a provider); `mergeHttpErrorMessages(defaults,
-  own)` merges as described, e.g. for a plain `describeHttpError` call:
-  `describeHttpError(error, mergeHttpErrorMessages(inject(HTTP_ERROR_MESSAGES), { statuses }))`.
+`mediaQuerySignal(query: string | Signal<string>, options?: { fallback?: boolean; injector?: Injector }): Signal<boolean>`
 
 ### fromHostEvent
 

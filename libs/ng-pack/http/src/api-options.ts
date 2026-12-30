@@ -67,22 +67,41 @@ export interface ApiAuth {
 }
 
 /**
+ * Sends a request like the browser's `fetch`. An app that shows this one gives such a function when it keeps the access
+ * token to itself: it adds the token, renews it, and answers with the response.
+ */
+export type ApiFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
+/** Who holds the session of the API: this app ({@link ApiAuth}), or whoever gave it a `fetch` */
+export type ApiSessionOptions =
+  | {
+    /**
+     * The class (or token) of the app's {@link ApiAuth}, injected on the first `@@` request; without it `@@` requests
+     * are sent without a token
+     */
+    auth?: ProviderToken<ApiAuth>;
+    fetch?: undefined;
+  }
+  | {
+    /**
+     * Sends the `@@` requests, with the session of somebody else: a micro frontend gets it from its shell, so the
+     * access token stays there. Interceptors after `apiInterceptor` do not see these requests.
+     */
+    fetch: ApiFetch;
+    auth?: undefined;
+  };
+
+/**
  * Options of `provideApi()`
  */
-export interface ApiOptions {
+export type ApiOptions = ApiSessionOptions & {
   /**
    * The base URL of each service by name; `''` is the default service (`@@/path`, `@/path`).
    * A function is called once, when the service is first used, in the injection context and gives the base URL,
    * e.g. `() => inject(AppConfig).value$.pipe(map(config => config.apiBaseUrl))`.
    */
   services: Readonly<Record<string, ApiBaseUrl | (() => ApiBaseUrl)>>;
-
-  /**
-   * The class (or token) of the app's {@link ApiAuth}, injected on the first `@@` request; without it `@@` requests
-   * are sent without a token
-   */
-  auth?: ProviderToken<ApiAuth>;
-}
+};
 
 /**
  * The options given to `provideApi()`

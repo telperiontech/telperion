@@ -24,6 +24,7 @@ export class ChangelogPage {
     url: '/api/packages/:name/changelog',
     params: computed(() => ({ name: this.name() })),
     fallback: null,
+    keep: 'same-request',
   });
 
   protected readonly markdownUrl = computed(() => `/api/packages/${encodeURIComponent(this.name())}/changelog.md`);

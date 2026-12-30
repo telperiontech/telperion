@@ -5,8 +5,8 @@ export interface MfeErrorContext {
   /** What loading or starting the remote failed with (`let-error`) */
   readonly $implicit: unknown;
   /**
-   * Loads and starts the remote again (`let-retry="retry"`). It may fail again: some loaders remember a file that
-   * failed to download until the page reloads
+   * Loads and starts the remote again (`let-retry="retry"`). It fails again when the loader remembers a file that
+   * failed to download; `importMfe()` of `@telperion/mfe` does not
    */
   readonly retry: () => void;
 }

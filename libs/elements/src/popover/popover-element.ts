@@ -1,10 +1,9 @@
-import { LitElement, css, html } from "lit";
-import type { TemplateResult } from "lit";
+import { css } from "lit";
 import { property } from "lit/decorators.js";
 import { uniqueId } from "@telperion/js-utils/unique-id";
 import { FOCUSABLE_SELECTOR } from "@telperion/dom-utils/element/focusable";
 import { adoptDocumentStyles } from "@telperion/dom-utils/style/adopt-document-styles";
-import { DEFAULT_POSITION, parsePosition } from "./position";
+import { AnchoredPopoverElement } from "./anchored-popover-element";
 import { AnchorFallbackController } from "./anchor-fallback";
 import { PopoverTrigger } from "./trigger";
 import type { PopoverTriggerType } from "./trigger";
@@ -97,7 +96,7 @@ declare global {
  * with CSS anchor positioning. `position` says which points meet, e.g. `center to center / bottom to top`;
  * `mode` is the native `popover` value.
  */
-export class PopoverElement extends LitElement {
+export class PopoverElement extends AnchoredPopoverElement {
   // Pre-baked rules. Each instance gets:
   //   - data-pi/data-ti/data-pb/data-tb attributes set by JS,
   //   - inline `position-anchor: --tp-popover-N`,
@@ -184,22 +183,6 @@ export class PopoverElement extends LitElement {
   @property({ reflect: true })
   mode: "auto" | "manual" = "auto";
 
-  /** CSS query selector resolved against `document`. */
-  @property({ reflect: true })
-  target: string | null = null;
-
-  /**
-   * The anchor element itself, for code: wins over `target`. An element in another tree than the
-   * popover's works too (e.g. a light-DOM element for a popover in a shadow root), where a
-   * `target` selector, looked up in the popover's own tree, cannot reach it.
-   */
-  @property({ attribute: false })
-  anchor: HTMLElement | null = null;
-
-  /** Placement spec — see class docs. */
-  @property({ reflect: true })
-  position: string | null = null;
-
   /**
    * How the resolved target opens the popover: `click` toggles it; `hover` shows it while the target or the
    * popover is hovered or focused, and on touch screens a tap toggles it; `manual` leaves it to code.
@@ -214,13 +197,6 @@ export class PopoverElement extends LitElement {
    */
   @property({ type: Boolean, reflect: true, attribute: "focus-on-open" })
   focusOnOpen = false;
-
-  /**
-   * Whether the popover is shown. Setting it shows or hides the popover; a trigger, a light dismiss
-   * or a call to `showPopover()` / `hidePopover()` sets it in turn, so it always tells the state.
-   */
-  @property({ type: Boolean, reflect: true })
-  open = false;
 
   /** Per-instance anchor id (without the leading `--`). */
   readonly #anchorId = uniqueId("tp-popover");
@@ -252,69 +228,33 @@ export class PopoverElement extends LitElement {
   /** Opens and closes the popover from the current anchor. */
   #trigger: PopoverTrigger | null = null;
 
-  protected override createRenderRoot(): HTMLElement {
-    return this;
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener("toggle", this.#onToggle);
-    this.addEventListener("toggle", this.#followToggle);
-    this.#syncMode();
     this.#syncAnchor();
-    this.#syncPosition();
     this.#syncTrigger();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener("toggle", this.#onToggle);
-    this.removeEventListener("toggle", this.#followToggle);
     this.#clearTrigger();
     this.#releaseAnchor();
   }
 
   protected override updated(changed: Map<string, unknown>): void {
-    if (changed.has("mode")) this.#syncMode();
+    if (changed.has("mode")) this.syncMode();
     if (changed.has("target") || changed.has("anchor")) {
       this.#syncAnchor();
       this.#syncTrigger();
     }
-    if (changed.has("position")) this.#syncPosition();
     if (changed.has("trigger")) this.#syncTrigger();
-    if (changed.has("open")) this.#syncOpen();
+    super.updated(changed);
   }
 
-  protected override render(): TemplateResult {
-    return html``;
+  protected override get popoverMode(): "auto" | "manual" {
+    return this.mode === "manual" ? "manual" : "auto";
   }
-
-  // -- Mode / popover attr --------------------------------------------------
-
-  #syncMode(): void {
-    const value = this.mode === "manual" ? "manual" : "auto";
-    if (this.getAttribute("popover") !== value) {
-      this.setAttribute("popover", value);
-    }
-  }
-
-  // -- Open ------------------------------------------------------------------
-
-  /** Brings the native popover in line with `open`. */
-  #syncOpen(): void {
-    if (!this.isConnected || this.open === this.matches(":popover-open")) return;
-
-    try {
-      this.togglePopover(this.open);
-    } catch {
-      /* not a popover yet / unsupported */
-    }
-  }
-
-  /** The native popover opened or closed: `open` follows it. */
-  #followToggle = (event: Event): void => {
-    this.open = (event as ToggleEvent).newState === "open";
-  };
 
   // -- Focus on open -------------------------------------------------------
 
@@ -346,35 +286,8 @@ export class PopoverElement extends LitElement {
 
   // -- Anchor resolution ----------------------------------------------------
 
-  #resolveTarget(): HTMLElement | null {
-    if (this.anchor) return this.anchor;
-
-    const selector = this.target;
-    if (selector) {
-      try {
-        const root = this.getRootNode() as Document | ShadowRoot;
-        const el = root.querySelector(selector);
-
-        if (el instanceof HTMLElement) return el;
-        console.warn(`<tp-popover>: target "${selector}" did not resolve to an HTMLElement; using parentElement.`);
-      } catch {
-        console.warn(`<tp-popover>: invalid target selector "${selector}"; using parentElement.`);
-      }
-    }
-    const parent = this.parentElement;
-    if (parent instanceof HTMLElement) return parent;
-    // No parent element — likely placed directly inside a ShadowRoot.
-    // Climb out to the shadow host so the popover anchors to the component
-    // that contains it (e.g. a Lit element using shadow DOM).
-    const root = this.getRootNode();
-    if (root instanceof ShadowRoot && root.host instanceof HTMLElement) {
-      return root.host;
-    }
-    return null;
-  }
-
   #syncAnchor(): void {
-    const next = this.#resolveTarget();
+    const next = this.resolveAnchor();
     if (next === this.#anchorEl) {
       // Re-apply in case the target lost its anchor-name in between.
       if (next) this.#applyAnchorTo(next);
@@ -410,21 +323,6 @@ export class PopoverElement extends LitElement {
     this.#anchorEl = null;
     this.#anchorNameSet = false;
     this.style.removeProperty("position-anchor");
-  }
-
-  // -- Position parsing -----------------------------------------------------
-
-  #syncPosition(): void {
-    let parsed = parsePosition(this.position);
-    if (this.position && !parsed) {
-      console.warn(`<tp-popover>: invalid position "${this.position}"; using default.`);
-    }
-    parsed ??= DEFAULT_POSITION;
-
-    this.dataset["pi"] = parsed.popInline;
-    this.dataset["ti"] = parsed.targetInline;
-    this.dataset["pb"] = parsed.popBlock;
-    this.dataset["tb"] = parsed.targetBlock;
   }
 
   // -- Trigger handling -----------------------------------------------------

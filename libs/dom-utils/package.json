@@ -1,7 +1,7 @@
 {
   "name": "@telperion/dom-utils",
   "version": "0.0.0",
-  "description": "DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, whether the connection is metered, Web Locks held while subscribed, with a fake for tests, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, the resolved values of CSS custom properties as they change (for canvas colours), saving a Blob as a download, sharing a file through the share sheet or else downloading it, wrapping text at the largest font size that fits a box (for a canvas, SVG or PDF), rendering a canvas to an image file with its web fonts and the letters of its language, loading a script once on demand, and expiring cookies across parent domains",
+  "description": "DOM utility functions for web development: async iterators over events, a context menu event that also comes from a long press on iOS, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, whether the connection is metered, Web Locks held while subscribed, with a fake for tests, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, the resolved values of CSS custom properties as they change (for canvas colours), saving a Blob as a download, sharing a file through the share sheet or else downloading it, wrapping text at the largest font size that fits a box (for a canvas, SVG or PDF), rendering a canvas to an image file with its web fonts and the letters of its language, loading a script once on demand, and expiring cookies across parent domains",
   "keywords": [
     "dom",
     "utilities",
@@ -104,6 +104,7 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "sideEffects": [
+    "**/event/*-events.ts",
     "**/event/*-events.js",
     "**/event/*-events.cjs"
   ],
@@ -132,6 +133,7 @@
     "element/anchor-position/anchor-position",
     "element/document-order",
     "element/dom-clone",
+    "element/element-language",
     "element/element-size",
     "element/focusable",
     "element/get-parents",
@@ -140,9 +142,12 @@
     "cookie/expire-cookies",
     "event/",
     "event/close-request-events",
+    "event/context-menu-events",
     "event/define-event",
     "event/event-iterator",
+    "event/link-clicks",
     "event/logical-axes",
+    "event/page-hidden",
     "event/pointer-drag-events",
     "event/presses-outside",
     "event/scroll-events",
@@ -190,6 +195,8 @@
     "style/",
     "style/adopt-document-styles",
     "style/adopt-styles",
-    "style/css-values"
+    "style/color-scheme",
+    "style/css-values",
+    "style/media-matches"
   ]
 }

@@ -39,6 +39,13 @@ import { ApiSession } from './api-session';
  * while they are created (e.g. a config service that loads `@/config` in its constructor): an `@` request goes
  * out without them, and an `@@` request sent while the `auth` service is still being created waits until it is.
  *
+ * An app inside another one, such as a micro frontend, gives the `fetch` it got from there instead of `auth`: `@@` requests
+ * then go out with the session of the app around it, and the access token stays there.
+ *
+ * ```ts
+ * provideApi({ services: context.api, fetch: context.fetch })
+ * ```
+ *
  * `provideApi()` also provides {@link ApiServices} and {@link ApiSession} for other transports, e.g.
  * `withApiServices()` of `@telperion/ng-pack/sse-client`.
  *

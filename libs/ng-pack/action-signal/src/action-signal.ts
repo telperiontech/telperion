@@ -1,16 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injector } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { action, type ActionState, isActionFailure } from '@telperion/action';
+import { action, type ActionState, isActionFailure } from '@telperion/app-kit/action';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
-import { constructFetcher, describeHttpError, type FetcherError, HTTP_ERROR_MESSAGES, mergeHttpErrorMessages } from '@telperion/ng-pack/utils';
+import { constructFetcher, errorDescriber, type FetcherError } from '@telperion/ng-pack/utils';
 import { catchError, defer, forkJoin, from, type Observable, of } from 'rxjs';
 
 import type { ActionContext, ActionSignal, ActionSignalOptions, RejectTryCatchResult } from './action-signal.types';
 
 /**
  * Creates a mutation (POST, PATCH, DELETE, …) exposed as signals: the counterpart of `fetcherSignal`
- * for requests (and other work) a user triggers. It is an `action` of `@telperion/action`, bound to Angular.
+ * for requests (and other work) a user triggers. It is an `action` of `@telperion/app-kit/action`, bound to Angular.
  *
  * Runs come from `run(input)` (and the `runs` option), go through the `strategy` (`exhaust` by default,
  * so a double click sends one request) and end in `result`, `error` and the signal's value. After a
@@ -72,9 +72,8 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
   options: ActionSignalOptions<Input, Result, E> & RejectTryCatchResult<Result>,
   injector: Injector = inject(Injector),
 ): ActionSignal<Input, Result> {
-  const { request, strategy, reloads = [], runs, messages, codes, offline, fallback } = options;
-  // The app's defaults (provideHttpErrorMessages) under the action's own messages; none in an injector without root
-  const messageOptions = mergeHttpErrorMessages(injector.get(HTTP_ERROR_MESSAGES, {}), { codes, statuses: messages, offline, fallback });
+  const { request, strategy, reloads = [], runs, errors, fallback } = options;
+  const describe = errorDescriber({ errors, fallback }, injector);
   const core = action<Input, Result>(
     // Whatever it throws, e.g. a context read without a provider, fails that run
     (input, { signal }) => from(request(input, actionContext<E>(injector, signal))),
@@ -93,7 +92,8 @@ export function actionSignal<Input = void, Result = unknown, E = FetcherError>(
     pending: computed(() => state().pending),
     inputs: computed(() => state().inputs),
     error: computed(() => state().error ?? null),
-    message: computed(() => (hasFailed(state()) ? describeHttpError(state().error, messageOptions) : null)),
+    message: computed(() => (hasFailed(state()) ? describe(state().error) : null)),
+    describe,
     result: computed(() => state().result),
     started: core.started,
     succeeded: core.succeeded,

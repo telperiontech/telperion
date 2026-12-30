@@ -1,4 +1,4 @@
-import { config, startWith, Subject, switchMap } from 'rxjs';
+import { config, NEVER, startWith, Subject, switchMap } from 'rxjs';
 
 import type { MfeBootstrap, MfeRemoteModule, MfeUnmount } from './contract';
 import { type MfeState, mountMfe } from './mount-mfe';
@@ -10,8 +10,8 @@ const flush = () => new Promise<void>(resolve => setTimeout(resolve));
 function fakeRemote() {
   const module = Promise.withResolvers<MfeRemoteModule<string>>();
   const app = Promise.withResolvers<MfeUnmount>();
-  const unmount = vi.fn<Parameters<MfeUnmount>, ReturnType<MfeUnmount>>();
-  const bootstrap = vi.fn<Parameters<MfeBootstrap<string>>, ReturnType<MfeBootstrap<string>>>(() => app.promise);
+  const unmount = vi.fn<MfeUnmount>();
+  const bootstrap = vi.fn<MfeBootstrap<string>>(() => app.promise);
 
   return {
     unmount,
@@ -27,7 +27,8 @@ function fakeRemote() {
 describe('mountMfe', () => {
   let host: HTMLElement;
   let states: MfeState[];
-  const mount = ({ load }: Pick<ReturnType<typeof fakeRemote>, 'load'>) => mountMfe({ load, host, basePath: '/calendar', context: 'services' });
+  const shell = { basePath: '/calendar', navigation: { url$: NEVER, navigate: async () => true }, setTitle: () => undefined };
+  const mount = ({ load }: Pick<ReturnType<typeof fakeRemote>, 'load'>) => mountMfe({ ...shell, load, host, contexts: { 1: () => 'services' } });
   const statuses = () => states.map(({ status }) => status);
   const collect = (state: MfeState) => void states.push(state);
 
@@ -62,10 +63,11 @@ describe('mountMfe', () => {
     await remote.started();
     expect(statuses()).toEqual(['loading', 'ready']);
 
-    const box = host.lastElementChild;
+    const [box, props] = remote.bootstrap.mock.lastCall!;
 
-    expect(remote.bootstrap.mock.calls).toEqual([[box, { basePath: '/calendar', context: 'services' }]]);
-    expect((box as HTMLElement).style.display).toBe('contents');
+    expect(box.parentElement).toBe(host);
+    expect(box.style.display).toBe('contents');
+    expect(props).toMatchObject({ basePath: '/calendar', context: 'services' });
     subscription.unsubscribe();
   });
 
@@ -89,7 +91,7 @@ describe('mountMfe', () => {
 
   it('takes modules and apps that are there right away', async () => {
     const unmount = vi.fn();
-    const subscription = mountMfe({ load: () => ({ bootstrap: () => unmount }), host, basePath: '/', context: null }).subscribe(collect);
+    const subscription = mountMfe({ ...shell, load: () => ({ bootstrap: () => unmount }), host, contexts: { 1: () => null } }).subscribe(collect);
 
     await flush();
     expect(statuses()).toEqual(['loading', 'ready']);

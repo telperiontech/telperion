@@ -47,7 +47,8 @@ function exportsOf(program: ts.Program, workspaceRoot: string, file: string): Ex
 	// A file without imports or exports (an empty barrel) is a script, not a module, and exports nothing
 	const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
 
-	return (moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : [])
+	// `ɵ` marks an export for the other packages of a library only, as in Angular
+	return (moduleSymbol ? checker.getExportsOfModule(moduleSymbol).filter(({ name }) => !name.startsWith('ɵ')) : [])
 		.map((symbol) => {
 			const resolved = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 

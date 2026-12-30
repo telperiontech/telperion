@@ -92,6 +92,33 @@ function fits(axis: Axis, borderStart: number): boolean {
   return borderStart - axis.marginStart >= 0 && borderStart + axis.size + axis.marginEnd <= axis.viewport;
 }
 
+/** Options of {@link placeAnchored} */
+export interface PlaceAnchoredOptions {
+  /**
+   * Keep the element inside the viewport: each axis flips on its own, and where neither side has room
+   * for it, it goes to the side with more room and moves in from the edge, over the anchor if need be.
+   */
+  shift?: boolean;
+}
+
+/** The free space beside the anchor on an axis, on the side a placement puts the element */
+function room(axis: Axis, { floating }: AnchorAxisPlacement): number {
+  return { start: axis.viewport - axis.anchorStart, center: 0, end: axis.anchorStart + axis.anchorSize }[floating];
+}
+
+/** One axis with `shift`: as given if it fits, else flipped if that fits, else the side with more room */
+function roomiest(axis: Axis, placement: AnchorAxisPlacement): AnchorAxisPlacement {
+  const flipped = flip(placement);
+  const fitting = [placement, flipped].find(tried => fits(axis, start(axis, tried)));
+
+  return fitting ?? (room(axis, flipped) > room(axis, placement) ? flipped : placement);
+}
+
+/** Moves a border box in from the edges of the viewport; one larger than the viewport starts at its start */
+function inside(axis: Axis, borderStart: number): number {
+  return Math.max(axis.marginStart, Math.min(borderStart, axis.viewport - axis.marginEnd - axis.size));
+}
+
 /**
  * Places a floating element next to its anchor, the way CSS anchor positioning with
  * `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` does: the placement as
@@ -104,24 +131,28 @@ function fits(axis: Axis, borderStart: number): boolean {
  *
  * @param layout The measured anchor, floating element and viewport
  * @param placement The wanted placement
+ * @param options Whether to keep it inside the viewport where no side has room
  * @returns The `left` / `top` values for `position: fixed` and the placement used
  */
-export function placeAnchored(layout: AnchorLayout, placement: AnchorPlacement): AnchoredPosition {
+export function placeAnchored(layout: AnchorLayout, placement: AnchorPlacement, { shift = false }: PlaceAnchoredOptions = {}): AnchoredPosition {
   const { anchor, floating, margin, viewport, rtl = false } = layout;
   const inline: Axis = rtl
     ? { anchorStart: viewport.width - anchor.left - anchor.width, anchorSize: anchor.width, size: floating.width, marginStart: margin.right, marginEnd: margin.left, viewport: viewport.width }
     : { anchorStart: anchor.left, anchorSize: anchor.width, size: floating.width, marginStart: margin.left, marginEnd: margin.right, viewport: viewport.width };
   const block: Axis = { anchorStart: anchor.top, anchorSize: anchor.height, size: floating.height, marginStart: margin.top, marginEnd: margin.bottom, viewport: viewport.height };
-  const tries: AnchorPlacement[] = [
-    placement,
-    { inline: placement.inline, block: flip(placement.block) },
-    { inline: flip(placement.inline), block: placement.block },
-    { inline: flip(placement.inline), block: flip(placement.block) },
-  ];
+  const tries: AnchorPlacement[] = shift
+    ? [{ inline: roomiest(inline, placement.inline), block: roomiest(block, placement.block) }]
+    : [
+      placement,
+      { inline: placement.inline, block: flip(placement.block) },
+      { inline: flip(placement.inline), block: placement.block },
+      { inline: flip(placement.inline), block: flip(placement.block) },
+    ];
   const fitting = tries.find(tried => fits(inline, start(inline, tried.inline)) && fits(block, start(block, tried.block)));
-  const used = fitting ?? placement;
-  const inlineStart = start(inline, used.inline);
+  const used = fitting ?? tries[0] ?? placement;
+  const kept = shift ? inside : (_axis: Axis, borderStart: number) => borderStart;
+  const inlineStart = kept(inline, start(inline, used.inline));
   const left = rtl ? viewport.width - inlineStart - floating.width : inlineStart;
 
-  return { x: left - margin.left, y: start(block, used.block) - margin.top, placement: used };
+  return { x: left - margin.left, y: kept(block, start(block, used.block)) - margin.top, placement: used };
 }

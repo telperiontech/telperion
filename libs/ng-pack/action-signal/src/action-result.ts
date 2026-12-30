@@ -1,1 +1,1 @@
-export { isActionFailure, isActionSuccess } from '@telperion/action';
+export { isActionFailure, isActionSuccess } from '@telperion/app-kit/action';

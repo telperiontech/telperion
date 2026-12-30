@@ -68,6 +68,9 @@ Use the **explicit `/iife/...` path** so the CDN serves the standalone bundle (s
 <!-- Or just the popover module (TelperionElements.Popover) -->
 <script src="https://unpkg.com/@telperion/elements/iife/popover/index.js"></script>
 
+<!-- Or just the menu module (TelperionElements.Menu) -->
+<script src="https://unpkg.com/@telperion/elements/iife/menu/index.js"></script>
+
 <!-- Or just the select module (TelperionElements.Select) -->
 <script src="https://unpkg.com/@telperion/elements/iife/select/index.js"></script>
 
@@ -270,6 +273,45 @@ import "@telperion/elements/popover";
 ```
 
 [Popover Documentation →](./src/popover/README.md)
+
+---
+
+### Menu
+
+A list of choices that opens from a button, from a right click, or from both, with the behaviour of a menu and no look of its own.
+
+**Includes:**
+- `<tp-menu>` &mdash; the menu; one inside another is a submenu
+- `<tp-menu-context-data>` &mdash; shows a `data-*` value of the row a shared menu was opened for
+
+**Features:**
+- Links, `<button>`s and `<tp-button>`s are its items; any other element is one with `role="menuitem"`
+- Arrow keys, Home / End, type-ahead, Enter, Space, Escape and Tab, right-to-left text included
+- `context` opens it by right click, the menu key, or a long press (also on iOS); one menu can serve every row of a list
+- Focus goes to the items and back to the button, also when an item opens a dialog
+- Checkbox items and `data-keep-open` keep it open
+- Stays inside the screen, and scrolls when it is too long
+
+#### JS/TS
+```ts
+import "@telperion/elements/menu";
+```
+
+#### HTML
+```html
+<button id="more">More</button>
+<tp-menu target="#more">
+  <a href="/settings">Settings</a>
+  <button>Rename…</button>
+</tp-menu>
+
+<!-- One menu for every row, by right click and from the row's button -->
+<tp-menu context=".row" target=".row .more">
+  <button>Delete <tp-menu-context-data name="title"></tp-menu-context-data>…</button>
+</tp-menu>
+```
+
+[Menu Documentation →](./src/menu/README.md)
 
 ---
 

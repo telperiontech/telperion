@@ -33,7 +33,7 @@ export class AnchorFallbackController implements ReactiveController {
   static readonly #BLOCK_SIDE: Record<BlockPos, AnchorSide> = { top: "start", middle: "center", bottom: "end" };
 
   /** The placement the popover's data attributes describe */
-  static #placementOf({ dataset }: HTMLElement): AnchorPlacement {
+  static placementOf({ dataset }: Pick<HTMLElement, "dataset">): AnchorPlacement {
     return {
       inline: { floating: (dataset["pi"] ?? "center") as InlinePos, anchor: (dataset["ti"] ?? "center") as InlinePos },
       block: {
@@ -91,7 +91,7 @@ export class AnchorFallbackController implements ReactiveController {
     if (!this.#connection || !anchor) return;
 
     const following = (this.#following = linkedAbortController(this.#connection.signal));
-    const placement = AnchorFallbackController.#placementOf(this.#host);
+    const placement = AnchorFallbackController.placementOf(this.#host);
 
     for await (const { x, y } of anchorPosition(this.#host, anchor, placement, { signal: following.signal })) {
       this.#host.style.setProperty("--tp-popover-fallback-x", `${x}px`);

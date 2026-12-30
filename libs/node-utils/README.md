@@ -37,18 +37,20 @@ Utility functions for Node.js development
 | `@telperion/node-utils/terminal` | `terminalSymbols`, `supportsUnicode`, `UNICODE_SYMBOLS`, `ASCII_SYMBOLS`, types `TerminalSymbols`, `TerminalEnvironment` | |
 | `@telperion/node-utils/stdio` | `flushStdio` | |
 | `@telperion/node-utils/sitemap` | `writeSitemap`, `sitemapXml`, `robotsTxt`, `prerenderedRoutes`, `matchesRoute` | |
+| `@telperion/node-utils/mail` | `MailSender`, `Smtp`, types `Mail`, `MailAddress`, `MailAttachment`, `MailSettings`, `MailOutcome` | `nodemailer` 6 or later (optional peer dependency) |
 | `@telperion/node-utils/markdown` | `renderMarkdown`, `renderMarkdownFiles`, `markdownModule`, `writeMarkdownModule`, types `RenderedMarkdown`, `RenderMarkdownOptions`, `MarkdownModuleOptions`, `WriteMarkdownModuleOptions`, `WrittenMarkdownModule` | `marked` 16 or later (optional peer dependency) |
 | `@telperion/node-utils/pg` | `PgNotifications`, `PgAdvisoryLocks`, `PgErrors`, `PgPredicates`, `PgSql`, `PgOutboxWatermark`, `PgRelay`, `pgRows`, `pgIdentifier`, types `PgStatement`, `PgErrorFields`, `PgQueryable`, `PgName` | `pg` 8 and `rxjs` 7 (optional peer dependencies) |
 | `@telperion/node-utils/redis` | `RedisPubSub`, `RedisLeaseHash`, `RedisScript`, types `LeaseEntry`, `RedisLeaseHashOptions`, `RedisScriptClient` | `ioredis` 5, and `rxjs` 7 for `RedisPubSub` (optional peer dependencies) |
+| `@telperion/node-utils/testing/browser` | `ChromeSession`, `PageProblems`, type `PageProblem` | `puppeteer-core` 26 and `rxjs` 7 (optional peer dependencies), an installed Chrome |
 | `@telperion/node-utils/testing/http` | `HttpSession`, `EventStream` | `rxjs` 7 and `@telperion/sse` 1 for `EventStream` (optional peer dependencies) |
 | `@telperion/node-utils/testing/webhooks` | `WebhookReceiver`, `ReceivedWebhook` | `rxjs` 7 (optional peer dependency) |
 | `@telperion/node-utils/testing/oidc` | `TestOidcProvider`, types `TestOidcAccount`, `TestOidcProviderOptions` | `jose` 6 (optional peer dependency) |
-| `@telperion/node-utils/testing/pg` | `TestDatabase`, `freePort` | `@electric-sql/pglite` 0.6 and `@electric-sql/pglite-socket` 0.3, or `pg` 8 for an external server (optional peer dependencies, loaded on first use) |
+| `@telperion/node-utils/testing/pg` | `TestDatabase`, `freePort`, `PgOverlaps` | `@electric-sql/pglite` 0.6 and `@electric-sql/pglite-socket` 0.3, or `pg` 8 for an external server (optional peer dependencies, loaded on first use) |
 | `@telperion/node-utils/testing/mail` | `MemoryMailTransport` | works with `nodemailer` 6 or later, without importing it |
 | `@telperion/node-utils/testing/static-site` | `StaticSite` | |
 | `@telperion/node-utils/testing/typeorm` | `MemoryRepository`, `MemoryDataSource` | `typeorm` 0.3 or 1.x (optional peer dependency) |
 
-The root entry point does not include `child-process`, `dev-containers`, `signals`, `watch`, `terminal`, `stdio`, `license`, `event-loop`, `net`, `oidc`, `markdown`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
+The root entry point does not include `child-process`, `dev-containers`, `signals`, `watch`, `terminal`, `stdio`, `license`, `event-loop`, `net`, `oidc`, `mail`, `markdown`, `pg`, `redis` and `testing/*`, so projects without their peer dependencies are not affected.
 
 ## File System
 
@@ -1083,6 +1085,7 @@ notifications.listen('orders').pipe(
 - The connection is opened by the first subscriber and closed after the last one leaves. Each channel is `LISTEN`ed while it has subscribers and `UNLISTEN`ed after; subscribers of a channel share one `LISTEN`
 - Late subscribers get the channel's last value again
 - A connection error, or the connection ending (`PgNotifications.ConnectionEndedError`), errors every stream; the next subscriber opens a new connection. A failed `LISTEN` errors only its channel
+- `LISTEN` and `UNLISTEN` run one after another on the connection, never side by side, which `pg` 9 refuses
 - Channel names are quoted, so they are case-sensitive and may contain any character. Postgres truncates them to 63 bytes: use shorter names
 
 **Reading without gaps**: read the current state when `null` arrives. Everything committed before it is in the database, and everything committed after it will be notified. Postgres delivers notifications only after commit and may fold identical ones together, so treat a notification as "something changed, read on", not as the change itself.
@@ -1246,6 +1249,37 @@ INSERT INTO relay_cursor (consumer, seq) SELECT 'mailer', COALESCE(max(seq), 0) 
 
 In a NestJS service, `PgRelayModule` of [`@telperion/nest-pack/relay`](https://github.com/telperiontech/telperion/tree/main/libs/nest-pack#relay) runs it from bootstrap to shutdown.
 
+## Mail
+
+### Mail Sender
+Sends mail over SMTP with [nodemailer](https://nodemailer.com). An app that may run without a mail server calls it all the same: with mail off, every mail is `'skipped'`. Requires `nodemailer` (6 or later) in your project.
+
+```typescript
+import { MailSender, Smtp } from '@telperion/node-utils/mail';
+
+const mail = new MailSender(Smtp.from(process.env));
+
+await mail.verify(); // at startup: rejects when the server cannot be used
+await mail.send({ to: 'ada@example.com', subject: 'Welcome', text: 'Hello Ada' }); // 'sent' or 'skipped'
+```
+
+- `send(mail)` tells three ends apart: `'sent'` once the server took the mail, `'skipped'` when mail is off, and nodemailer's error when the server refuses it or cannot be reached. Nothing is logged and nothing is retried
+- `verify()` connects and signs in without sending a mail; with mail off it does nothing
+- `enabled`: whether mails reach a server
+- `new MailSender({ transport, from })` takes anything nodemailer's `createTransport` takes, `new MailSender(null)` turns mail off. In tests, `transport` is a [`MemoryMailTransport`](#memory-mail-transport)
+
+`Smtp.from(env)` reads the server, and is `null` (mail is off) without `SMTP_URL` and `SMTP_HOST`:
+
+| Variable | Meaning |
+| --- | --- |
+| `SMTP_URL` | `smtp://user:password@smtp.example.com:587`, or `smtps://…` for TLS from the start. Used instead of the parts below |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | The server in parts. The port is 465 with `SMTP_SECURE=true`, else 587, when unset |
+| `SMTP_SECURE` | TLS from the start instead of STARTTLS; `true` for port 465 when unset |
+| `SMTP_REQUIRE_TLS` | Refuse to send without TLS. When unset, `true` as soon as there is a user, whose password would travel readable; a local mail catcher without a user needs nothing |
+| `MAIL_FROM` | The sender of every mail that does not name one, e.g. `Acme <no-reply@example.com>`. Required when mail is on |
+
+It throws an `EnvValidationError` that names variables, never values. Spread `Smtp.envFields` into the `fields` of `defineEnv` to find mistakes at startup along with the others. A server that hangs is given up after 10 seconds without a connection and 30 seconds without an answer; nodemailer alone waits for minutes.
+
 ## Redis
 
 ### Redis Pub/Sub
@@ -1338,7 +1372,40 @@ expect(http.hasCookie(app, 'session')).toBe(true);
 - `postJson(url, body, headers?)`: POSTs `body` as JSON
 - `cookie(url, name)` and `hasCookie(url, name)`: the cookies stored for the URL's host
 
+For the JSON of an answer, or an error that holds what the server said, wrap the call in `jsonOf` of `@telperion/js-utils/fetch`: `await jsonOf<Item>(http.request(url), { status: 201 })`.
+
 Cookies are kept per host, port included (browsers share them across ports). `Path`, `Domain`, `Secure`, `HttpOnly` and `SameSite` are ignored. A cookie is removed when a response sets it empty, with `Max-Age` 0 or less, or with an `Expires` in the past (`Max-Age` wins over `Expires`).
+
+### Chrome Session
+A headless Chrome with one page, for end-to-end tests: it records what goes wrong in the page, knows when the page has settled, keeps the files it saves, and leaves a screenshot of a test that failed. Requires `puppeteer-core` (26) and `rxjs` (7), and an installed Chrome.
+
+```typescript
+import { ChromeSession } from '@telperion/node-utils/testing/browser';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+describe('the board', () => {
+  const chrome = ChromeSession.use({
+    hooks: { beforeAll, afterAll, beforeEach },
+    output: 'e2e/output', // screenshots of failed tests; add it to .gitignore
+    ignore: ({ status }) => status === 401, // expected in this product
+  });
+
+  it('opens', async () => {
+    await chrome().goto(`${origin}/board`); // waits until the page has settled
+
+    expect(chrome().problems).toEqual([]);
+  });
+});
+```
+
+- `ChromeSession.use(options)`: a Chrome for the tests of the calling `describe`. `hooks` are Vitest's own functions, so the library imports no test framework. `args` adds command-line switches (e.g. `--accept-lang=en`), `chromePath` names the Chrome to start (by default `CHROME_PATH`, else the installed one)
+- `problems`: uncaught errors, console errors, failed requests and answers of 400 or more, a line each. `ignore` gets each one as `{ kind, message, url?, status? }` and leaves out what the product expects. Requests the page cut off itself and a missing `favicon.ico` never count
+- `goto(url)`, `reload()` and `settled(limit?)` wait until no request has waited for its answer for half a second. An open stream (server-sent events) has its answer and does not count, unlike in Puppeteer's `networkidle0`, which never comes on such a page. When the time is up, the error lists the requests still waiting
+- `downloaded(ending, limit?)`: the path of a file the page saved, once it is whole
+- `page` and `browser`: Puppeteer's own, to drive the page with
+- `ChromeSession.launch(options?)`, `report(test, folder)` and `close()`: the same by hand, for other test frameworks
+
+`PageProblems` records the problems of pages and workers you open yourself: `new PageProblems({ ignore }).watch(page)`, then read `list`.
 
 ### Event Stream
 Reads a `text/event-stream` response as its events arrive, for end-to-end tests of live APIs. Unlike `EventSource`, it sends any headers (e.g. `Authorization`) and does not reconnect (for a client that does, see [`@telperion/sse`](https://github.com/telperiontech/telperion/tree/main/libs/sse)). Requires `rxjs` (7) and `@telperion/sse` (1), whose parser it uses.
@@ -1455,6 +1522,21 @@ const api = spawn('node', ['dist/main.js'], { env: { ...process.env, PORT: Strin
 
 The port is free when it is found, not reserved. A server that can listen on port `0` needs no free port.
 
+### Postgres Overlaps
+Finds queries sent on a Postgres connection that is still running another one, e.g. a `Promise.all` inside a transaction. `pg` 8 puts them into a queue, so nothing runs faster and the mistake goes unseen; `pg` 9 refuses them. `pg` itself warns once per process, without the place.
+
+```typescript
+import { Client } from 'pg';
+import { PgOverlaps } from '@telperion/node-utils/testing/pg';
+
+const overlaps = PgOverlaps.watch(Client);
+
+afterEach(() => overlaps.expectNone());
+afterAll(() => overlaps.stop());
+```
+
+`expectNone()` throws with each statement and the first place in your own code that sent it, and starts over. The guard watches every connection of the class, also those of a pool or an ORM such as TypeORM, and changes nothing about what a query does. It counts queries that answer with a promise, not those with a callback, streams or cursors.
+
 ### Static Site
 A built static site (e.g. the `browser` folder of a prerendered Angular app) served on a free port of `127.0.0.1`, for end-to-end tests of the build itself. It answers the way nginx does with `try_files $uri $uri/index.html =404` and `error_page 404 /404/index.html`: a path is its file, else its prerendered `index.html`, else the 404 page with status 404.
 
@@ -1514,6 +1596,7 @@ expect(mails.sent.at(-1)).toMatchObject({ to: 'carol@example.com', subject: 'Inv
 
 - `sent` holds every mail in order, as the options given to `sendMail` (the transporter's defaults merged in)
 - `sendMail` resolves with the mail's `envelope` and `messageId`, like an SMTP transport
+- With [`MailSender`](#mail-sender): `new MailSender({ transport: mails, from: 'app@example.com' })`
 - It does not import `nodemailer`. `sent` is typed with the common fields (`from`, `to`, `cc`, `bcc`, `subject`, `text`, `html`); use `new MemoryMailTransport<SendMailOptions>()` for all of them
 
 ### TypeORM Memory Repository
@@ -1541,7 +1624,7 @@ expect(users.rows).toHaveLength(2);
 
 Options: `primaryKey` (default `'id'`), `generateId` (default `randomUUID`), `name`, `createDateColumn`, `updateDateColumn` (no date columns are set unless configured).
 
-Methods: `create`, `save` (one entity or an array), `find`, `findBy`, `findOne`, `findOneBy`, `findOneOrFail`, `findOneByOrFail` (throw TypeORM's `EntityNotFoundError`), `findAndCount`, `count`, `countBy`, `exists`, `existsBy`, `update`, `delete` (criteria may be `where` conditions or primary key values), `remove`, `clear`.
+Methods: `create`, `save`, `insert`, `upsert` (one entity or an array), `find`, `findBy`, `findOne`, `findOneBy`, `findOneOrFail`, `findOneByOrFail` (throw TypeORM's `EntityNotFoundError`), `findAndCount`, `count`, `countBy`, `exists`, `existsBy`, `update`, `delete` (criteria may be `where` conditions or primary key values), `remove`, `clear`.
 
 Queries:
 - `where` as an object, or an array of objects (OR)
@@ -1552,7 +1635,12 @@ Queries:
 
 Anything else throws `MemoryRepository.UnsupportedQueryError` with a clear message: `Raw()`, array and JSON operators, relations in `where` or `order`, and `null`/`undefined` as a condition value (use `IsNull()`, as TypeORM 1.x requires by default). `update` and `delete` reject empty criteria, like TypeORM.
 
-Rows are the entity objects themselves: `save` stores and fills in the object it receives (as TypeORM does), and finds return the stored objects.
+Writing:
+- `insert` refuses a primary key that exists already with TypeORM's `QueryFailedError` and the SQLSTATE `23505`, and then adds nothing
+- `upsert(entities, conflictPaths)` updates the row whose `conflictPaths` equal the entity's, else adds the entity. An update sets the properties the entity has a value for and the update date. Two entities for one row are refused, as Postgres does (`21000`)
+- The primary key is the only constraint the repository knows. Test code that relies on a unique index (`orIgnore()`, a unique violation that becomes a 409) with a [Postgres database](#postgres-database)
+
+Rows are the entity objects themselves: `save` and `insert` store and fill in the object they receive (as TypeORM does), and finds return the stored objects.
 
 ### TypeORM Memory Data Source
 Just enough of a TypeORM `DataSource` for unit tests of code that uses transactions: a `MemoryRepository` per registered entity, with `getRepository`, `manager` and `transaction`.
@@ -1572,7 +1660,7 @@ expect(projects.rows).toEqual([]); // the failed transaction was rolled back
 
 - `register(entity, options?)` adds a `MemoryRepository` for the entity and returns it, for seeding and assertions
 - `repository(entity)` returns that `MemoryRepository`; `getRepository(entity)` returns it as TypeORM's `Repository`. Both throw TypeORM's `EntityMetadataNotFoundError` for entities that are not registered
-- `manager` is an `EntityManager` with `getRepository` and `transaction`; transaction work receives it
+- `manager` is an `EntityManager` with `getRepository`, `transaction`, `insert` and `upsert`; transaction work receives it
 - `transaction(work)` and `transaction(isolationLevel, work)`: when `work` throws or rejects, every registered repository gets back its rows from before the transaction, and the error is rethrown. Nested transactions roll back on their own
 - `asDataSource()` casts to the `DataSource` type the code under test injects
 

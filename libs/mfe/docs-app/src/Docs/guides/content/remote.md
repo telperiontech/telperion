@@ -9,10 +9,11 @@ import { createRoot } from 'react-dom/client';
 import type { ShellContext } from '@example/shell-context';
 import { App } from './app';
 
-export const bootstrap: MfeBootstrap<ShellContext> = (host, { basePath, context }) => {
+export const bootstrap: MfeBootstrap<ShellContext> = (host, { basePath, navigation, setTitle, context }) => {
   const root = createRoot(host);
 
-  root.render(<App basePath={basePath} shell={context} />);
+  setTitle('Calendar');
+  root.render(<App basePath={basePath} navigation={navigation} shell={context} />);
 
   return () => root.unmount();
 };
@@ -22,7 +23,10 @@ export const bootstrap: MfeBootstrap<ShellContext> = (host, { basePath, context 
 | --- | --- |
 | `host` | An empty element for this remote only |
 | `basePath` | The absolute path the remote is mounted under, e.g. `/calendar`. Its router stays below it |
-| `context` | What the shell offers its remotes: the session, API addresses, navigation |
+| `navigation` | The address bar: `url$`, and `navigate()` for every change. See [One address bar](./address) |
+| `setTitle` | Names the page |
+| `theme$`, `language$` | The theme and the language of the page around it. See [Styles, theme and language](./styles) |
+| `context` | What the shell offers its remotes: the session, API addresses |
 
 ## Without a framework
 
@@ -58,8 +62,8 @@ When the user leaves in the meantime, the shell calls the unmount function as so
 
 ## The context is a contract
 
-The type of `context` is yours. Keep it in a package that the shell and the remotes share, and keep it small: every remote built against it has to be able to live with the next version.
+The type of `context` is yours. Keep it in a package that the shell and the remotes share, and keep it small: every remote built against it has to be able to live with the next one. What it cannot live with is another [version](./versions).
 
-Remotes are not isolated from the page. `host` is a plain element without a shadow root, so global CSS and globals on `window` are shared with the shell and the other remotes.
+Remotes are not isolated from the page. `host` is a plain element without a shadow root, so global CSS and globals on `window` are shared with the shell and the other remotes. A remote with [stylesheets](./styles) of its own names them next to `bootstrap`.
 
 An Angular app needs no `bootstrap` written by hand; see the [Angular guide](./angular).

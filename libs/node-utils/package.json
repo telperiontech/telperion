@@ -36,6 +36,12 @@
     "mock",
     "mail",
     "nodemailer",
+    "smtp",
+    "send mail",
+    "puppeteer",
+    "headless chrome",
+    "browser test",
+    "network idle",
     "postgres",
     "pg",
     "listen",
@@ -178,7 +184,7 @@
   },
   "peerDependencies": {
     "pg": "^8.0.0",
-    "@telperion/sse": "^1.0.0",
+    "@telperion/sse": "^1.0.0 || ^2.0.0",
     "rxjs": "^7.0.0",
     "typeorm": "^0.3.0 || ^1.0.0",
     "ioredis": "^5.0.0",
@@ -187,6 +193,8 @@
     "@node-rs/argon2": "^2.0.0",
     "bcryptjs": "^3.0.0",
     "glob-watcher": "^6.0.0",
+    "nodemailer": ">=6.0.0",
+    "puppeteer-core": "^26.0.0",
     "@electric-sql/pglite": "^0.6.0",
     "@electric-sql/pglite-socket": "^0.3.0",
     "marked": "^16.0.0 || ^17.0.0 || ^18.0.0"
@@ -220,6 +228,12 @@
       "optional": true
     },
     "glob-watcher": {
+      "optional": true
+    },
+    "nodemailer": {
+      "optional": true
+    },
+    "puppeteer-core": {
       "optional": true
     },
     "@electric-sql/pglite": {
@@ -283,6 +297,10 @@
     "license/license-key",
     "license/license-watch",
     "license/license-vendor",
+    "mail/",
+    "mail/mail",
+    "mail/mail-sender",
+    "mail/smtp",
     "markdown/",
     "markdown/markdown-module",
     "markdown/render-markdown",
@@ -349,6 +367,9 @@
     "webhooks/webhook-verification-error",
     "watch/",
     "watch/watch-files",
+    "testing/browser/",
+    "testing/browser/chrome-session",
+    "testing/browser/page-problems",
     "testing/http/",
     "testing/http/event-stream",
     "testing/http/http-session",
@@ -358,6 +379,7 @@
     "testing/oidc/test-oidc-provider-options",
     "testing/pg/",
     "testing/pg/free-port",
+    "testing/pg/pg-overlaps",
     "testing/pg/test-database",
     "testing/mail/",
     "testing/mail/memory-mail-transport",

@@ -4,7 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import '@telperion/elements/button';
 import { actionSignal } from '@telperion/ng-pack/action-signal';
-import { filter, map, switchMap } from 'rxjs';
+import { navigateOn } from '@telperion/ng-pack/router';
+import { filter, map } from 'rxjs';
 
 import { ServerInfo } from './core/api';
 
@@ -18,11 +19,9 @@ import { ServerInfo } from './core/api';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  readonly #router = inject(Router);
-
   /** Whether a page behind the login is shown. */
   protected readonly loggedIn = toSignal(
-    this.#router.events.pipe(
+    inject(Router).events.pipe(
       filter(e => e instanceof NavigationEnd),
       map(e => !e.urlAfterRedirects.startsWith('/login')),
     ),
@@ -44,7 +43,6 @@ export class App {
     ].filter(page => page.shown),
   );
 
-  protected readonly logout = actionSignal({
-    request: (_: void, { http }) => http.post('/api/logout', null).pipe(switchMap(() => this.#router.navigate(['/login']))),
-  });
+  protected readonly logout = actionSignal({ request: (_: void, { http }) => http.post('/api/logout', null) });
+  protected readonly leaving = navigateOn(this.logout.succeeded.pipe(map(() => '/login')));
 }

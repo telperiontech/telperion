@@ -103,6 +103,13 @@ code {
 	outline-offset: 1px;
 }
 
+.lab-address {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 .lab-outlet {
 	min-height: 134px;
 	padding: 14px;

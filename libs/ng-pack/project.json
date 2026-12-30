@@ -72,6 +72,8 @@
               "./http/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/http",
               "./runtime-config/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/runtime-config",
               "./dialog/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/dialog",
+              "./draft/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/draft",
+              "./notices/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/notices",
               "./session/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/session",
               "./media/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/media",
               "./iframe-auto-size/README.md": "https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/iframe-auto-size",

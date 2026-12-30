@@ -32,6 +32,7 @@ Not yet confirmed:
 | --- | --- | --- | --- | --- |
 | @telperion/action | action.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/analytics | analytics.publish.yml | tag | v6 | telperiontech/telperion |
+| @telperion/app-kit | app-kit.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/dom-utils | dom-utils.publish.yml | tag | v4 | telperiontech/telperion |
 | @telperion/elements | elements.publish.yml | tag | v6 | telperiontech/telperion |
 | @telperion/extra-ts-types | extra-ts-types.publish.yml | tag | v4 | telperiontech/telperion |

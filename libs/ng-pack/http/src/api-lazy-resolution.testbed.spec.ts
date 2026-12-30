@@ -37,7 +37,7 @@ const settled = () => new Promise(resolve => setTimeout(resolve));
 describe('provideApi lazy resolution', () => {
   let http: HttpTestingController;
 
-  function setup(options: Partial<ApiOptions> = {}) {
+  function setup(options: Partial<Pick<ApiOptions, 'services' | 'auth'>> = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([apiInterceptor])),

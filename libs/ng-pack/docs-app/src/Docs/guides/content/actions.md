@@ -37,7 +37,7 @@ A run that arrives while another is in flight is ignored by default, like a butt
 
 `trailing` saves a draft while someone types: one request at a time, and the last text always arrives.
 
-The rules and the state come from `@telperion/action`, which does the same without Angular.
+The rules and the state come from `@telperion/app-kit/action`, which does the same without Angular.
 
 ## With a template-driven form
 
@@ -53,7 +53,30 @@ The form hands its value over on a valid submit, and resets itself after a succe
 </form>
 ```
 
-`message()` is the error as a sentence for the user (see [`describeHttpError`](../utils/describe-http-error)); `messages: { 404: 'This board was deleted' }` words known statuses, and `codes: { LAST_OWNER: 'Keep one owner' }` words the error `code` of the response body before them (an entry may be a function of the body's details); `offline` words a request that got no answer, and `fallback` every other error, in place of the server's text. State the app's general sentences once with `provideHttpErrorMessages({ offline, fallback, statuses, codes })` from `@telperion/ng-pack/utils`: every action's options merge over them (`messages` and `codes` entry by entry), and the `describeHttpError` pipe starts from them too. For one message from several actions, read `a.message() ?? b.message()`. `succeeded`, `failed` and `settled` are `Observable`s of each run's outcome.
+`message()` is the error as a sentence for the user. Say what you know in `errors`, a rule or a list of them:
+
+```ts
+import { errorNamed } from '@telperion/js-utils/error';
+import { httpErrors } from '@telperion/ng-pack/utils';
+
+readonly remove = actionSignal({
+  request: (id: string, { http }) => http.delete<void>(`/api/boards/${id}`),
+  errors: httpErrors({
+    404: 'This board was deleted.',
+    LOCKED: ({ body }) => `${body['by']} is editing this board.`, // { code: 'LOCKED', by: 'Ada' }
+  }),
+});
+
+// Work that is not a request has rules of its own
+readonly camera = actionSignal({
+  request: () => navigator.mediaDevices.getUserMedia({ video: true }),
+  errors: errorNamed({ NotAllowedError: 'Allow access to the camera first.' }),
+});
+```
+
+State the app's sentences once with `provideErrorMessages({ errors, fallback })` from `@telperion/ng-pack/utils`. The action's rules are asked first, then the app's, then the action's `fallback`, then the app's; an error nobody knows says its own message. For one message from several actions, read `a.message() ?? b.message()`.
+
+`succeeded`, `failed` and `settled` are `Observable`s of each run's outcome.
 
 ## In a dialog
 

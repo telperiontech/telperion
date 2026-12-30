@@ -6,7 +6,7 @@ Collection of Angular utilities and libraries organized as secondary entry point
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ng-pack
 
-Keywords: angular, angular-signals, analytics, consent, google-analytics, route-pattern, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location, micro-frontends, module-federation, native-federation
+Keywords: angular, angular-signals, analytics, consent, google-analytics, route-pattern, rxjs, sse, server-sent-events, eventsource, localstorage, sessionstorage, cookie, storage, signals, interceptors, event-modifiers, utilities, typescript, reactive, real-time, httpclient, secondary-entrypoint, angular-utilities, event-manager, promise, toSignal, forms, template-driven-forms, ngform, form-validation, form-reset, unsaved-changes, can-deactivate, toast, snackbar, mutation, action, exhaustmap, http-interceptor, base-url, bearer-token, refresh-token, microservices, error-message, error-code, pagination, view-transition, view-transitions, paging, pager, nestjs, runtime-config, environment-json, resource, media-devices, getusermedia, getdisplaymedia, screen-sharing, camera, microphone, iframe, iframe-resize, auto-size, seo, meta-tags, open-graph, twitter-card, canonical-url, prerender, ssr, json-ld, structured-data, schema-org, chrome-storage, chrome-extension, router, memory-router, platform-location, micro-frontends, module-federation, native-federation
 
 ## `@telperion/ng-pack`
 
@@ -21,7 +21,7 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 - `ActionInput` *type* — The input type of an {@link Action} (or anything with its `started`); of a union, the union of their inputs
 - `ActionReducer` *type* — A stream of state updates for {@link foldActions}: each emission is a function from the held state to the next one. Made with {@link on} or the action helpers built on it (`onSuccess`, `onFailure`, `onRun`, `onSettled`, `onChange`).
 - `ActionResult` *type* — How a run ended. Every run gives a new object.
-- `actionSignal` *function* — Creates a mutation (POST, PATCH, DELETE, …) exposed as signals: the counterpart of `fetcherSignal` for requests (and other work) a user triggers. It is an `action` of `@telperion/action`, bound to Angular.
+- `actionSignal` *function* — Creates a mutation (POST, PATCH, DELETE, …) exposed as signals: the counterpart of `fetcherSignal` for requests (and other work) a user triggers. It is an `action` of `@telperion/app-kit/action`, bound to Angular.
 - `ActionSignal` *type* — A mutation (POST, PATCH, DELETE, …) or other work a user triggers, as signals: call the signal for the last successful result.
 - `ActionSignalOptions` *interface* — Options of {@link actionSignal }
 - `ActionStrategy` *type* — What happens to a call that arrives while a run is going on (of the same key, with `by`)
@@ -67,19 +67,46 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 
 README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/dialog/README.md
 
-- `DialogAction` *type* — What {@link dialogSignal} uses of an `actionSignal`: any action is one, whatever its input and result
+- `DialogAction` *type* — What `dialogSignal` uses of an `actionSignal`: any action is one, whatever its input and result
 - `DialogDirective` *class* — Shows an element as a modal while a {@link dialogSignal } has a target. The element is a native `<dialog>`, or any other with its interface: `showModal()`, `close()`, `open` and a `close` event.
 - `dialogSignal` *function* — Creates the state of a dialog that asks about something: which item it is about, or `null` while it is closed.
 - `DialogSignal` *type* — What a dialog is about, as a signal: its target while it is open, `null` while it is closed.
 - `NativeDialog` *type* — What `[tngDialog]` needs from its element: the interface of the native `<dialog>`, `close` event included
 
+## `@telperion/ng-pack/draft`
+
+README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/draft/README.md
+
+- `DraftDirective` *class* — Keeps what is typed into a template-driven form from getting lost. Its value says what the form is, for the question.
+- `draftQuestion` *function* — Lets a component ask before typed text is lost, in place of the browser's `confirm`: put it once in the app's shell. It asks while the component is there. The question closes by itself when everything got saved in the meantime.
+- `DraftQuestion` *type* — The question whether what is unsaved may be lost: a `dialogSignal` whose target are the labels of what is unsaved.
+- `Drafts` *class* — What people typed on this page and did not save. A `<form tngDraft>` adds itself; a route with {@link guard} is left only once {@link leave} agrees, and closing the browser's tab makes the browser ask.
+- `DraftSignals` *interface* — Something that is no plain form and knows by itself whether it is saved, in signals
+- `DraftsOptions` *interface* — Options of {@link provideDrafts}
+- `provideDrafts` *function* — Provides {@link Drafts} with options: for the app, for a route, or in the `providers` of a component whose part of the page can be left on its own.
+
 ## `@telperion/ng-pack/fetcher-signal`
 
 README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/fetcher-signal/README.md
 
+- `everyOf` *function* — A value stays only while every one of these rules keeps it. Takes names and functions.
+- `fetcherKeep` *const* — The ready-made rules of {@link FetcherKeep} by name, as plain functions of a step. To build a rule, `untilAnswered()`, `sameRequest()`, `inherited()` and `everyOf()` are shorter.
+- `FetcherKeep` *type* — Whether a `fetcherSignal` goes on showing the value it has when a request starts, and when it fails. A name, or a function that answers `false` to go back to `fallback`:
+- `FetcherKeepCheck` *type* — Whether a value stays, for one step of a fetcher
+- `FetcherKeepName` *type* — A ready-made rule of {@link fetcherKeep}
+- `FetcherKeepOptions` *interface* — Options of {@link untilAnswered}, {@link sameRequest} and {@link inherited}
+- `FetcherKeepRule` *type* — A rule of {@link FetcherKeep} as a function. `inherited` is the rule it stands in for: the one of the nearest {@link provideFetcherSignal} above, else the default. Ask it to change that rule, leave it out to replace it.
+- `FetcherKeepStep` *interface* — What a {@link FetcherKeep} function sees when a request starts, and when it fails
+- `FetcherRequestPart` *type* — The parts of a request whose change makes it another request
 - `fetcherSignal` *function* — Creates a reactive HTTP fetcher exposed as a `Signal`.
 - `FetcherSignal` *type* — A `Signal<Result>` extended with request state and a manual reload trigger.
+- `FetcherSignalDefaults` *interface* — Defaults of every `fetcherSignal` in an injector: see {@link provideFetcherSignal}
 - `FetcherSignalOptions` *type* — Options accepted by {@link fetcherSignal}.
+- `inherited` *function* — The rule this one stands in for: the one of the nearest `provideFetcherSignal` above, else the default. With `except`, nothing stays after these failures either.
+- `provideFetcherSignal` *function* — Sets the defaults of every `fetcherSignal` in this injector and below. In a route it can build on the app's.
+- `sameRequest` *function* — `keep: 'same-request'` with exceptions: the last answer stays only for the same request, unless that fails with one of `except`.
+- `untilAnswered` *function* — `keep: 'until-answered'` with exceptions: the last answer stays until the next request has one, so also when a reload fails, unless it fails with one of `except`.
+- `untilError` *function* — `keep: 'until-error'` as a function. Nothing stays after an error, so there are no exceptions to it.
 
 ## `@telperion/ng-pack/forms`
 
@@ -107,13 +134,15 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 - `ApiAuth` *interface* — The session side of the API: the access token, how to renew it and what to do when the session is over. Implement it in the app's session service and give that class to `provideApi({ auth })`.
 - `ApiBaseUrl` *type* — The base URL of an API service: a value, a `Signal`, a `Promise` or an `Observable`. Requests wait for the first value of a `Promise` or `Observable` (e.g. a runtime config that is still loading).
 - `ApiFailure` *type* — The failure of a request as the `HttpErrorResponse` that `ApiAuth.expired` judges, or nothing for a failure that has no response (e.g. a network error), which never counts as an expired token
+- `ApiFetch` *type* — Sends a request like the browser's `fetch`. An app that shows this one gives such a function when it keeps the access token to itself: it adds the token, renews it, and answers with the response.
 - `apiHeadersInterceptor` *function* — An interceptor that adds headers to the requests of one API service (`@@<service>/…` URLs of `provideApi()`), e.g. the tenant or organization a user works in. Other requests, including those to other services and full URLs, pass as they are. The headers are read for each request, so they follow the signal they come from.
 - `ApiHeadersOptions` *interface* — Options of {@link apiHeadersInterceptor}
 - `apiInterceptor` *const* — Sends `@@<service>/<path>` and `@<service>/<path>` requests to the services of `provideApi()`, with the access token on `@@` requests. When a `@@` request fails because the token expired, the token is renewed once (one refresh for every request failing meanwhile) and the request is sent again; when that is not possible, the session ends. Other URLs pass through.
-- `ApiOptions` *interface* — Options of `provideApi()`
+- `ApiOptions` *type* — Options of `provideApi()`
 - `ApiSend` *type* — Sends a request with the access token
 - `ApiServices` *class* — The services of `provideApi()`: where an {@link ApiUrl} goes. A service's factory runs once, when the service is first used, in the injection context; so it may depend on services that send requests while they are created. Provided by `provideApi()`, for transports other than `HttpClient` (e.g. `withApiServices()` of the SSE client).
 - `ApiSession` *class* — The session of `provideApi()`: sends authenticated requests with the access token of the app's `ApiAuth`, and renews the token once when it expired, with one refresh for every request that fails meanwhile, whatever sent it (`HttpClient`, the SSE client, …). Provided by `provideApi()`.
+- `ApiSessionOptions` *type* — Who holds the session of the API: this app ({@link ApiAuth}), or whoever gave it a `fetch`
 - `ApiUrl` *class* — An app-relative API URL: `@@<service>/<path>` (authenticated) or `@<service>/<path>` (anonymous)
 - `provideApi` *function* — Sets up the API services and the session that `apiInterceptor` uses.
 
@@ -151,9 +180,32 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 - `MfeErrorDirective` *class* — What `<tng-mfe-outlet>` shows when its remote failed to load or start:
 - `MfeLoadingDirective` *class* — What `<tng-mfe-outlet>` shows while its remote loads and starts:
 - `MfeOutletComponent` *class* — Mounts a remote inside an Angular template, for a shell written in Angular or a remote that holds other remotes. Needs `provideMfeOutlet()`.
+- `MfeOutletMount` *interface* — One mount of an outlet, for whoever makes its context
 - `MfeOutletOptions` *interface* — How `<tng-mfe-outlet>` gets its remotes, and what it hands to them
 - `NgMfeProps` *interface* — What the shell hands to an Angular remote, and the element it runs in
+- `provideMfe` *function* — Binds an Angular app to the shell around it: its router to the shell's address bar, below the remote's base path, and its `Title` to the shell's. `createNgMfe()` does it for a remote; provide it yourself in a test of the remote's pages:
 - `provideMfeOutlet` *function* — Tells every `<tng-mfe-outlet>` of the app how to load a remote and what to hand to it:
+
+## `@telperion/ng-pack/notices`
+
+README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/notices/README.md
+
+- `ActionSignalNotices` *type* — What {@link noticesOf} says about an `actionSignal`: a failure also has its `message`, as the action words it
+- `FollowNoticesSignalOptions` *interface* — Options of `follow` of a {@link NoticesSignal}
+- `Message` *interface* — A notice of the {@link messages} model
+- `MessageInput` *type* — What can be written for a {@link Message}: its text, or the message; without a `kind` it is a success
+- `messages` *const* — A model that is ready for `createNotices`: a text, one of three kinds, and an action such as "Undo".
+- `Notice` *interface* — A notice in the list
+- `NoticeModel` *interface* — What the notices of an app are. Only the app knows: the list never looks into them.
+- `NoticesDirective` *class* — What the element that draws notices does, besides drawing:
+- `noticesOf` *function* — The notices of an `actionSignal`, for `follow()` of a `noticesSignal`: what is said each time a run ends. Both outcomes are asked for; `null` says nothing, e.g. because the form shows the error itself.
+- `NoticesOptions` *interface* — Options of `createNotices`
+- `noticesSignal` *function* — Creates the notices of an app as a signal: short messages that go by themselves, such as "Saved". Keep them in a service, and draw them once in a component with `[tngNotices]`, which holds the time while somebody reads them.
+- `NoticesSignal` *type* — The notices of an app as a signal, oldest first, with the methods of `Notices` of `@telperion/app-kit/notices`
+- `NoticeTime` *interface* — How long a notice stays, as it was at the last change: it holds no ticking value, so a list is not drawn again for the time
+- `NoticeWords` *type* — What is said about a result: always the same, what a function makes of it, or nothing (`null`)
+- `SpokenNotice` *interface* — What a screen reader reads
+- `TimeLeftPipe` *class* — `{{ notice | tngTimeLeft | async }}`: the milliseconds a notice has left, in full steps, for a counter such as "Undo (5)". It stands still while the notices are held.
 
 ## `@telperion/ng-pack/pagination`
 
@@ -169,12 +221,20 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 
 README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/router/README.md
 
+- `appPath` *function* — Tells an address of this app from others, for links the router did not make. Call it in an injection context.
 - `MemoryLocationOptions` *interface* — Options of {@link provideMemoryLocation}.
 - `MemoryPlatformLocation` *class* — A `PlatformLocation` that keeps the router's history in memory: navigation never reads or changes the address bar, and `back()` / `forward()` move through the app's own history.
+- `navigateOn` *function* — Navigates to each target of a stream, e.g. to the new project once it is created.
+- `NavigationTarget` *type* — Where {@link navigateOn} goes: an address (`/members?tab=new`, or `../members` from the current route), the commands of a `routerLink` (`['..', id]`), a `UrlTree`, or one of them with options
+- `NavigationTargetOptions` *type* — A link with what the router takes along with it, e.g. `{ to: ['..', id], replaceUrl: true }`
 - `ParamSignalOptions` *interface* — Options of {@link routeParam } and {@link queryParam }
+- `PlainLinksDirective` *class* — Plain links (`<a href="/projects/7">`) inside the element navigate with the router instead of loading the app again. For content that is not a template of the app, such as HTML from a server or an editor:
 - `provideBasePathRouting` *function* — Runs the app's router below `basePath` and keeps it away from every other URL, for a page that holds more than one router: an Angular app nested in another app, or in a site that changes pages without a reload.
 - `provideMemoryLocation` *function* — Keeps the router's history in memory instead of the address bar: a {@link MemoryPlatformLocation} as the app's `PlatformLocation`. Navigation, `routerLink`, guards and `Location.back()` work as usual; the URL the user sees never changes, and a reload starts again at `url`.
+- `queryDialog` *function* — A `dialogSignal` whose target is a query parameter of the page (`?item=42`), so the open dialog has an address: it can be linked to, survives a reload, and Back closes it. Bind it with `[tngDialog]` like any other.
+- `QueryDialogOptions` *interface* — Options of {@link queryDialog}
 - `queryParam` *function* — A query parameter of the current URL (`tab` of `?tab=members`) as a signal, `''` while the URL has none. A parameter given more than once reads as its first value.
+- `QueryParamSignal` *type* — A query parameter as a signal that can also be changed: see {@link queryParam}
 - `routeParam` *function* — A path parameter of the current route (`:id` of `meetings/:id`) as a signal, `''` while the route has none.
 - `routePattern` *function* — The pattern of the active route (`/meetings/:id`) as a signal: the `path`s of the primary routes from the root down to the leaf, joined; `'/'` before the first navigation and for the empty route.
 - `RoutePatternNode` *interface* — A route of the router's state, as far as {@link routePatternOf} reads it
@@ -222,7 +282,7 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 - `sessionInterceptor` *function* — Sends the requests of `HttpClient` with a session: adds the access token, renews the session and sends the request once more when the server does not accept it, and tells the session which facet is missing. Without a session the request goes out as it is.
 - `SessionInterceptorOptions` *interface* — Options of {@link sessionInterceptor}
 - `SessionRef` *type* — A session, or a function that gets it, called in an injection context: `() => inject(AccountSession)`
-- `sessionSignal` *function* — The state of a session of `@telperion/session` as a signal, `unknown` until it is known. Call it in an injection context.
+- `sessionSignal` *function* — The state of a session of `@telperion/app-kit/session` as a signal, `unknown` until it is known. Call it in an injection context.
 
 ## `@telperion/ng-pack/sse-client`
 
@@ -287,24 +347,28 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/utils/README.md
 
 - `constructFetcher` *function* — Constructs a Fetcher that proxies HttpClient methods and returns a tuple of [error, response]. If the HttpClient method throws an error, it will be caught and returned as the first element of the tuple. If the HttpClient method succeeds, the response will be returned as the second element of the tuple. The tuple is a discriminated union: checking the error narrows the response.
-- `describeErrorCode` *function* — Words the `code` of a plain body with `codes`, as {@link describeHttpError } words the body of an error response.
-- `describeHttpError` *function* — Turns a failed request (or any thrown value) into a message to show the user.
-- `DescribeHttpErrorOptions` *interface* — Options of {@link describeHttpError}
-- `DescribeHttpErrorPipe` *class* — `{{ error | describeHttpError }}`: a failed request (or any thrown value) as {@link describeHttpError} words it, with its options as the pipe's argument over the app's defaults (`provideHttpErrorMessages`). Keep the options in one constant of the app, or in those defaults, so every template words the same codes the same way.
+- `describeErrorCode` *function* — Words the `code` of a plain body with `codes`.
+- `DescribeErrorPipe` *class* — `{{ error | describeError }}`: an error in words for the user, as `errorDescriber` words it, with its options as the pipe's argument. Rules of the app belong in `provideErrorMessages`, so every template says the same.
 - `ErrorCodeBody` *interface* — The body of an error response that names its reason in `code`, with the details the server sent next to it: e.g. `{ code: 'MEMBERS_LIMIT', message: '…', limit: 10 }`
 - `ErrorCodeMessage` *type* — The message of an error code: a text, or a function that words it from the body's details
 - `ErrorCodeMessages` *type* — Messages by the `code` of an error response's body
+- `errorDescriber` *function* — Makes the function that words an error for the user, as `actionSignal` does for its `message`. It asks, in order:
+- `ErrorMessageOptions` *interface* — How errors are worded for the user: in `actionSignal`, {@link provideErrorMessages} and {@link errorDescriber}
 - `Fetcher` *type* — Promise-based mirror of `HttpClient`: every method resolves with an `[error, response]` tuple
 - `FetcherError` *type* — Error type of a {@link Fetcher} result when none is given
 - `FetcherMethods` *type* — Promise-based `HttpClient` methods of a {@link Fetcher}
 - `FetcherRetryOptions` *interface* — Retry options of {@link Fetcher.withRetry}: js-utils {@link RetryOptions}, with the error typed as the fetcher's error type
 - `fromHostEvent` *function* — The DOM events of the host element (or of `target`) as an `Observable`, to declare an output for an event a template cannot bind, such as a custom element's `cevik:item-open` (Angular reads `(cevik:item-open)` as event `item-open` on a global target named `cevik`).
-- `HTTP_ERROR_MESSAGES` *const* — The app's default options of `describeHttpError` where it is injected: in `actionSignal`'s `message` and in the `describeHttpError` pipe. Set them with {@link provideHttpErrorMessages}; none by default.
+- `HttpErrorDetails` *interface* — What an entry of {@link httpErrors} sees of a failed request
+- `HttpErrorEntries` *interface* — Entries of {@link httpErrors}: by status, by the `code` of the body, and `offline`
+- `httpErrors` *function* — A rule for failed requests of `HttpClient` (and of the fetcher built on it), for the `errors` of `actionSignal`, `provideErrorMessages` and `errorDescriber`. It words an `HttpErrorResponse` by the `code` its body names, then by its status, and leaves every other error to the next rule.
+- `HttpErrorWords` *type* — What {@link httpErrors} says about a failed request: a text, or a function of its details. `null` goes on to the next entry that fits, then to the next rule.
 - `MaybeErrorCodeBody` *type* — A body that may name a reason in `code`: an {@link ErrorCodeBody}, one whose `code` is missing, `null` or not a string, or no body at all
-- `mergeHttpErrorMessages` *function* — Options of `describeHttpError` over defaults: `codes` and `statuses` entry by entry, the other options (when given) in place of the defaults'.
+- `mediaQuerySignal` *function* — Whether a media query matches, as a signal: right from the start, and after each change of it or of the query.
+- `MediaQuerySignalOptions` *interface* — Options of {@link mediaQuerySignal}
 - `observableSignalToSignal` *function* — Converts an Observable Signal into an Signal that updates with the latest emitted value.
+- `provideErrorMessages` *function* — Says once for the app what every `actionSignal`, every `describeError` pipe and every {@link errorDescriber} in this injector and below says about errors their own rules do not know.
 - `provideEventModifiersPlugin` *function* — Provides the Event Modifiers Plugin.
-- `provideHttpErrorMessages` *function* — Sets default messages for failed requests in this injector and below: the texts every `actionSignal`'s `message` and every `describeHttpError` pipe start from, so the app states its general sentences once.
 - `provideServiceDirective` *function* — Utility function to create a provider for a directive/component that can be injected as a service. This is useful for cases where you want to inject a directive/component instance into another directive/component.
 - `signalize` *function* — Ensures that a value is wrapped in an Angular Signal. If the input is already a Signal, it is returned as-is; otherwise, it is wrapped in a new Signal.
 - `toObservable` *function* — Converts a value that can be a plain value, a Signal, a Promise, or an Observable into an Observable.

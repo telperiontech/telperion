@@ -1,5 +1,7 @@
 <a routerLink="/runs" class="text-sm text-neutral-500 hover:underline">← Runs</a>
 
+<bcn-load-failure class="mt-4 block" [of]="run" [what]="'Run #' + id()" />
+
 @if (run(); as r) {
   <header class="mt-2 mb-4 flex flex-wrap items-center gap-3">
     <h1 class="text-xl font-semibold">#{{ r.id }} {{ r.title }}</h1>
@@ -13,7 +15,7 @@
           class="inline-flex items-center gap-1.5 rounded-md px-[1em] py-[0.5em] text-sm font-medium border border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"><tp-icon aria-hidden="true" class="text-base!">edit</tp-icon>Edit as a new plan</a>
       }
       @if (r.state === 'running') {
-        <tp-button variant="outline" color="danger" [disabled]="cancelling() === 'busy'" (click)="cancels.next()">
+        <tp-button variant="outline" color="danger" [disabled]="cancel.pending()" (click)="cancel.run()">
           <tp-icon aria-hidden="true" class="text-base!">stop_circle</tp-icon>
           Cancel run
         </tp-button>
@@ -21,8 +23,8 @@
         <tp-button
           color="primary"
           title="Done steps stay done; failed, skipped and cancelled ones start again with the same versions"
-          [disabled]="resuming() === 'busy'"
-          (click)="resumes.next()"
+          [disabled]="resume.pending()"
+          (click)="resume.run()"
         >
           <tp-icon aria-hidden="true" class="text-base!">play_arrow</tp-icon>
           Resume
@@ -40,11 +42,11 @@
       }
     </p>
   }
-  @if (cancelling() === 'failed') {
-    <p class="mb-3 text-sm text-danger" role="alert">The run could not be cancelled.</p>
+  @if (cancel.message(); as message) {
+    <p class="mb-3 text-sm text-danger" role="alert">The run could not be cancelled: {{ message }}</p>
   }
-  @if (resuming() === 'failed') {
-    <p class="mb-3 text-sm text-danger" role="alert">The run could not be resumed.</p>
+  @if (resume.message(); as message) {
+    <p class="mb-3 text-sm text-danger" role="alert">The run could not be resumed: {{ message }}</p>
   }
   @if (r.steps.length > 1) {
     <div class="mb-4 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
@@ -145,8 +147,6 @@
       </li>
     }
   </ol>
-} @else if (run.error()) {
-  <p class="mt-4 text-danger" role="alert">No run #{{ id() }}.</p>
-} @else {
+} @else if (!run.error()) {
   <p class="mt-4 text-neutral-500">Loading…</p>
 }

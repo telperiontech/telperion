@@ -2,8 +2,9 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { createEnvironmentInjector, EnvironmentInjector, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { errorNamed, errorOf } from '@telperion/js-utils/error';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
-import { provideHttpErrorMessages } from '@telperion/ng-pack/utils';
+import { httpErrors, provideErrorMessages } from '@telperion/ng-pack/utils';
 import { Subject } from 'rxjs';
 
 import { actionSignal } from './action-signal';
@@ -274,90 +275,41 @@ describe('actionSignal', () => {
     expect(save()).toBe('A');
   });
 
-  it('words errors by status with messages, and falls back to describeHttpError', async () => {
-    const remove = actionSignal({
-      request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
-      messages: { 404: 'This board was deleted' },
-    }, injector);
-
-    remove.run('a');
-    backend.expectOne('/api/boards/a').flush({ message: 'Not Found' }, { status: 404, statusText: 'Not Found' });
-    await settle();
-    expect(remove.message()).toBe('This board was deleted');
-
-    remove.run('b');
-    backend.expectOne('/api/boards/b').flush({ message: 'board is locked' }, { status: 409, statusText: 'Conflict' });
-    await settle();
-    expect(remove.message()).toBe('board is locked');
-  });
-
-  it('words unanswered requests with offline and other errors with fallback', async () => {
-    const remove = actionSignal({
-      request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
-      messages: { 404: 'This board was deleted' },
-      offline: 'The service could not be reached.',
-      fallback: 'Something went wrong.',
-    }, injector);
-
-    remove.run('a');
-    backend.expectOne('/api/boards/a').flush({ message: 'board is locked' }, { status: 409, statusText: 'Conflict' });
-    await settle();
-    expect(remove.message()).toBe('Something went wrong.');
-
-    remove.run('b');
-    backend.expectOne('/api/boards/b').error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
-    await settle();
-    expect(remove.message()).toBe('The service could not be reached.');
-
-    remove.run('c');
-    backend.expectOne('/api/boards/c').flush(null, { status: 404, statusText: 'Not Found' });
-    await settle();
-    expect(remove.message()).toBe('This board was deleted');
-  });
-
-  it('starts its messages from the app defaults of provideHttpErrorMessages', async () => {
+  it('words its error by its own rules, the app\'s, and the fallback', async () => {
     const app = createEnvironmentInjector(
-      [provideHttpErrorMessages({ offline: 'Unreachable.', fallback: 'Something went wrong.', statuses: { 403: 'Not allowed.', 404: 'Gone.' } })],
+      [provideErrorMessages({ errors: httpErrors({ 403: 'Not allowed.', 404: 'Gone.' }), fallback: 'Something went wrong.' })],
       TestBed.inject(EnvironmentInjector),
     );
     const remove = actionSignal({
       request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
-      messages: { 404: 'This board was deleted' },
+      errors: httpErrors({ 404: 'This board was deleted', LOCKED: ({ body }) => `${body['by']} is editing this board` }),
     }, app);
-    const failWith = async (id: string, status: number) => {
-      remove.run(id);
-      backend.expectOne(`/api/boards/${id}`).flush({ message: 'server text' }, { status, statusText: 'Refused' });
+    const failWith = async (status: number, body: object = {}) => {
+      remove.run('a');
+      backend.expectOne('/api/boards/a').flush({ message: 'server text', ...body }, { status, statusText: 'Refused' });
       await settle();
 
       return remove.message();
     };
 
-    expect(await failWith('a', 403)).toBe('Not allowed.');
-    expect(await failWith('b', 404)).toBe('This board was deleted');
-    expect(await failWith('c', 500)).toBe('Something went wrong.');
-
-    remove.run('d');
-    backend.expectOne('/api/boards/d').error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
-    await settle();
-    expect(remove.message()).toBe('Unreachable.');
+    expect(remove.message()).toBeNull();
+    expect(await failWith(404)).toBe('This board was deleted');
+    expect(await failWith(409, { code: 'LOCKED', by: 'Ada' })).toBe('Ada is editing this board');
+    expect(await failWith(403)).toBe('Not allowed.');
+    expect(await failWith(500)).toBe('Something went wrong.');
   });
 
-  it('words errors by the code of their body with codes, before messages', async () => {
-    const remove = actionSignal({
-      request: (id: string, { http }) => http.delete(`/api/boards/${id}`),
-      messages: { 409: 'Conflict' },
-      codes: { LOCKED: ({ by }) => `${String(by)} is editing this board` },
+  it('words errors of other work, and any error with describe', async () => {
+    const camera = actionSignal({
+      request: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
+      errors: [errorOf(RangeError, 'Out of range.'), errorNamed({ NotAllowedError: 'Allow the camera first.' })],
     }, injector);
 
-    remove.run('a');
-    backend.expectOne('/api/boards/a').flush({ code: 'LOCKED', message: 'locked', by: 'Ada' }, { status: 409, statusText: 'Conflict' });
+    camera.run();
     await settle();
-    expect(remove.message()).toBe('Ada is editing this board');
-
-    remove.run('b');
-    backend.expectOne('/api/boards/b').flush({ code: 'OTHER', message: 'other' }, { status: 409, statusText: 'Conflict' });
-    await settle();
-    expect(remove.message()).toBe('Conflict');
+    expect(camera.message()).toBe('Allow the camera first.');
+    expect(camera.describe(new RangeError('x'))).toBe('Out of range.');
+    expect(camera.describe(new Error('boom'))).toBe('boom');
   });
 
   it('still settles a succeeded run when a reload destroys its injector', async () => {

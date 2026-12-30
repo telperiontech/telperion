@@ -24,12 +24,19 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
+    "@telperion/dom-utils": "^3.7.0",
+    "@telperion/js-utils": "^4.31.0",
     "@telperion/rx-utils": "^1.19.0",
     "rxjs": "*",
     "tslib": "*"
   },
   "_exports": [
+    "browser-navigation",
     "contract",
-    "mount-mfe"
+    "errors",
+    "import-mfe",
+    "mount-mfe",
+    "testing/",
+    "testing/fake-shell"
   ]
 }

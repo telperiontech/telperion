@@ -2,11 +2,11 @@
 
 # @telperion/action
 
-Work that can be started from several places, with one rule for overlapping starts (ignore, replace, queue, run in parallel, share or run once more) and a state anyone can follow: pending, inputs, value and error. Framework-agnostic, built on RxJS, for the browser and the server
+Moved to @telperion/app-kit/action. This package only re-exports it, for code that still imports the old name
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/action
 
-Keywords: action, async, mutation, concurrency, single flight, queue, cancel, abort signal, state, framework-agnostic, rxjs
+Keywords: action, app-kit, deprecated
 
 ## `@telperion/action/action`
 

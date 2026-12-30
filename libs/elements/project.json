@@ -19,6 +19,7 @@
           "icon/index": "src/icon/index.ts",
           "details-set/index": "src/details-set/index.ts",
           "popover/index": "src/popover/index.ts",
+          "menu/index": "src/menu/index.ts",
           "select/index": "src/select/index.ts",
           "fan/index": "src/fan/index.ts",
           "range/index": "src/range/index.ts",
@@ -49,6 +50,7 @@
               "router/index": {},
               "details-set/index": {},
               "popover/index": {},
+              "menu/index": {},
               "select/index": {},
               "fan/index": {},
               "range/index": {},
@@ -182,6 +184,11 @@
           {
             "path": "libs/elements/src/mermaid/README.md",
             "output": "dist/libs/elements/mermaid",
+            "replace": {"/\\]\\(\\.\\.\\/\\.\\.\\/\\.\\.\\//g": "](https://github.com/telperiontech/telperion/tree/main/libs/", "/\\]\\(\\.\\.\\/utils\\//g": "](https://github.com/telperiontech/telperion/tree/main/libs/elements/src/utils/"}
+          },
+          {
+            "path": "libs/elements/src/menu/README.md",
+            "output": "dist/libs/elements/menu",
             "replace": {"/\\]\\(\\.\\.\\/\\.\\.\\/\\.\\.\\//g": "](https://github.com/telperiontech/telperion/tree/main/libs/", "/\\]\\(\\.\\.\\/utils\\//g": "](https://github.com/telperiontech/telperion/tree/main/libs/elements/src/utils/"}
           },
           {

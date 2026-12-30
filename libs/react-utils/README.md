@@ -21,7 +21,7 @@ Import from the sub-path of the module you need, e.g. `@telperion/react-utils/ho
 
 ## Actions
 
-`useAction` binds an action of [`@telperion/action`](https://www.npmjs.com/package/@telperion/action) to a component: work started by a press, a submit or a stream, with one rule for overlapping starts and its state for the render. A double press sends one request.
+`useAction` binds an action of [`@telperion/app-kit/action`](https://www.npmjs.com/package/@telperion/app-kit) to a component: work started by a press, a submit or a stream, with one rule for overlapping starts and its state for the render. A double press sends one request.
 
 ```tsx
 import { useAction } from '@telperion/react-utils/hooks/action.hook';
@@ -47,7 +47,7 @@ See [Actions](https://open-source.telperion.tr/react-utils/guides/actions).
 
 ## Session
 
-`useSession` is the state of a session of [`@telperion/session`](https://www.npmjs.com/package/@telperion/session): `unknown` until it is known (and on a server), then `active` or `none`. Its methods are on the session.
+`useSession` is the state of a session of [`@telperion/app-kit/session`](https://www.npmjs.com/package/@telperion/app-kit): `unknown` until it is known (and on a server), then `active` or `none`. Its methods are on the session.
 
 ```tsx
 import { useSession } from '@telperion/react-utils/hooks/session.hook';

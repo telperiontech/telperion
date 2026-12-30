@@ -1,5 +1,7 @@
-import { type LogicalAxis, LogicalAxes } from "@telperion/dom-utils/event/logical-axes";
+import type { LogicalAxis } from "@telperion/dom-utils/event/logical-axes";
 
+import { arrowAlong } from "../utils/arrow-keys";
+import { TypeAhead } from "../utils/type-ahead";
 import type { OptionElement } from "./option.element";
 
 /** Which option an open or move lands on. */
@@ -27,15 +29,7 @@ export type SelectKeyIntent =
  */
 export class SelectKeyboard {
   /** How long typed characters stay in the type-ahead query, in milliseconds. */
-  static readonly TYPEAHEAD_TIMEOUT = 500;
-
-  /** The physical direction of each arrow key: `x` to the right, `y` down. */
-  static readonly #ARROWS: Readonly<Record<string, readonly [number, number]>> = {
-    ArrowRight: [1, 0],
-    ArrowLeft: [-1, 0],
-    ArrowDown: [0, 1],
-    ArrowUp: [0, -1],
-  };
+  static readonly TYPEAHEAD_TIMEOUT = TypeAhead.TIMEOUT;
 
   /**
    * The intent of a key press, or `null` when the element leaves the key alone.
@@ -51,16 +45,9 @@ export class SelectKeyboard {
     if (ctrlKey || metaKey) return null;
     if (key.length === 1 && (key !== " " || typing)) return { kind: "type", char: key };
 
-    const along = SelectKeyboard.#along(key, axis, element);
+    const along = arrowAlong(key, axis, element);
 
     return open ? SelectKeyboard.openIntent(key, altKey, along) : SelectKeyboard.closedIntent(key, along);
-  }
-
-  /** Where an arrow `key` points on `axis`: `-1` toward the start, `1` toward the end, `0` across it or no arrow. */
-  static #along(key: string, axis: LogicalAxis, element: Element): number {
-    const [x, y] = SelectKeyboard.#ARROWS[key] ?? [0, 0];
-
-    return Math.sign(LogicalAxes.of(element, x, y)[axis]);
   }
 
   /** The option `to` lands on among `options`, from the `active` one. */
@@ -76,21 +63,9 @@ export class SelectKeyboard {
     }
   }
 
-  /**
-   * The option a type-ahead `query` lands on: the next one, from the `active` one on and wrapping
-   * around, whose label starts with the query. Typing one character again and again cycles through
-   * the options that start with it.
-   */
+  /** The option a type-ahead `query` lands on, from the `active` one on; see {@link TypeAhead.match}. */
   static match(options: readonly OptionElement[], active: OptionElement | null, query: string): OptionElement | undefined {
-    const lower = query.toLowerCase();
-    const repeated = [...lower].every(char => char === lower[0]);
-    const index = active ? options.indexOf(active) : -1;
-    const start = repeated ? index + 1 : Math.max(index, 0);
-    const ordered = [...options.slice(start), ...options.slice(0, start)];
-    const label = (option: OptionElement) => option.label.toLowerCase();
-
-    return ordered.find(option => label(option).startsWith(lower))
-      ?? (repeated ? ordered.find(option => label(option).startsWith(lower[0]!)) : undefined);
+    return TypeAhead.match(options, active, query, option => option.label);
   }
 
   /**

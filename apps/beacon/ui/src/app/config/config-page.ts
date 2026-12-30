@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   input,
 } from '@angular/core';
@@ -16,6 +18,7 @@ import { Subject } from 'rxjs';
 
 import '../core/code';
 import { FileConfig, StoredConfig } from '../core/api';
+import { LoadFailure } from '../shared/load-failure';
 
 /** Which YAML the page shows (the `view` query parameter). */
 type View = 'running' | 'file';
@@ -27,7 +30,7 @@ type View = 'running' | 'file';
 @Component({
   selector: 'bcn-config-page',
   host: { class: 'mx-auto block max-w-5xl' },
-  imports: [RouterLink, RouterLinkActive],
+  imports: [LoadFailure, RouterLink, RouterLinkActive],
   templateUrl: './config-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,10 +57,16 @@ export class ConfigPage {
     reloadOn: this.reloads,
   });
 
-  /** null when BEACON_CONFIG is not set (404). */
   protected readonly file = fetcherSignal<FileConfig | null>({
     url: '/api/config/file',
     fallback: null,
     reloadOn: this.reloads,
+  });
+
+  /** BEACON_CONFIG is not set, so there is no file. */
+  protected readonly noFile = computed(() => {
+    const err = this.file.error();
+
+    return err instanceof HttpErrorResponse && err.status === 404;
   });
 }

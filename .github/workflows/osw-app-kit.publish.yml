@@ -1,0 +1,30 @@
+name: OSW / App Kit Docs / Publish
+
+# Deploys the app-kit docs remote (https://open-source.telperion.tr/app-kit).
+# - Called by app-kit.publish.yml after every npm release, with that release's version.
+# - Pushing an `osw-app-kit-vX.Y.Z` tag redeploys UI-only changes; the version shown is
+#   then the latest `app-kit-v*` tag.
+
+on:
+  push:
+    tags:
+      - 'osw-app-kit-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      package-version:
+        description: app-kit version the docs are generated for
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/osw-deploy.yml
+    permissions:
+      contents: read
+      deployments: write
+    with:
+      project: osw/app-kit
+      site: osw-app-kit
+      sitemap: https://app-kit.open-source.telperion.tr/sitemap.xml
+      package-version: ${{ inputs.package-version }}
+    secrets: inherit

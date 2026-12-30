@@ -60,4 +60,34 @@ describe('placeAnchored', () => {
     // Start is the right edge: the floating right edge on the anchor right edge (300)
     expect(placeAnchored(layout({ rtl: true }), startBelow).x).toBe(240);
   });
+
+  describe('with shift', () => {
+    const wide = { floating: { width: 220, height: 20 }, viewport: { width: 375, height: 800 } };
+    const beside: AnchorPlacement = { inline: { floating: 'start', anchor: 'end' }, block: { floating: 'start', anchor: 'start' } };
+
+    it('places as without it where there is room', () => {
+      expect(placeAnchored(layout(), startBelow, { shift: true })).toEqual(placeAnchored(layout(), startBelow));
+    });
+
+    it('flips each axis on its own', () => {
+      const corner = { anchor: { left: 960, top: 770, width: 20, height: 20 } };
+
+      expect(placeAnchored(layout(corner), startBelow, { shift: true })).toMatchObject({ x: 920, y: 750 });
+    });
+
+    it('moves in from the edge where neither side has room, on the side with more', () => {
+      expect(placeAnchored(layout({ ...wide, anchor: { left: 12, top: 100, width: 170, height: 40 } }), beside, { shift: true }).x).toBe(375 - 220);
+      expect(placeAnchored(layout({ ...wide, anchor: { left: 193, top: 100, width: 170, height: 40 } }), beside, { shift: true }).x).toBe(0);
+    });
+
+    it('starts at the start of the viewport when it is larger than it', () => {
+      const margin = { top: 4, right: 0, bottom: 4, left: 0 };
+
+      expect(placeAnchored(layout({ margin, floating: { width: 60, height: 900 } }), startBelow, { shift: true }).y).toBe(0);
+    });
+
+    it('mirrors the inline axis in rtl', () => {
+      expect(placeAnchored(layout({ ...wide, rtl: true, anchor: { left: 193, top: 100, width: 170, height: 40 } }), beside, { shift: true }).x).toBe(0);
+    });
+  });
 });

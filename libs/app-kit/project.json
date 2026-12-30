@@ -1,0 +1,75 @@
+{
+  "name": "app-kit",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/app-kit/src",
+  "projectType": "library",
+  "tags": ["publish:npm"],
+  "// targets": "to see all targets run: nx show project app-kit --web",
+  "targets": {
+    "build": {
+      "executor": "@telperion/nx-utils:ts-builder",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "tsConfigPath": "libs/app-kit/tsconfig.lib.json",
+        "outputPath": "dist/libs/app-kit",
+        "name": "app-kit",
+        "formats": {
+          "esm": { "perFile": true, "flat": true },
+          "cjs": { "perFile": true, "flat": false },
+          "types": { "dts": true, "dcts": true }
+        }
+      }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "configFile": "libs/app-kit/vitest.config.ts",
+        "passWithNoTests": true
+      }
+    },
+    "test/coverage": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "configFile": "libs/app-kit/vitest.config.ts",
+        "passWithNoTests": true,
+        "coverage": true
+      }
+    },
+    "publish/prepare/copy": {
+      "options": {
+        "input": [
+          {
+            "path": "libs/app-kit/README.md",
+            "replace": {
+              "/\\]\\(\\.\\/src\\/([a-z-]+)\\/README\\.md/g": "](./$1/README.md",
+              "/\\]\\(\\.\\.\\//g": "](https://github.com/telperiontech/telperion/tree/main/libs/"
+            }
+          },
+          {
+            "path": "libs/app-kit/src/action/README.md",
+            "output": "dist/libs/app-kit/action"
+          },
+          {
+            "path": "libs/app-kit/src/draft/README.md",
+            "output": "dist/libs/app-kit/draft"
+          },
+          {
+            "path": "libs/app-kit/src/notices/README.md",
+            "output": "dist/libs/app-kit/notices"
+          },
+          {
+            "path": "libs/app-kit/src/session/README.md",
+            "output": "dist/libs/app-kit/session"
+          },
+          "libs/app-kit/LICENSE"
+        ]
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"]
+    }
+  }
+}

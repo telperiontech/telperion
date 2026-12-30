@@ -226,7 +226,7 @@ Reactive, signal-based HTTP fetcher for Angular built on top of `HttpClient` and
 - 🔁 Reactive options — pass signals, observables, or promises and the request re-runs automatically
 - 🛣️ Declarative `:name` path parameters and query parameters (`Record` or `HttpParams`)
 - ⚠️ Built-in `error` and `loading` signals
-- 🧯 `fallback` value used as initial state and on error
+- 🧯 `fallback` value while there is no answer to show, and `keep`: whether the last answer stays while the next request loads and when it fails (`stale()` tells)
 - ⏭️ `skip` option: no request while it is `true` (e.g. no ids, no call); the value stays `fallback`
 - 🔄 Manual `reload()` to re-run the current request — returns a `Promise<void>` that resolves with the next response
 - 📡 `reloadOn` option: re-runs the request on every emission of an `Observable` (e.g. server-sent events)
@@ -286,7 +286,7 @@ Mutations (POST, PATCH, DELETE, …) as signals: the counterpart of `fetcherSign
 - 🧩 One `request` returning an `Observable`/`Promise`; its context gives `http` and a `fetcher`, resolved only when read, so `getUserMedia` or a messenger request needs no `HttpClient`
 - 🛡️ Returning a fetcher's `[error, value]` tuple does not compile, so a failed call never passes as a success
 - 📝 `(tngValidSubmit)="invite.run($event)"` and `[tngResetOn]="invite.succeeded"` in template-driven forms
-- 💬 `codes` and `messages` options: texts by the body's error `code` and by HTTP status for `message`, e.g. `{ LAST_OWNER: 'Keep one owner' }`, `{ 404: 'This board was deleted' }`
+- 💬 `errors` option: what `message` says about the errors you know, e.g. `httpErrors({ 404: 'This board was deleted', LAST_OWNER: 'Keep one owner' })`, for requests and any other work
 - 🧷 A run whose request succeeded still reloads and settles when a reload removes its component
 
 #### Quick Start
@@ -321,6 +321,7 @@ An interceptor for apps that talk to one or more APIs with an access token: `@@s
 - 💤 The session is resolved on the first authenticated request, so it may itself send requests while it is constructed
 - ⏳ Base URLs may be `Observable`s or `Promise`s (a runtime config still loading)
 - 🪟 The token may come asynchronously too (a microfrontend host, an iframe, a worker); requests wait for it
+- 🏠 `fetch` instead of `auth`: a micro frontend sends `@@` requests through its shell, and the token stays there
 - 🏷️ `apiHeadersInterceptor` adds headers from a signal (a tenant, an organization) to the requests of one service
 
 #### Quick Start
@@ -402,7 +403,7 @@ provideSeo({ origin: 'https://example.com', siteName: 'Acme', titleTemplate: '%s
 
 **Import:** `@telperion/ng-pack/mfe`
 
-Micro frontends in Angular over `@telperion/mfe`. `createNgMfe` turns an Angular app into a remote that any shell can mount, and `<tng-mfe-outlet>` mounts a remote of any framework inside a template.
+Micro frontends in Angular over `@telperion/mfe`. `createNgMfe` turns an Angular app into a remote that any shell can mount, and `<tng-mfe-outlet>` mounts a remote of any framework inside a template. Shell and remotes share one address bar: the remote's router works on the shell's.
 
 ```typescript
 import { createNgMfe } from '@telperion/ng-pack/mfe';
@@ -439,13 +440,15 @@ inject(AnalyticsService).track('plan_chosen', { plan: 'pro' });
 
 **Import:** `@telperion/ng-pack/router`
 
-Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. The active route's pattern (`/meetings/:id`), for reporting a page without its ids. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages. `provideBasePathRouting()` keeps the router below a base path when the page holds more than one.
+Path and query parameters of the current route as signals: `''` while missing, and they follow the route when the router reuses the component for another URL. The active route's pattern (`/meetings/:id`), for reporting a page without its ids. `queryDialog()` keeps a dialog's target in the address, and `navigateOn()` follows a stream of links. View transition types for the router's `withViewTransitions`, by the routes a navigation goes between. `provideMemoryLocation()` keeps the router's history in memory instead of the address bar, e.g. for a browser extension's pages. `provideBasePathRouting()` keeps the router below a base path when the page holds more than one. `[tngPlainLinks]` lets plain links in foreign content (`[innerHTML]`) navigate in the app.
 
 #### Quick Start
 
 ```typescript
 readonly id = routeParam('id');      // :id of meetings/:id
-readonly tab = queryParam('tab');    // ?tab=members
+readonly tab = queryParam('tab');    // ?tab=members, tab.set('roles')
+readonly item = queryDialog('item'); // ?item=42, item.open('42'), for [tngDialog]
+readonly leaving = navigateOn(this.create.succeeded.pipe(map(({ id }) => ['..', id])));
 readonly page = routePattern();      // '/meetings/:id'
 
 provideMemoryLocation()              // next to provideRouter(routes)
@@ -493,11 +496,47 @@ readonly removing = dialogSignal<Member>(this.remove);
 
 ---
 
+### Draft
+
+**Import:** `@telperion/ng-pack/draft`
+
+Typed text that does not get lost. `[tngDraft]` knows what the person typed into a template-driven form and has not saved, a route guard and the browser's tab ask before it is gone, and a store can bring it back. The question is a `dialogSignal` for your own window, or the browser's `confirm`.
+
+#### Quick Start
+
+```typescript
+{ path: 'profile', ...Drafts.guard(), component: ProfilePage }
+// <form tngDraft="Profile" [savedBy]="save" (tngValidSubmit)="save.run($event)">
+```
+
+[Full documentation →](./draft/README.md)
+
+---
+
+### Notices
+
+**Import:** `@telperion/ng-pack/notices`
+
+Short messages that go by themselves (toasts) as a signal: notices that come from an `actionSignal`, with the words of its error, and a directive that holds the time while somebody reads them and serves the keyboard and screen readers. What a notice is and how it looks is yours.
+
+#### Quick Start
+
+```typescript
+readonly notices = noticesSignal(messages); // in a service
+
+toasts.notices.follow(noticesOf(this.save, { success: 'Saved', failure: ({ message }) => ({ kind: 'error', text: message }) }));
+// <ol [tngNotices]="notices">@for (notice of notices(); track notice.id) { … }</ol>
+```
+
+[Full documentation →](./notices/README.md)
+
+---
+
 ### Session
 
 **Import:** `@telperion/ng-pack/session`
 
-A session of [`@telperion/session`](https://www.npmjs.com/package/@telperion/session) in Angular: its state as a signal, guards that wait until it is known and an interceptor that renews it once for every request that was refused.
+A session of [`@telperion/app-kit/session`](https://www.npmjs.com/package/@telperion/app-kit) in Angular: its state as a signal, guards that wait until it is known and an interceptor that renews it once for every request that was refused.
 
 #### Quick Start
 
@@ -621,8 +660,8 @@ Angular utility functions and plugins for enhanced development experience.
 - 🎯 Event modifier syntax for templates (`.pd`, `.sp`)
 - 🔗 Directive-as-service provider utility
 - 🌐 Promise-based HTTP client with tuple error handling
-- 💬 `describeHttpError` (and its pipe) — a user-facing message from a failed request: by the body's error `code`, by status, or from NestJS `{ message }` bodies; app-wide defaults with `provideHttpErrorMessages`
-- 🏷️ `describeErrorCode` — the same wording by `code` for a refusal that came in a successful answer
+- 💬 `httpErrors`, `provideErrorMessages`, `errorDescriber` and the `describeError` pipe — errors in words for the user: by the body's error `code`, by status, by your own rules, once for the app or in one place
+- 🏷️ `describeErrorCode` — words the `code` of a refusal that came in a successful answer
 - � Unified `toSignal` — convert values, Promises, or Observables to Signals
 - �📦 Tree-shakeable and type-safe
 - ⚡ Zero dependencies
@@ -727,6 +766,54 @@ The package is built with the workspace's Angular version, the lowest one it sup
 ## Support this project
 
 If this library helps you, please consider [sponsoring Telperion on GitHub](https://github.com/sponsors/telperiontech).
+
+## Upgrading from 6 to 7
+
+### `fetcherSignal` keeps its data when a reload fails
+
+Before, any failed request put `fallback` back. Now the last answer stays when a reload of the same request fails, and `error()` says so. This is `keep: 'until-answered'`; see [What Stays on Screen](./fetcher-signal/README.md#what-stays-on-screen).
+
+- **Data also stays after a reload that answered 401.** An app that clears its pages when someone is signed out says so once:
+
+  ```typescript
+  provideFetcherSignal({
+    keep: untilAnswered({ except: [401] }), // often also 403 and 404
+  })
+  ```
+
+  The `keep` of a fetcher replaces this rule. A page that only wants to be stricter builds on it: `everyOf(inherited(), 'same-request')`.
+- For the behaviour of version 6 everywhere: `provideFetcherSignal({ keep: 'until-error' })`.
+- A template that takes "no data" for "failed" should ask `error()`.
+- A new `fallback` no longer takes the place of an answer on screen.
+
+### Error messages are rules
+
+HTTP is one of them. The compiler finds every place:
+
+| Version 6 | Version 7 |
+| --- | --- |
+| `messages: { 404: '…' }` | `errors: httpErrors({ 404: '…' })` |
+| `codes: { LIMIT: ({ limit }) => … }` | `errors: httpErrors({ LIMIT: ({ body }) => … body['limit'] … })` |
+| `offline: '…'` | `errors: httpErrors({ offline: '…' })` |
+| `provideHttpErrorMessages({ statuses, codes, offline, fallback })` | `provideErrorMessages({ errors: httpErrors({ …, offline }), fallback })` |
+| `{{ error \| describeHttpError: { codes } }}` | `{{ error \| describeError: { errors } }}` |
+| `describeHttpError(error, options)` | `errorDescriber({ errors, fallback })` in an injection context, then `describe(error)` |
+| `separator` | an entry that joins `body['message']` itself |
+
+- **An action's rules are asked as a whole before the app's.** Before, a `code` known to the app came before a status of the action. Now the action's `409` comes first: name the code in the action too where it matters.
+- **With a `fallback` and no `offline`**, a request without an answer says the `fallback`, no longer `Cannot reach the server`.
+- `describeErrorCode` and `ErrorCodeMessages` stay, for a refusal in a successful answer.
+
+### Micro frontends share the shell's address bar
+
+Only for apps that use `@telperion/ng-pack/mfe`, which now needs `@telperion/mfe` 2:
+
+- **Move the shell first.** A remote built with version 7 needs a shell of version 7. One built with version 6 still runs in it, but the shell's router does not hear where it goes.
+- `provideMfeOutlet(() => ({ load, context }))` becomes `provideMfeOutlet(() => ({ load, contexts: { 1: () => context } }))`.
+- A remote's router and `Title` work through the shell by themselves: remove a `PlatformLocation`, `UrlHandlingStrategy` or `Title` of your own from its providers.
+- A remote that fails is reported to the `ErrorHandler`: remove code that reports `let-error`. One that is not up within 20 seconds (`timeLimit`) is a failure too.
+
+All of it: [From ng-pack 6 to 7](./mfe/README.md#from-ng-pack-6-to-7), and for shells and remotes without Angular [From 1.x to 2.0](../mfe/README.md#from-1x-to-20).
 
 ## License
 

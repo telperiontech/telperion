@@ -1,8 +1,8 @@
 import type { HttpClient } from '@angular/common/http';
 import type { Signal } from '@angular/core';
-import type { ActionContext as WorkContext, ActionResult, ActionStrategy } from '@telperion/action';
+import type { ActionContext as WorkContext, ActionResult, ActionStrategy } from '@telperion/app-kit/action';
 import type { FetcherSignal } from '@telperion/ng-pack/fetcher-signal';
-import type { ErrorCodeMessages, Fetcher, FetcherError } from '@telperion/ng-pack/utils';
+import type { ErrorMessageOptions, Fetcher, FetcherError } from '@telperion/ng-pack/utils';
 import type { Observable, ObservableInput } from 'rxjs';
 
 export type {
@@ -12,7 +12,7 @@ export type {
   ActionStrategy,
   ActionSuccess,
   ActionValue,
-} from '@telperion/action';
+} from '@telperion/app-kit/action';
 
 /**
  * What a request may use. `http` and `fetcher` are resolved when the request reads them: a request that reads neither
@@ -48,7 +48,7 @@ export interface ActionContext<E = FetcherError> extends WorkContext {
  *
  * @template E Error type of the context's fetcher results
  */
-export interface ActionSignalOptions<Input, Result, E = FetcherError> {
+export interface ActionSignalOptions<Input, Result, E = FetcherError> extends ErrorMessageOptions {
   /**
    * Sends the request of one run (or does other work a user triggers): an `Observable` or a
    * `Promise` whose error or rejection fails the run. The last value is the result (`undefined`
@@ -82,35 +82,17 @@ export interface ActionSignalOptions<Input, Result, E = FetcherError> {
   runs?: Observable<Input>;
 
   /**
-   * Messages by HTTP status for `message`, in place of what `describeHttpError` reads from the
-   * response: e.g. `{ 404: 'This board was deleted', 409: 'The name is taken' }`. A status without
-   * an entry (and an error that is not an `HttpErrorResponse`) keeps `describeHttpError`'s message.
-   * Merged entry by entry over the `statuses` of `provideHttpErrorMessages`.
+   * The rules that word the errors this action knows, for `message` and `describe`, asked in order:
+   * `httpErrors({ 409: 'The name is taken.' })` for a request, `errorOf` and `errorNamed` for other work, or any
+   * function that answers `null` for an error it does not know. The rules of `provideErrorMessages` come after them.
    */
-  messages?: Readonly<Partial<Record<number, string>>>;
+  errors?: ErrorMessageOptions['errors'];
 
   /**
-   * Messages by the `code` of the response body for `message`, before `messages`: e.g.
-   * `{ LAST_OWNER: 'Keep one owner', MEMBERS_LIMIT: ({ limit }) => 'Up to ' + limit + ' members' }`.
-   * A code without an entry keeps the `messages` entry of its status, else `describeHttpError`'s message.
-   * Merged entry by entry over the `codes` of `provideHttpErrorMessages`.
-   */
-  codes?: ErrorCodeMessages;
-
-  /**
-   * The `message` when the request never got an answer (status `0`: offline, CORS, DNS), as
-   * `describeHttpError`'s `offline` option
+   * What `message` says about an error that neither these `errors` nor the app's know, in place of the server's text or
+   * the error's own message
    *
-   * @default the `offline` of `provideHttpErrorMessages`, else 'Cannot reach the server'
-   */
-  offline?: string;
-
-  /**
-   * The `message` of every error that `codes`, `messages` and `offline` don't word, in place of the
-   * server's text (and of the description of an error that is not an `HttpErrorResponse`), as
-   * `describeHttpError`'s `fallback` option: e.g. `'Something went wrong. Please try again.'`
-   *
-   * @default the `fallback` of `provideHttpErrorMessages`, else `describeHttpError`'s message
+   * @default the `fallback` of `provideErrorMessages`, else the error's own message
    */
   fallback?: string;
 }
@@ -140,8 +122,9 @@ export type RejectTryCatchResult<Result> = IsTryCatchResult<Result> extends true
  * - `pending` — whether a run is in flight
  * - `inputs` — the inputs of the runs in flight, e.g. to show which row is busy
  * - `error` — the error of the last run, `null` once a new run starts or after a success
- * - `message` — `error` as a message for the user (the `codes` option's text for its body's code,
- *   else the `messages` option's text for its status, else `describeHttpError`), or `null`
+ * - `message` — `error` as a sentence for the user, or `null`: by the action's `errors`, the app's
+ *   (`provideErrorMessages`), the `fallback` of either, else the error's own message
+ * - `describe(error)` — an error of this action in the words `message` has for it, e.g. for a `failed` or `settled` one
  * - `result` — how the last run ended, or `null`; a new object for every run, so it can be the `source`
  *   of a `linkedSignal` that resets after each run, also a failed one (for a dialog that closes after a
  *   success, see `dialogSignal` of `@telperion/ng-pack/dialog`)
@@ -157,6 +140,7 @@ export type ActionSignal<Input, Result> = Signal<Result | undefined> & {
   readonly inputs: Signal<readonly Input[]>;
   readonly error: Signal<unknown>;
   readonly message: Signal<string | null>;
+  describe(error: unknown): string;
   readonly result: Signal<ActionResult<Input, Result> | null>;
   readonly started: Observable<Input>;
   readonly succeeded: Observable<Result>;

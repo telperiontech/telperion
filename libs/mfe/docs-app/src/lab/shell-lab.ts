@@ -1,19 +1,20 @@
 import { mountMfe, type MfeState } from '@telperion/mfe';
-import { BehaviorSubject, distinctUntilChanged, filter, map, merge, ReplaySubject, scan, shareReplay, startWith, Subject, switchMap, type Observable } from 'rxjs';
+import { distinctUntilChanged, filter, map, merge, ReplaySubject, scan, shareReplay, startWith, Subject, switchMap, type Observable } from 'rxjs';
 import { Remotes, type RemoteName } from './remotes';
+import { ShellAddress } from './shell-address';
 import type { ShellContext } from './shell-context';
 
-/** The demo shell: which remote is selected, how its mount is doing, and a log of both sides */
+/** The demo shell: its address, the remote that lives there, how its mount is doing, and a log of both sides */
 export class ShellLab {
-	static readonly initial: RemoteName = 'calendar';
-
 	readonly #hosts = new ReplaySubject<HTMLElement | null>(1);
-	readonly #selections = new BehaviorSubject<RemoteName>(ShellLab.initial);
 	readonly #retries = new Subject<void>();
 	readonly #messages = new Subject<string>();
+	readonly #address = new ShellAddress();
 	readonly #context: ShellContext = { user: 'Ada', log: (text) => this.#messages.next(text) };
 
-	readonly selected$: Observable<RemoteName> = this.#selections.pipe(distinctUntilChanged());
+	readonly url$: Observable<string> = this.#address.url$;
+	/** The remote of the address. It stays while the address changes below its path */
+	readonly selected$: Observable<RemoteName> = this.url$.pipe(map(Remotes.at), distinctUntilChanged());
 
 	readonly #mounts$ = this.#hosts.pipe(
 		filter((host) => host !== null),
@@ -36,14 +37,22 @@ export class ShellLab {
 
 	/** The element the remotes are mounted in, as a React `ref` */
 	readonly attach = (host: HTMLElement | null): void => this.#hosts.next(host);
-	readonly select = (name: RemoteName): void => this.#selections.next(name);
+	readonly select = (name: RemoteName): void => void this.#address.navigation.navigate(`/${name}`);
+	readonly back = this.#address.back;
 	readonly retry = (): void => this.#retries.next();
 
 	/** The remote, mounted again on every retry */
 	#mount(host: HTMLElement, name: RemoteName): Observable<{ name: RemoteName; state: MfeState }> {
 		return this.#retries.pipe(
 			startWith(undefined),
-			switchMap((_, attempt) => mountMfe({ load: () => Remotes.load(name, attempt), host, basePath: `/${name}`, context: this.#context })),
+			switchMap((_, attempt) => mountMfe({
+				load: () => Remotes.load(name, attempt),
+				host,
+				basePath: `/${name}`,
+				navigation: this.#address.navigation,
+				setTitle: (title) => this.#messages.next(`shell: title “${title}”`),
+				contexts: { 1: () => this.#context },
+			})),
 			map((state) => ({ name, state })),
 		);
 	}

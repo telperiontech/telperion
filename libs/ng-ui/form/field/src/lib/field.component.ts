@@ -12,6 +12,11 @@ import { FieldInfoComponent } from "./info.component";
  * outline and gives it the padding (`px-3 py-2`). Those control styles sit in `:where()`, which has
  * no specificity: a utility class on the control itself (e.g. `class="px-1"`) overrides them.
  *
+ * A `<tp-select>` pads itself: the field hands it the same padding and no background, through its
+ * `--tp-select-control-padding` and `--tp-select-control-background` (`--tp-select-button-*` before
+ * `@telperion/elements` 11). So its whole box can be clicked and its panel is as wide as the field.
+ * Set the variables on the select for others. One with a control of its own (`slot="control"`) is padded like any control.
+ *
  * With `bare` the wrapper draws no box (no border, background or focus ring) and gives the control
  * no padding, for controls that are not a text box, such as `<tp-range>`: the label, the info line
  * and the error state stay, and the control shows its own focus.
@@ -50,7 +55,10 @@ import { FieldInfoComponent } from "./info.component";
         [&.bare]:bg-transparent [&.bare]:border-none [&.bare]:outline-none
         [:where(&>[class*='ng-'],&>[tui-field-input])]:border-none [:where(&>[class*='ng-'],&>[tui-field-input])]:outline-none
         [:where(&>[class*='ng-'],&>[tui-field-input])]:w-full [:where(&>[class*='ng-'],&>[tui-field-input])]:flex-1
-        not-[.bare]:[:where(&>[class*='ng-'],&>[tui-field-input])]:px-3 not-[.bare]:[:where(&>[class*='ng-'],&>[tui-field-input])]:py-2
+        not-[.bare]:[:where(&>:is([class*='ng-'],[tui-field-input]):not(tp-select:not(:has(>[slot=control]))))]:px-3
+        not-[.bare]:[:where(&>:is([class*='ng-'],[tui-field-input]):not(tp-select:not(:has(>[slot=control]))))]:py-2
+        not-[.bare]:[--tp-select-control-padding:--spacing(2)_--spacing(3)] not-[.bare]:[--tp-select-control-background:transparent]
+        not-[.bare]:[--tp-select-button-padding:--spacing(2)_--spacing(3)] not-[.bare]:[--tp-select-button-background:transparent]
         ">
         <ng-content></ng-content>
       </div>

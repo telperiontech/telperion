@@ -51,7 +51,7 @@ Fields fill with `--tui-field-background`, falling back to `Canvas`, the page co
 }
 ```
 
-A `<tp-select>` or `<tp-fan>` inside a `tui-field` is labelled, described and focus-tracked like a native control, and `FieldModule` lets it take `ngModel`.
+A `<tp-select>` or `<tp-fan>` inside a `tui-field` is labelled, described and focus-tracked like a native control, and `FieldModule` lets it take `ngModel`. The field gives a select its padding and a transparent background; set `--tp-select-control-padding` or `--tp-select-control-background` on the select itself for others.
 
 ## Overriding one instance
 

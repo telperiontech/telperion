@@ -1,16 +1,21 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import '@telperion/elements/button';
 import '@telperion/elements/icon';
+import { actionSignal, foldActions, on, onRun, onSuccess } from '@telperion/ng-pack/action-signal';
+import { DraftDirective, Drafts } from '@telperion/ng-pack/draft';
 import { fetcherSignal } from '@telperion/ng-pack/fetcher-signal';
+import { navigateOn } from '@telperion/ng-pack/router';
 import { FieldModule } from '@telperion/ng-ui/form/field';
-import { Observable, Subject, catchError, exhaustMap, map, merge, of, scan, startWith, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, map, merge, of, scan, switchMap } from 'rxjs';
 
 import '../core/code';
 import { ActionPreview } from '../actions/action-preview';
 import { Overview, Plan, PlanStep, PlanStepType, Run, Stage, Via } from '../core/api';
+import { failureOf } from '../core/failure-of';
+import { LoadFailure } from '../shared/load-failure';
 
 /** One step row of the form, with the values it starts with. */
 interface Row {
@@ -44,18 +49,16 @@ interface StepValue {
   target?: string;
 }
 
-/** Where a save or export stands. */
-type Outcome<T> = { status: 'idle' } | { status: 'busy' } | { status: 'ok'; value: T } | { status: 'error'; error: string; errors?: string[] };
-
 /**
  * The plan builder: steps with needs, as a template-driven form. A submit previews the plan
  * (the preview starts it); the previewed plan can be saved as a recipe or copied as YAML for the
- * config file. It starts empty, from a recipe (?recipe=) or from a run's plan (?run=).
+ * config file. It starts empty, from a recipe (?recipe=) or from a run's plan (?run=). Leaving with a
+ * typed plan that was neither started nor saved asks first (the route's guard).
  */
 @Component({
   selector: 'bcn-plan-builder',
   host: { class: 'mx-auto block max-w-5xl' },
-  imports: [FieldModule, RouterLink, ActionPreview],
+  imports: [DraftDirective, FieldModule, RouterLink, ActionPreview, LoadFailure],
   templateUrl: './plan-builder.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,28 +113,7 @@ export class PlanBuilder {
     }
   }
 
-  private static failure(err: unknown): Outcome<never> {
-    if (err instanceof HttpErrorResponse) {
-      return { status: 'error', error: err.error?.error ?? err.message, errors: err.error?.errors };
-    }
-    return { status: 'error', error: String(err) };
-  }
-
-  /** POSTs or PUTs for each trigger, one at a time, as an outcome. */
-  private static outcome<T>(triggers: Observable<void>, send: () => Observable<T>): Observable<Outcome<T>> {
-    return triggers.pipe(
-      exhaustMap(() =>
-        send().pipe(
-          map((value): Outcome<T> => ({ status: 'ok', value })),
-          catchError(err => of(PlanBuilder.failure(err))),
-          startWith<Outcome<T>>({ status: 'busy' }),
-        ),
-      ),
-    );
-  }
-
   readonly #http = inject(HttpClient);
-  readonly #router = inject(Router);
 
   /** ?recipe=: start from a copy of this recipe. */
   readonly recipe = input<string>();
@@ -182,28 +164,22 @@ export class PlanBuilder {
     return plan && { plan };
   });
 
-  protected readonly saves = new Subject<void>();
-  protected readonly saved = toSignal(
-    merge(
-      this.submits.pipe(map((): Outcome<Plan> => ({ status: 'idle' }))),
-      PlanBuilder.outcome(this.saves, () => {
-        const plan = this.plan()!;
-        return this.#http
-          .put<Plan>(`/api/recipes/${encodeURIComponent(plan.name ?? '')}`, plan)
-          .pipe(tap(() => this.#router.navigate(['/plans'])));
-      }),
-    ),
-    { initialValue: { status: 'idle' } as Outcome<Plan> },
-  );
+  /** Another plan is on screen: what became of the one before is not about it. */
+  readonly #replaced = on<string | null, unknown>(this.submits, () => null);
 
-  protected readonly exports = new Subject<void>();
-  protected readonly exported = toSignal(
-    merge(
-      this.submits.pipe(map((): Outcome<string> => ({ status: 'idle' }))),
-      PlanBuilder.outcome(this.exports, () =>
-        this.#http.post<{ yaml: string }>('/api/recipes/yaml', this.plan()).pipe(map(r => r.yaml)),
-      ),
-    ),
-    { initialValue: { status: 'idle' } as Outcome<string> },
-  );
+  protected readonly save = actionSignal({
+    request: (plan: Plan, { http }) => http.put<Plan>(`/api/recipes/${encodeURIComponent(plan.name ?? '')}`, plan),
+  });
+  protected readonly saveFailure = failureOf(this.save, this.#replaced);
+  protected readonly leaving = navigateOn(this.save.succeeded.pipe(map(() => ({ to: '/plans', info: Drafts.DROP }))));
+
+  protected readonly export = actionSignal({
+    request: (plan: Plan, { http }) => http.post<{ yaml: string }>('/api/recipes/yaml', plan),
+  });
+  protected readonly exportFailure = failureOf(this.export, this.#replaced);
+  protected readonly yaml = foldActions<string | null>(null, [
+    onRun(this.export, () => null),
+    onSuccess(this.export, (_, { yaml }) => yaml),
+    this.#replaced,
+  ]);
 }

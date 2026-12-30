@@ -41,6 +41,7 @@
 </header>
 
 @if (view() === 'running') {
+<bcn-load-failure [of]="stored" what="The config" />
 <p class="mb-3 text-sm text-neutral-500">
   The config Beacon runs with, as <code>beacon export</code> writes it: defaults
   left out, package settings per package, comments not kept. Secrets are only
@@ -62,9 +63,14 @@
   copyable
   [code]="s.yaml"
 />
-} @else if (stored.error()) {
-<p class="text-sm text-danger" role="alert">The config could not be read.</p>
-} } @else { @if (file(); as f) {
+} } @else { @if (noFile()) {
+<p class="text-sm text-neutral-500">
+  <code>BEACON_CONFIG</code> is not set: Beacon runs with the stored config only
+  (applied with <code>beacon apply -f FILE</code>).
+</p>
+} @else {
+<bcn-load-failure [of]="file" what="The config file" />
+} @if (file(); as f) {
 <p class="mb-3 text-sm text-neutral-500">
   <code>{{ f.path }}</code> as it is on disk now. Beacon applies it at start
   only, so it can be ahead of the running config.
@@ -100,9 +106,4 @@
   copyable
   [code]="f.yaml"
 />
-} } @else if (file.error()) {
-<p class="text-sm text-neutral-500">
-  <code>BEACON_CONFIG</code> is not set: Beacon runs with the stored config only
-  (applied with <code>beacon apply -f FILE</code>).
-</p>
-} }
+} } }

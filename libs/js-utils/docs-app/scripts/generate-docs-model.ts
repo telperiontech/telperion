@@ -25,6 +25,7 @@ generateApiModel({
 		'abort-signal': { title: 'Abort Signal', description: 'Linking abort signals, for work that stops with its caller or on its own.' },
 		'async-iterator': { title: 'Async Iterator', description: 'Async iterators over callback sources that end at once on an abort signal, break or return().' },
 		error: { title: 'Error', description: 'Turning thrown values into readable messages.' },
+		fetch: { title: 'Fetch', description: 'The JSON of a fetch answer, or an error that holds what the server said.' },
 		bytes: { title: 'Bytes', description: 'Base64, base64url and hex encoding, constant-time comparison and ordering of byte arrays, and streams read up to a limit.' },
 		crypto: { title: 'Crypto', description: 'Web Crypto access, random tokens and codes, PKCE challenges, HMAC-SHA256 and Ed25519 JWT chain verification for browsers, Node.js and workers.' },
 		url: { title: 'URL', description: 'Trailing slashes and open-redirect-safe relative paths.' },

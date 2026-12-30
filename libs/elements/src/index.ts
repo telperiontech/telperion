@@ -15,6 +15,9 @@ export * from './details-set';
 // Popover components
 export * from './popover';
 
+// Menu components
+export * from './menu';
+
 // Select components
 export * from './select';
 

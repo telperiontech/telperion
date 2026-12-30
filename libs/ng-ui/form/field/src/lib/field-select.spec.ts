@@ -99,6 +99,15 @@ describe('tui-field with tp-select', () => {
     expect(field.querySelector('legend')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Camera *');
   });
 
+  it('leaves the padding and the background to the select, unless it has a control of its own', async () => {
+    const { field } = await render();
+    const { className } = field.querySelector('[field-input]')!;
+
+    expect(className).toContain(':not(tp-select:not(:has(>[slot=control]))))]:px-3');
+    expect(className).toContain('not-[.bare]:[--tp-select-control-padding:--spacing(2)_--spacing(3)]');
+    expect(className).toContain('not-[.bare]:[--tp-select-control-background:transparent]');
+  });
+
   it('shows the required error once the user clears the selection', async () => {
     const { field, info, pick } = await render();
 

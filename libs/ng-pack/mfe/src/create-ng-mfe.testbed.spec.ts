@@ -1,6 +1,7 @@
 import { APP_BASE_HREF } from '@angular/common';
 import { Component, DestroyRef, inject, InjectionToken, provideEnvironmentInitializer } from '@angular/core';
 import { provideRouter, RouterOutlet } from '@angular/router';
+import { fakeShell } from '@telperion/mfe/testing';
 
 import { createNgMfe } from './create-ng-mfe';
 
@@ -40,12 +41,10 @@ describe('createNgMfe', () => {
     destroyed.mockReset();
     host = document.createElement('div');
     document.body.append(host);
-    history.replaceState(null, '', '/app/calendar');
   });
 
   afterEach(() => {
     host.remove();
-    history.replaceState(null, '', '/');
   });
 
   const calendar = createNgMfe<typeof context>(Calendar, ({ context: shell, host: element }) => ({
@@ -57,17 +56,18 @@ describe('createNgMfe', () => {
   }));
 
   it('starts the root component in the host, with what the shell passes and its router below the base path', async () => {
-    const unmount = await calendar(host, { basePath: '/app/calendar', context });
+    const shell = fakeShell({ basePath: '/app/calendar', context });
+    const unmount = await calendar(host, shell.props);
 
     await vi.waitFor(() => expect(host.textContent).toBe('Acme at /app/calendar home'));
     expect([...host.children].map(({ localName }) => localName)).toEqual(['tng-test-calendar']);
-    // Angular's router writes the empty route with a slash
-    expect(location.pathname).toBe('/app/calendar/');
+    // The slash Angular writes for the empty route is nothing the shell hears of
+    expect(shell.history).toEqual(['/app/calendar']);
     await unmount();
   });
 
   it('destroys the application and removes its element on unmount', async () => {
-    const unmount = await calendar(host, { basePath: '/app/calendar', context });
+    const unmount = await calendar(host, fakeShell({ basePath: '/app/calendar', context }).props);
 
     expect(destroyed).not.toHaveBeenCalled();
     await unmount();
@@ -77,8 +77,8 @@ describe('createNgMfe', () => {
 
   it('runs an application of its own for every mount', async () => {
     const [first, second] = await Promise.all([
-      calendar(host, { basePath: '/app/calendar', context: { ...context, name: 'one' } }),
-      calendar(host, { basePath: '/app/calendar', context: { ...context, name: 'two' } }),
+      calendar(host, fakeShell({ basePath: '/app/calendar', context: { ...context, name: 'one' } }).props),
+      calendar(host, fakeShell({ basePath: '/app/calendar', context: { ...context, name: 'two' } }).props),
     ]);
 
     await vi.waitFor(() => expect(host.children[1]?.textContent).toContain('two'));
@@ -89,7 +89,7 @@ describe('createNgMfe', () => {
   });
 
   it('needs no config, and uses a div for a selector without a tag', async () => {
-    const unmount = await createNgMfe(Plain)(host, { basePath: '/', context: null });
+    const unmount = await createNgMfe(Plain)(host, fakeShell({ context: null }).props);
 
     await vi.waitFor(() => expect(host.innerHTML).toMatch(/^<div[^>]*>plain<\/div>$/));
     await unmount();
@@ -101,7 +101,7 @@ describe('createNgMfe', () => {
       providers: [provideEnvironmentInitializer(() => void inject(DestroyRef).onDestroy(appDestroyed))],
     }));
 
-    await expect(async () => broken(host, { basePath: '/', context: null })).rejects.toThrow('broken');
+    await expect(async () => broken(host, fakeShell({ context: null }).props)).rejects.toThrow('broken');
     expect(appDestroyed).toHaveBeenCalledTimes(1);
     expect(host.childNodes).toHaveLength(0);
   });

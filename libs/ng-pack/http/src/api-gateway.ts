@@ -2,9 +2,14 @@ import { HttpErrorResponse, type HttpEvent, type HttpHandlerFn, type HttpRequest
 import { inject, Injectable } from '@angular/core';
 import { type Observable, of, switchMap } from 'rxjs';
 
+import { API_OPTIONS } from './api-options';
 import { ApiServices } from './api-services';
 import { ApiSession } from './api-session';
 import { ApiUrl } from './api-url';
+import { FetchRequest } from './fetch-request';
+
+/** Sends a request whose URL is the full one */
+type ApiTransport = (request: HttpRequest<unknown>, next: HttpHandlerFn) => Observable<HttpEvent<unknown>>;
 
 /**
  * Sends `@@`/`@` requests to their service with the access token, and renews the token once when it expired.
@@ -15,6 +20,15 @@ import { ApiUrl } from './api-url';
 export class ApiGateway {
   readonly #services = inject(ApiServices);
   readonly #session = inject(ApiSession);
+  readonly #fetch = inject(API_OPTIONS).fetch;
+
+  /** With the session: that of the `fetch` the app was given, or the app's own */
+  readonly #authenticated: ApiTransport = this.#fetch
+    ? FetchRequest.with(this.#fetch)
+    : (request, next) => this.#session.authorized(
+      token => next(request.clone({ setHeaders: token ? { Authorization: `Bearer ${token}` } : {} })),
+      ApiGateway.failure,
+    );
 
   /**
    * Sends a request: API URLs go to their service, any other URL passes through
@@ -26,16 +40,13 @@ export class ApiGateway {
       return next(request);
     }
 
-    return this.#services.url(target).pipe(
-      switchMap(url => {
-        const send = (token: string | null | undefined) => next(request.clone({
-          url,
-          setHeaders: token ? { Authorization: `Bearer ${token}` } : {},
-        }));
+    const send = target.authenticated ? this.#authenticated : ApiGateway.anonymous;
 
-        return target.authenticated ? this.#session.authorized(send, ApiGateway.failure) : send(null);
-      }),
-    );
+    return this.#services.url(target).pipe(switchMap(url => send(request.clone({ url }), next)));
+  }
+
+  private static anonymous(this: void, request: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
+    return next(request);
   }
 
   /** An `HttpClient` failure is already the response `ApiAuth.expired` judges */

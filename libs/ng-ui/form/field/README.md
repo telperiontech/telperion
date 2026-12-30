@@ -56,6 +56,12 @@ while the select's combobox has focus. Like every field control, it is named by 
 </tui-field>
 ```
 
+The select fills the field: the field gives it its own padding and a transparent background, through
+`--tp-select-control-padding` and `--tp-select-control-background` (it also sets the `--tp-select-button-*` names
+of `@telperion/elements` before 11). So a click anywhere in the box opens it. Set the variables on the select for
+others; a value on an ancestor such as `:root` does not reach a select in a field. A select with a control of its
+own (`slot="control"`) is padded like any other control, and with `bare` the field sets nothing.
+
 `<tp-fan>` from `@telperion/elements/fan` works the same way. It always has a selection, so its model takes the
 option it falls back to:
 

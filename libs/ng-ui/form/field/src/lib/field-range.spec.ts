@@ -127,7 +127,7 @@ describe('tui-field with tp-range', () => {
     it('pads the control only in a box', async () => {
       const { field, boxed } = await render();
 
-      expect(box(field).className).toContain("not-[.bare]:[:where(&>[class*='ng-'],&>[tui-field-input])]:px-3");
+      expect(box(field).className).toMatch(/not-\[\.bare\]:\[:where\(.+\)\]:px-3/);
       expect(box(boxed).classList).not.toContain('bare');
     });
   });

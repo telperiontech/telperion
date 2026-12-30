@@ -2,7 +2,7 @@ import { inject, Injector, runInInjectionContext } from '@angular/core';
 import { type CanActivateFn, type GuardResult, Router, UrlTree } from '@angular/router';
 import { deferMaybeAsync } from '@telperion/rx-utils/defer-maybe-async';
 import type { MaybeAsync } from '@telperion/rx-utils/from-maybe-async';
-import type { FacetSources, SessionState } from '@telperion/session';
+import type { FacetSources, SessionState } from '@telperion/app-kit/session';
 import { defer, filter, switchMap, take } from 'rxjs';
 
 import { nextUrl } from './next-url';

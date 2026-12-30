@@ -32,10 +32,12 @@ export type ErrorCodeMessages = Readonly<Record<string, ErrorCodeMessage>>;
 export type MaybeErrorCodeBody = { readonly code?: unknown; readonly [detail: string]: unknown } | null | undefined;
 
 /**
- * Words the `code` of a plain body with `codes`, as {@link describeHttpError} words the body of an error response.
+ * Words the `code` of a plain body with `codes`.
  *
  * Use it for a refusal that arrives in a successful answer, e.g. `{ canJoin: false, reason: 'MEETING_NOT_OPEN',
- * opensAt }` of an info endpoint, so it reads like the same refusal of a failed request, from the same messages.
+ * opensAt }` of an info endpoint, so it reads like the same refusal of a failed
+ * request: as a rule for `errors`, the same messages word both,
+ * `error => (error instanceof HttpErrorResponse ? describeErrorCode(error.error, CODES) : null)`.
  *
  * - a `code` with an own entry in `codes`: that entry, a text or a function of the body
  * - anything else (no body, no `code`, a `code` that is not a string or has no entry): `fallback`

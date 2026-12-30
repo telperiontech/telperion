@@ -1,6 +1,6 @@
 import { assertInInjectionContext, type Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import type { FacetSources, Session, SessionState } from '@telperion/session';
+import type { FacetSources, Session, SessionState } from '@telperion/app-kit/session';
 
 /** A session, or a function that gets it, called in an injection context: `() => inject(AccountSession)` */
 export type SessionRef<Data, Facets extends FacetSources<never>> = Session<Data, Facets> | (() => Session<Data, Facets>);
@@ -11,7 +11,7 @@ export function resolveSession<Data, Facets extends FacetSources<never>>(ref: Se
 }
 
 /**
- * The state of a session of `@telperion/session` as a signal, `unknown` until it is known. Call it in an injection
+ * The state of a session of `@telperion/app-kit/session` as a signal, `unknown` until it is known. Call it in an injection
  * context.
  *
  * ```ts

@@ -57,4 +57,18 @@ describe('routeParam and queryParam', () => {
     await TestBed.inject(Router).navigateByUrl('/meetings/8?tab=x');
     expect(page.id()).toBe('8');
   });
+
+  it('sets a query parameter and leaves the rest of the address alone', async () => {
+    const { page } = await setup('/meetings/42?tab=members&page=2#top');
+    const router = TestBed.inject(Router);
+
+    expect(await page.tab.set('a&b')).toBe(true);
+    expect(page.tab()).toBe('a&b');
+    expect(router.url).toBe('/meetings/42?tab=a%26b&page=2#top');
+    await page.tab.set('');
+    expect(router.url).toBe('/meetings/42?page=2#top');
+    await page.tab.set('x', { replaceUrl: true });
+    await page.tab.set(null);
+    expect(page.tab()).toBe('');
+  });
 });

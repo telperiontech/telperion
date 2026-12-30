@@ -96,13 +96,15 @@ export class ModelArrayDirective<T = unknown> extends NgModelGroup implements On
     });
   }
 
-  /** Adds a row to {@link items}. */
+  /** Adds a row to {@link items}, and marks the array dirty. */
   add(item: T): void {
+    this.array.markAsDirty();
     this.#adds.next(item);
   }
 
-  /** Removes a row from {@link items}. */
+  /** Removes a row from {@link items}, and marks the array dirty. */
   remove(item: T): void {
+    this.array.markAsDirty();
     this.#removes.next(item);
   }
 

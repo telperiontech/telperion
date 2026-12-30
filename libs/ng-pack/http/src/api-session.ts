@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable, Injector } from '@angular/core';
 import {
-  catchError, defaultIfEmpty, defer, first, from, map, type Observable, type ObservableInput, of, share, switchMap, take, throwError,
+  catchError, defaultIfEmpty, defer, first, firstValueFrom, from, map, type Observable, type ObservableInput, of, share, switchMap, take, throwError,
 } from 'rxjs';
 
-import { API_OPTIONS, type ApiAuth } from './api-options';
+import { API_OPTIONS, type ApiAuth, type ApiFetch } from './api-options';
 import { resolveOnce } from './resolve-once';
 
 /**
@@ -30,8 +30,33 @@ export type ApiFailure = (error: unknown) => ObservableInput<HttpErrorResponse |
  */
 @Injectable()
 export class ApiSession {
+  /** A refused response on its way through {@link authorized}, which renews the token on errors only */
+  private static readonly Refused = class extends Error {
+    constructor(readonly response: Response) {
+      super(`Status ${response.status}`);
+    }
+  };
+
   readonly #injector = inject(Injector);
   readonly #token = inject(API_OPTIONS).auth;
+
+  /**
+   * `fetch` with this session: adds the access token, and sends the request again once when it had expired. For an app
+   * that shows others and keeps the token to itself, e.g. the `fetch` a shell gives its micro frontends.
+   *
+   * ```ts
+   * const session = inject(ApiSession);
+   *
+   * const context = { fetch: (input, init) => session.fetch(allowed(input), init) };
+   * ```
+   *
+   * **The token goes to whatever address it is called with.** Check the address first when it is not your own code that
+   * calls it.
+   *
+   * It answers as `fetch` does: a refused request gives its response, also after the token could not be renewed, and
+   * only a request that got no answer fails. With `provideApi({ fetch })` it is that `fetch`.
+   */
+  readonly fetch: ApiFetch = inject(API_OPTIONS).fetch ?? ((input, init) => this.#send(new Request(input, init)));
 
   /** The app's `ApiAuth`, or `null` without one */
   readonly #auth$: Observable<ApiAuth | null> = resolveOnce(() => (this.#token ? this.#injector.get(this.#token) : null));
@@ -52,6 +77,14 @@ export class ApiSession {
    */
   authorized<T>(send: ApiSend<T>, failure: ApiFailure): Observable<T> {
     return this.#auth$.pipe(switchMap(auth => (auth ? this.#authenticated(auth, send, failure) : send(null))));
+  }
+
+  #send(request: Request): Promise<Response> {
+    return firstValueFrom(
+      this.authorized(token => defer(() => fetch(ApiSession.withToken(request, token))).pipe(map(ApiSession.accepted)), ApiSession.failure).pipe(
+        catchError((error: unknown) => (error instanceof ApiSession.Refused ? of(error.response) : throwError(() => error))),
+      ),
+    );
   }
 
   /** Sends with the current token; once it expired, sends again with a renewed one */
@@ -86,6 +119,48 @@ export class ApiSession {
           ? this.#refresh$.pipe(catchError((refreshError: unknown) => ApiSession.ended(auth, refreshError, !ApiSession.unknown(refreshError), error)))
           : ApiSession.ended(auth, error, true))),
     );
+  }
+
+  /** A copy, so that the request can be sent again */
+  private static withToken(request: Request, token: string | null | undefined): Request {
+    const headers = new Headers(request.headers);
+
+    Object.entries(token ? { Authorization: `Bearer ${token}` } : {}).forEach(([name, value]) => headers.set(name, value));
+
+    return new Request(request.clone(), { headers });
+  }
+
+  private static accepted(this: void, response: Response): Response {
+    if (!response.ok) {
+      throw new ApiSession.Refused(response);
+    }
+
+    return response;
+  }
+
+  /** A refusal as `ApiAuth.expired` reads it, with its body; the caller still gets the response with the body unread */
+  private static failure(this: void, error: unknown): Observable<HttpErrorResponse | null> {
+    return error instanceof ApiSession.Refused
+      ? defer(() => error.response.clone().text()).pipe(
+        catchError(() => of('')),
+        map(text => new HttpErrorResponse({
+          error: ApiSession.body(text),
+          headers: new HttpHeaders(Object.fromEntries(error.response.headers)),
+          status: error.response.status,
+          statusText: error.response.statusText,
+          url: error.response.url || undefined,
+        })),
+      )
+      : of(null);
+  }
+
+  /** A body as `HttpClient` gives it in an error: JSON, else the text */
+  private static body(text: string): unknown {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text || null;
+    }
   }
 
   /**

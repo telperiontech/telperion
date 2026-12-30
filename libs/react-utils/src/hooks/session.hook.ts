@@ -1,12 +1,12 @@
 import { currentValue } from "@telperion/rx-utils/current-value";
-import type { FacetSources, Session, SessionState } from "@telperion/session";
+import type { FacetSources, Session, SessionState } from "@telperion/app-kit/session";
 import { useMemo, useSyncExternalStore } from "react";
 
 /** What a server renders, and the browser's first render after it: nobody has asked for the session yet */
 const UNKNOWN = { status: "unknown", error: null } as const;
 
 /**
- * The state of a session of `@telperion/session`, `unknown` until it is known. Its methods are on the session itself.
+ * The state of a session of `@telperion/app-kit/session`, `unknown` until it is known. Its methods are on the session itself.
  *
  * On a server it is `unknown` and the session's source is not read.
  *

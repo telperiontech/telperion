@@ -9,14 +9,8 @@
       "@telperion/rx-utils/*": [
         "libs/rx-utils/src/*"
       ],
-      "@telperion/action": [
-        "dist/libs/action/index.d.ts"
-      ],
-      "@telperion/session": [
-        "dist/libs/session/index.d.ts"
-      ],
-      "@telperion/session/*": [
-        "dist/libs/session/*"
+      "@telperion/app-kit/*": [
+        "dist/libs/app-kit/*"
       ],
       "@telperion/analytics": [
         "dist/libs/analytics/index.d.ts"

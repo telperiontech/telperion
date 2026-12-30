@@ -17,6 +17,9 @@
 <app-github-notice [sources]="sources()" />
 
 @if (report(); as numbers) {
+  @if (report.error()) {
+    <app-warning>The numbers could not be read again. This is what the server said last; trying again in a minute.</app-warning>
+  }
   @if (gaps(); as gaps) {
     @if (gaps.kept || gaps.machines || gaps.reading) {
       <ul class="mb-6 flex flex-col gap-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm" role="status" aria-label="What the numbers do not cover">
@@ -35,7 +38,7 @@
       </ul>
     }
   }
-  <div class="flex flex-col gap-8 transition-opacity" [class.opacity-60]="report.loading()" [attr.aria-busy]="report.loading()">
+  <div class="flex flex-col gap-8 transition-opacity" [class.opacity-60]="report.stale()" [attr.aria-busy]="report.loading()">
     <dl class="flex flex-wrap gap-px overflow-hidden rounded-lg border border-neutral-120 bg-neutral-120">
       @for (figure of totals(); track figure.label) {
         <div class="flex-1 basis-40 bg-white px-4 py-3">

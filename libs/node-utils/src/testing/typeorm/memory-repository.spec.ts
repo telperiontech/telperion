@@ -1,5 +1,6 @@
-import { EntityNotFoundError, In, IsNull, LessThan, MoreThan, type Repository } from 'typeorm';
+import { EntityNotFoundError, In, IsNull, LessThan, MoreThan, QueryFailedError, type Repository } from 'typeorm';
 
+import { PgErrors } from '../../pg/pg-errors';
 import { MemoryRepository } from './memory-repository';
 import { UnsupportedQueryError } from './unsupported-query-error';
 
@@ -117,6 +118,96 @@ describe('MemoryRepository', () => {
         { code: 101, label: 'b' },
         { code: 7, label: 'c' },
       ]);
+    });
+  });
+
+  describe('insert', () => {
+    it('should add entities and tell their keys', async () => {
+      const result = await users.insert([{ id: 'u1', email: 'a@example.com' }, { email: 'b@example.com' }]);
+
+      expect(users.rows.map(({ email }) => email)).toEqual(['a@example.com', 'b@example.com']);
+      expect(result.identifiers).toEqual([{ id: 'u1' }, { id: users.rows[1].id }]);
+      expect(result.generatedMaps[1]).toEqual(users.rows[1]);
+    });
+
+    it('should fill the configured date columns', async () => {
+      const dated = new MemoryRepository<User>({ createDateColumn: 'createdAt', updateDateColumn: 'updatedAt' });
+      await dated.insert({ email: 'a@example.com' });
+
+      expect(dated.rows[0]).toMatchObject({ createdAt: expect.any(Date), updatedAt: expect.any(Date) });
+    });
+
+    it('should refuse a primary key that exists, as a unique violation, and add nothing', async () => {
+      await seed(users);
+
+      const error: unknown = await users.insert([{ id: 'new' }, { id: 'u2' }]).catch((thrown: unknown) => thrown);
+
+      expect(error).toBeInstanceOf(QueryFailedError);
+      expect(PgErrors.fields(error)).toMatchObject({ code: PgErrors.UNIQUE_VIOLATION, detail: 'Key (id)=(u2) already exists.' });
+      expect(users.rows).toHaveLength(3);
+    });
+
+    it('should refuse the same primary key twice', async () => {
+      await expect(users.insert([{ id: 'u1' }, { id: 'u1' }])).rejects.toThrow('duplicate key');
+      expect(users.rows).toEqual([]);
+    });
+  });
+
+  describe('upsert', () => {
+    beforeEach(() => seed(users));
+
+    it('should update the row with the same conflict properties, and add the others', async () => {
+      const result = await users.upsert([{ email: 'b@example.com', age: 21, deletedAt: null }, { id: 'u4', email: 'd@example.com', age: 50 }], ['email']);
+
+      expect(users.rows).toHaveLength(4);
+      expect(users.rows[1]).toEqual({ id: 'u2', email: 'b@example.com', age: 21, deletedAt: null });
+      expect(result.identifiers).toEqual([{ id: 'u2' }, { id: 'u4' }]);
+    });
+
+    it('should keep what the entity has no value for', async () => {
+      await users.upsert({ email: 'a@example.com', age: undefined }, ['email']);
+
+      expect(users.rows[0].age).toBe(30);
+    });
+
+    it('should compare every conflict property', async () => {
+      await users.upsert({ email: 'a@example.com', age: 31 }, { conflictPaths: { email: true, age: true } });
+
+      expect(users.rows.map(({ email, age }) => [email, age])).toContainEqual(['a@example.com', 31]);
+      expect(users.rows).toHaveLength(4);
+    });
+
+    it('should add an entity without a conflict property: NULL equals nothing', async () => {
+      await users.upsert({ email: 'a@example.com', deletedAt: null }, ['deletedAt']);
+
+      expect(users.rows).toHaveLength(4);
+    });
+
+    it('should set the update date, not the create date, of an updated row', async () => {
+      const dated = new MemoryRepository<User>({ createDateColumn: 'createdAt', updateDateColumn: 'updatedAt' });
+      const createdAt = new Date('2026-01-01');
+      dated.rows.push({ id: 'u1', email: 'a@example.com', age: 1, deletedAt: null, createdAt, updatedAt: createdAt });
+      await dated.upsert({ email: 'a@example.com', age: 2 }, ['email']);
+
+      expect(dated.rows[0].createdAt).toBe(createdAt);
+      expect(dated.rows[0].updatedAt).not.toBe(createdAt);
+    });
+
+    it('should refuse to write one row twice, and change nothing', async () => {
+      const error: unknown = await users.upsert([{ email: 'a@example.com', age: 1 }, { email: 'a@example.com', age: 2 }], ['email']).catch((thrown: unknown) => thrown);
+
+      expect(PgErrors.code(error)).toBe('21000');
+      expect(users.rows[0].age).toBe(30);
+    });
+
+    it('should change nothing when an entity to add has a primary key that exists', async () => {
+      await expect(users.upsert([{ email: 'a@example.com', age: 1 }, { id: 'u2', email: 'new@example.com' }], ['email'])).rejects.toThrow('duplicate key');
+      expect(users.rows[0].age).toBe(30);
+    });
+
+    it('should reject what it does not support', async () => {
+      await expect(users.upsert({ email: 'a@example.com' }, [])).rejects.toThrow(UnsupportedQueryError);
+      await expect(users.upsert({ email: 'a@example.com' }, { conflictPaths: ['email'], indexPredicate: 'age > 1' })).rejects.toThrow(UnsupportedQueryError);
     });
   });
 

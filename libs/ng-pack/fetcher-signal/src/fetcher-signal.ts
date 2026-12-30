@@ -1,12 +1,14 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { inject, Injector, signal, Signal } from "@angular/core";
+import { computed, DestroyRef, inject, Injector, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map as objectMap } from '@telperion/js-utils/object/map';
 import { isFalsy } from '@telperion/js-utils/is-falsy';
 import { defer } from '@telperion/js-utils/function/defer';
 import { toObservable } from "@telperion/ng-pack/utils";
-import { shareLast } from "@telperion/rx-utils/operators/share-last";
-import { combineLatest, Observable, of, map, debounceTime, switchMap, catchError, tap, mergeWith, Subject, mapTo, startWith, filter, firstValueFrom, merge } from "rxjs";
+import { catchError, combineLatest, debounceTime, filter, firstValueFrom, map, mapTo, merge, Observable, of, scan, startWith, Subject, switchMap } from "rxjs";
+
+import { FetcherKeep, keepRule } from "./fetcher-keep";
+import { FetcherStep, reduceFetcher, startOf } from "./fetcher-state";
 
 interface FetcherSignalOptionTypes<
   Result,
@@ -55,7 +57,9 @@ type OptionDefaults<
  * - `body` — request body for non-`get` methods.
  * - `queryParams` — query string parameters as a plain object or `HttpParams`.
  * - `params` — values for `:name` URL placeholders (URL-encoded; missing keys throw).
- * - `fallback` — initial signal value AND the value emitted when the request errors.
+ * - `fallback` — the value while there is no answer to show: before the first one, and when `keep` drops one.
+ * - `keep` — whether the last answer stays on screen when a request starts and when it fails: a name or a function, see
+ *   {@link FetcherKeep}. By default it stays until the next request has an answer. Not reactive.
  * - `skip` — while `true`, no request is sent (nor reloaded): the value is `fallback`, `loading`
  *   is `false` and `error` is `null`. E.g. `skip: computed(() => ids().length === 0)`.
  * - `reloadOn` — an `Observable` whose every emission re-runs the current request, like
@@ -75,19 +79,21 @@ export type FetcherSignalOptions<
     | Promise<FetcherSignalOptionTypes<Result, Body, Params, QueryParams>[K]>
     | Observable<FetcherSignalOptionTypes<Result, Body, Params, QueryParams>[K]>;
 } & {
+  keep?: FetcherKeep<Result>;
   reloadOn?: Observable<unknown>;
 }
 
 /**
  * A `Signal<Result>` extended with request state and a manual reload trigger.
  *
- * - call the signal to read the latest result (or `fallback` before the first response)
+ * - call the signal to read the latest result (or `fallback` while there is none to show)
  * - `error` — latest error; reset to `null` on each successful response
- * - `loading` — `true` while a request is in flight, `false` once a value is emitted
+ * - `loading` — `true` while a request is in flight, `false` once it has an answer or failed
+ * - `stale` — the value shown is the answer to an earlier request: the latest one is still in flight, or failed. `false`
+ *   while `fallback` shows
  * - `reload()` — re-run the current request without changing options (declaratively: the
  *   `reloadOn` option). Returns a
- *   `Promise<void>` that resolves once the next value (response or fallback-on-error)
- *   has been emitted into the signal.
+ *   `Promise<void>` that resolves once the request has an answer or failed.
  * - `loaded` — getter returning a fresh `Promise<void>` that resolves the next time
  *   `loading` flips back to `false`. Useful for `await`ing the next response in tests,
  *   route resolvers, or effects without subscribing to signals.
@@ -95,6 +101,7 @@ export type FetcherSignalOptions<
 export type FetcherSignal<Result> = Signal<Result> & {
   error: Signal<Error | null>;
   loading: Signal<boolean>;
+  stale: Signal<boolean>;
   reload(): Promise<void>;
   readonly loaded: Promise<void>;
 }
@@ -138,6 +145,7 @@ export function fetcherSignal<
   // e.g. from a click handler through reload()) all need it outside the injection context.
   const contextInjector = injector ?? inject(Injector);
   const client = contextInjector.get(HttpClient);
+  const destroyRef = contextInjector.get(DestroyRef);
   const defaultOptions: OptionDefaults<Result, Body, Params, QueryParams> = {
     url: '',
     method: 'get',
@@ -149,7 +157,7 @@ export function fetcherSignal<
     skip: false
   };
 
-  const { reloadOn, ...requestOptions } = options;
+  const { reloadOn, keep, ...requestOptions } = options;
   const {
     url,
     method,
@@ -171,13 +179,11 @@ export function fetcherSignal<
     skip ?? of(defaultOptions.skip)
   ] as const;
 
-  const sharedFallback = (fallback as Observable<Result> ?? of(defaultOptions.fallback)).pipe(shareLast());
-  const errorSignal = signal<Error | null>(null);
-  const loadingSignal = signal(true);
+  const keeps = keepRule(keep, contextInjector);
   const reloadTrigger = new Subject<void>();
   const reloads = reloadOn ? merge(reloadTrigger, reloadOn) : reloadTrigger;
 
-  const result$ = combineLatest(optionsArray).pipe(
+  const state$ = combineLatest(optionsArray).pipe(
     map(([url, method, headers, body, queryParams, params, skip]) => ({
       url: url ?? defaultOptions.url,
       method: method ?? defaultOptions.method,
@@ -190,44 +196,41 @@ export function fetcherSignal<
     debounceTime(10),
     // A skipped fetcher sends nothing and ignores reloads until it is no longer skipped
     switchMap(options => options.skip ? of(options) : reloads.pipe(mapTo(options), startWith(options))),
-    switchMap(({ url, method, headers, body, queryParams, params, skip }) => {
-      if (skip) {
-        return sharedFallback.pipe(tap(() => {
-          errorSignal.set(null);
-          loadingSignal.set(false);
-        }));
-      }
+    switchMap(({ skip, ...request }): Observable<FetcherStep<Result>> => {
+      if (skip) return of({ type: 'skipped' });
 
-      const finalUrl = parseUrlWithParams(url, params);
+      const { url, method, headers, body, queryParams, params } = request;
 
-      loadingSignal.set(true);
-
-      return client.request<Result>(method, finalUrl, { headers, body, observe: 'body', params: queryParams }).pipe(
-        map(response => {
-          errorSignal.set(null);
-          return response;
-        }),
-        catchError(error => {
-          errorSignal.set(error);
-          return sharedFallback;
-        }),
-        tap(() => loadingSignal.set(false))
+      return client.request<Result>(method, parseUrlWithParams(url, params), { headers, body, observe: 'body', params: queryParams }).pipe(
+        map(value => ({ type: 'answered' as const, request, value })),
+        catchError((error: Error) => of({ type: 'failed' as const, request, error })),
+        startWith({ type: 'started' as const, request })
       );
     }),
-    mergeWith(sharedFallback)
+    scan(reduceFetcher(keeps), startOf<Result>())
   );
 
-  const resultSignal = toSignal(result$, { initialValue: defaultOptions.fallback, injector: contextInjector });
-  // A new promise on each read; it resolves without a value when the fetcher is destroyed first
-  const loaded = () => firstValueFrom(toObservable(loadingSignal, contextInjector).pipe(
+  const state = toSignal(state$, { initialValue: startOf<Result>(), injector: contextInjector });
+  const fallbackSignal = toSignal(fallback as Observable<Result> ?? of(defaultOptions.fallback), { initialValue: defaultOptions.fallback, injector: contextInjector });
+  const loading = computed(() => state().loading);
+  // A new promise on each read; it resolves without a value when the fetcher is destroyed first, also before the read:
+  // a destroyed injector gives no observable of a signal any more
+  const loaded = () => firstValueFrom(of(destroyRef).pipe(
+    filter(({ destroyed }) => !destroyed),
+    switchMap(() => toObservable(loading, contextInjector)),
     filter(isFalsy),
     mapTo(void 0)
   ), { defaultValue: void 0 });
 
   // `loaded` is defined as a getter: Object.assign would read it once and keep that first promise
-  return Object.defineProperty(Object.assign(resultSignal, {
-    error: errorSignal.asReadonly(),
-    loading: loadingSignal.asReadonly(),
+  return Object.defineProperty(Object.assign(computed(() => {
+    const { answer } = state();
+
+    return answer ? answer.value : fallbackSignal();
+  }), {
+    error: computed(() => state().error),
+    loading,
+    stale: computed(() => state().stale),
     reload() {
       reloadTrigger.next();
 

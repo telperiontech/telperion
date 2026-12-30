@@ -15,8 +15,8 @@ body:
       label: Affected package
       description: Which package is affected?
       options:
-        - action
         - analytics
+        - app-kit (action, session)
         - auto-proxy
         - docker-frp
         - dom-utils
@@ -36,7 +36,6 @@ body:
         - react-utils
         - reactive-storage
         - rx-utils
-        - session
         - sse
         - ts-utils
         - osw (shell / home / elements / js-utils / paintlet / rx-utils / ts-utils)

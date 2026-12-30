@@ -32,6 +32,13 @@ describe('MemoryDataSource', () => {
     expect(db.asDataSource().getRepository(Note)).toBe(notes);
   });
 
+  it('should insert and upsert with the manager', async () => {
+    await db.manager.insert(Note, { id: 'n1', text: 'a' });
+    await db.manager.upsert(Note, { id: 'n1', text: 'b' }, ['id']);
+
+    expect(notes.rows).toEqual([{ id: 'n1', text: 'b' }]);
+  });
+
   it('should pass the options to the repository', async () => {
     const dated = new MemoryDataSource().register<Note & { createdAt?: Date }>(Note, { createDateColumn: 'createdAt' });
 

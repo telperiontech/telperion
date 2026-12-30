@@ -20,6 +20,11 @@ export class Remotes {
 
 	static readonly names = Object.keys(Remotes.#attempts) as RemoteName[];
 
+	/** The remote an address belongs to; the first one for an address of none */
+	static at(url: string): RemoteName {
+		return Remotes.names.find((name) => `${url}/`.startsWith(`/${name}/`)) ?? Remotes.names[0];
+	}
+
 	static load(name: RemoteName, attempt: number): ReturnType<Load> {
 		const attempts = Remotes.#attempts[name];
 		const load = attempts[Math.min(attempt, attempts.length - 1)];

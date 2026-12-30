@@ -141,6 +141,27 @@ describe('PgNotifications', () => {
     expect(again.values).toEqual([null]);
   });
 
+  it('should run one statement at a time, also when a subscriber leaves before LISTEN has ended', async () => {
+    const ends: (() => void)[] = [];
+    client.query.mockImplementation(() => new Promise(resolve => ends.push(() => resolve({}))));
+    record(notifications.listen('invoices'));
+
+    const orders = record(notifications.listen('orders'));
+
+    await flush();
+    expect(client.queries).toEqual(['LISTEN "invoices"']);
+
+    ends[0]();
+    await flush();
+    orders.subscription.unsubscribe();
+    await flush();
+    expect(client.queries).toEqual(['LISTEN "invoices"', 'LISTEN "orders"']);
+
+    ends[1]();
+    await flush();
+    expect(client.queries).toEqual(['LISTEN "invoices"', 'LISTEN "orders"', 'UNLISTEN "orders"']);
+  });
+
   it('should replay the last value to late subscribers', async () => {
     record(notifications.listen('orders'));
     await flush();

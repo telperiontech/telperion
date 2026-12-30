@@ -1,6 +1,0 @@
-{
-  "name": "@osw/session-docs",
-  "private": true,
-  "description": "osw docs remote for @telperion/session. Resets the library's \"type\": \"module\" so the CommonJS generator scripts run under @swc-node/register.",
-  "type": "commonjs"
-}

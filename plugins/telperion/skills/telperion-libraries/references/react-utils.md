@@ -28,7 +28,7 @@ Keywords: react, react-hooks, hooks, action, mutation, fetch, bearer-token, refr
 - `ParamType` *type* — The type of the parameters of a request.
 - `QueryType` *type* — The type of the query parameters of a request.
 - `RequestType` *interface* — The type of a request configuration object.
-- `useAction` *function* — An action of `@telperion/action` that belongs to the component: work started by a press, a submit or a stream, with one rule for overlapping starts (the `strategy`) and its state for the render: `pending`, `inputs`, `value`, `error` and `result`.
+- `useAction` *function* — An action of `@telperion/app-kit/action` that belongs to the component: work started by a press, a submit or a stream, with one rule for overlapping starts (the `strategy`) and its state for the render: `pending`, `inputs`, `value`, `error` and `result`.
 - `UseActionReturn` *interface* — What {@link useAction} returns: the state of the action as of this render, its methods and its streams. The methods and the streams are the same on every render, and the methods work when passed around detached.
 - `useAuthAutoFetch` *function* — A custom hook for making HTTP requests with Bearer token and automatically fetching data. It automatically refreshes the token if it is expired.
 - `useAuthFetch` *function* — A custom hook for making HTTP requests with bearer token. It automatically refreshes the token if it is expired.
@@ -41,7 +41,7 @@ Keywords: react, react-hooks, hooks, action, mutation, fetch, bearer-token, refr
 - `useObjectMemo` *function* — Hook that memoizes an object.
 - `useObservable` *function* — The latest value of `observable` as React state: `initial` until it emits. Subscribes on mount and resubscribes when `observable` changes, so pass a stable instance.
 - `usePrevious` *function* — The value `value` had on the previous render: `undefined` on the first one.
-- `useSession` *function* — The state of a session of `@telperion/session`, `unknown` until it is known. Its methods are on the session itself.
+- `useSession` *function* — The state of a session of `@telperion/app-kit/session`, `unknown` until it is known. Its methods are on the session itself.
 - `useSubscribe` *function* — Subscribes to `observable` while the component is mounted, and again whenever `deps` change.
 - `useUniqueId` *function* — A unique ID, created once per component instance: for `id`/`htmlFor` pairs, ARIA attributes and keys.
 

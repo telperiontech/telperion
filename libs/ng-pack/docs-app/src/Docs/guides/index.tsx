@@ -11,11 +11,13 @@ import fetching from './content/fetching.md';
 import forms from './content/forms.md';
 import mediaFrames from './content/media-frames.md';
 import microFrontends from './content/micro-frontends.md';
+import notices from './content/notices.md';
 import pagedLists from './content/paged-lists.md';
 import routing from './content/routing.md';
 import session from './content/session.md';
 import storage from './content/storage.md';
 import templates from './content/templates.md';
+import unsavedChanges from './content/unsaved-changes.md';
 import viewTransitions from './content/view-transitions.md';
 
 /** Each guide's markdown, and the live demos its `<!-- demo: <name> -->` markers place */
@@ -25,6 +27,8 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	actions: { source: actions, demos: {} },
 	dialogs: { source: dialogs, demos: { dialog: <LiveDemo demo="dialog" /> } },
 	forms: { source: forms, demos: { forms: <LiveDemo demo="forms" /> } },
+	'unsaved-changes': { source: unsavedChanges, demos: {} },
+	notices: { source: notices, demos: {} },
 	api: { source: api, demos: { http: <LiveDemo demo="http" />, sse: <LiveDemo demo="sse" /> } },
 	session: { source: session, demos: {} },
 	storage: { source: storage, demos: { storage: <LiveDemo demo="storage" /> } },

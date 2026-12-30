@@ -2,7 +2,7 @@
 
 # @telperion/dom-utils
 
-DOM utility functions for web development: async iterators over events, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, whether the connection is metered, Web Locks held while subscribed, with a fake for tests, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, the resolved values of CSS custom properties as they change (for canvas colours), saving a Blob as a download, sharing a file through the share sheet or else downloading it, wrapping text at the largest font size that fits a box (for a canvas, SVG or PDF), rendering a canvas to an image file with its web fonts and the letters of its language, loading a script once on demand, and expiring cookies across parent domains
+DOM utility functions for web development: async iterators over events, a context menu event that also comes from a long press on iOS, media devices, audio levels and element sizes, an IndexedDB manager with promises, batched async iteration, migrations and cross-tab change events, storage quota and persistence over navigator.storage, whether the connection is metered, Web Locks held while subscribed, with a fake for tests, iframe auto-sizing, anchor positioning for engines without CSS anchor positioning, adopting constructed stylesheets into the document or a shadow root, the resolved values of CSS custom properties as they change (for canvas colours), saving a Blob as a download, sharing a file through the share sheet or else downloading it, wrapping text at the largest font size that fits a box (for a canvas, SVG or PDF), rendering a canvas to an image file with its web fonts and the letters of its language, loading a script once on demand, and expiring cookies across parent domains
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/dom-utils
 
@@ -36,13 +36,16 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `documentOrder` *function* — Compares two nodes by their place in the document, for `sort`: the one that comes first in a depth-first walk sorts first. Nodes in different shadow trees or documents get a consistent but arbitrary order, as `compareDocumentPosition` gives it.
 - `DomClone` *class* — Deep-clones a target element and keeps the clone in sync with subsequent mutations (attributes, child nodes, character data) of the original.
 - `DomCloneOptions` *interface*
+- `elementLanguage` *function* — The language of an element, now and on every change: the `lang` of the closest element that has one, itself included, also around the shadow root it is in. It is a BCP 47 tag such as `en` or `pt-BR`, and `''` when the page names none.
 - `elementSize` *function* — Iterates the size of an element with `for await`, using a `ResizeObserver`.
 - `ElementSize` *interface* — The size of an element in CSS pixels (device pixels for `device-pixel-content-box`)
 - `ElementSizeOptions` *interface* — Options of {@link elementSize}
 - `FOCUSABLE_SELECTOR` *const* — A CSS selector of the elements that can take the focus by themselves: links, buttons, form fields, `<iframe>`, `<summary>`, editable content and elements with a `tabindex`. A match may still be disabled, hidden or taken out with `tabindex="-1"`: check that where it matters.
 - `getParents` *function* — Lazily yields each ancestor of `node`, from its parent up to the root element.
 - `placeAnchored` *function* — Places a floating element next to its anchor, the way CSS anchor positioning with `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline` does: the placement as given if it fits in the viewport, otherwise the first flipped one that fits, otherwise the one given.
+- `PlaceAnchoredOptions` *interface* — Options of {@link placeAnchored}
 - `TEXT_FIELD_SELECTOR` *const* — A CSS selector of the elements the keyboard types text into: text-like `<input>`s, `<textarea>` and editable content. Characters, `Space` and `Home` / `End` are theirs, so a shortcut on an element around one leaves those keys to it.
+- `VirtualAnchor` *interface* — An anchor that is no element, e.g. the point of a right click: a place in the viewport. It is read again on every change of the floating element, scroll and resize.
 
 ## `@telperion/dom-utils/event`
 
@@ -50,10 +53,13 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `events` *function* — Iterates the events of a target with `for await`.
 - `EventsOptions` *interface* — Options of {@link events}
 - `EventSource` *type* — What a defined event's values become: the `detail` of the event dispatched on the target
+- `LinkClick` *interface* — A click on a link to a page of this origin, which nobody has handled yet
+- `linkClicks` *function* — The clicks on plain links (`<a href>`) inside an element that would load another page of this origin, so that an app can go there without loading itself again. For content that is not a template of the app: a micro frontend, HTML from a server or an editor.
 - `Logical` *interface* — A distance along each logical axis of an element: positive from start toward end
 - `LogicalAxes` *class* — Maps physical distances (x to the right, y down) onto the logical axes of an element, by its `writing-mode` and `direction`: in `vertical-rl` the block axis runs right to left, in `rtl` the inline axis runs right to left, and so on.
 - `LogicalAxis` *type* — One of the two logical axes: `block` runs across lines (down in horizontal text), `inline` along them
 - `LogicalEdge` *type* — One end of a logical axis
+- `pageHidden` *function* — Whether the page is hidden: another tab is in front, the window is minimized, the phone is locked. The current answer on subscribe, then every change. A window that is only behind another one may still count as visible.
 - `pressesOutside` *function* — Iterates the pointer presses (`pointerdown`) outside an element with `for await`: what closes a menu or panel that the browser does not light-dismiss (a `manual` popover).
 
 ## `@telperion/dom-utils/file`
@@ -155,7 +161,10 @@ Keywords: dom, utilities, utils, parents, web, html, elements, manipulation, sel
 - `AdoptableStyle` *type* — A style {@link adoptStyles} accepts: a constructed `CSSStyleSheet`, or anything that exposes one as `styleSheet`, such as a Lit `css` result.
 - `adoptDocumentStyles` *function* — Adopts styles into the document as constructed stylesheets (`document.adoptedStyleSheets`): {@link adoptStyles} with the document as the root.
 - `adoptStyles` *function* — Adopts styles into a root's constructed stylesheets (`adoptedStyleSheets`): the document, or a shadow root. Pass `element.getRootNode()` to style an element in whatever root it is in, since document styles do not reach into a shadow root.
+- `colorScheme` *function* — The colour scheme an element is shown in, now and on every change: what `light-dark()` picks there. So it follows whatever decides it on the page, a choice in the app's settings (`color-scheme` on some element around it) or the system's, and not only the system's as `matchMedia('(prefers-color-scheme: dark)')` does.
+- `ColorScheme` *type* — The scheme an element's colours are in
 - `CssPropertyName` *type* — The name of a custom property, e.g. `--chart-1`
 - `cssValues` *function* — Iterates the computed values of custom properties with `for await`, as an element sees them: the first value at once, then again whenever any of them changes (a theme switch by an attribute or class, a `prefers-color-scheme` change, a `color-scheme` that flips `light-dark()`, a stylesheet that is added). Use it to give a canvas the colours of the page's CSS, which a canvas cannot read itself.
 - `CssValues` *type* — The computed values of the observed custom properties, by name
 - `CssValuesOptions` *interface* — Options of {@link cssValues}
+- `mediaMatches` *function* — Whether a media query matches: the answer now, then each change of it, until unsubscribed.

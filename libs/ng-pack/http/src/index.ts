@@ -1,4 +1,4 @@
-export type { ApiAuth, ApiBaseUrl, ApiOptions } from './api-options';
+export type { ApiAuth, ApiBaseUrl, ApiFetch, ApiOptions, ApiSessionOptions } from './api-options';
 export { apiHeadersInterceptor, type ApiHeadersOptions } from './api-headers-interceptor';
 export { ApiServices } from './api-services';
 export { ApiSession, type ApiFailure, type ApiSend } from './api-session';

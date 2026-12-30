@@ -6,7 +6,7 @@ Utility functions for Node.js development
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/node-utils
 
-Keywords: node, utils, ensure, directory, atomic write, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, oidc test provider, pkce, jwks, client secret jwt, sign in with apple, id token, webhooks, standard webhooks, webhook signature, hmac, outbox, transactional outbox, outbox relay, watermark, skip locked, webhook receiver, license cli, sign license, child process, spawn, exec, process output, terminal, unicode, ascii, symbols, process tree, stdout, flush, taskkill, kill, signals, sigint, sigterm, graceful shutdown, watch, file watcher, glob, markdown, marked, gfm, static site, api token, test database, pglite, free port, dev containers, docker exec
+Keywords: node, utils, ensure, directory, atomic write, crypto, aes, aes-256-gcm, encryption, cipher, sha256, hash, random token, pkce, timing safe, constant time, scrypt, password, password hashing, env, environment variables, validation, config, nestjs, typeorm, testing, in-memory, repository, data source, transaction, mock, mail, nodemailer, smtp, send mail, puppeteer, headless chrome, browser test, network idle, postgres, pg, listen, notify, advisory lock, predicate, jsonb, sql builder, query builder, live query, rxjs, observable, e2e, http, cookie jar, server-sent events, sse, event-stream, hkdf, derive key, hmac, seal, signed cookie, env substitution, typed env, trust proxy, express, redis, ioredis, pub/sub, publish, subscribe, lease, presence, lua, evalsha, sitemap, sitemap.xml, robots.txt, angular, prerender, ssg, prometheus, metrics, exposition format, promtext, event loop, event loop lag, monitoring, license, license key, offline license, ed25519, allowlist, oidc, ssrf, url fetch, dns rebinding, public address, private address, ip address, blocklist, undici, connector, fetch, host allowlist, wildcard, argon2, argon2id, bcrypt, phc, phc string, password migration, rehash, openid connect, relying party, oidc test provider, pkce, jwks, client secret jwt, sign in with apple, id token, webhooks, standard webhooks, webhook signature, hmac, outbox, transactional outbox, outbox relay, watermark, skip locked, webhook receiver, license cli, sign license, child process, spawn, exec, process output, terminal, unicode, ascii, symbols, process tree, stdout, flush, taskkill, kill, signals, sigint, sigterm, graceful shutdown, watch, file watcher, glob, markdown, marked, gfm, static site, api token, test database, pglite, free port, dev containers, docker exec
 
 ## `@telperion/node-utils/child-process`
 
@@ -102,6 +102,16 @@ Keywords: node, utils, ensure, directory, atomic write, crypto, aes, aes-256-gcm
 - `LicenseVerifyOptions` *interface* — How {@link LicenseKey.verify} checks a key
 - `LicenseWatch` *class* — Live license status: verifies license keys as they change and re-checks a working one on a timer, so a long-running process notices a new, removed or expired license without a restart. Builds on {@link LicenseKey}.
 - `LicenseWatchOptions` *interface* — How {@link LicenseWatch.watch} verifies and re-checks keys
+
+## `@telperion/node-utils/mail`
+
+- `Mail` *interface* — A mail to send with `MailSender`
+- `MailAddress` *type* — An address: `'ada@example.com'`, `'Ada <ada@example.com>'`, or its parts, which need no quoting
+- `MailAttachment` *interface* — A file sent with a {@link Mail}
+- `MailOutcome` *type* — How a mail ended: the server took it, or mail is off
+- `MailSender` *class* — Sends mail over SMTP with [nodemailer](https://nodemailer.com). An app that may run without a mail server calls it all the same: with mail off every mail is `'skipped'`.
+- `MailSettings` *interface* — Where and as whom {@link MailSender} sends
+- `Smtp` *class* — The SMTP server of `MailSender`, read from the environment
 
 ## `@telperion/node-utils/markdown`
 

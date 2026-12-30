@@ -1,0 +1,92 @@
+/* Room for three calls, so the page does not jump on the first presses */
+.lab-strategies .lab-card {
+	align-content: start;
+	min-height: 124px;
+}
+
+.lab-tracks {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lab-tracks li {
+	display: grid;
+	grid-template-columns: 12px 1fr 84px;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.lab-number {
+	color: #737373;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-line {
+	position: relative;
+	height: 12px;
+	border-radius: 3px;
+	background: #f5f5f5;
+	overflow: hidden;
+}
+
+.lab-bar {
+	position: absolute;
+	inset-block: 0;
+	min-width: 3px;
+}
+
+.lab-bar-waiting {
+	background: repeating-linear-gradient(135deg, #a3a3a3 0 3px, #e5e5e5 3px 6px);
+}
+
+.lab-bar-running {
+	background: #6366f1;
+}
+
+.lab-bar-done {
+	background: #16a34a;
+}
+
+.lab-bar-stopped {
+	background: #dc2626;
+}
+
+.lab-status-running {
+	color: #4338ca;
+}
+
+.lab-status-done,
+.lab-status-shared {
+	color: #15803d;
+}
+
+.lab-status-stopped {
+	color: #b91c1c;
+}
+
+.lab-status-waiting,
+.lab-status-dropped {
+	color: #737373;
+}
+
+.lab-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 12px;
+	color: #737373;
+}
+
+.lab-swatch {
+	display: inline-block;
+	width: 14px;
+	height: 10px;
+	border-radius: 2px;
+}

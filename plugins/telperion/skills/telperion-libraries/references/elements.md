@@ -2,11 +2,11 @@
 
 # @telperion/elements
 
-Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with minimum and maximum open panels, stacked or side by side, a CSS-anchored popover, a form-associated selectbox with single/multi-select that, unlike the native select, holds any HTML among its options (groups, separators, links, buttons) and lets its panel and control be replaced, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, a duration that is fixed, counts up or counts down, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
+Framework-agnostic web components built with Lit: Material Symbols / Simple Icons / theSVG icons, declarative client-side router, drag-and-drop primitives, details accordion with minimum and maximum open panels, stacked or side by side, a CSS-anchored popover, a menu that opens from a button or a right click (long press on iOS included), with submenus and one menu for many rows, a form-associated selectbox with single/multi-select that, unlike the native select, holds any HTML among its options (groups, separators, links, buttons) and lets its panel and control be replaced, a form-associated single select that spreads its options out like a hand fan, a form-associated range slider, a form-associated button, a modal dialog driven by an `open` property, portals that render content into named outlets elsewhere in the document, a copy-to-clipboard button, a polite live region for screen reader announcements, a localized and optionally live date/time with moment-style formatting, a duration that is fixed, counts up or counts down, Shiki-powered syntax-highlighted code (inline or block) with lazily loaded languages, lazily loaded Mermaid diagrams themed by CSS variables, and crisp SVG QR codes with a lazily loaded encoder.
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/elements
 
-Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, css-anchor-positioning, select, selectbox, segmented-control, fan, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, duration, elapsed-time, countdown, timer, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
+Keywords: web-components, custom-elements, lit, lit-element, framework-agnostic, icon, material-symbols, simple-icons, thesvg, router, spa, client-side-routing, url-pattern, drag-and-drop, drag-drop, details, accordion, popover, popover-api, menu, context-menu, css-anchor-positioning, select, selectbox, segmented-control, fan, multi-select, button, implicit-submission, form-associated, dialog, modal, portal, teleport, code, syntax-highlighting, shiki, themeable, date, time, datetime, copy, clipboard, relative-time, duration, elapsed-time, countdown, timer, intl, clock, mermaid, diagram, flowchart, qr, qr-code, qrcode, announcer, live-region, aria-live, screen-reader, range, slider
 
 ## `@telperion/elements/announcer`
 
@@ -142,6 +142,15 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 - `setTheSvgBaseUrl` *function* — Override the CDN base URL used by the loader. Useful for self-hosting, offline development, or pointing at the canonical site (`https://thesvg.org/icons`). Trailing slashes are stripped.
 - `SimpleIconMeta` *interface*
 - `TheSvgMeta` *interface*
+
+## `@telperion/elements/menu`
+
+README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/elements/src/menu/README.md
+
+- `MenuContextDataElement` *class* — `<tp-menu-context-data>` &mdash; shows the `data-<name>` value of the element its `<tp-menu>` was opened for (`event.context` of `tp-menu-open`).
+- `MenuElement` *class* — `<tp-menu>` &mdash; a list of choices opened from a button (`target`), by a right click on an area (`context`), or both. Its links and buttons are the items; a `<tp-menu>` inside it is a submenu.
+- `MenuOpenEvent` *class* — `tp-menu-open`: dispatched by `<tp-menu>` right before it shows, however it was opened. Cancel it with `preventDefault()` to keep the menu closed; after a right click the browser's own menu shows instead.
+- `MenuOpenEventInit` *interface* — What a {@link MenuOpenEvent} tells.
 
 ## `@telperion/elements/mermaid`
 

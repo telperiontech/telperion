@@ -1,18 +1,11 @@
 {
   "name": "@telperion/session",
   "version": "0.0.0",
-  "description": "The session of an app, wherever it comes from: who it belongs to, why it ended, one renewal at a time across tabs, work that is repeated once after a renewal, and extra facts about it that come and go. Framework-agnostic, built on RxJS, with a fetch layer",
+  "description": "Moved to @telperion/app-kit/session. This package only re-exports it, for code that still imports the old name",
   "keywords": [
     "session",
-    "authentication",
-    "access token",
-    "refresh token",
-    "token renewal",
-    "sign-in",
-    "cross-tab",
-    "fetch",
-    "framework-agnostic",
-    "rxjs"
+    "app-kit",
+    "deprecated"
   ],
   "homepage": "https://github.com/telperiontech/telperion/tree/main/libs/session#readme",
   "repository": {
@@ -25,12 +18,8 @@
   "main": "./index.cjs",
   "typings": "./index.d.ts",
   "dependencies": {
-    "@telperion/dom-utils": "^3.5.0",
-    "@telperion/js-utils": "^4.32.0",
-    "@telperion/reactive-storage": "^2.3.0",
-    "@telperion/rx-utils": "^1.22.0",
-    "rxjs": "*",
-    "tslib": "*"
+    "@telperion/app-kit": "^1.0.0",
+    "rxjs": "*"
   },
   "sideEffects": false,
   "_exports": [
@@ -39,7 +28,6 @@
     "http/",
     "http/session-answer",
     "http/session-fetch",
-    "pending-sign-ins",
     "session-missing",
     "session-source",
     "session.types",
