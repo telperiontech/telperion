@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { computed, inject, Injector, Signal } from "@angular/core";
+import { computed, DestroyRef, inject, Injector, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map as objectMap } from '@telperion/js-utils/object/map';
 import { isFalsy } from '@telperion/js-utils/is-falsy';
@@ -145,6 +145,7 @@ export function fetcherSignal<
   // e.g. from a click handler through reload()) all need it outside the injection context.
   const contextInjector = injector ?? inject(Injector);
   const client = contextInjector.get(HttpClient);
+  const destroyRef = contextInjector.get(DestroyRef);
   const defaultOptions: OptionDefaults<Result, Body, Params, QueryParams> = {
     url: '',
     method: 'get',
@@ -212,8 +213,11 @@ export function fetcherSignal<
   const state = toSignal(state$, { initialValue: startOf<Result>(), injector: contextInjector });
   const fallbackSignal = toSignal(fallback as Observable<Result> ?? of(defaultOptions.fallback), { initialValue: defaultOptions.fallback, injector: contextInjector });
   const loading = computed(() => state().loading);
-  // A new promise on each read; it resolves without a value when the fetcher is destroyed first
-  const loaded = () => firstValueFrom(toObservable(loading, contextInjector).pipe(
+  // A new promise on each read; it resolves without a value when the fetcher is destroyed first, also before the read:
+  // a destroyed injector gives no observable of a signal any more
+  const loaded = () => firstValueFrom(of(destroyRef).pipe(
+    filter(({ destroyed }) => !destroyed),
+    switchMap(() => toObservable(loading, contextInjector)),
     filter(isFalsy),
     mapTo(void 0)
   ), { defaultValue: void 0 });

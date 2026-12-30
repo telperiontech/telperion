@@ -87,6 +87,23 @@ describe('fetcherSignal', () => {
     await expect(loaded).resolves.toBeUndefined();
   });
 
+  it('resolves a reload whose injector is destroyed, whenever that happens', async () => {
+    const scope = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const overview = fetcherSignal<Overview | null>({ url: '/api/overview', fallback: null }, scope);
+
+    await settle();
+    http.expectOne('/api/overview').flush({ packages: 1 });
+
+    const reloaded = overview.reload();
+
+    http.expectOne('/api/overview');
+    scope.destroy();
+
+    await expect(reloaded).resolves.toBeUndefined();
+    await expect(overview.reload()).resolves.toBeUndefined();
+    await expect(overview.loaded).resolves.toBeUndefined();
+  });
+
   it('sends nothing while skipped, and the request once no longer skipped', async () => {
     const ids = signal<string[]>([]);
     const items = fetcherSignal<string[]>({
