@@ -11,6 +11,7 @@ import draftUnsaved from './content/draft-unsaved.md';
 import noticesList from './content/notices-list.md';
 import noticesModel from './content/notices-model.md';
 import noticesScreen from './content/notices-screen.md';
+import sessionCodeSignIn from './content/session-code-sign-in.md';
 import sessionCreating from './content/session-creating.md';
 import sessionFacets from './content/session-facets.md';
 import sessionFetch from './content/session-fetch.md';
@@ -28,6 +29,7 @@ const CONTENT: Record<GuideId, { source: string; demos?: Record<string, ReactNod
 	'notices-list': { source: noticesList },
 	'notices-screen': { source: noticesScreen },
 	'session-creating': { source: sessionCreating },
+	'session-code-sign-in': { source: sessionCodeSignIn },
 	'session-renewal': { source: sessionRenewal, demos: { renewal: <LiveDemo demo="renewal" /> } },
 	'session-sign-out': { source: sessionSignOut },
 	'session-facets': { source: sessionFacets },

@@ -1,5 +1,4 @@
-/** A path of this app: one leading slash. `//host` and `/\host` lead to another site */
-const SAME_APP = /^\/(?![/\\])/;
+import { safeRelativePath } from '@telperion/js-utils/url/safe-relative-path';
 
 /**
  * Where to go after a sign-in: `next`, when it is an address of this app, else `fallback`. `next` comes from the URL,
@@ -10,5 +9,5 @@ const SAME_APP = /^\/(?![/\\])/;
  * ```
  */
 export function nextUrl(next: string | null | undefined, fallback: string): string {
-  return next && SAME_APP.test(next) ? next : fallback;
+  return safeRelativePath(next, { fallback });
 }

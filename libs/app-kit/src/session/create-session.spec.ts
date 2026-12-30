@@ -79,6 +79,20 @@ describe('createSession', () => {
       expect(now(reading).status).toBe('active');
     });
 
+    it('takes data that has no identity for no session, and says why', async () => {
+      const store = new Store({ version: 1 } as unknown as Grant);
+      const strict = (grant: Grant) => grant.user.toUpperCase();
+      const session = createSession({ source: store.source(), identity: strict });
+      const ended = vi.fn();
+      session.state$.subscribe({ error: ended });
+
+      expect(now(session)).toEqual({ status: 'none', ended: null, error: expect.any(TypeError) });
+      await expect(firstValueFrom(session.run(() => 'work', { otherwise: () => 'signed out' }))).resolves.toBe('signed out');
+      await session.start(ada);
+      expect(now(session)).toMatchObject({ status: 'active', identity: 'ADA', error: null });
+      expect(ended).not.toHaveBeenCalled();
+    });
+
     it('starts and ends, and says who ended it', async () => {
       const store = new Store();
       const [here, there] = [createSession({ source: store.source(), identity }), createSession({ source: store.source(), identity })];

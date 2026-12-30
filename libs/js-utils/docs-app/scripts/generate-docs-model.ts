@@ -27,7 +27,7 @@ generateApiModel({
 		error: { title: 'Error', description: 'Turning thrown values into readable messages.' },
 		fetch: { title: 'Fetch', description: 'The JSON of a fetch answer, or an error that holds what the server said.' },
 		bytes: { title: 'Bytes', description: 'Base64, base64url and hex encoding, constant-time comparison and ordering of byte arrays, and streams read up to a limit.' },
-		crypto: { title: 'Crypto', description: 'Web Crypto access, HMAC-SHA256 and Ed25519 JWT chain verification for browsers, Node.js and workers.' },
+		crypto: { title: 'Crypto', description: 'Web Crypto access, random tokens and codes, PKCE challenges, HMAC-SHA256 and Ed25519 JWT chain verification for browsers, Node.js and workers.' },
 		url: { title: 'URL', description: 'Trailing slashes and open-redirect-safe relative paths.' },
 		graph: { title: 'Graph', description: 'Reachability and connectedness of nodes given by a neighbours function, in linear time.' },
 		grid: { title: 'Grid', description: 'An immutable map of values on a 2D grid: neighbours, steps, bounds, connectedness and { "x,y": value } JSON.' },

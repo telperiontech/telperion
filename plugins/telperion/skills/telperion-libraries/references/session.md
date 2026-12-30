@@ -8,6 +8,11 @@ Source and README: https://github.com/telperiontech/telperion/tree/main/libs/ses
 
 Keywords: session, app-kit, deprecated
 
+## `@telperion/session`
+
+- `PendingSignIns` *class* — The sign-ins under way in this browser, for an app that gets its session with a single-use code in its address.
+- `PendingSignInsOptions` *interface* — Options of {@link PendingSignIns}
+
 ## `@telperion/session/cookie-session`
 
 - `cookieSession` *function* — A session whose long-lived token is in an `httpOnly` cookie, which scripts cannot read. Its data, with a short-lived access token, is only in the memory of the page.

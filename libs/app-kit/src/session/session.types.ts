@@ -29,7 +29,8 @@ export type FacetValues<Facets extends FacetSources<never>> = {
  * - `active`: its `data`, whose it is, and its facets
  *
  * `error` is the last read or renewal that failed, `null` once one succeeds. It never ends a session: what could not
- * be asked is not known.
+ * be asked is not known. Data that `identity` throws for is the one exception: it is no session, and `error` is what was
+ * thrown.
  */
 export type SessionState<Data, Facets extends FacetSources<never> = Record<never, never>> =
   | { readonly status: 'unknown'; readonly error: unknown }

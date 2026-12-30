@@ -10,6 +10,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'notices-list', title: 'Notices: the list', summary: 'What actions have to say, a full list, the same notice again, and how long a page is followed.' },
 	{ id: 'notices-screen', title: 'Notices: on the screen', summary: 'Bars and counters, holding the time, and a list element for keyboard and screen readers.' },
 	{ id: 'session-creating', title: 'Session: creating one', summary: 'Where the session comes from, its three states, whose it is, and several sessions side by side.' },
+	{ id: 'session-code-sign-in', title: 'Session: signing in with a code', summary: 'PendingSignIns: a sign-in that ends with a code in the address, bound to the browser that began it.' },
 	{ id: 'session-renewal', title: 'Session: renewal', summary: 'One renewal at a time, also across tabs, and the work that waits for it, with a live demo.' },
 	{ id: 'session-sign-out', title: 'Session: sign-out and other ends', summary: 'Ending a session, hearing of it in every tab, and telling a sign-out from a refusal.' },
 	{ id: 'session-facets', title: 'Session: extra facts', summary: 'Facets: a recent sign-in, a plan or acting for a customer, which come and go while the session stays.' },

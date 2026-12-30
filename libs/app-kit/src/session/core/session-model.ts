@@ -44,9 +44,17 @@ export function sessionReducer<Data>(identityOf: (data: Data) => string): Reduce
     identity,
     facets: model.identity === identity ? model.facets : UNKNOWN_SESSION.facets,
   });
+  // Data nobody can be read from, e.g. of an older version of the app, is no session: the app can ask for a new sign-in
+  const read = (model: SessionModel<Data>, data: Data): SessionModel<Data> => {
+    try {
+      return active(model, data, identityOf(data));
+    } catch (error) {
+      return { ...over(model), error };
+    }
+  };
   const reducers: Reducers<Data> = {
     reading: model => ({ ...model, error: null }),
-    saved: (model, { data }) => (data === null ? over(model) : active(model, data, identityOf(data))),
+    saved: (model, { data }) => (data === null ? over(model) : read(model, data)),
     ending: (model, { reason }) => ({ ...model, ending: reason }),
     failed: (model, { error }) => ({ ...model, error }),
     facet: (model, { identity, name, value }) => (model.identity === identity

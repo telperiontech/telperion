@@ -46,6 +46,10 @@ describe('nextUrl', () => {
     expect(['/a?b=1#c', '//evil.example', '/\\evil.example', 'https://evil.example', 'a', '', null].map(next))
       .toEqual(['/a?b=1#c', '/home', '/home', '/home', '/home', '/home', '/home']);
   });
+
+  it.each(['\t', '\n', '\r', '\r\n', '%09', '%0a'])('refuses %j between two slashes, which browsers drop', dropped => {
+    expect(nextUrl(`/${dropped}/evil.example`, '/home')).toBe('/home');
+  });
 });
 
 describe('sessionSignal', () => {

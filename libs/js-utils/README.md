@@ -553,6 +553,16 @@ const last = await jwtChain.fold(jwts, { key: ROOT_KEY_BASE64, kid: 'root' }, (s
 }));
 ```
 
+#### [PKCE Challenge](https://open-source.telperion.tr/js-utils/crypto/pkce-challenge)
+The PKCE `S256` challenge of a code verifier (RFC 7636): its SHA-256 as base64url. It runs on Web Crypto, so it returns a Promise; `@telperion/node-utils/crypto` has the synchronous one for servers.
+
+```typescript
+import { pkceChallenge, randomToken } from "@telperion/js-utils/crypto";
+
+const verifier = randomToken();
+const challenge = await pkceChallenge(verifier); // send with code_challenge_method=S256
+```
+
 #### [Random Code](https://open-source.telperion.tr/js-utils/crypto/random-code)
 A random code for people to read, print or type, with every character of the alphabet equally likely. The default `READABLE_ALPHABET` has 21 lower-case letters and digits that nobody takes for one another on paper. Needs no secure context. A short code can be guessed (9 readable characters are about 40 bits): limit the attempts, and use a long random token for secrets.
 
@@ -561,6 +571,16 @@ import { randomCode } from "@telperion/js-utils/crypto";
 
 randomCode(9);               // e.g. 'k7xw3mhc9'
 randomCode(6, '0123456789'); // e.g. '402913'
+```
+
+#### [Random Token](https://open-source.telperion.tr/js-utils/crypto/random-token)
+An unguessable token from secure random bytes, as base64url without padding: a PKCE code verifier, an OAuth `state`, an idempotency key. 32 bytes (43 characters) by default. Needs no secure context.
+
+```typescript
+import { randomToken } from "@telperion/js-utils/crypto";
+
+randomToken();   // e.g. 'q3mX0v7…' (43 characters)
+randomToken(16); // 22 characters
 ```
 
 #### [SHA-256](https://open-source.telperion.tr/js-utils/crypto/sha256)

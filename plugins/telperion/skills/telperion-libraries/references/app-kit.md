@@ -86,6 +86,8 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 - `createSession` *function* — Creates a session: one place that knows whether there is one, whose it is and why it ended, that renews it once for everybody, and that runs work with it.
 - `FacetSources` *type* — The facets of a session by name. A facet is a fact about the session that comes and goes by itself (a recent sign-in, a subscription, acting for a customer): from the session's data, an object, or `null` while it is absent, given now, later or as a stream.
 - `FacetValues` *type* — The facets as they are now: the object, `null` when absent, `undefined` until that is known
+- `PendingSignIns` *class* — The sign-ins under way in this browser, for an app that gets its session with a single-use code in its address.
+- `PendingSignInsOptions` *interface* — Options of {@link PendingSignIns}
 - `RunOptions` *interface* — Options of `session.run()`
 - `Session` *interface* — A session, made by `createSession`. Its methods may be passed around, they do not use `this`.
 - `SessionChange` *type* — Why the data of a source is written: a new session, the same one renewed, or its end

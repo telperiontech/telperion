@@ -40,7 +40,7 @@ session.state$.subscribe(state => {
 });
 ```
 
-Every state has `error`: the last read or renewal that failed, `null` once one succeeds. An error never ends a session, because what could not be asked is not known. `session.retry()` reads again.
+Every state has `error`: the last read or renewal that failed, `null` once one succeeds. An error never ends a session, because what could not be asked is not known. The one exception is data that `identity` throws for, e.g. saved by an older version of the app: that is no session, with what was thrown as its `error`, so the app can ask for a new sign-in. `session.retry()` reads again.
 
 Nothing is read before the first subscription, and one read serves everybody.
 

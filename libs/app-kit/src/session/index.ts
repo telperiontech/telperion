@@ -1,5 +1,6 @@
 export { cookieSession, type CookieSessionOptions } from './cookie-session';
 export { createSession } from './create-session';
+export { PendingSignIns, type PendingSignInsOptions } from './pending-sign-ins';
 export type {
   FacetSources,
   FacetValues,

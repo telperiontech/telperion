@@ -74,6 +74,8 @@ export class CopyElement extends LitElement {
   static override styles = css`
     :host {
       display: inline-flex;
+      /* Not a margin of the slotted value: the page's own styles, such as a reset, win over that. */
+      gap: var(--tp-copy-gap, 0.4em);
       vertical-align: middle;
     }
 
@@ -85,7 +87,6 @@ export class CopyElement extends LitElement {
     ::slotted([slot="value"]) {
       flex: 1 1 auto;
       align-self: center;
-      margin-inline-end: var(--tp-copy-gap, 0.4em);
       min-inline-size: 0;
       overflow-wrap: anywhere;
       -webkit-user-select: all;
