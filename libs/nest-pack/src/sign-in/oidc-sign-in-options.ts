@@ -21,7 +21,10 @@ export type OidcSignInState<State extends object> = State & { readonly [Name in 
  * The cookie that keeps a sign-in under way in the browser that started it
  */
 export interface OidcSignInCookieOptions {
-  /** The cookie's name, e.g. `acme_sign_in` */
+  /**
+   * What the cookies' names start with, e.g. `acme_sign_in`. Each sign-in has a cookie of its own (`acme_sign_in.` and a
+   * hash), so several tabs can sign in at once
+   */
   readonly name: string;
 
   /** The app's secret, e.g. its `COOKIE_SECRET`; the cookie's key is derived from it */

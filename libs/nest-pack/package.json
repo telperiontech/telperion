@@ -254,6 +254,8 @@
     "sign-in/",
     "sign-in/oidc-sign-in",
     "sign-in/oidc-sign-in-options",
+    "sign-in/sign-in-codes",
+    "sign-in/sign-in-codes-options",
     "signing-keys/",
     "signing-keys/signing-key-schedule",
     "signing-keys/signing-key.entity",

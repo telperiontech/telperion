@@ -37,6 +37,11 @@ describe('OidcSignIn', () => {
       return signIn.finish(request, response);
     }
 
+    @Get('cookies')
+    cookies(@Req() request: Request) {
+      return Object.keys(request.cookies as object);
+    }
+
     @Get('logout')
     logout(@Query('unavailable') unavailable: string | undefined, @Res() response: Response) {
       return signIn.signOut(response, `${web}/`, unavailable);
@@ -82,6 +87,12 @@ describe('OidcSignIn', () => {
 
     return response.headers.get('location') ?? '';
   };
+  /** The names of the sign-in cookies a browser sends */
+  const kept = async (session = http) => {
+    const response = await session.request(`${api}/auth/cookies`);
+
+    return ((await response.json()) as string[]).filter(name => name.startsWith(cookie.name));
+  };
 
   beforeAll(async () => {
     app = await bootstrapService(AppModule, { title: 'Test', description: 'Test', defaultPort: 0, env: { PORT: '0' }, application: { logger: false } });
@@ -108,7 +119,7 @@ describe('OidcSignIn', () => {
 
     expect(await go(provider.approve(await go('/auth/login?next=/projects'), ada))).toBe(`${web}/projects?name=Ada&refresh=true`);
     expect(http.cookie(api, 'session')).toBe(ada.subject);
-    expect(http.hasCookie(api, cookie.name)).toBe(false);
+    expect(await kept()).toEqual([]);
     expect(failedWith).toEqual([]);
     expect(warn).not.toHaveBeenCalled();
   });
@@ -116,8 +127,10 @@ describe('OidcSignIn', () => {
   it('keeps the sign-in in a sealed cookie only the server reads, on the sign-in path', async () => {
     const response = await http.request(`${api}/auth/login?next=/projects`);
     const header = response.headers.get('set-cookie') ?? '';
-    const sealed = decodeURIComponent(http.cookie(api, cookie.name) ?? '');
+    const [name = ''] = await kept();
+    const sealed = decodeURIComponent(http.cookie(api, name) ?? '');
 
+    expect(name).toMatch(/^acme_sign_in\.[\w-]{16}$/);
     expect(header).toContain('Max-Age=600; Path=/auth;');
     expect(header).toMatch(/HttpOnly; Secure; SameSite=Lax$/);
     // The relying party's values next to the app's own
@@ -160,6 +173,43 @@ describe('OidcSignIn', () => {
     expect(await go(url.href)).toBe(`${web}/login?error=expired`);
   });
 
+  it('finishes the sign-ins of several tabs, in any order', async () => {
+    const [first, second] = [await go('/auth/login?next=/first'), await go('/auth/login?next=/second')];
+
+    expect(await go(provider.approve(first, provider.account({ name: 'Ada' })))).toContain(`${web}/first?name=Ada`);
+    expect(await go(provider.approve(second, provider.account({ name: 'Bob' })))).toContain(`${web}/second?name=Bob`);
+    expect(failedWith).toEqual([]);
+    expect(await kept()).toEqual([]);
+  });
+
+  it('leaves the sign-in under way alone on a callback of another state', async () => {
+    const callback = provider.approve(await go('/auth/login?next=/projects'), provider.account());
+
+    for (const query of ['state=forged', 'state=', 'state=__proto__', 'state=a%0D%0Ab%3B%20Path%3D%2F', 'state=a&state=b', '']) {
+      expect(await go(`/auth/callback?code=x&${query}`)).toBe(`${web}/login?error=expired`);
+    }
+    expect(await go(callback)).toContain(`${web}/projects?name=`);
+  });
+
+  it('drops the oldest sign-ins nobody finished before their cookies fill the request header', async () => {
+    const oldest = await go('/auth/login?next=/oldest');
+    const page = `/${'x'.repeat(400)}`;
+    const sizes: number[] = [];
+
+    for (let tab = 0; tab < 20; tab++) {
+      await go(`/auth/login?next=${page}`);
+      sizes.push((await kept()).reduce((size, name) => size + name.length + (http.cookie(api, name) ?? '').length + 3, 0));
+    }
+
+    const [beforeLast, last] = [await go('/auth/login?next=/before-last'), await go('/auth/login?next=/last')];
+
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(4096);
+    expect((await kept()).length).toBeGreaterThan(2);
+    expect(await go(provider.approve(oldest, provider.account()))).toBe(`${web}/login?error=expired`);
+    expect(await go(provider.approve(beforeLast, provider.account()))).toContain(`${web}/before-last?`);
+    expect(await go(provider.approve(last, provider.account()))).toContain(`${web}/last?`);
+  });
+
   it('ends with failed on another error, a missing or a refused code, and logs why', async () => {
     const callback = async (query: string) => go(`/auth/callback?${query}&state=${new URL(await go('/auth/login')).searchParams.get('state')}`);
 
@@ -182,7 +232,7 @@ describe('OidcSignIn', () => {
 
     expect(await go('/auth/login?next=/projects')).toBe(`${web}/login?error=failed`);
     expect(failedWith).toEqual([['failed', { next: '/projects' }]]);
-    expect(http.hasCookie(api, cookie.name)).toBe(false);
+    expect(await kept()).toEqual([]);
   });
 
   it('signs out at the provider, which sends the browser back', async () => {

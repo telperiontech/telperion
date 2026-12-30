@@ -18,7 +18,7 @@ type Pending<State extends object> = OidcRequest & State;
  * provider; this class does what is left between the two routes:
  *
  * - keeps the sign-in under way (`state`, `nonce`, the PKCE verifier and what the app carries along) in a sealed cookie
- *   of the browser that started it, for one use
+ *   of the browser that started it, for one use. Each sign-in has its own, so several tabs can sign in at once
  * - checks the callback's `state` against it before anything else the callback says is read
  * - ends every failure at `failed` with a reason the app can explain, a provider that can't be reached included, and
  *   logs what went wrong
@@ -27,21 +27,25 @@ type Pending<State extends object> = OidcRequest & State;
  * where the browser goes. Express only, with `cookie-parser` (`bootstrapService` sets it up), and for providers that answer
  * in the callback's query, not with `response_mode=form_post`: a `SameSite=Lax` cookie does not come along on that.
  *
+ * The cookie protects the way up to the callback. An app whose `finished` sends a code to its web app has one more leg,
+ * which any browser could finish: bind the code to the browser with `SignInCodes`, as in the example.
+ *
  * * * *
  * Example:
  * ```typescript
- * import { OidcSignIn } from '@telperion/nest-pack/sign-in';
+ * import { OidcSignIn, type SignInChallenge, SignInCodes } from '@telperion/nest-pack/sign-in';
  *
- * const signIn = new OidcSignIn<{ next: string | null }, 'email_missing'>({
+ * const codes = new SignInCodes<{ userId: string; next: string | null }>({ store });
+ * const signIn = new OidcSignIn<{ challenge: SignInChallenge; next: string | null }, 'email_missing'>({
  *   provider, // an OidcRelyingParty
  *   cookie: { name: 'acme_sign_in', secret: config.COOKIE_SECRET, purpose: 'acme sign-in' },
- *   finished: async ({ identity }, { next }) => {
+ *   finished: async ({ identity }, { challenge, next }) => {
  *     if (!identity.email) {
  *       throw new OidcSignIn.Failed('email_missing');
  *     }
- *     const user = await users.signIn(identity);
+ *     const { id: userId } = await users.signIn(identity);
  *
- *     return `https://app.example.com/welcome?code=${await sessions.issueCode(user, next)}`;
+ *     return `https://app.example.com/auth/callback?${new URLSearchParams(await codes.issue(challenge, { userId, next }))}`;
  *   },
  *   failed: reason => `https://app.example.com/login?error=${reason}`,
  * });
@@ -49,13 +53,20 @@ type Pending<State extends object> = OidcRequest & State;
  * @Controller('auth')
  * export class AuthController {
  *   @Get('login')
- *   login(@Query() { next }: LoginQuery, @Res() response: Response) {
- *     return signIn.start(response, { next: next ?? null });
+ *   login(@Query() { challenge, next }: LoginQuery, @Res() response: Response) {
+ *     return signIn.start(response, { challenge: SignInCodes.challenge(challenge), next: next ?? null });
  *   }
  *
  *   @Get('callback')
  *   callback(@Req() request: Request, @Res() response: Response) {
  *     return signIn.finish(request, response);
+ *   }
+ *
+ *   @Post('exchange')
+ *   async exchange(@Body() { code, verifier }: ExchangeBody) {
+ *     const { userId, next } = await codes.redeem({ code, verifier });
+ *
+ *     return { accessToken: await sessions.start(userId), next };
  *   }
  *
  *   @Get('logout')
@@ -118,7 +129,7 @@ export class OidcSignIn<State extends object, Reason extends string = never> {
    * @param response The callback's response
    */
   async finish(request: Request, response: Response): Promise<void> {
-    const pending = this.#cookie.take(request, response);
+    const pending = this.#cookie.take(request, response, OidcSignIn.#text(request.query['state']) ?? '');
     const state = pending && OidcSignIn.#stateOf(pending);
     const url = await this.#complete(request, pending)
       .then(signIn => this.#options.finished(signIn, state as State, response))

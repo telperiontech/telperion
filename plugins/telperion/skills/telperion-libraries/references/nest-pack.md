@@ -161,6 +161,13 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `OidcSignInOptions` *interface* — Options of `OidcSignIn`
 - `OidcSignInReason` *type* — Why a sign-in ended without one, besides the reasons a product adds with `OidcSignIn.Failed`:
 - `OidcSignInState` *type* — What the app carries along from the start of a sign-in to its end, without the names the sign-in uses itself
+- `RedeemSignInCode` *interface* — What the web app posts to redeem a code. Both are checked, so they may come straight from the request's body
+- `SignInChallenge` *type* — The hash a sign-in starts with, as `SignInCodes.challenge` checked it: base64url SHA-256 of a verifier that only the browser that began the sign-in has. At runtime it is a plain string, so it can travel in the state of an `OidcSignIn`
+- `SignInCodes` *class* — The last leg of a sign-in whose web app keeps its own session: the API ends the sign-in at an address of the web app with a single-use code, and the web app redeems the code for a session.
+- `SignInCodesOptions` *interface* — Options of `SignInCodes`
+- `SignInCodeStore` *interface* — Where the app keeps its codes, e.g. a database table
+- `StoredSignInCode` *interface* — A single-use code as the app keeps it. The code itself is not in it, only its hash
+- `TakenSignInCode` *type* — What `SignInCodeStore.take` answers
 
 ## `@telperion/nest-pack/signing-keys`
 

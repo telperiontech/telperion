@@ -4,7 +4,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'bearer-token', title: 'Bearer token routes', summary: 'One fixed token for a metrics endpoint or a webhook, compared in constant time, and 404 while it is unset.' },
 	{ id: 'sign-in', title: 'Recent sign-in guards', summary: 'Routes for allowed users with a recent sign-in, e.g. an admin panel: max age, allow-list and a header against CSRF.' },
 	{ id: 'api-keys', title: 'API keys', summary: 'Many keys for machine clients, stored only as hashes, found in the database, with the owner on the handler and a last-use touch.' },
-	{ id: 'oidc-sign-in', title: 'OpenID sign-in', summary: 'Signing people in at an OpenID provider with full-page redirects: a sealed cookie, the state check, sign-out, and a reason for every failure.' },
+	{ id: 'oidc-sign-in', title: 'OpenID sign-in', summary: 'Signing people in at an OpenID provider with full-page redirects: a sealed cookie, the state check, a code for the web app that only its browser can redeem, sign-out, and a reason for every failure.' },
 	{ id: 'claim-binding', title: 'Claim-bound tokens', summary: 'Tokens that pass only where they were issued: a claim of the token equal to a value of the request.' },
 	{ id: 'access', title: 'Access guards', summary: 'Routes about one entity: the caller\'s access from a route parameter, body or query, then 404 or 403.' },
 	{ id: 'host', title: 'Host resolution', summary: 'The tenant of a subdomain, resolved before guards and routes run, with 404 for unknown hosts.' },
