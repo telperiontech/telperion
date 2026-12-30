@@ -37,6 +37,9 @@
 </form>
 
 @if (page(); as history) {
+  @if (page.error()) {
+    <app-warning>The history could not be read again. This is what the server said last; trying again when the next job ends.</app-warning>
+  }
   <ul class="divide-y divide-neutral-120 rounded-lg border border-neutral-120 bg-white" [attr.aria-busy]="page.loading()">
     @for (job of history.items; track job.id) {
       @let result = job.conclusion | result;

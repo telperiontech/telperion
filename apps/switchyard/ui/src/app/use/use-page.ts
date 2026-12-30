@@ -9,13 +9,14 @@ import { filter, interval, map, Subject } from 'rxjs';
 import { UseReport } from '../core/api';
 import { Live } from '../core/live';
 import { GitHubNotice } from '../now/github-notice';
+import { Warning } from '../shared/warning';
 import { Figures } from './figures';
 import { UseTable } from './use-table';
 
 /** How well the machines were used over some days, and how the jobs fared, by machine and by repo. */
 @Component({
   selector: 'app-use-page',
-  imports: [FieldModule, GitHubNotice, UseTable, ValueChangeDirective],
+  imports: [FieldModule, GitHubNotice, UseTable, ValueChangeDirective, Warning],
   providers: [Live],
   templateUrl: './use-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

@@ -9,6 +9,7 @@ import { Subject } from 'rxjs';
 
 import { Overview as OverviewData, PackageView } from '../core/api';
 import { Live } from '../core/live';
+import { LoadFailure } from '../shared/load-failure';
 import { PackageCard } from './package-card';
 
 /** The filter form's value, as the template hands it over. */
@@ -34,7 +35,7 @@ interface ProjectGroup {
  */
 @Component({
   selector: 'bcn-overview',
-  imports: [NgTemplateOutlet, PackageCard, FieldModule],
+  imports: [NgTemplateOutlet, PackageCard, FieldModule, LoadFailure],
   templateUrl: './overview.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,

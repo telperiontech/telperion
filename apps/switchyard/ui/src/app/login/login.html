@@ -4,7 +4,7 @@
     <tui-field label="Admin password">
       <input type="password" name="password" ngModel required autocomplete="current-password" />
     </tui-field>
-    <tp-button type="submit" color="primary" [disabled]="login.pending()">Log in</tp-button>
+    <tp-button type="submit" color="primary" [disabled]="login.pending() || leaving()">Log in</tp-button>
     @if (login.message(); as message) {
       <p class="text-sm text-danger-700" role="alert">{{ message }}</p>
     }

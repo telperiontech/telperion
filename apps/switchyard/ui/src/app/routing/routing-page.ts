@@ -12,6 +12,7 @@ import { RoutingPage as Routing } from '../core/api';
 import { Live } from '../core/live';
 import { PlacePipe } from '../jobs/place.pipe';
 import { GitHubNotice } from '../now/github-notice';
+import { Warning } from '../shared/warning';
 import { Figures } from '../use/figures';
 import { RoutingChoice } from './routing-choice';
 import { RoutingFigures } from './routing-figures';
@@ -19,7 +20,7 @@ import { RoutingFigures } from './routing-figures';
 /** What runner-route decided in the last days, and how good the estimated finish times were. */
 @Component({
   selector: 'app-routing-page',
-  imports: [FieldModule, GitHubNotice, PagerComponent, PlacePipe, RoutingChoice, ValueChangeDirective],
+  imports: [FieldModule, GitHubNotice, PagerComponent, PlacePipe, RoutingChoice, ValueChangeDirective, Warning],
   providers: [Live],
   templateUrl: './routing-page.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

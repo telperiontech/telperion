@@ -26,7 +26,7 @@
       </nav>
     }
     @if (loggedIn()) {
-      <tp-button variant="ghost" class="ml-auto" [disabled]="logout.pending()" (click)="logout.run()">Log out</tp-button>
+      <tp-button variant="ghost" class="ml-auto" [disabled]="logout.pending() || leaving()" (click)="logout.run()">Log out</tp-button>
     }
   </div>
 </header>

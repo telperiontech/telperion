@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
-import '@telperion/elements/icon';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
 import { Job, Machine } from '../core/api';
 import { Live } from '../core/live';
+import { Warning } from '../shared/warning';
 import { GitHubNotice } from './github-notice';
 import { JobQueue } from './job-queue';
 import { MachineCard } from './machine-card';
@@ -11,10 +11,9 @@ import { RunningJobs } from './running-jobs';
 /** What runs where, and what waits. */
 @Component({
   selector: 'app-now-page',
-  imports: [GitHubNotice, JobQueue, MachineCard, RunningJobs],
+  imports: [GitHubNotice, JobQueue, MachineCard, RunningJobs, Warning],
   providers: [Live],
   templateUrl: './now-page.html',
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NowPage {

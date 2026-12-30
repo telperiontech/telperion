@@ -6,6 +6,7 @@ import { FieldModule } from '@telperion/ng-ui/form/field';
 import { Subject, debounceTime, distinctUntilChanged, map } from 'rxjs';
 
 import { AuditEntry } from '../core/api';
+import { LoadFailure } from '../shared/load-failure';
 
 /** The filter form's value as the template hands it over. */
 interface AuditFilter {
@@ -20,7 +21,7 @@ interface AuditFilter {
 @Component({
   selector: 'bcn-audit-page',
   host: { class: 'mx-auto block max-w-5xl' },
-  imports: [DatePipe, FieldModule],
+  imports: [DatePipe, FieldModule, LoadFailure],
   template: `
     <h1 class="mb-4 text-xl font-semibold">Audit log</h1>
     <form class="mb-4 flex flex-wrap items-end gap-4" (tngValueChange)="filters.next($event)">
@@ -36,6 +37,7 @@ interface AuditFilter {
         <input type="search" name="actor" ngModel />
       </tui-field>
     </form>
+    <bcn-load-failure [of]="entries" what="The audit log" />
     <table class="w-full text-left text-sm">
       <thead class="text-neutral-500">
         <tr><th class="py-1">When</th><th>Source</th><th>Actor</th><th>Action</th><th>Object</th><th>Detail</th></tr>
@@ -51,7 +53,9 @@ interface AuditFilter {
             <td class="text-neutral-500">{{ e.detail }}</td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="py-2 text-neutral-500">Nothing recorded.</td></tr>
+          @if (!entries.error()) {
+            <tr><td colspan="6" class="py-2 text-neutral-500">Nothing recorded.</td></tr>
+          }
         }
       </tbody>
     </table>

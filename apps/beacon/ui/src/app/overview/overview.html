@@ -1,6 +1,6 @@
-@if (overview.error() && !overview()) {
-  <p class="text-danger" role="alert">The overview could not be loaded.</p>
-} @else if (overview(); as o) {
+<bcn-load-failure [of]="overview" what="The overview" />
+
+@if (overview()) {
   <header class="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
     <div>
       <h1 class="text-xl font-semibold">Packages</h1>
@@ -62,7 +62,7 @@
       }
     </div>
   }
-} @else {
+} @else if (!overview.error()) {
   <p class="text-neutral-500">Loading…</p>
 }
 

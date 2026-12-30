@@ -18,9 +18,10 @@
     <bcn-token-form (created)="createdTokens.next($event)" (closed)="opens.next(false)" />
   </div>
 }
-@if (revokeFailure(); as f) {
-  <p class="mb-3 text-sm text-danger" role="alert">{{ f.name }} was not revoked: {{ f.error }}</p>
+@if (revoke.message(); as message) {
+  <p class="mb-3 text-sm text-danger" role="alert">{{ revoke.result()?.input }} was not revoked: {{ message }}</p>
 }
+<bcn-load-failure [of]="tokens" what="The tokens" />
 
 <table class="w-full text-left text-sm">
   <thead class="text-neutral-500">
@@ -50,7 +51,7 @@
         <td class="text-right whitespace-nowrap">
           @if (t.kind === 'beacon' && t.state !== 'revoked') {
             @if (asking() === t.name) {
-              <tp-button variant="outline" color="danger" (click)="revokes.next(t.name)">Revoke {{ t.name }}</tp-button>
+              <tp-button variant="outline" color="danger" (click)="revoke.run(t.name)">Revoke {{ t.name }}</tp-button>
               <tp-button variant="ghost" color="neutral" (click)="asks.next(null)">Keep</tp-button>
             } @else {
               <tp-button variant="ghost" color="danger" (click)="asks.next(t.name)">Revoke</tp-button>
@@ -59,7 +60,9 @@
         </td>
       </tr>
     } @empty {
-      <tr><td colspan="9" class="py-2 text-neutral-500">No tokens yet.</td></tr>
+      @if (!tokens.error()) {
+        <tr><td colspan="9" class="py-2 text-neutral-500">No tokens yet.</td></tr>
+      }
     }
   </tbody>
 </table>

@@ -6,12 +6,13 @@ import { interval } from 'rxjs';
 import { JobStatus } from '../core/api';
 import { Clock } from '../core/clock';
 import { AgePipe } from '../shared/age.pipe';
+import { LoadFailure } from '../shared/load-failure';
 
 /** The observation loop: every poll job, how closely it is watched, and its last error. */
 @Component({
   selector: 'bcn-status-page',
   host: { class: 'mx-auto block max-w-5xl' },
-  imports: [DatePipe, AgePipe],
+  imports: [DatePipe, AgePipe, LoadFailure],
   templateUrl: './status-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -5,7 +5,9 @@
   release after an update-deps step includes its commit.
 </p>
 
-<form class="flex flex-col gap-4" (tngValidSubmit)="submits.next($event)">
+<bcn-load-failure [of]="overview" what="The packages to choose from" />
+
+<form tngDraft="Plan" class="flex flex-col gap-4" (tngValidSubmit)="submits.next($event)">
   <div class="flex flex-wrap items-end gap-4">
     <tui-field label="Name" hint="Needed to save it as a recipe">
       <input type="text" name="name" [ngModel]="draft().name" pattern="[a-z0-9][a-z0-9._\-]{0,62}" />
@@ -128,39 +130,30 @@
       <tp-button
         variant="outline"
         color="contrast"
-        [disabled]="!r.plan.name || saved().status === 'busy'"
+        [disabled]="!r.plan.name || save.pending() || leaving()"
         [title]="r.plan.name ? '' : 'Give the plan a name first'"
-        (click)="saves.next()"
+        (click)="save.run(r.plan)"
       >
         <tp-icon aria-hidden="true" class="text-base!">bookmark_add</tp-icon>
         Save as a recipe
       </tp-button>
-      <tp-button variant="outline" color="contrast" [disabled]="exported().status === 'busy'" (click)="exports.next()">
+      <tp-button variant="outline" color="contrast" [disabled]="export.pending()" (click)="export.run(r.plan)">
         <tp-icon aria-hidden="true" class="text-base!">code</tp-icon>
         Show as YAML
       </tp-button>
     </div>
 
-    @if (saved(); as s) {
-      @if (s.status === 'error') {
-        <div class="text-sm text-danger" role="alert">
-          <p>Not saved: {{ s.error }}</p>
-          @for (e of s.errors ?? []; track e) {
-            <p>{{ e }}</p>
-          }
-        </div>
-      }
+    @if (saveFailure(); as failure) {
+      <p class="text-sm whitespace-pre-line text-danger" role="alert">Not saved: {{ failure }}</p>
     }
 
-    @if (exported(); as x) {
-      @if (x.status === 'ok') {
-        <div>
-          <p class="mb-1 text-sm text-neutral-500">Paste this into the config file to keep the plan as a managed recipe:</p>
-          <tp-code variant="block" language="yaml" copyable [code]="x.value" />
-        </div>
-      } @else if (x.status === 'error') {
-        <p class="text-sm text-danger" role="alert">{{ x.error }}</p>
-      }
+    @if (yaml(); as yaml) {
+      <div>
+        <p class="mb-1 text-sm text-neutral-500">Paste this into the config file to keep the plan as a managed recipe:</p>
+        <tp-code variant="block" language="yaml" copyable [code]="yaml" />
+      </div>
+    } @else if (exportFailure(); as failure) {
+      <p class="text-sm whitespace-pre-line text-danger" role="alert">{{ failure }}</p>
     }
   </div>
 }
