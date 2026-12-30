@@ -226,14 +226,33 @@ readonly item = fetcherSignal<Item | null>({
 });
 ```
 
-A function decides for itself. It gets the `value` on screen, what `changed` since the request that value answered (`url`, `method`, `headers`, `body`, `queryParams`, `params`, compared by content; empty for a reload) and the `error` (`null` while a request starts), and answers whether the value stays. The library knows no status codes; what they mean is up to the app:
+`provideFetcherSignal({ keep })` sets the rule of the whole app or a route. By default data also stays after a reload that answered 401, so an app with a sign-in says once which failures empty its pages. What a status means is up to the app:
 
 ```ts
-// A 404 on a reload: the item is gone, so it does not stay
-keep: step => fetcherKeep['until-answered'](step) && !isGone(step.error)
+provideFetcherSignal({ keep: untilAnswered({ except: [401, 403, 404] }) })
 ```
 
-`provideFetcherSignal({ keep })` sets the rule of the whole app or a route. `stale()` is `true` while the value shown is the answer to an earlier request, whether the latest one is still in flight or failed, e.g. to dim it.
+The `keep` of a fetcher **replaces** that rule, with its exceptions. To add to it, build on `inherited()`:
+
+| `keep` of a page | What it does |
+| --- | --- |
+| *(none)* | the app's rule |
+| `everyOf(inherited(), 'same-request')` | the app's rule, and another item empties the page too. For the page of one item |
+| `inherited({ except: [410] })` | the app's rule, and a 410 empties the page too |
+| `sameRequest({ except: [403, 404] })` | its own rule instead, e.g. to keep a page after a 401 while someone types |
+
+- `untilAnswered()`, `sameRequest()` and `untilError()` are the names as functions. The first two and `inherited()` take `except`: HTTP statuses, or a function of the error.
+- `inherited()` is the rule of the nearest `provideFetcherSignal` above, so a route can build on the app's.
+- `everyOf()` keeps a value while all its rules do. It takes names and functions.
+
+A function of your own decides for itself. It gets a step: the `value` on screen, what `changed` since the request that value answered (`url`, `method`, `headers`, `body`, `queryParams`, `params`, compared by content; empty for a reload) and the `error` (`null` while a request starts). Its second argument is the inherited rule:
+
+```ts
+// The app's rule, but a draft is never dropped
+keep: (step, inherited) => inherited(step) || step.value.isDraft
+```
+
+`stale()` is `true` while the value shown is the answer to an earlier request, whether the latest one is still in flight or failed, e.g. to dim it.
 
 ### Manual Reload
 
@@ -309,7 +328,7 @@ console.log(users());     // populated value
 await users.loaded;       // wait for the next response
 ```
 
-Because `loaded` is a getter, each access returns a new promise that tracks the *next* settle of the request — never a cached one. When the fetcher's injector is destroyed before that, the promise resolves (it does not reject).
+Because `loaded` is a getter, each access returns a new promise that tracks the *next* settle of the request — never a cached one. When the fetcher's injector is destroyed before that, or was already, the promise resolves (it does not reject).
 
 ### Skipping the Request
 

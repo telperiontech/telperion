@@ -89,16 +89,24 @@ README (read it before using this entry): https://github.com/telperiontech/telpe
 
 README (read it before using this entry): https://github.com/telperiontech/telperion/blob/main/libs/ng-pack/fetcher-signal/README.md
 
-- `fetcherKeep` *const* — The ready-made rules of {@link FetcherKeep} as functions, to build others on. What a status means is up to the app:
+- `everyOf` *function* — A value stays only while every one of these rules keeps it. Takes names and functions.
+- `fetcherKeep` *const* — The ready-made rules of {@link FetcherKeep} by name, as plain functions of a step. To build a rule, `untilAnswered()`, `sameRequest()`, `inherited()` and `everyOf()` are shorter.
 - `FetcherKeep` *type* — Whether a `fetcherSignal` goes on showing the value it has when a request starts, and when it fails. A name, or a function that answers `false` to go back to `fallback`:
+- `FetcherKeepCheck` *type* — Whether a value stays, for one step of a fetcher
 - `FetcherKeepName` *type* — A ready-made rule of {@link fetcherKeep}
+- `FetcherKeepOptions` *interface* — Options of {@link untilAnswered}, {@link sameRequest} and {@link inherited}
+- `FetcherKeepRule` *type* — A rule of {@link FetcherKeep} as a function. `inherited` is the rule it stands in for: the one of the nearest {@link provideFetcherSignal} above, else the default. Ask it to change that rule, leave it out to replace it.
 - `FetcherKeepStep` *interface* — What a {@link FetcherKeep} function sees when a request starts, and when it fails
 - `FetcherRequestPart` *type* — The parts of a request whose change makes it another request
 - `fetcherSignal` *function* — Creates a reactive HTTP fetcher exposed as a `Signal`.
 - `FetcherSignal` *type* — A `Signal<Result>` extended with request state and a manual reload trigger.
 - `FetcherSignalDefaults` *interface* — Defaults of every `fetcherSignal` in an injector: see {@link provideFetcherSignal}
 - `FetcherSignalOptions` *type* — Options accepted by {@link fetcherSignal}.
-- `provideFetcherSignal` *function* — Sets the defaults of every `fetcherSignal` in this injector and below.
+- `inherited` *function* — The rule this one stands in for: the one of the nearest `provideFetcherSignal` above, else the default. With `except`, nothing stays after these failures either.
+- `provideFetcherSignal` *function* — Sets the defaults of every `fetcherSignal` in this injector and below. In a route it can build on the app's.
+- `sameRequest` *function* — `keep: 'same-request'` with exceptions: the last answer stays only for the same request, unless that fails with one of `except`.
+- `untilAnswered` *function* — `keep: 'until-answered'` with exceptions: the last answer stays until the next request has one, so also when a reload fails, unless it fails with one of `except`.
+- `untilError` *function* — `keep: 'until-error'` as a function. Nothing stays after an error, so there are no exceptions to it.
 
 ## `@telperion/ng-pack/forms`
 

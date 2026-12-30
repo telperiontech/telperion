@@ -448,7 +448,7 @@ Path and query parameters of the current route as signals: `''` while missing, a
 readonly id = routeParam('id');      // :id of meetings/:id
 readonly tab = queryParam('tab');    // ?tab=members, tab.set('roles')
 readonly item = queryDialog('item'); // ?item=42, item.open('42'), for [tngDialog]
-readonly leaving = navigateOn(this.create.succeeded.pipe(map(({ value }) => ['..', value.id])));
+readonly leaving = navigateOn(this.create.succeeded.pipe(map(({ id }) => ['..', id])));
 readonly page = routePattern();      // '/meetings/:id'
 
 provideMemoryLocation()              // next to provideRouter(routes)
@@ -777,10 +777,11 @@ Before, any failed request put `fallback` back. Now the last answer stays when a
 
   ```typescript
   provideFetcherSignal({
-    keep: step => fetcherKeep['until-answered'](step) && !(step.error instanceof HttpErrorResponse && step.error.status === 401),
+    keep: untilAnswered({ except: [401] }), // often also 403 and 404
   })
   ```
 
+  The `keep` of a fetcher replaces this rule. A page that only wants to be stricter builds on it: `everyOf(inherited(), 'same-request')`.
 - For the behaviour of version 6 everywhere: `provideFetcherSignal({ keep: 'until-error' })`.
 - A template that takes "no data" for "failed" should ask `error()`.
 - A new `fallback` no longer takes the place of an answer on screen.
