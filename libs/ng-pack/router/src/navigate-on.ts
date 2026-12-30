@@ -31,7 +31,7 @@ export type NavigationTarget = string | readonly unknown[] | UrlTree | Navigatio
  *
  * export class NewProjectPage {
  *   readonly create = actionSignal({ request: (name: string, { http }) => http.post<Project>('/api/projects', { name }) });
- *   readonly leaving = navigateOn(this.create.succeeded.pipe(map(({ value }) => ['..', value.id])));
+ *   readonly leaving = navigateOn(this.create.succeeded.pipe(map(({ id }) => ['..', id])));
  * }
  * ```
  * ```html
