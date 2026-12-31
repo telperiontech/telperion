@@ -18,6 +18,24 @@ app.useGlobalPipes(new ValidationPipe({ transform: true }));
 
 `ValidationPipe` validates the transformed DTO either way; its `transform` option makes the handler receive the trimmed values too.
 
+## A value or null
+
+Marks a property that may be `null` but has to be sent. Its other validators run on everything except `null`, so a missing value still fails them; `@IsOptional()` lets both through.
+
+```typescript
+import { Nullable } from '@telperion/nest-pack/validation';
+import { IsUUID } from 'class-validator';
+
+export class MoveTaskDto {
+  // null: no assignee. Leaving it out is an error
+  @Nullable()
+  @IsUUID()
+  assigneeId!: string | null;
+}
+```
+
+With `PartialType(MoveTaskDto, { skipNullProperties: false })` the field may be left out as well, and `null` stays allowed only where `@Nullable()` says so.
+
 ## The page query
 
 The query DTO of a paged list endpoint (`?page=2&pageSize=50&search=ada`), with class-validator and class-transformer decorators:

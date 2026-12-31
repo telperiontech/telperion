@@ -9,8 +9,9 @@ Keeps the document head in step with the active route: title, meta description, 
 - 🏷️ **Title template** — `'%s · Acme'` or a function; a page can override it or opt out (`titleTemplate: false`)
 - 🔗 **Canonical URL and `og:url`** — `origin` + the route's path, without query and fragment; exactly one `<link rel="canonical">`, the prerendered one is reused
 - 🧩 **Structured data** — schema.org JSON-LD nodes from the defaults and every route on the chain, joined into one `@graph` in one owned `<script type="application/ld+json">`, escaped for safe embedding
+- 🌍 **Translations** — `alternates` writes one `<link rel="alternate" hreflang>` per language, `alternateLocales` the matching `og:locale:alternate`
 - 🧹 **No leftovers** — a tag the next page leaves unset (`og:image`, `robots`, …) is removed on navigation
-- 🖥️ **SSR and prerendering** — writes through `DOCUMENT`, `Title` and `Meta`, never `window`
+- 🖥️ **SSR and prerendering** — writes through `DOCUMENT`, never `window`
 - 🌐 **Origin from runtime config** — `origin` may be a signal, and the options may come from a function that `inject()`s services; every URL is written again when the origin changes
 - ⚡ **Reactive** — the active page is a signal derived from router events; one effect writes the head
 
@@ -132,6 +133,19 @@ Unlike the other fields, `jsonLd` **adds up** instead of being overridden: the d
 - The JSON is escaped for embedding: `<`, `>`, `&`, U+2028 and U+2029 become `\u` escapes, so a value holding `</script>` cannot end the tag. The parsed data is unchanged.
 - Nodes need no `@context`: the graph carries `https://schema.org`.
 
+### Translations
+
+List the page in each of its languages, this one included, with `x-default` for everybody else:
+
+```ts
+Seo.data({
+  title: 'Pricing',
+  locale: 'en_US',
+  alternateLocales: ['tr_TR'],
+  alternates: { en: '/en/pricing', tr: '/pricing', 'x-default': '/pricing' },
+});
+```
+
 ### An origin known only at runtime
 
 `origin` may be a `Signal<string>`, and `provideSeo()` also takes a function that returns the options. The function is called once, in an injection context, when the service starts (in an environment initializer, before app initializers run), so it can `inject()` services. Together they let the origin come from a runtime config that is loaded later, e.g. by `provideRuntimeConfig()` of `@telperion/ng-pack/runtime-config`:
@@ -189,9 +203,11 @@ Registers the `Seo` service and starts it with the app (no `provideAppInitialize
 | `title` | `<title>`, `og:title`, `twitter:title` | The document title goes through the title template; the share titles do not |
 | `titleTemplate` | | Overrides the app's template; `false` uses the title as is |
 | `description` | `description`, `og:description`, `twitter:description` | |
-| `image` | `og:image`, `og:image:alt`, `twitter:image`, `twitter:image:alt` | `{ url, alt? }`; a path is resolved against `origin` |
+| `image` | `og:image` with `:alt`, `:width` and `:height`, `twitter:image`, `twitter:image:alt` | `{ url, alt?, width?, height? }`; a path is resolved against `origin` |
 | `type` | `og:type` | Default `'website'` |
 | `locale` | `og:locale` | e.g. `en_US` |
+| `alternateLocales` | `og:locale:alternate` | The locales of the page's translations, e.g. `['tr_TR']` |
+| `alternates` | `<link rel="alternate" hreflang>` | Paths or absolute URLs by language tag, the page's own included, and `x-default`; set it on the page's own route, as child routes inherit it |
 | `twitterCard` | `twitter:card` | Default `'summary_large_image'` with an image, `'summary'` without |
 | `robots` | `robots` | e.g. `'noindex'`; no tag when unset |
 | `canonical` | `<link rel="canonical">`, `og:url` | A path or absolute URL when the canonical page is another one; default is the route's path |
@@ -215,6 +231,7 @@ One schema.org node: an object with an optional `@type` and `@id` and any other 
 
 ## Notes
 
-- The service owns the tags listed above: a tag with the same `name`/`property` in `index.html` is updated, or removed when the page has no value for it. Put site-wide values in `defaults`, not in `index.html`.
+- The service owns the tags listed above: a tag with the same `name`/`property` in `index.html` is updated, or removed when the page has no value for it. Put site-wide values in `defaults`, not in `index.html`. Image sizes, `og:locale:alternate` and `hreflang` links of `index.html` stay until a page sets its own.
+- The tags come from [`@telperion/dom-utils/head`](../../dom-utils/README.md#headtags-headhtml-and-writehead), which also works without Angular, e.g. in a build script.
 - Set titles with `Seo.data()`, not the route's `title`: Angular's own `TitleStrategy` would write the route title as well.
 - A page with no title (and no `defaults.title`) gets `siteName` as its title; without a `siteName` the title is left as it is.

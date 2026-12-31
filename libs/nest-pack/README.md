@@ -42,7 +42,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/fetch/node` | `FetchBundling`, and stand-ins for Node built-ins (`fetch/node/http`, `fetch/node/util`, …) | |
 | `@telperion/nest-pack/cli` | `runServiceCli`, type `CliCommand` | |
 | `@telperion/nest-pack/license` | `LicenseGate`, types `LicenseRequirement`, `LicenseVerdict`, `LicensedApp`, `LicenseLogger` | `rxjs` 7 (optional peer dependency) |
-| `@telperion/nest-pack/validation` | `Trim` | `class-transformer` (optional peer dependency); usually with `class-validator` |
+| `@telperion/nest-pack/validation` | `Trim`, `Nullable` | `class-transformer` and `class-validator` (optional peer dependencies) |
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 | `@telperion/nest-pack/vite` | `nestService`, `restartOnBuild`, types `NestServiceOptions`, `RestartOnBuildOptions` | `vite` 6, 7 or 8 (optional peer dependency); usually with `unplugin-swc` |
 
@@ -1314,6 +1314,23 @@ app.useGlobalPipes(new ValidationPipe({ transform: true }));
 ```
 
 `ValidationPipe` validates the transformed DTO either way; its `transform` option makes the handler receive the trimmed values too.
+
+### Nullable
+Marks a property that may be `null` but has to be sent. Its other validators run on everything except `null`, so a missing value still fails them; `@IsOptional()` lets both through.
+
+```typescript
+import { Nullable } from '@telperion/nest-pack/validation';
+import { IsUUID } from 'class-validator';
+
+export class MoveTaskDto {
+  // null: no assignee. Leaving it out is an error
+  @Nullable()
+  @IsUUID()
+  assigneeId!: string | null;
+}
+```
+
+With `PartialType(MoveTaskDto, { skipNullProperties: false })` the field may be left out as well, and `null` stays allowed only where `@Nullable()` says so.
 
 ## Pagination
 

@@ -201,6 +201,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 ## `@telperion/nest-pack/validation`
 
+- `Nullable` *function* — A class-validator decorator for a property that may be `null` but has to be sent: the property's other validators run on everything except `null`. A missing (`undefined`) value still fails them, unlike with `@IsOptional()`, which lets both through, so a client that forgets the field gets an error instead of an unnoticed `undefined`.
 - `Trim` *function* — A class-transformer decorator that trims string values when a plain object becomes a DTO (`plainToInstance`, which `ValidationPipe` runs before validating), so `' '` fails `@IsNotEmpty()` and `' a@example.com '` passes `@IsEmail()`. Other values (numbers, `null`, arrays, …) pass unchanged.
 
 ## `@telperion/nest-pack/vite`
