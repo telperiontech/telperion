@@ -7,8 +7,8 @@ import {
 import { type DialogAction, type DialogSignal, ɵdialogOver, type ɵDialogSource } from '@telperion/ng-pack/dialog';
 import { SerialQueue } from '@telperion/rx-utils/serial-queue';
 import {
-  combineLatest, concat, defer, distinctUntilChanged, EMPTY, exhaustMap, filter, ignoreElements, map, merge, type Observable, of, startWith,
-  Subject, switchMap, take, withLatestFrom,
+  concat, defer, distinctUntilChanged, EMPTY, exhaustMap, filter, ignoreElements, map, merge, type Observable, of, Subject, switchMap, take,
+  withLatestFrom,
 } from 'rxjs';
 
 import type { ParamSignalOptions } from './param-signal';
@@ -31,7 +31,8 @@ export interface QueryDialogOptions extends ParamSignalOptions {
  *   open replaces the address and adds no history entry. A `routerLink` with the parameter opens it as well.
  * - `close()` takes back the history entry that `open` added, so Back does not open the dialog again. Without one (the
  *   page was opened with the dialog's address, or through a link) it takes the parameter out of the address.
- * - A close that the route refuses, because something typed is not saved, shows the dialog again.
+ * - It stays open until the router is done with the close, so a question whether to leave stands above it, and a route
+ *   that refuses, because something typed is not saved, leaves it as it is.
  * - The other parameters and the fragment stay as they are.
  *
  * The target is the text in the address: never empty, and written by anyone, so look the item up by it and show what
@@ -77,6 +78,7 @@ class QueryDialogSource implements ɵDialogSource<string> {
   }
 
   readonly target: Observable<string | null>;
+  readonly closing: Observable<boolean>;
   readonly #router: Router;
   readonly #location: Location;
   readonly #moves: SerialQueue;
@@ -89,17 +91,14 @@ class QueryDialogSource implements ɵDialogSource<string> {
 
     this.#moves = QueryDialogSource.#movesOf(this.#router);
 
-    const value$ = injector.get(ActivatedRoute).queryParamMap.pipe(map(params => params.get(name) || null), distinctUntilChanged());
-    // Closed at once, before the router is done: a dialog that closed by itself is closed already. The element reports
-    // that also after Back, so a close without a value, or during another, is none
-    const leaving$ = this.#closes.pipe(
-      withLatestFrom(value$),
+    this.target = injector.get(ActivatedRoute).queryParamMap.pipe(map(params => params.get(name) || null), distinctUntilChanged());
+    // One close at a time, however often it is asked for while the route decides. The element reports its closing also
+    // after Back, so a close without a value is none
+    this.closing = this.#closes.pipe(
+      withLatestFrom(this.target),
       filter(([, value]) => value !== null),
       exhaustMap(() => concat(of(true), this.#move(() => this.#leave()), of(false))),
-      startWith(false),
     );
-
-    this.target = combineLatest([value$, leaving$]).pipe(map(([value, leaving]) => (leaving ? null : value)), distinctUntilChanged());
 
     this.#opens.pipe(
       switchMap(next => this.#move(() => this.#enter(next))),

@@ -49,7 +49,7 @@ export class MembersPage {
 | `dialog()` | the target while the dialog is open, `null` while it is closed |
 | `dialog.shown()` | the target for the content: the same, but it stays until the dialog has left the screen |
 | `dialog.open(target)` | opens it, or gives an open dialog another target; resets the action |
-| `dialog.close()` | closes it; a request in flight goes on |
+| `dialog.close()` | closes it, a [`queryDialog`](../router/README.md#querydialog) once its route agrees; a request in flight goes on |
 
 With an `action` (any `actionSignal`):
 
@@ -61,9 +61,12 @@ Without a target (`dialogSignal(this.create)`, for "New project"), `open()` take
 
 ## `[tngDialog]`
 
-Put it on the dialog element with the state. It calls `showModal()` once the content for the target is rendered, `close()` when the state closes, and closes the state when the user closes the element (`Esc`, a `form[method=dialog]`).
+Put it on the dialog element with the state. It calls `showModal()` once the content for the target is rendered, and `close()` when the state closes. When the user closes the element, the state closes:
 
-The element needs the interface of the native `<dialog>`: `showModal()`, `close()`, `open` and a `close` event. `<tp-dialog>` of `@telperion/elements` has it.
+- `Esc`, a click on the backdrop and `requestClose()` call `close()` of the state, and the element follows it. To keep the dialog open, prevent the `cancel` event: `(cancel)="$event.preventDefault()"`. The element's `returnValue` stays as it was.
+- A `form[method=dialog]`, and a dismissal that the browser does not let the page hold back, close the element first. It is shown again if the state stays open.
+
+The element needs the interface of the native `<dialog>`: `showModal()`, `close()`, `open` and a `close` event, and a cancelable `cancel` event if it can be dismissed. `<tp-dialog>` of `@telperion/elements` has it.
 
 ### Content that stays while the dialog fades out
 

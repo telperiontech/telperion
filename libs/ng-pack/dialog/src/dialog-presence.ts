@@ -1,3 +1,4 @@
+import type { Signal } from '@angular/core';
 import { defer, type Observable, of, Subject, switchMap, take } from 'rxjs';
 
 /**
@@ -21,6 +22,9 @@ export class DialogPresence {
 
   readonly #showing = new Set<object>();
   readonly #leaving = new Subject<Observable<unknown>>();
+
+  /** @param closing Whether a close of the dialog is being decided, so that an element that closed by itself waits */
+  constructor(readonly closing: Signal<boolean>) {}
 
   /** `element` shows the dialog from now on */
   enter(element: object): void {

@@ -1,14 +1,15 @@
 import { Location } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { actionSignal } from '@telperion/ng-pack/action-signal';
-import { of, throwError } from 'rxjs';
+import { type Observable, of, Subject, throwError } from 'rxjs';
 
 import { queryDialog } from './query-dialog';
 
 const mayLeave = signal(true);
+const asked = vi.fn<() => boolean | Observable<boolean>>();
 
 @Component({ template: '' })
 class Page {
@@ -21,9 +22,10 @@ class Page {
 describe('queryDialog', () => {
   async function setup(url = '/items?tab=all#top') {
     mayLeave.set(true);
+    asked.mockReset().mockImplementation(() => mayLeave());
     TestBed.configureTestingModule({
       providers: [provideRouter(
-        [{ path: 'items', component: Page, canDeactivate: [() => mayLeave()], runGuardsAndResolvers: 'always' }, { path: '**', component: Page }],
+        [{ path: 'items', component: Page, canDeactivate: [asked], runGuardsAndResolvers: 'always' }, { path: '**', component: Page }],
         withRouterConfig({ canceledNavigationResolution: 'computed' }),
       )],
     });
@@ -66,8 +68,12 @@ describe('queryDialog', () => {
     await settle();
     expect(page.item()).toBe('43');
     page.item.close();
-    expect(page.item()).toBeNull();
+    // Until the router is done
+    expect(page.item()).toBe('43');
+    expect(page.item.shown()).toBe('43');
     await settle();
+    expect(page.item()).toBeNull();
+    expect(page.item.shown()).toBeNull();
     expect(url()).toBe('/items?tab=all#top');
     page.location.back();
     await settle();
@@ -86,16 +92,23 @@ describe('queryDialog', () => {
     expect(url()).toBe('/start');
   });
 
-  it('shows the dialog again when the route refuses to close it', async () => {
+  it('stays as it is when the route refuses to close it', async () => {
     const { page, settle, url } = await setup();
 
     page.item.open('42');
     await settle();
+    page.save.run(false);
+
+    const seen: unknown[] = [];
+
+    TestBed.runInInjectionContext(() => effect(() => seen.push([page.item(), page.item.shown()])));
+    await settle();
     mayLeave.set(false);
     page.item.close();
-    expect(page.item()).toBeNull();
     await settle();
-    expect(page.item()).toBe('42');
+    expect(seen).toEqual([['42', '42']]);
+    // It was not opened again, which would reset its action
+    expect(page.save.error()).toBeTruthy();
     expect(url()).toContain('item=42');
     mayLeave.set(true);
     page.item.close();
@@ -169,5 +182,41 @@ describe('queryDialog', () => {
     page.save.run(true);
     await settle();
     expect(page.item()).toBeNull();
+  });
+
+  it('closes after the next success when the route refused the first', async () => {
+    const { page, settle } = await setup();
+
+    page.item.open('42');
+    await settle();
+    mayLeave.set(false);
+    page.save.run(true);
+    await settle();
+    expect(page.item()).toBe('42');
+    mayLeave.set(true);
+    page.save.run(true);
+    await settle();
+    expect(page.item()).toBeNull();
+  });
+
+  it('asks the route once, however often it is closed meanwhile', async () => {
+    const { page, settle, url } = await setup();
+    const answers = new Subject<boolean>();
+
+    page.item.open('42');
+    await settle();
+    asked.mockClear();
+    asked.mockReturnValue(answers);
+    page.item.close();
+    page.item.close();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    page.item.close();
+    expect(asked).toHaveBeenCalledOnce();
+    expect(page.item()).toBe('42');
+    answers.next(true);
+    await settle();
+    expect(asked).toHaveBeenCalledOnce();
+    expect(page.item()).toBeNull();
+    expect(url()).toBe('/items?tab=all#top');
   });
 });

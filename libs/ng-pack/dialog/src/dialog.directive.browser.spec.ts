@@ -17,6 +17,8 @@ interface Member {
 class RolePage {
   readonly present = signal(true);
   readonly refused = signal(false);
+  /** Whether the page keeps the user from dismissing the dialog */
+  readonly held = signal(false);
   readonly saved: string[] = [];
   readonly change = actionSignal({
     request: async ({ id, role }: Member) => {
@@ -47,7 +49,7 @@ const CONTENT = `
 
 @Component({
   imports: [DialogDirective, FormsModule],
-  template: `@if (present()) { <dialog [tngDialog]="changing">${CONTENT}</dialog> }`,
+  template: `@if (present()) { <dialog [tngDialog]="changing" (cancel)="held() ? $event.preventDefault() : null">${CONTENT}</dialog> }`,
   styles: `
     dialog { opacity: 0; transition: opacity 120ms, display 120ms allow-discrete, overlay 120ms allow-discrete; }
     dialog[open] { opacity: 1; animation: pulse 1s infinite; }
@@ -59,7 +61,7 @@ class NativePage extends RolePage {}
 @Component({
   imports: [DialogDirective, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  template: `@if (present()) { <tp-dialog [tngDialog]="changing">${CONTENT}</tp-dialog> }`,
+  template: `@if (present()) { <tp-dialog [tngDialog]="changing" (cancel)="held() ? $event.preventDefault() : null">${CONTENT}</tp-dialog> }`,
 })
 class ElementPage extends RolePage {}
 
@@ -131,6 +133,43 @@ describe.each<[string, Type<RolePage>]>([['dialog', NativePage], ['tp-dialog', E
 
     page.changing.open(grace);
     await fixture.whenStable();
+    expect(inner.matches(':modal')).toBe(true);
+  });
+
+  it('closes with the state when the user dismisses the element', async () => {
+    const { page, fixture, element, inner } = await setup();
+    const closed = vi.fn();
+    element.addEventListener('close', closed);
+    page.changing.open(ada);
+    await fixture.whenStable();
+
+    inner.requestClose();
+    expect(page.changing()).toBeNull();
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+    expect(element.open).toBe(false);
+    await vi.waitFor(() => expect(page.changing.shown()).toBeNull());
+  });
+
+  it('leaves the dialog open when the app prevents the cancel event', async () => {
+    const { page, fixture, element, inner } = await setup();
+    page.held.set(true);
+    page.changing.open(ada);
+    await fixture.whenStable();
+
+    inner.requestClose();
+    await fixture.whenStable();
+    expect(element.open).toBe(true);
+    expect(page.changing()).toBe(ada);
+  });
+
+  it('shows an element that closed by itself again when the state stays open', async () => {
+    const { page, fixture, element, inner } = await setup();
+    vi.spyOn(page.changing, 'close').mockImplementation(() => undefined);
+    page.changing.open(ada);
+    await fixture.whenStable();
+
+    element.close();
+    await vi.waitFor(() => expect(element.open).toBe(true));
     expect(inner.matches(':modal')).toBe(true);
   });
 

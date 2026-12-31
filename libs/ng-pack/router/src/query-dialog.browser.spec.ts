@@ -68,7 +68,7 @@ describe('queryDialog with [tngDialog]', () => {
     expect(element.open).toBe(true);
     expect(element.textContent).toBe('Item 42');
 
-    // What Esc does
+    // What a form[method=dialog] does
     element.close();
     await settle();
     expect(router.url).toBe('/items');
@@ -82,7 +82,7 @@ describe('queryDialog with [tngDialog]', () => {
     expect(router.url).toBe('/items');
   });
 
-  it('shows the element again when the route refuses, and asks once', async () => {
+  it('shows an element that closed by itself again when the route refuses, and asks once', async () => {
     const { element, router, settle, open } = await setup();
 
     await open('42');

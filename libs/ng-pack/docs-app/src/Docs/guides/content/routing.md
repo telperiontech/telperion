@@ -61,7 +61,7 @@ export class ItemsPage {
 
 - **Opening** navigates, so the dialog shows when the router is done. A `routerLink` with the parameter opens it too. Another target while it is open replaces the address.
 - **Closing** takes back the history entry that `open` added, so Back does not open the dialog again. When the page was opened with the dialog's address, or through a link, it only takes the parameter out.
-- **A refused close** shows the dialog again, e.g. when a guard keeps the page because something typed is not saved. A guard only runs for a change of the query with `runGuardsAndResolvers: 'always'` or `'paramsOrQueryParamsChange'` on its route. Add `withRouterConfig({ canceledNavigationResolution: 'computed' })`, or a refused Back leaves the history one step off, as for every refused Back in Angular.
+- **Until the router is done with a close** the dialog stays as it is, also after `Esc`: a question whether to leave opens above it, and a route that refuses, because something typed is not saved, changes nothing. An element that closed by itself, e.g. by a `form[method=dialog]`, is shown again then. A guard only runs for a change of the query with `runGuardsAndResolvers: 'always'` or `'paramsOrQueryParamsChange'` on its route. Add `withRouterConfig({ canceledNavigationResolution: 'computed' })`, or a refused Back leaves the history one step off, as for every refused Back in Angular.
 - **`action`** is that of `dialogSignal`: every opening resets it, also one by a link, and its success closes the dialog.
 - **The target is text from the address:** never empty, and anyone can write it. Look the item up by it, and show something when there is none. A dialog about nothing in particular takes any text: `create.open('yes')`.
 
