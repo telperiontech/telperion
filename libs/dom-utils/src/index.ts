@@ -4,6 +4,7 @@ export * from '@telperion/dom-utils/canvas';
 export * from '@telperion/dom-utils/cookie';
 export * from '@telperion/dom-utils/event';
 export * from '@telperion/dom-utils/file';
+export * from '@telperion/dom-utils/head';
 export * from '@telperion/dom-utils/indexed-db';
 export * from '@telperion/dom-utils/lock';
 export * from '@telperion/dom-utils/media';

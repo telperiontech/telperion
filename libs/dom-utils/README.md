@@ -40,6 +40,7 @@ pnpm add @telperion/dom-utils
 - 🖼️ **`renderImage`** — Draw a picture on a canvas and get it as a file, with its web fonts loaded and its letters in the language of the page
 - 📜 **`loadScript`** — Load a third-party script on demand, once per address, without an inline snippet
 - 🍪 **`expireCookies`** — Expire cookies by name on the host and every parent domain, e.g. an analytics tag's after consent is taken back
+- 🏷️ **`headTags`**, **`headHtml`** and **`writeHead`** — The title, canonical, `hreflang`, Open Graph, Twitter card and JSON-LD tags of a page from one definition, as data, as HTML for a build script or a server, or written into the document
 - 🗄️ **`IndexedDb`** — IndexedDB with promises, batched `for await` iterations, migrations as an append-only list and changes from every tab; runs in workers too
 - 🔁 **Async iterators** — `events`, `mediaDevices`, `userMediaTrack`, `displayMediaTracks`, `audioLevel`, `elementSize`, `anchorPosition` and `meteredConnection` for `for await` loops, ended by an `AbortSignal`, `break` or `return()`
 - 🛎️ **Custom events** — `defineEvent` makes events that work like native ones, running their source only while listened; ready ones for scrolling, size changes, pointer drags, close requests and context menus (with a long press on iOS), along logical axes (`block`/`inline`, `start`/`end`)
@@ -62,6 +63,7 @@ Every folder is an entry point that exports its files, and every file is one too
 | `@telperion/dom-utils/cookie` | `expireCookies` | `cookie/expire-cookies` |
 | `@telperion/dom-utils/event` | `events`, `pageHidden`, `pressesOutside`, `linkClicks`, `defineEvent`, `LogicalAxes` | `event/event-iterator`, `event/page-hidden`, `event/presses-outside`, `event/link-clicks`, `event/define-event`, `event/logical-axes`; the events, each imported for its side effect: `event/scroll-events`, `event/size-events`, `event/pointer-drag-events`, `event/close-request-events`, `event/context-menu-events` |
 | `@telperion/dom-utils/file` | `downloadBlob`, `fileDelivery` | `file/download-blob`, `file/file-delivery` |
+| `@telperion/dom-utils/head` | `headTags`, `headHtml`, `writeHead`, `headUrl` | `head/head-tags`, `head/head-html`, `head/write-head`, `head/head-url`, `head/head-tag`, `head/page-head` |
 | `@telperion/dom-utils/indexed-db` | `IndexedDb`, `KeyRange`, `IndexedDbStore`, `IndexedDbIndex`, `IndexedDbTransaction`, `IndexedDbMigration`, the errors | `indexed-db/indexed-db`, `indexed-db/store`, `indexed-db/store-index`, `indexed-db/migration`, `indexed-db/key-range`, `indexed-db/errors`, … |
 | `@telperion/dom-utils/lock` | `WebLock`, `WebLocksUnavailableError` | `lock/web-lock`, `lock/errors` |
 | `@telperion/dom-utils/lock/testing` | `FakeLocks` | `lock/testing/fake-locks` |
@@ -482,6 +484,44 @@ expireCookies(match: string | RegExp, options?: { document?: Document; paths?: s
 
 - A string matches one name exactly; a `RegExp` matches by pattern. Returns the names that were expired.
 - `paths` defaults to `['/']`. `HttpOnly` cookies cannot be seen or removed by scripts.
+
+### `headTags`, `headHtml` and `writeHead`
+
+The tags of a page's `<head>` from one definition: title, description, `robots`, the canonical URL, the page's translations (`hreflang`), Open Graph, Twitter card and schema.org structured data. `headTags` gives them as plain data and needs no document, so it works in a build script and on a server as well.
+
+```typescript
+import { headHtml, headTags, writeHead } from '@telperion/dom-utils/head';
+
+const tags = headTags({
+  origin: 'https://example.com',
+  path: '/en',
+  siteName: 'Acme',
+  title: 'Acme: tools for makers',
+  description: 'Everything a workshop needs.',
+  locale: 'en_US',
+  alternateLocales: ['tr_TR'],
+  alternates: { en: '/en', tr: '/', 'x-default': '/' },
+  image: { url: '/og.png', alt: 'A workbench', width: 1200, height: 630 },
+});
+
+headHtml(tags); // as HTML, escaped, one tag a line
+writeHead(document, tags); // into a document, in a browser or on a server
+```
+
+```typescript
+headTags(page: PageHead): HeadTag[]; // { tag, attrs, text? }
+headHtml(tags: readonly HeadTag[]): string;
+writeHead(document: Document, tags: readonly HeadTag[]): void;
+headUrl(origin: string, url: string): string; // a path against the origin, an absolute URL as it is
+```
+
+- Only what is given gets a tag. Without a `path` there is no canonical URL and no `og:url`, e.g. for one file that serves several addresses. `og:type` is `website` and `twitter:card` depends on the image unless you set them.
+- `shareTitle` is the title of a shared link when it differs from the document's, e.g. without the site's name.
+- `path` and `alternates` take paths or absolute URLs; the canonical URL loses its query and fragment. List every language in `alternates`, the page's own included.
+- `jsonLd` takes a schema.org node or a list; they are joined into one `@graph`, escaped so that no value can end the script.
+- `writeHead` updates the elements that are there, adds missing ones and removes those the page has no tag for, so nothing of the page before stays after a navigation. JSON-LD, translations and image sizes are only removed when it wrote them (they carry `data-telperion-seo`), so an app's own in its HTML stay.
+- In a template language, loop over the tags. In React: `tags.map(({ tag, attrs, text }, key) => createElement(tag, { key, ...attrs }, text))`. React escapes the text of a script, so give structured data to `dangerouslySetInnerHTML` there; it also warns in development that it spells `hreflang` as `hrefLang`, though the HTML comes out right.
+- In Angular, [`@telperion/ng-pack/seo`](../ng-pack/seo/README.md) does this for every route.
 
 ### `IndexedDb`
 
