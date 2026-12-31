@@ -13,6 +13,11 @@ export type DialogAction = Pick<ActionSignal<unknown, unknown>, 'reset' | 'start
 export interface DialogSource<T> {
   /** The target now and after each change, `null` while the dialog is closed */
   readonly target: Observable<T | null>;
+  /**
+   * Whether a `close()` is being decided, by somebody who may refuse it: the target stays until then. It has to turn
+   * `false` after the target of an agreed close is `null`
+   */
+  readonly closing: Observable<boolean>;
   open(target: T): void;
   close(): void;
 }
@@ -22,7 +27,7 @@ export interface DialogSource<T> {
  * starts after it and succeeds closes the dialog. Internal: shared by `dialogSignal` and `queryDialog`.
  */
 export function dialogOver<T>(source: DialogSource<T>, action: DialogAction | undefined, injector: Injector): DialogSignal<T> {
-  const presence = new DialogPresence();
+  const presence = new DialogPresence(toSignal(source.closing, { initialValue: false, injector }));
   const succeeded = action ? succeededSince(action) : () => NEVER;
   const opened$ = source.target.pipe(
     tap(target => target !== null && action?.reset()),
@@ -33,7 +38,7 @@ export function dialogOver<T>(source: DialogSource<T>, action: DialogAction | un
   const shown = toSignal(shown$, { initialValue: null, injector });
   const target = toSignal(target$, { initialValue: null, injector });
 
-  // Each opening listens for a success of its own; closing, or another target, stops listening
+  // Each opening listens for successes of its own; closing, or another target, stops listening
   opened$.pipe(
     switchMap(target => (target === null ? NEVER : succeeded())),
     takeUntilDestroyed(injector.get(DestroyRef)),
@@ -46,12 +51,11 @@ export function dialogOver<T>(source: DialogSource<T>, action: DialogAction | un
   });
 }
 
-/** Emits once a run that starts after the subscription succeeds */
+/** Emits whenever a run that starts after the subscription succeeds: a close can be refused, and the next success tries again */
 function succeededSince({ started, settled }: DialogAction) {
   const succeeded = settled.pipe(filter(isActionSuccess));
 
   return () => started.pipe(
-    mergeMap(input => succeeded.pipe(filter(result => result.input === input))),
-    take(1),
+    mergeMap(input => succeeded.pipe(filter(result => result.input === input), take(1))),
   );
 }

@@ -1,5 +1,5 @@
 import { inject, Injector, type Signal } from '@angular/core';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { type DialogAction, dialogOver } from './dialog-over';
 
@@ -7,7 +7,7 @@ import { type DialogAction, dialogOver } from './dialog-over';
  * What a dialog is about, as a signal: its target while it is open, `null` while it is closed.
  *
  * - `open(target)` — opens it for `target`, or gives an open one another target; forgets the last result and error of its action
- * - `close()` — closes it; does nothing while it is closed. A run in flight goes on
+ * - `close()` — closes it; does nothing while it is closed. A run in flight goes on. A `queryDialog` closes once its route agrees
  * - `shown` — the target for the content: as the signal itself, but it stays until a dialog bound with
  *   `[tngDialog]` has left the screen, so the content does not vanish from a dialog that is fading out
  *
@@ -55,5 +55,5 @@ export type DialogSignal<T = void> = Signal<T | null> & {
 export function dialogSignal<T = void>(action?: DialogAction, injector: Injector = inject(Injector)): DialogSignal<T> {
   const target = new Subject<T | null>();
 
-  return dialogOver({ target, open: next => target.next(next), close: () => target.next(null) }, action, injector);
+  return dialogOver({ target, closing: of(false), open: next => target.next(next), close: () => target.next(null) }, action, injector);
 }

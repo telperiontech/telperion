@@ -57,7 +57,7 @@ Give `dialogSignal()` the [action](./actions) its dialog runs:
 
 ## The dialog element
 
-`[tngDialog]` works on the native `<dialog>`, and on any element with the same interface (`showModal()`, `close()`, `open` and a `close` event), such as `<tp-dialog>` of [`@telperion/elements`](/elements). It opens the element once the content is rendered, so `autofocus` works in it. When the user closes the element, with `Esc` or a `<form method="dialog">`, the signal is `null` again.
+`[tngDialog]` works on the native `<dialog>`, and on any element with the same interface (`showModal()`, `close()`, `open` and a `close` event), such as `<tp-dialog>` of [`@telperion/elements`](/elements). It opens the element once the content is rendered, so `autofocus` works in it. When the user closes the element, with `Esc` or a `<form method="dialog">`, the signal is `null` again. Prevent the element's `cancel` event to keep the dialog open on `Esc`.
 
 A dialog component with another interface is bound by hand:
 
