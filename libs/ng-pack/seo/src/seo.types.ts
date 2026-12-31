@@ -20,6 +20,12 @@ export interface SeoImage {
 
   /** Alt text (`og:image:alt`, `twitter:image:alt`) */
   alt?: string;
+
+  /** Its width in pixels (`og:image:width`) */
+  width?: number;
+
+  /** Its height in pixels (`og:image:height`) */
+  height?: number;
 }
 
 /**
@@ -51,6 +57,17 @@ export interface PageSeo {
 
   /** `og:locale`, e.g. `en_US` */
   locale?: string;
+
+  /** The locales of the page's translations (`og:locale:alternate`), e.g. `['tr_TR']` */
+  alternateLocales?: readonly string[];
+
+  /**
+   * The page in each of its languages, this one included (`<link rel="alternate" hreflang>`): paths resolved against
+   * `origin`, or absolute URLs, by language tag, and `x-default` for everybody else, e.g.
+   * `{ en: '/en/pricing', tr: '/pricing', 'x-default': '/pricing' }`. Set it on the page's own route: child routes
+   * inherit it like the other fields.
+   */
+  alternates?: Readonly<Record<string, string>>;
 
   /**
    * `twitter:card`
