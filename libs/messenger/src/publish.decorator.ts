@@ -11,6 +11,8 @@ import { PUBLISH, PUBLISHER_ID } from './selectors';
  * transport is ready, and is dropped if the transport is closed or sending fails. The object that publishes
  * never receives its own events. Works on clients, hosts and services alike.
  *
+ * Events need `crypto.getRandomValues`: without it the stub throws.
+ *
  * ```typescript
  * class Stats extends BroadcastMessageService {
  *   @Publish('stats')
@@ -23,8 +25,11 @@ import { PUBLISH, PUBLISHER_ID } from './selectors';
 export function Publish(topic: string): MethodDecorator {
   return function(target, key, descriptor) {
     (descriptor as TypedPropertyDescriptor<unknown>).value = function(this: MessageEndpoint, body: unknown): void {
+      // Read before the promise: a runtime that cannot create the id throws here, instead of losing every event silently
+      const event = { topic, body, publisher: this[PUBLISHER_ID] };
+
       // A throwing send becomes a rejection, and is dropped with it
-      new Promise<void>(resolve => resolve(this[PUBLISH]({ topic, body, publisher: this[PUBLISHER_ID] }))).catch(noop);
+      new Promise<void>(resolve => resolve(this[PUBLISH](event))).catch(noop);
     };
   };
 }

@@ -66,6 +66,10 @@ const latest$ = stats.stats().pipe(shareReplay({ bufferSize: 1, refCount: false 
 
 Like a request, an event waits until the transport is ready: the worker or frame promise resolved, the data channel open. If the transport is closed by then, or sending fails, the event is dropped without an error. An event that finds no subscriber is gone too.
 
+## What the runtime needs
+
+The publisher id comes from `crypto.getRandomValues` and is created when an event first needs it. Browsers, workers, Electron and Node.js 19+ have that function; a React Native runtime may need a polyfill. Without it, publishing throws and a subscription errors at the first event of its topic. Creating the object needs no `crypto`, and neither do requests over [WebRTC](./rtc).
+
 ## Where an event goes
 
 | Transport | A published event goes to | A subscriber receives events from |

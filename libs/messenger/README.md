@@ -142,6 +142,8 @@ What to expect:
 - **Sending waits, then drops.** An event waits until the transport is ready (the worker or frame resolved, the data channel open), and is dropped without an error if the transport is closed by then.
 - **Subscribing is free.** It writes nothing to the transport, so a publisher that goes away (a browser stopping an idle worker) loses nothing: it publishes again when it is back.
 
+Events need `crypto.getRandomValues`, for the random id that keeps an object's own events out. Browsers, workers, Electron and Node.js 19+ have it; a React Native runtime may need a polyfill. Without it, publishing throws and a `@Subscribe` stream errors at the first event of its topic. Creating the object needs no `crypto`, and neither do requests over WebRTC.
+
 Where an event goes:
 
 | Transport | A published event goes to | A subscriber receives events from |
