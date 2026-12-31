@@ -1461,6 +1461,17 @@ fromLocalDateTimeInput('2026-12-10T12:45', { timeZone: 'Europe/Istanbul' }); // 
 fromLocalDateTimeInput(form.value.startsAt)?.toISOString() ?? null; // in the browser's time zone
 ```
 
+#### [Weekday Names](https://open-source.telperion.tr/js-utils/time/weekday-names)
+The names of the seven days of the week in a language, from Monday on or from `firstDay` (`1` for Monday to `7` for Sunday, as in `Intl.Locale`). `width` is `'long'` (default), `'short'` or `'narrow'`. The names are the same in every time zone.
+
+```typescript
+import { weekdayNames } from "@telperion/js-utils/time";
+
+weekdayNames('en'); // ['Monday', 'Tuesday', …, 'Sunday']
+weekdayNames('tr', { width: 'short' }); // ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+weekdayNames('en', { width: 'short', firstDay: 7 }); // ['Sun', 'Mon', …, 'Sat']
+```
+
 ### URL
 
 #### [Safe Relative Path](https://open-source.telperion.tr/js-utils/url/safe-relative-path)

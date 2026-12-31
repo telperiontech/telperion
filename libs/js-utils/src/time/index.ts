@@ -11,3 +11,4 @@ export * from "@telperion/js-utils/time/parse-duration";
 export * from "@telperion/js-utils/time/format-duration";
 export * from "@telperion/js-utils/time/exponential-backoff";
 export * from "@telperion/js-utils/time/local-date-time-input";
+export * from "@telperion/js-utils/time/weekday-names";

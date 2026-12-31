@@ -277,12 +277,15 @@ Keywords: predicate, rules, filter, condition, query, standard schema, lattice, 
 - `FormatDurationOptions` *interface* — Options of {@link formatDuration}
 - `fromLocalDateTimeInput` *function* — The instant of an `<input type="datetime-local">` value: its wall-clock time read in the runtime's time zone (or `timeZone`), as a `Date` (call `toISOString()` on it for a server).
 - `hours` *function* — Converts hours to milliseconds
+- `IsoWeekday` *type* — A day of the week as ISO 8601 and `Intl.Locale` number it: `1` is Monday, `7` is Sunday
 - `LocalDateTimeInputOptions` *interface* — Options of {@link toLocalDateTimeInput} and {@link fromLocalDateTimeInput}
 - `minutes` *function* — Converts minutes to milliseconds
 - `months` *function* — Converts months to milliseconds (assumes 30 days per month)
 - `parseDuration` *function* — Parses a `<number><unit>` duration string (e.g. `15m`, `30d`) into milliseconds
 - `seconds` *function* — Converts seconds to milliseconds
 - `toLocalDateTimeInput` *function* — An instant as the value of an `<input type="datetime-local">`: `'YYYY-MM-DDTHH:mm'`, the wall-clock time in the runtime's time zone (or `timeZone`). Seconds are left out, as the input shows them only with a `step` below 60.
+- `weekdayNames` *function* — The names of the seven days of the week in a language, from Monday on (or from `firstDay`), e.g. for the head of a calendar or a list of opening hours. The names are the same in every time zone.
+- `WeekdayNamesOptions` *interface* — Options of {@link weekdayNames}
 - `weeks` *function* — Converts weeks to milliseconds
 - `years` *function* — Converts years to milliseconds (assumes 365 days per year)
 

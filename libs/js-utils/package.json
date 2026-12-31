@@ -351,6 +351,7 @@
     "time/format-duration",
     "time/exponential-backoff",
     "time/local-date-time-input",
+    "time/weekday-names",
     "url/",
     "url/safe-relative-path",
     "url/subdomain-of",
