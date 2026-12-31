@@ -96,8 +96,6 @@ jobs:
           labels: ${{ steps.meta-combined.outputs.labels }}
           annotations: ${{ steps.meta-combined.outputs.annotations }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=combined
-          cache-to: type=gha,mode=max,scope=combined
 
       # Build and push server-only image
       - name: Extract metadata for server image
@@ -139,8 +137,6 @@ jobs:
           labels: ${{ steps.meta-server.outputs.labels }}
           annotations: ${{ steps.meta-server.outputs.annotations }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=server
-          cache-to: type=gha,mode=max,scope=server
 
       # Build and push client-only image
       - name: Extract metadata for client image
@@ -182,8 +178,6 @@ jobs:
           labels: ${{ steps.meta-client.outputs.labels }}
           annotations: ${{ steps.meta-client.outputs.annotations }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=client
-          cache-to: type=gha,mode=max,scope=client
 
       - name: Create release summary
         run: |
