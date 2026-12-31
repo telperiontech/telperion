@@ -270,6 +270,7 @@
     "spa/not-found-filter-options",
     "spa/spa-controller-options",
     "validation/",
+    "validation/nullable",
     "validation/trim",
     "vite/",
     "vite/nest-service",

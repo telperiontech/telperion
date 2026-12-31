@@ -30,7 +30,7 @@ generateApiModel({
 		spa: { title: 'SPA', description: 'Serving a single-page app\'s build from the service\'s origin: pages with strict headers, hashed assets cached for good, a 404 page for browsers.' },
 		fetch: { title: 'Fetch', description: 'Nest on fetch runtimes (Service Workers, Cloudflare Workers, Deno, Bun): an HTTP adapter that answers web Requests with web Responses.' },
 		cli: { title: 'CLI', description: 'Commands of a service\'s own CLI, run against its module without HTTP.' },
-		validation: { title: 'Validation', description: 'class-transformer decorators for DTOs, such as trimming strings before they are validated.' },
+		validation: { title: 'Validation', description: 'Decorators for DTOs: strings trimmed before they are validated, and fields that may be null but not missing.' },
 		pagination: { title: 'Pagination', description: 'The query DTO and the response of a paged list endpoint, for the ng-pack pagination client.' },
 	},
 	// Modules whose file name does not name the declaration they are about
