@@ -84,8 +84,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=dev-containers
-          cache-to: type=gha,mode=max,scope=dev-containers
 
       - name: Create release summary
         run: |

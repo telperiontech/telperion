@@ -148,8 +148,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=frp-gate
-          cache-to: type=gha,mode=max,scope=frp-gate
 
       - name: Create release summary
         run: |
