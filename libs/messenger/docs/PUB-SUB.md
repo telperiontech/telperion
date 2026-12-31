@@ -53,7 +53,10 @@ the `MessageService` of every transport can use both decorators.
   that needs the latest value keeps it itself (`shareReplay`) or the publisher publishes it again.
 - **No echo.** An object never receives its own events, on any transport. Every object has a random publisher id,
   sent with each event, and its subscriptions drop events that carry it. Other objects in the same context (another
-  service on the same `BroadcastChannel`, say) do receive them.
+  service on the same `BroadcastChannel`, say) do receive them. The id is created when an event first needs it (the
+  first published, or the first received on a subscribed topic), with `crypto.getRandomValues`. In a runtime without
+  that function publishing throws and the subscription errors at that moment; there is no weaker fallback, and
+  requests are not affected.
 - **No end.** A `@Subscribe` stream neither completes nor errors; it ends when it is unsubscribed. An error thrown in
   one subscriber's `next` stays with that subscriber (RxJS reports it as unhandled) and the others keep receiving.
 - **Sending waits, then drops.** Like a request, an event waits until the transport is ready (the worker or frame

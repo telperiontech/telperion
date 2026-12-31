@@ -13,8 +13,19 @@ import { EVENTS$, PUBLISH, PUBLISHER_ID } from './selectors';
 export abstract class MessageEndpoint {
   /**
    * The id this object publishes its events with: its own subscriptions drop the events that carry it
+   *
+   * Created at the first read, which then replaces this getter on the object with the id. An object that uses no
+   * events therefore needs no `crypto`.
+   *
+   * @throws Error at each read in a runtime without `crypto.getRandomValues`
    */
-  protected readonly [PUBLISHER_ID] = MessageEndpoint.#newPublisherId();
+  protected get [PUBLISHER_ID](): string {
+    const value = MessageEndpoint.#newPublisherId();
+
+    Object.defineProperty(this, PUBLISHER_ID, { value });
+
+    return value;
+  }
 
   /**
    * The events that reach this object, unwrapped by the transport (the bare topic)
@@ -50,6 +61,10 @@ export abstract class MessageEndpoint {
    * A random id: unique across realms (tabs, frames, workers), also outside secure contexts
    */
   static #newPublisherId(): string {
+    if (typeof globalThis.crypto?.getRandomValues !== 'function') {
+      throw new Error('@telperion/messenger: a publisher id needs crypto.getRandomValues, which this runtime does not have');
+    }
+
     return Array.from(crypto.getRandomValues(new Uint32Array(4)), part => part.toString(16).padStart(8, '0')).join('');
   }
 }

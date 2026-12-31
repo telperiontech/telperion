@@ -10,6 +10,8 @@ import { EVENTS$, PUBLISHER_ID } from './selectors';
  * (events that arrived before the subscription are not replayed), neither completes nor errors, and leaves
  * out the events this object published itself. Works on clients, hosts and services alike.
  *
+ * Events need `crypto.getRandomValues`: without it the stream errors at the first event of its topic.
+ *
  * ```typescript
  * class Stats extends BroadcastMessageService {
  *   @Subscribe('stats')

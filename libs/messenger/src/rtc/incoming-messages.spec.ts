@@ -1,32 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Observable } from 'rxjs';
 
+import { FakeChannel } from '../../config/fake-rtc-channel';
 import { Listen } from '../listen.decorator';
 import { Request } from '../request.decorator';
 import { Subscribe } from '../subscribe.decorator';
 import { RTCMessageClient } from './message-client';
 import { RTCMessageHost } from './message-host';
-
-/** An open data channel whose frames the test writes itself, as a peer with another implementation would */
-class FakeChannel extends EventTarget {
-  readonly readyState = 'open';
-  readonly sent: Record<string, unknown>[] = [];
-
-  /** A connection that hands out this channel */
-  readonly connection = { createDataChannel: () => this } as unknown as RTCPeerConnection;
-
-  send(text: string): void {
-    this.sent.push(JSON.parse(text));
-  }
-
-  close(): void {
-    this.dispatchEvent(new Event('close'));
-  }
-
-  receive(data: unknown): void {
-    this.dispatchEvent(new MessageEvent('message', { data }));
-  }
-}
 
 class Host extends RTCMessageHost {
   @Listen('double')
