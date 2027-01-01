@@ -64,6 +64,14 @@ export class RegistryDownload {
     await (content && request.method !== 'HEAD' ? pipeline(content(), response) : response.end());
   }
 
+  /**
+   * @param request A request for a file
+   * @returns Whether it begins a download: it does not only ask about the file, or go on with the rest of it
+   */
+  static begins(request: Request): boolean {
+    return request.method === 'GET' && !/^bytes=(?!0-)/.test(request.get('range') ?? '');
+  }
+
   /** The first answer whose condition holds, in the order of RFC 9110 (13.2.2) */
   static #answerOf(request: Request, file: RegistryFile): FileAnswer {
     const { size } = file;

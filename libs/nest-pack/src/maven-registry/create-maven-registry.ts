@@ -1,20 +1,17 @@
 import { randomUUID } from 'node:crypto';
 
-import { type INestApplicationContext, Injectable, type InjectionToken, Logger } from '@nestjs/common';
-import { ByteLimitError, collectBytes } from '@telperion/js-utils/bytes/collect-bytes';
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { Injectable, type InjectionToken, Logger } from '@nestjs/common';
+import { collectBytes } from '@telperion/js-utils/bytes/collect-bytes';
+import type { Request, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { StreamedArtifactStorage } from './artifact-storage';
-import type { MavenRegistryMiddleware, MavenRegistryOptions, MavenRegistryType, MavenUnauthorizedMessages } from './maven-registry-options';
+import type { MavenDownload, MavenRegistryOptions, MavenRegistryType, MavenUnauthorizedMessages } from './maven-registry-options';
 import { configured } from '../internal/configured';
-import { injectDependencies } from '../internal/inject-dependencies';
-import { describeRequestError } from '../internal/registry/describe-request-error';
-import { RegistryAddress } from '../internal/registry/registry-address';
 import { RegistryDownload } from '../internal/registry/registry-download';
-import { RegistryFailure } from '../internal/registry/registry-failure';
-import { type RegistryPrincipal, RegistryPublisher } from '../internal/registry/registry-publisher';
-import { RegistrySignIn } from '../internal/registry/registry-sign-in';
+import { RegistryMiddleware } from '../internal/registry/registry-middleware';
+import { registryMiddlewareType } from '../internal/registry/registry-middleware-type';
+import type { RegistryPrincipal } from '../internal/registry/registry-publisher';
 import { RegistryUpload } from '../internal/registry/registry-upload';
 import { MavenGroups } from './maven-groups';
 import { MavenMetadata } from './maven-metadata';
@@ -90,11 +87,11 @@ interface MavenCall<Reader> {
  * @returns An injectable middleware class with `handler()`
  */
 export function createMavenRegistry<Reader, const Tokens extends readonly InjectionToken[] = []>(options: MavenRegistryOptions<Reader, Tokens>): MavenRegistryType {
-  const { inject = [], canRead = () => true, downloaded = () => undefined } = options;
+  const { inject = [] } = options;
   const groups = new MavenGroups(options.groups);
 
   @Injectable()
-  class MavenRegistry implements MavenRegistryMiddleware {
+  class MavenRegistry extends RegistryMiddleware<Reader, Tokens, MavenPackageStore, StreamedArtifactStorage, MavenDownload<Reader>> {
     private static readonly logger = new Logger('MavenRegistry');
     /** The largest POM, module metadata or `maven-metadata.xml`, which are read as a whole */
     private static readonly MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
@@ -104,12 +101,7 @@ export function createMavenRegistry<Reader, const Tokens extends readonly Inject
     /** The files whose downloads are not recorded */
     private static readonly UNRECORDED = /\.(?:pom|module|asc|sig)$/;
 
-    private readonly dependencies: InjectedDependencies<Tokens>;
-    private readonly address: RegistryAddress;
-    private readonly store: MavenPackageStore;
-    private readonly artifacts: StreamedArtifactStorage;
     private readonly maxFileBytes: number;
-    private readonly signIn: RegistrySignIn<RegistryPrincipal<Reader>>;
     private readonly publications: MavenPublications;
 
     private readonly answers: Readonly<Record<string, (call: MavenCall<Reader>) => Promise<void>>> = {
@@ -122,15 +114,22 @@ export function createMavenRegistry<Reader, const Tokens extends readonly Inject
      * @param dependencies The `inject` providers
      */
     constructor(...dependencies: unknown[]) {
-      this.dependencies = dependencies as InjectedDependencies<Tokens>;
-
-      const publisher = new RegistryPublisher(options.publishToken(...this.dependencies));
-      const realm = configured(options.realm ?? 'maven', ...this.dependencies);
-      const messages = { ...createMavenRegistry.UNAUTHORIZED, ...configured(options.unauthorized ?? {}, ...this.dependencies) };
-
-      this.address = new RegistryAddress(options.url(...this.dependencies));
-      this.store = options.store(...this.dependencies);
-      this.artifacts = options.artifacts(...this.dependencies);
+      super(
+        {
+          logger: MavenRegistry.logger,
+          Failure: MavenRegistryError,
+          realm: 'maven',
+          unauthorized: createMavenRegistry.UNAUTHORIZED,
+          tooLarge: limit => `The file is larger than ${limit} bytes`,
+          send: (response, { status, message, headers }) => {
+            // Gradle and Maven show the reason phrase and not the body
+            response.statusMessage = message.replace(/[^\x20-\x7e]/g, '?');
+            response.status(status).set({ ...headers, 'Cache-Control': 'private, no-store' }).type('text/plain').send(message);
+          },
+        },
+        options,
+        dependencies as InjectedDependencies<Tokens>,
+      );
       this.maxFileBytes = configured(options.maxFileBytes ?? createMavenRegistry.MAX_FILE_BYTES, ...this.dependencies);
       this.publications = new MavenPublications({
         store: this.store,
@@ -139,84 +138,29 @@ export function createMavenRegistry<Reader, const Tokens extends readonly Inject
         maxDocumentBytes: MavenRegistry.MAX_DOCUMENT_BYTES,
         abandonedAfter: configured(options.abandonedAfter ?? createMavenRegistry.ABANDONED_AFTER, ...this.dependencies),
       });
-      this.signIn = new RegistrySignIn<RegistryPrincipal<Reader>>({
-        lockout: configured(options.lockout ?? {}, ...this.dependencies),
-        authenticate: publisher.or((credential, client) => options.authenticate(credential, client, ...this.dependencies)),
-        refusals: {
-          locked: retryAfter => new MavenRegistryError(429, 'Too many failed authentication attempts', { 'Retry-After': String(retryAfter) }),
-          missing: () => MavenRegistryError.unauthorized(realm, messages.missing),
-          invalid: () => MavenRegistryError.unauthorized(realm, messages.invalid),
-        },
-      });
-    }
-
-    static handler(app: INestApplicationContext): RequestHandler {
-      const registry = app.get(MavenRegistry);
-
-      return (request, response, next) => registry.use(request, response, next);
-    }
-
-    /** The answer of an error: a registry error as it is, a body that is too large **413**, anything else **500** (logged) */
-    private static answerOf(request: Request, error: unknown): MavenRegistryError {
-      if (error instanceof MavenRegistryError) {
-        return error;
-      }
-
-      if (error instanceof ByteLimitError) {
-        return new MavenRegistryError(413, `The file is larger than ${error.limit} bytes`);
-      }
-      MavenRegistry.logger.error(`${request.method} ${request.path} failed: ${describeRequestError(request, error)}`);
-
-      return new MavenRegistryError(500, 'Internal registry error');
-    }
-
-    private static fail(request: Request, response: Response, error: unknown): void {
-      const send = () => {
-        const { status, message, headers } = MavenRegistry.answerOf(request, error);
-
-        // Gradle and Maven show the reason phrase and not the body
-        response.statusMessage = message.replace(/[^\x20-\x7e]/g, '?');
-        response.status(status).set({ ...headers, 'Cache-Control': 'private, no-store' }).type('text/plain').send(message);
-      };
-
-      RegistryFailure.end(request, response, error, { logger: MavenRegistry.logger, send });
-    }
-
-    checkWritable(): Promise<void> {
-      return this.artifacts.checkWritable();
-    }
-
-    use(request: Request, response: Response, next: NextFunction): void {
-      const path = this.address.pathOf(request);
-
-      if (path === undefined) {
-        next();
-
-        return;
-      }
-      this.answer(request, response, path).catch((error: unknown) => MavenRegistry.fail(request, response, error));
     }
 
     /** Signs the client in, then answers: nobody learns without a token what there is */
-    private async answer(request: Request, response: Response, path: string): Promise<void> {
+    protected override async answer(request: Request, response: Response, path: string): Promise<void> {
       const principal = await this.signIn.authenticate(request);
-      const answer = this.answers[request.method];
+      const answer = this.byMethod(this.answers, request);
 
-      if (!answer) {
-        throw new MavenRegistryError(405, 'Method not allowed', { Allow: Object.keys(this.answers).join(', ') });
-      }
       await answer({ request, response, principal, path: MavenPath.parse(path) });
     }
 
     private async read({ request, response, principal, path }: MavenCall<Reader>): Promise<void> {
-      const readable = path && groups.accepts(path.group) && (principal.kind === 'publisher' || (await canRead(principal.reader, path.name, ...this.dependencies)));
+      const readable = path && groups.accepts(path.group) && (await this.mayRead(principal, path.name));
       const resource = readable ? await (path.version === undefined ? this.metadata(path) : this.file(path, path.version)) : undefined;
 
       if (!path || !resource) {
         throw MavenRegistryError.notFound();
       }
 
-      await this.record(request, principal, path);
+      const { name, version, file, checksum } = path;
+
+      if (version !== undefined && !checksum && RegistryDownload.begins(request) && !MavenRegistry.UNRECORDED.test(file)) {
+        await this.record(request, principal, { name, version, file }, file);
+      }
       await RegistryDownload.send(request, response, path.checksum ? resource.checksum(path.checksum) : resource);
     }
 
@@ -231,32 +175,13 @@ export function createMavenRegistry<Reader, const Tokens extends readonly Inject
     private async file(path: MavenPath, version: string): Promise<MavenResource | undefined> {
       const published = await this.store.version(path.name, version);
       const file = published?.files.find(({ name }) => name === path.file);
-      const available = file && (await this.artifacts.exists(file.storageKey));
-
-      if (file && !available) {
-        MavenRegistry.logger.error(`${file.storageKey} of ${path.name}:${version} is missing from storage`);
-      }
+      const available = file && (await this.isStored(file.storageKey, `${path.name}:${version}`));
 
       return published && available ? MavenResource.stored(file, published.publishedAt, this.artifacts) : undefined;
     }
 
-    /** Tells the product about a download, once per file: not when a client asks about it, or goes on with the rest */
-    private async record(request: Request, principal: RegistryPrincipal<Reader>, { name, version, file, checksum }: MavenPath): Promise<void> {
-      const resumed = /^bytes=(?!0-)/.test(request.get('range') ?? '');
-
-      if (principal.kind === 'publisher' || version === undefined || checksum || request.method !== 'GET' || resumed || MavenRegistry.UNRECORDED.test(file)) {
-        return;
-      }
-
-      await Promise.resolve({ name, version, file, reader: principal.reader, ...RegistrySignIn.clientOf(request) })
-        .then(download => downloaded(download, ...this.dependencies))
-        .catch((error: unknown) => MavenRegistry.logger.error(`The download of ${file} was not recorded: ${describeRequestError(request, error)}`));
-    }
-
     private async upload({ request, response, principal, path }: MavenCall<Reader>): Promise<void> {
-      if (principal.kind !== 'publisher') {
-        throw new MavenRegistryError(403, 'This token cannot publish packages');
-      }
+      this.requirePublisher(principal);
 
       if (!path) {
         throw MavenRegistryError.badRequest('This is not the path of a file of a Maven package');
@@ -303,9 +228,7 @@ export function createMavenRegistry<Reader, const Tokens extends readonly Inject
     }
   }
 
-  injectDependencies(MavenRegistry, inject);
-
-  return MavenRegistry;
+  return registryMiddlewareType(MavenRegistry, inject);
 }
 
 /** The default largest file of {@link createMavenRegistry}: 256 MiB */

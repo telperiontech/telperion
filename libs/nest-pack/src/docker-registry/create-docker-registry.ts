@@ -1,14 +1,14 @@
 import { pipeline } from 'node:stream/promises';
 
-import { type INestApplicationContext, Injectable, type InjectionToken, Logger, type NestMiddleware } from '@nestjs/common';
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { Injectable, type InjectionToken, Logger, type NestMiddleware } from '@nestjs/common';
+import type { NextFunction, Request, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { DockerRegistryOptions, DockerRegistryType, DockerUnauthorizedMessages } from './docker-registry-options';
 import { configured } from '../internal/configured';
-import { injectDependencies } from '../internal/inject-dependencies';
 import { describeRequestError } from '../internal/registry/describe-request-error';
 import { RegistryAddress } from '../internal/registry/registry-address';
+import { registryMiddlewareType } from '../internal/registry/registry-middleware-type';
 import { RegistrySignIn } from '../internal/registry/registry-sign-in';
 import { DockerRegistryError } from './docker-registry-error';
 import { type ImageSource, ImageSourceError } from './image-source';
@@ -132,12 +132,6 @@ export function createDockerRegistry<Reader, const Tokens extends readonly Injec
       if (this.address.pathPrefix !== '/') {
         throw new Error('The Docker registry needs a host of its own: its URL cannot have a path');
       }
-    }
-
-    static handler(app: INestApplicationContext): RequestHandler {
-      const registry = app.get(DockerRegistry);
-
-      return (request, response, next) => registry.use(request, response, next);
     }
 
     /** Writes an answer as it is: Express would add a charset to its type and an ETag */
@@ -295,9 +289,7 @@ export function createDockerRegistry<Reader, const Tokens extends readonly Injec
     }
   }
 
-  injectDependencies(DockerRegistry, inject);
-
-  return DockerRegistry;
+  return registryMiddlewareType(DockerRegistry, inject);
 }
 
 /** The tags {@link createDockerRegistry} takes for released versions by default: `1.2.3`, `v1.2.3` */

@@ -1,22 +1,18 @@
-import { type INestApplicationContext, Injectable, type InjectionToken, Logger } from '@nestjs/common';
-import { ByteLimitError } from '@telperion/js-utils/bytes/collect-bytes';
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { Injectable, type InjectionToken, Logger } from '@nestjs/common';
+import type { Request, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { StreamedArtifactStorage } from './artifact-storage';
 import { configured } from '../internal/configured';
-import { injectDependencies } from '../internal/inject-dependencies';
-import { describeRequestError } from '../internal/registry/describe-request-error';
-import { RegistryAddress } from '../internal/registry/registry-address';
 import { RegistryDownload } from '../internal/registry/registry-download';
-import { RegistryFailure } from '../internal/registry/registry-failure';
-import { type RegistryPrincipal, RegistryPublisher } from '../internal/registry/registry-publisher';
-import { RegistrySignIn } from '../internal/registry/registry-sign-in';
+import { RegistryMiddleware } from '../internal/registry/registry-middleware';
+import { registryMiddlewareType } from '../internal/registry/registry-middleware-type';
+import type { RegistryPrincipal } from '../internal/registry/registry-publisher';
 import type { SwiftPackageStore, SwiftVersion } from './swift-package-store';
 import { SwiftPath, type SwiftPathKind } from './swift-path';
 import { SwiftPublications } from './swift-publications';
 import { SwiftRegistryError } from './swift-registry-error';
-import type { SwiftRegistryMiddleware, SwiftRegistryOptions, SwiftRegistryType, SwiftUnauthorizedMessages } from './swift-registry-options';
+import type { SwiftDownload, SwiftRegistryOptions, SwiftRegistryType, SwiftUnauthorizedMessages } from './swift-registry-options';
 import { SwiftRepository } from './swift-repository';
 import { SwiftResource } from './swift-resource';
 import { SwiftScopes } from './swift-scopes';
@@ -88,20 +84,15 @@ interface SwiftCall<Reader> {
  * @returns An injectable middleware class with `handler()`
  */
 export function createSwiftRegistry<Reader, const Tokens extends readonly InjectionToken[] = []>(options: SwiftRegistryOptions<Reader, Tokens>): SwiftRegistryType {
-  const { inject = [], canRead = () => true, downloaded = () => undefined } = options;
+  const { inject = [] } = options;
   const scopes = new SwiftScopes(options.scopes);
 
   @Injectable()
-  class SwiftRegistry implements SwiftRegistryMiddleware {
+  class SwiftRegistry extends RegistryMiddleware<Reader, Tokens, SwiftPackageStore, StreamedArtifactStorage, SwiftDownload<Reader>> {
     private static readonly logger = new Logger('SwiftRegistry');
     /** The version of the protocol a client asks for */
     private static readonly API_VERSION = /application\/vnd\.swift\.registry\.v(\d+)/gi;
 
-    private readonly dependencies: InjectedDependencies<Tokens>;
-    private readonly address: RegistryAddress;
-    private readonly store: SwiftPackageStore;
-    private readonly artifacts: StreamedArtifactStorage;
-    private readonly signIn: RegistrySignIn<RegistryPrincipal<Reader>>;
     private readonly publications: SwiftPublications;
 
     private readonly answers: Readonly<Record<string, (call: SwiftCall<Reader>) => Promise<void>>> = {
@@ -123,92 +114,39 @@ export function createSwiftRegistry<Reader, const Tokens extends readonly Inject
      * @param dependencies The `inject` providers
      */
     constructor(...dependencies: unknown[]) {
-      this.dependencies = dependencies as InjectedDependencies<Tokens>;
-
-      const publisher = new RegistryPublisher(options.publishToken(...this.dependencies));
-      const realm = configured(options.realm ?? 'swift', ...this.dependencies);
-      const messages = { ...createSwiftRegistry.UNAUTHORIZED, ...configured(options.unauthorized ?? {}, ...this.dependencies) };
-
-      this.address = new RegistryAddress(options.url(...this.dependencies));
-      this.store = options.store(...this.dependencies);
-      this.artifacts = options.artifacts(...this.dependencies);
+      super(
+        {
+          logger: SwiftRegistry.logger,
+          Failure: SwiftRegistryError,
+          realm: 'swift',
+          unauthorized: createSwiftRegistry.UNAUTHORIZED,
+          tooLarge: limit => `The release, or a part of it, is larger than ${limit} bytes`,
+          // `swift` shows the detail of problem details only
+          send: (response, { status, message, headers }) =>
+            response
+              .status(status)
+              .set({ ...headers, 'Cache-Control': 'private, no-store', 'Content-Type': 'application/problem+json' })
+              .end(JSON.stringify({ status, detail: message })),
+        },
+        options,
+        dependencies as InjectedDependencies<Tokens>,
+      );
       this.publications = new SwiftPublications({
         store: this.store,
         artifacts: this.artifacts,
         logger: SwiftRegistry.logger,
         maxArchiveBytes: configured(options.maxArchiveBytes ?? createSwiftRegistry.MAX_ARCHIVE_BYTES, ...this.dependencies),
       });
-      this.signIn = new RegistrySignIn<RegistryPrincipal<Reader>>({
-        lockout: configured(options.lockout ?? {}, ...this.dependencies),
-        authenticate: publisher.or((credential, client) => options.authenticate(credential, client, ...this.dependencies)),
-        refusals: {
-          locked: retryAfter => new SwiftRegistryError(429, 'Too many failed authentication attempts', { 'Retry-After': String(retryAfter) }),
-          missing: () => SwiftRegistryError.unauthorized(realm, messages.missing),
-          invalid: () => SwiftRegistryError.unauthorized(realm, messages.invalid),
-        },
-      });
-    }
-
-    static handler(app: INestApplicationContext): RequestHandler {
-      const registry = app.get(SwiftRegistry);
-
-      return (request, response, next) => registry.use(request, response, next);
-    }
-
-    /** The answer of an error: a registry error as it is, a body that is too large **413**, anything else **500** (logged) */
-    private static answerOf(request: Request, error: unknown): SwiftRegistryError {
-      if (error instanceof SwiftRegistryError) {
-        return error;
-      }
-
-      if (error instanceof ByteLimitError) {
-        return new SwiftRegistryError(413, `The release, or a part of it, is larger than ${error.limit} bytes`);
-      }
-      SwiftRegistry.logger.error(`${request.method} ${request.path} failed: ${describeRequestError(request, error)}`);
-
-      return new SwiftRegistryError(500, 'Internal registry error');
-    }
-
-    private static fail(request: Request, response: Response, error: unknown): void {
-      const send = () => {
-        const { status, message, headers } = SwiftRegistry.answerOf(request, error);
-
-        // `swift` shows the detail of problem details only
-        response
-          .status(status)
-          .set({ ...headers, 'Cache-Control': 'private, no-store', 'Content-Type': 'application/problem+json' })
-          .end(JSON.stringify({ status, detail: message }));
-      };
-
-      RegistryFailure.end(request, response, error, { logger: SwiftRegistry.logger, send });
-    }
-
-    checkWritable(): Promise<void> {
-      return this.artifacts.checkWritable();
-    }
-
-    use(request: Request, response: Response, next: NextFunction): void {
-      const path = this.address.pathOf(request);
-
-      if (path === undefined) {
-        next();
-
-        return;
-      }
-      // Clients refuse an answer without it
-      response.set('Content-Version', '1');
-      this.answer(request, response, path).catch((error: unknown) => SwiftRegistry.fail(request, response, error));
     }
 
     /** Signs the client in, then answers: nobody learns without a token what there is */
-    private async answer(request: Request, response: Response, path: string): Promise<void> {
-      const principal = await this.signIn.authenticate(request);
-      const answer = this.answers[request.method];
-      const versions = [...(request.get('accept') ?? '').matchAll(SwiftRegistry.API_VERSION)].map(([, version]) => version);
+    protected override async answer(request: Request, response: Response, path: string): Promise<void> {
+      // Clients refuse an answer without it
+      response.set('Content-Version', '1');
 
-      if (!answer) {
-        throw new SwiftRegistryError(405, 'Method not allowed', { Allow: Object.keys(this.answers).join(', ') });
-      }
+      const principal = await this.signIn.authenticate(request);
+      const answer = this.byMethod(this.answers, request);
+      const versions = [...(request.get('accept') ?? '').matchAll(SwiftRegistry.API_VERSION)].map(([, version]) => version);
 
       if (versions.length && !versions.includes('1')) {
         throw SwiftRegistryError.badRequest('This registry speaks version 1 of the protocol');
@@ -237,12 +175,14 @@ export function createSwiftRegistry<Reader, const Tokens extends readonly Inject
         throw SwiftRegistryError.notFound();
       }
 
-      await this.record(request, principal, path);
+      if (path.kind === 'archive' && RegistryDownload.begins(request)) {
+        await this.record(request, principal, { name: path.name, version: path.version }, `${path.name} ${path.version}`);
+      }
       await RegistryDownload.send(request, response, resource);
     }
 
     private async readable(principal: RegistryPrincipal<Reader>, name: string): Promise<boolean> {
-      return scopes.accept(name) && (principal.kind === 'publisher' || (await canRead(principal.reader, name, ...this.dependencies)));
+      return scopes.accept(name) && (await this.mayRead(principal, name));
     }
 
     /** The packages of a repository, for a client that has a dependency by its URL */
@@ -285,32 +225,13 @@ export function createSwiftRegistry<Reader, const Tokens extends readonly Inject
     }
 
     private async archive(path: SwiftPath, version: SwiftVersion): Promise<SwiftResource | undefined> {
-      const available = await this.artifacts.exists(version.storageKey);
-
-      if (!available) {
-        SwiftRegistry.logger.error(`${version.storageKey} of ${path.name} ${path.version} is missing from storage`);
-      }
+      const available = await this.isStored(version.storageKey, `${path.name} ${path.version}`);
 
       return available ? SwiftResource.archive(version, path, this.artifacts) : undefined;
     }
 
-    /** Tells the product about a download, once per archive: not when a client asks about it, or goes on with the rest */
-    private async record(request: Request, principal: RegistryPrincipal<Reader>, { kind, name, version }: SwiftPath): Promise<void> {
-      const resumed = /^bytes=(?!0-)/.test(request.get('range') ?? '');
-
-      if (principal.kind === 'publisher' || kind !== 'archive' || request.method !== 'GET' || resumed) {
-        return;
-      }
-
-      await Promise.resolve({ name, version, reader: principal.reader, ...RegistrySignIn.clientOf(request) })
-        .then(download => downloaded(download, ...this.dependencies))
-        .catch((error: unknown) => SwiftRegistry.logger.error(`The download of ${name} ${version} was not recorded: ${describeRequestError(request, error)}`));
-    }
-
     private async publish({ request, response, principal, path }: SwiftCall<Reader>): Promise<void> {
-      if (principal.kind !== 'publisher') {
-        throw new SwiftRegistryError(403, 'This token cannot publish packages');
-      }
+      this.requirePublisher(principal);
 
       if (path?.kind !== 'version') {
         throw SwiftRegistryError.badRequest('A release is published to its scope, name and version, e.g. acme/sdk/1.2.3');
@@ -325,9 +246,7 @@ export function createSwiftRegistry<Reader, const Tokens extends readonly Inject
     }
   }
 
-  injectDependencies(SwiftRegistry, inject);
-
-  return SwiftRegistry;
+  return registryMiddlewareType(SwiftRegistry, inject);
 }
 
 /** The default largest source archive of {@link createSwiftRegistry}: 256 MiB */
