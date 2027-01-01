@@ -36,6 +36,8 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/spa` | `createSpaController`, `createNotFoundFilter` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry` | `createNpmRegistry`, `FilesystemArtifactStorage`, `NpmRegistryError`, `NpmVersionExistsError`, types `NpmPackageStore`, `NpmVersion`, `ArtifactStorage`, `NpmRegistryOptions`, `NpmRegistryConfigured`, `NpmUnauthorizedMessages`, `NpmRegistryMiddleware`, `NpmPrincipal`, `NpmClient`, `NpmDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/npm-registry/testing` | `MemoryNpmPackageStore`, `MemoryArtifactStorage` | as `npm-registry` |
+| `@telperion/nest-pack/maven-registry` | `createMavenRegistry`, `FilesystemArtifactStorage`, `MavenRegistryError`, `MavenVersionExistsError`, types `MavenPackageStore`, `MavenVersion`, `MavenFile`, `StreamedArtifactStorage`, `ArtifactRange`, `MavenRegistryOptions`, `MavenRegistryConfigured`, `MavenUnauthorizedMessages`, `MavenRegistryMiddleware`, `MavenClient`, `MavenDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
+| `@telperion/nest-pack/maven-registry/testing` | `MemoryMavenPackageStore`, `MemoryArtifactStorage` | as `maven-registry` |
 | `@telperion/nest-pack/docker-registry` | `createDockerRegistry`, `GhcrImageSource`, `DockerRegistryError`, `ImageSourceError`, types `ImageSource`, `SourceManifest`, `SourceBlob`, `DockerRegistryOptions`, `DockerRegistryConfigured`, `DockerUnauthorizedMessages`, `DockerRegistryType`, `DockerClient`, `DockerDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/docker-registry/testing` | `MemoryImageSource` | as `docker-registry` |
 | `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
@@ -46,7 +48,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 | `@telperion/nest-pack/vite` | `nestService`, `restartOnBuild`, types `NestServiceOptions`, `RestartOnBuildOptions` | `vite` 6, 7 or 8 (optional peer dependency); usually with `unplugin-swc` |
 
-The root entry point does not include `auth`, `sign-in`, `refresh-tokens`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `docker-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `sign-in`, `refresh-tokens`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `maven-registry`, `docker-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -1073,6 +1075,117 @@ import { MemoryArtifactStorage, MemoryNpmPackageStore } from '@telperion/nest-pa
 
 const TestRegistry = createNpmRegistry({ ...options, store: () => new MemoryNpmPackageStore(), artifacts: () => new MemoryArtifactStorage() });
 ```
+
+## Maven Registry
+
+### Create Maven Registry
+`createMavenRegistry(options)` creates a self-hosted Maven repository for a product's private packages, e.g. a commercial Android SDK (an AAR) or a JAR: the counterpart of [`createNpmRegistry`](#create-npm-registry) for Gradle and Maven, with the same tokens, entitlements and storage. Customers add it with their token as the password:
+
+```kotlin
+// settings.gradle.kts of a customer
+dependencyResolutionManagement {
+  repositories {
+    exclusiveContent {
+      forRepository {
+        maven("https://maven.example.com/") {
+          credentials {
+            username = "token" // not looked at
+            password = providers.gradleProperty("acmeToken").get() // ~/.gradle/gradle.properties
+          }
+        }
+      }
+      filter { includeGroupAndSubgroups("com.acme") }
+    }
+    google()
+    mavenCentral()
+  }
+}
+```
+
+`exclusiveContent` keeps the product's group away from public repositories, and the names of the customer's other dependencies away from this one. Maven users put the token into a `<server>` of `settings.xml` with the id of the `<repository>`.
+
+The registry answers every request for its `url`'s host (and path), and passes every other request through to the app.
+
+| Request | Answer | Who |
+| --- | --- | --- |
+| `GET`, `HEAD <group>/<artifact>/maven-metadata.xml` | the published versions, written by the registry | readers of the package |
+| `GET`, `HEAD <group>/<artifact>/<version>/<file>` | a POM, Gradle module metadata (`.module`), AAR, JAR, sources, signature (`.asc`) | readers of the package |
+| either with `.md5`, `.sha1`, `.sha256`, `.sha512` | its checksum, also as `X-Checksum-*` headers of the file | readers of the package |
+| `PUT` of a file or checksum | takes it as a part of a publish | the publish token |
+| `PUT <group>/<artifact>/maven-metadata.xml` | ends the publish: the version becomes visible | the publish token |
+
+Every answer needs a token, and conditional requests (`ETag`, `If-Modified-Since`, …) and ranges are answered, e.g. for a download Maven goes on with.
+
+- **Groups:** the `groups` are served with their subgroups: `com.acme` also serves `com.acme.android`. Other groups are not found (**404**), and publishing to one answers **400**.
+- **Tokens:** read from `Basic` (the password, whatever the user name) or `Bearer`. The `publishToken` (at least 32 characters) is the only one that publishes; any other goes to `authenticate`, which gives the reader or nothing (**401**). It is asked on every request, and resolving one package takes several, so it should be quick. After `lockout.attempts` failed tokens (20) within `lockout.window` (15 minutes), an IP gets **429**; each registry of an app counts its own.
+- **Entitlements:** `canRead(reader, name)` decides by group and artifact id, `com.acme:sdk`. A package a reader may not read answers exactly as one that doesn't exist, and so does everything else that is not found. It is asked for every package, so a reader of an SDK also needs the packages of yours that it depends on.
+- **Messages:** Gradle and Maven show the reason phrase of a status and not the body, so the message is in both (the reason phrase has ASCII characters only, and HTTP/2 has none: a proxy that speaks HTTP/2 to the client drops it). A `MavenRegistryError` thrown by a callback answers as it is; any other error answers **500** and is logged without the client's credentials.
+- **Downloads:** `downloaded(download)` records a reader's download (package, version, file, reader, IP, user agent) before the file is sent: AARs, JARs and other content, not POMs, module metadata, checksums, signatures or the rest of an interrupted download. A client that has the file cached asks nothing.
+- **Storage:** the product keeps the versions in a `MavenPackageStore` (`versions`, `version`, `addVersion`; e.g. a Postgres table with the files as JSON and a unique key on name and version, whose violation is thrown as `MavenVersionExistsError`) and the files in a `StreamedArtifactStorage`: an `ArtifactStorage` of the npm registry that also takes streams and reads ranges. `FilesystemArtifactStorage` is one, and both registries can share one folder: the keys begin with `maven/` and `npm/`. `checkWritable()` of the injected registry is for the app's health check.
+
+```typescript
+import { bootstrapService } from '@telperion/nest-pack/bootstrap';
+import { createMavenRegistry, FilesystemArtifactStorage } from '@telperion/nest-pack/maven-registry';
+
+export const MavenRegistry = createMavenRegistry({
+  inject: [ConfigService, CustomerTokens, TypeOrmMavenStore],
+  url: (config: ConfigService) => config.getOrThrow('MAVEN_PUBLIC_URL'), // https://maven.example.com/
+  groups: ['com.acme'], // and com.acme.android, …
+  publishToken: (config: ConfigService) => config.get('REGISTRY_PUBLISH_TOKEN'),
+  // looks the token up by its hash, checks its expiry and revocation
+  authenticate: (token, _client, _config, tokens: CustomerTokens) => tokens.findValid(token),
+  canRead: (customer, name) => customer.packages.includes(name), // 'com.acme:sdk'
+  store: (_config, _tokens, store: TypeOrmMavenStore) => store,
+  artifacts: (config: ConfigService) => new FilesystemArtifactStorage(config.getOrThrow('REGISTRY_STORAGE_PATH')),
+  downloaded: (download, _config, tokens: CustomerTokens) => tokens.recordDownload(download),
+  realm: 'acme',
+  unauthorized: { missing: 'Add your Acme token to the repository: see https://docs.example.com/install' },
+});
+
+@Module({ providers: [CustomerTokens, TypeOrmMavenStore, MavenRegistry] })
+export class AppModule {}
+
+// main.ts: before the body parsers
+await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPort: 3000, handlers: [MavenRegistry] });
+```
+
+#### Publishing
+Gradle's `maven-publish` and `mvn deploy` publish with the publish token as the password:
+
+```kotlin
+// build.gradle.kts of the library, e.g. an Android library with publishing { singleVariant("release") { withSourcesJar() } }
+publishing {
+  repositories {
+    maven("https://maven.example.com/") {
+      credentials {
+        username = "publisher"
+        password = providers.environmentVariable("REGISTRY_PUBLISH_TOKEN").get()
+      }
+    }
+  }
+}
+```
+
+- **Complete or not at all:** a client uploads file by file and ends with `maven-metadata.xml`. Until then nobody sees the version, and then it is checked: the POM is that of the version, and the JAR or AAR it names, every file the module metadata lists (with its size and digests) and every signed file are there. If not, the publish fails with the reason (**409**, or **400** for a wrong document) and its files are removed. A tool that does not upload `maven-metadata.xml` can't publish here.
+- **Immutable versions:** the same files again are fine, so a repeated CI job passes when its build is reproducible. Another content, or one more file, answers **409**. There is no delete.
+- **No snapshots:** their content changes, so `-SNAPSHOT` versions answer **400**. Give a pre-release a version of its own, e.g. `1.3.0-beta.1`.
+- **At the same time:** `maven-metadata.xml` is written from the recorded versions, never taken from a client, so parallel publishes don't lose a version; `latest` and `release` are the version published last. Two publishes of one version don't mix: while one is under way, another content for one of its files answers **409**. One that broke off holds its version until `abandonedAfter` (10 minutes) passed without an upload, unless the files are the same.
+- **One replica per publish:** what is uploaded but not yet published is known to the replica that took it, in memory. With several replicas, route publishes to one; a publish during a restart fails and is repeated, and the files it had stored stay behind in the storage.
+- **Several modules:** each module of a build, e.g. the targets of a Kotlin Multiplatform library, is a package and becomes visible on its own.
+- **Hostile input:** only the canonical path of a file has a meaning, so `..`, encoded separators and odd coordinates are refused. Files are streamed and measured as they come; those larger than `maxFileBytes` (256 MiB), or 4 MiB for a POM or module metadata, answer **413**, whether or not the request tells its size. XML must be UTF-8 without a document type, so there are no entities to expand, here or at a customer's.
+- Node ends a request after its server's `requestTimeout`, 5 minutes by default: raise it when large files come over a slow line. A reverse proxy needs a body limit that fits `maxFileBytes`.
+- Maven plugins are not supported as such: their group-level `maven-metadata.xml`, which finds a plugin by its prefix, is refused.
+
+#### Testing
+`MemoryMavenPackageStore` and `MemoryArtifactStorage` of `@telperion/nest-pack/maven-registry/testing` keep the packages in memory, for tests and local development:
+
+```typescript
+import { MemoryArtifactStorage, MemoryMavenPackageStore } from '@telperion/nest-pack/maven-registry/testing';
+
+const TestRegistry = createMavenRegistry({ ...options, store: () => new MemoryMavenPackageStore(), artifacts: () => new MemoryArtifactStorage() });
+```
+
+Gradle resolves from `http://` only with `isAllowInsecureProtocol = true` on the repository.
 
 ## Docker Registry
 

@@ -1,0 +1,44 @@
+name: Nest Pack / Check
+
+# Lint, tests and build of libs/nest-pack, before a release tag needs them, with a real Gradle for the
+# Maven registry: it publishes a library and resolves it in another project.
+on:
+  pull_request:
+    paths:
+      - 'libs/nest-pack/**'
+      - '!libs/nest-pack/docs-app/**'
+      - '.github/workflows/nest-pack.check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Gradle and a JDK are part of the runner's image
+      - name: Lint, test and build
+        run: pnpm nx run-many -t lint,test,build -p nest-pack
+        env:
+          GRADLE_BIN: gradle
