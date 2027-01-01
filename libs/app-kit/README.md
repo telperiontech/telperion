@@ -12,7 +12,7 @@ npm install @telperion/app-kit rxjs
 | --- | --- | --- | --- |
 | [`@telperion/app-kit/action`](./src/action/README.md) | Work that can be started from several places, with one rule for overlapping starts and a state anyone can follow | `actionSignal` of [`ng-pack/action-signal`](../ng-pack/action-signal/README.md) | `useAction` of [`react-utils`](../react-utils/README.md) |
 | [`@telperion/app-kit/draft`](./src/draft/README.md) | What somebody typed and has not saved, whether the place may be left, and a store that keeps the text | [`ng-pack/draft`](../ng-pack/draft/README.md) | |
-| [`@telperion/app-kit/notices`](./src/notices/README.md) | Short messages that go by themselves, whatever they are: the list, the time, the order, and Undo | [`ng-pack/notices`](../ng-pack/notices/README.md) | |
+| [`@telperion/app-kit/notices`](./src/notices/README.md) | Short messages that go by themselves, whatever they are: the list, the time, the order, and Undo | [`ng-pack/notices`](../ng-pack/notices/README.md) | `useNotices` of [`react-utils`](../react-utils/README.md) |
 | [`@telperion/app-kit/session`](./src/session/README.md) | The session of an app: whether there is one, whose it is, why it ended, and one renewal for everybody who needs it | [`ng-pack/session`](../ng-pack/session/README.md) | `useSession` of [`react-utils`](../react-utils/README.md) |
 
 ```ts

@@ -38,6 +38,8 @@ Keywords: react, react-hooks, hooks, action, mutation, fetch, bearer-token, refr
 - `useExistingPromiseCall` *function* — A function that calls `func` only when no earlier call is still pending: while one is, callers get the pending promise. Concurrent calls share one call; the next call after it settles starts a new one.
 - `useFetch` *function* — A custom hook for making HTTP requests with fetch.
 - `useInterval` *function* — Hook to run a callback at a fixed interval.
+- `useNoticeList` *function* — A ref for the element that draws notices, which gives it what it does besides drawing: the time, the keyboard and screen readers.
+- `useNotices` *function* — The notices of `@telperion/app-kit/notices`, oldest first: short messages that go by themselves, such as "Saved". Its methods are on the notices themselves.
 - `useObjectMemo` *function* — Hook that memoizes an object.
 - `useObservable` *function* — The latest value of `observable` as React state: `initial` until it emits. Subscribes on mount and resubscribes when `observable` changes, so pass a stable instance.
 - `usePrevious` *function* — The value `value` had on the previous render: `undefined` on the first one.

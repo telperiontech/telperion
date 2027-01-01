@@ -24,7 +24,7 @@ notices.follow(noticesOf(remove, { // remove is an action
 notices.list$.subscribe(list => render(list));
 ```
 
-In Angular, [`@telperion/ng-pack/notices`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/notices) is all of this as a signal and a directive.
+In Angular, [`@telperion/ng-pack/notices`](https://github.com/telperiontech/telperion/tree/main/libs/ng-pack/notices) is all of this as a signal and a directive. In React, [`@telperion/react-utils`](https://www.npmjs.com/package/@telperion/react-utils) has it as the hooks `useNotices` and `useNoticeList`.
 
 ## What a notice is
 

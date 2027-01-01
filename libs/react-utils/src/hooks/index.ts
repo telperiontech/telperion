@@ -5,6 +5,8 @@ export * from './debounced-effect.hook';
 export * from './existing-promise-call.hook';
 export * from './fetch';
 export * from './interval.hook';
+export * from './notice-list.hook';
+export * from './notices.hook';
 export * from './observable.hook';
 export * from './object-memo.hook';
 export * from './previous.hook';

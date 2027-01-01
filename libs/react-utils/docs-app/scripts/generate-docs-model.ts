@@ -18,7 +18,7 @@ generateApiModel({
 	out: 'libs/react-utils/docs-app/src/generated/docs-model.json',
 	rootCategory: 'hooks',
 	categories: {
-		hooks: { title: 'Hooks', description: 'Observables as state, actions without double presses, fetching with token refresh, and small hooks for values, timers and IDs.' },
+		hooks: { title: 'Hooks', description: 'Observables as state, actions without double presses, notices, fetching with token refresh, and small hooks for values, timers and IDs.' },
 		storage: { title: 'Storage', description: 'localStorage and sessionStorage keys as React state, on @telperion/reactive-storage.' },
 		form: { title: 'Form', description: 'Form and Field components on react-hook-form, with validation rules by name.' },
 	},

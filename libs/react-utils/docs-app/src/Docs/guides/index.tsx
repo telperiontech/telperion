@@ -6,12 +6,14 @@ import actions from './content/actions.md';
 import authFetch from './content/auth-fetch.md';
 import fetching from './content/fetching.md';
 import forms from './content/forms.md';
+import notices from './content/notices.md';
 import observables from './content/observables.md';
 import smallHooks from './content/small-hooks.md';
 import storage from './content/storage.md';
 
 const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode> }> = {
 	actions: { source: actions, demos: { action: <LiveDemo demo="action" /> } },
+	notices: { source: notices, demos: {} },
 	observables: { source: observables, demos: { observable: <LiveDemo demo="observable" /> } },
 	fetching: { source: fetching, demos: { fetch: <LiveDemo demo="fetch" /> } },
 	'auth-fetch': { source: authFetch, demos: { auth: <LiveDemo demo="auth" /> } },

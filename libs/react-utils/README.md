@@ -61,6 +61,33 @@ function App() {
 }
 ```
 
+## Notices
+
+`useNotices` is the list of the notices of [`@telperion/app-kit/notices`](https://www.npmjs.com/package/@telperion/app-kit), short messages that go by themselves, such as "Saved". `useNoticeList` gives the element that draws them its behaviour: time stops while somebody reads, Escape closes, and a screen reader reads each new one.
+
+```tsx
+import { createNotices, messages } from '@telperion/app-kit/notices';
+import { useNoticeList } from '@telperion/react-utils/hooks/notice-list.hook';
+import { useNotices } from '@telperion/react-utils/hooks/notices.hook';
+
+const notices = createNotices(messages);
+
+function Toasts() {
+  const list = useNotices(notices);
+  const ref = useNoticeList(notices);
+
+  return (
+    <ol ref={ref} aria-label="Notices">
+      {list.map(({ id, content }) => <li key={id} data-notice={id}>{content.text}</li>)}
+    </ol>
+  );
+}
+
+notices.show('Saved'); // from anywhere
+```
+
+See [Notices](https://open-source.telperion.tr/react-utils/guides/notices).
+
 ## Fetching
 
 `useAutoFetch` loads data with the component and again when a dependency changes. A new load aborts the one still in flight, so a slow answer to an old query never overwrites a newer one.

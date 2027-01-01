@@ -88,6 +88,7 @@ notices.list$.subscribe(list => render(list));`,
 		],
 		layers: [
 			{ framework: 'Angular', name: 'noticesSignal', path: '/ng-pack/guides/notices' },
+			{ framework: 'React', name: 'useNotices', path: '/react-utils/guides/notices' },
 		],
 	},
 	{
