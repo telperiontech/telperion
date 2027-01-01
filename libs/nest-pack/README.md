@@ -38,6 +38,8 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/npm-registry/testing` | `MemoryNpmPackageStore`, `MemoryArtifactStorage` | as `npm-registry` |
 | `@telperion/nest-pack/maven-registry` | `createMavenRegistry`, `FilesystemArtifactStorage`, `MavenRegistryError`, `MavenVersionExistsError`, types `MavenPackageStore`, `MavenVersion`, `MavenFile`, `StreamedArtifactStorage`, `ArtifactRange`, `MavenRegistryOptions`, `MavenRegistryConfigured`, `MavenUnauthorizedMessages`, `MavenRegistryMiddleware`, `MavenClient`, `MavenDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/maven-registry/testing` | `MemoryMavenPackageStore`, `MemoryArtifactStorage` | as `maven-registry` |
+| `@telperion/nest-pack/swift-registry` | `createSwiftRegistry`, `FilesystemArtifactStorage`, `SwiftRegistryError`, `SwiftVersionExistsError`, types `SwiftPackageStore`, `SwiftVersion`, `SwiftManifest`, `SwiftSignature`, `StreamedArtifactStorage`, `ArtifactRange`, `SwiftRegistryOptions`, `SwiftRegistryConfigured`, `SwiftUnauthorizedMessages`, `SwiftRegistryMiddleware`, `SwiftClient`, `SwiftDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
+| `@telperion/nest-pack/swift-registry/testing` | `MemorySwiftPackageStore`, `MemoryArtifactStorage` | as `swift-registry` |
 | `@telperion/nest-pack/docker-registry` | `createDockerRegistry`, `GhcrImageSource`, `DockerRegistryError`, `ImageSourceError`, types `ImageSource`, `SourceManifest`, `SourceBlob`, `DockerRegistryOptions`, `DockerRegistryConfigured`, `DockerUnauthorizedMessages`, `DockerRegistryType`, `DockerClient`, `DockerDownload` | `express` (optional peer dependency, with `@nestjs/platform-express`) |
 | `@telperion/nest-pack/docker-registry/testing` | `MemoryImageSource` | as `docker-registry` |
 | `@telperion/nest-pack/fetch` | `NestFetch`, `FetchHttpAdapter`, types `FetchRequest`, `FetchReply` | |
@@ -48,7 +50,7 @@ Requires `@nestjs/common` and `@nestjs/core` (11 or 12).
 | `@telperion/nest-pack/pagination` | `PageQuery`, `Page` | `class-transformer` and `class-validator` (optional peer dependencies) |
 | `@telperion/nest-pack/vite` | `nestService`, `restartOnBuild`, types `NestServiceOptions`, `RestartOnBuildOptions` | `vite` 6, 7 or 8 (optional peer dependency); usually with `unplugin-swc` |
 
-The root entry point does not include `auth`, `sign-in`, `refresh-tokens`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `maven-registry`, `docker-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
+The root entry point does not include `auth`, `sign-in`, `refresh-tokens`, `webhooks`, `signing-keys`, `relay`, `bootstrap`, `health`, `spa`, `npm-registry`, `maven-registry`, `swift-registry`, `docker-registry`, `fetch`, `cli`, `license`, `validation`, `pagination` or `vite`, so projects without `@nestjs/jwt`, TypeORM, jose, Swagger, helmet, Express, Vite, class-transformer or class-validator are not affected.
 
 ## Auth
 
@@ -1186,6 +1188,119 @@ const TestRegistry = createMavenRegistry({ ...options, store: () => new MemoryMa
 ```
 
 Gradle resolves from `http://` only with `isAllowInsecureProtocol = true` on the repository.
+
+## Swift Registry
+
+### Create Swift Registry
+`createSwiftRegistry(options)` creates a self-hosted Swift package registry for a product's private packages, e.g. a commercial iOS SDK: the counterpart of [`createNpmRegistry`](#create-npm-registry) and [`createMavenRegistry`](#create-maven-registry) for `swift` and Xcode, with the same tokens, entitlements and storage. It speaks the Swift Package Registry protocol (SE-0292, SE-0321, SE-0378, SE-0391). Customers set it for the product's scope and sign in with their token:
+
+```bash
+# in the folder of the customer's package, or with --global for all projects, e.g. an Xcode project without a Package.swift
+swift package-registry set https://swift.example.com/ --scope acme
+# asks for the token and keeps it in the Keychain, where Xcode finds it too
+swift package-registry login https://swift.example.com/
+```
+
+```swift
+// Package.swift of a customer
+dependencies: [.package(id: "acme.sdk", from: "1.2.0")],
+targets: [.target(name: "App", dependencies: [.product(name: "AcmeSdk", package: "acme.sdk")])]
+```
+
+In CI, `SWIFTPM_REGISTRY_TOKEN` gives a recent `swift` the token; others read `machine swift.example.com login token password <token>` from `~/.netrc` with `--netrc`, and `xcodebuild` with `-packageAuthorizationProvider netrc`.
+
+The registry answers every request for its `url`'s host (and path), and passes every other request through to the app.
+
+| Request | Answer | Who |
+| --- | --- | --- |
+| `GET`, `HEAD <scope>/<name>` | the published versions | readers of the package |
+| `GET`, `HEAD <scope>/<name>/<version>` | the version's metadata, with the checksum and signature of its archive | readers of the package |
+| `GET`, `HEAD <scope>/<name>/<version>/Package.swift` | the manifest, or with `?swift-version=` that of a tools version | readers of the package |
+| `GET`, `HEAD <scope>/<name>/<version>.zip` | the source archive | readers of the package |
+| `GET identifiers?url=<repository>` | the packages of a repository, by the `repositoryURLs` of their metadata | readers, of the packages they may read |
+| `POST login` | **200** for a token that is good | everyone with a token |
+| `PUT <scope>/<name>/<version>` | publishes the version | the publish token |
+
+Every answer needs a token, and conditional requests and ranges are answered.
+
+- **Scopes and names:** only packages of the `scopes` are served; others are not found (**404**), and publishing one answers **422**. Scopes and names are the same in upper and lower case, as the protocol has it: the callbacks and the store get them in lower case (`acme.sdk`).
+- **Tokens:** read from `Bearer`, or `Basic` (the password, whatever the user name). The `publishToken` (at least 32 characters) is the only one that publishes; any other goes to `authenticate`, which gives the reader or nothing (**401**). It is asked on every request, and resolving one package takes several, so it should be quick. After `lockout.attempts` failed tokens (20) within `lockout.window` (15 minutes), an IP gets **429**; each registry of an app counts its own.
+- **Entitlements:** `canRead(reader, name)` decides by scope and name. A package a reader may not read answers exactly as one that doesn't exist, also to a search by its repository.
+- **Messages:** errors are problem details, whose `detail` `swift` and Xcode show. A `SwiftRegistryError` thrown by a callback answers as it is; any other error answers **500** and is logged without the client's credentials.
+- **Downloads:** `downloaded(download)` records a reader's download of a source archive (package, version, reader, IP, user agent) before it is sent, not manifests, metadata or the rest of an interrupted download. A client that has the archive cached asks for it no more.
+- **Storage:** the product keeps the versions in a `SwiftPackageStore` (`versions`, `version`, `packages`, `addVersion`; e.g. a Postgres table with the manifests and metadata as JSON and a unique key on name and version, whose violation is thrown as `SwiftVersionExistsError`) and the archives in a `StreamedArtifactStorage`, which can be the one of an npm or Maven registry: the keys begin with `swift/`. `checkWritable()` of the injected registry is for the app's health check.
+- **HTTPS:** `swift package-registry login` signs in over HTTPS only, with a certificate the system trusts. It takes the address of the sign-in: a registry under a path needs all of it, e.g. `https://api.example.com/swift/login`, so a host of its own is simpler for customers. Over `http://`, e.g. in development, `swift` resolves with a token of a `.netrc` file, and publishes with `--allow-insecure-http`.
+
+```typescript
+import { bootstrapService } from '@telperion/nest-pack/bootstrap';
+import { createSwiftRegistry, FilesystemArtifactStorage } from '@telperion/nest-pack/swift-registry';
+
+export const SwiftRegistry = createSwiftRegistry({
+  inject: [ConfigService, CustomerTokens, TypeOrmSwiftStore],
+  url: (config: ConfigService) => config.getOrThrow('SWIFT_PUBLIC_URL'), // https://swift.example.com/
+  scopes: ['acme'],
+  publishToken: (config: ConfigService) => config.get('REGISTRY_PUBLISH_TOKEN'),
+  // looks the token up by its hash, checks its expiry and revocation
+  authenticate: (token, _client, _config, tokens: CustomerTokens) => tokens.findValid(token),
+  canRead: (customer, name) => customer.packages.includes(name), // 'acme.sdk', in lower case
+  store: (_config, _tokens, store: TypeOrmSwiftStore) => store,
+  artifacts: (config: ConfigService) => new FilesystemArtifactStorage(config.getOrThrow('REGISTRY_STORAGE_PATH')),
+  downloaded: (download, _config, tokens: CustomerTokens) => tokens.recordDownload(download),
+  realm: 'acme',
+  unauthorized: { missing: 'Sign in with your Acme token: see https://docs.example.com/install' },
+});
+
+@Module({ providers: [CustomerTokens, TypeOrmSwiftStore, SwiftRegistry] })
+export class AppModule {}
+
+// main.ts: before the body parsers
+await bootstrapService(AppModule, { title: 'Acme', description: '…', defaultPort: 3000, handlers: [SwiftRegistry] });
+```
+
+#### An XCFramework in the package
+A package can hold its XCFramework, so customers download one archive with their token and nothing else:
+
+```swift
+// swift-tools-version:5.9
+import PackageDescription
+
+let package = Package(
+  name: "sdk",
+  platforms: [.iOS(.v15)],
+  products: [.library(name: "AcmeSdk", targets: ["AcmeSdk"])],
+  targets: [
+    .target(name: "AcmeSdk", dependencies: ["AcmeCore"]), // e.g. @_exported import AcmeCore
+    .binaryTarget(name: "AcmeCore", path: "AcmeCore.xcframework"),
+  ]
+)
+```
+
+The archive keeps the symbolic links that the frameworks of macOS need. Put a target around the binary one, as above: in a product of a binary target only, `swift run` does not find a dynamic framework on macOS, with or without a registry (Swift 6.4).
+
+#### Publishing
+```bash
+# the token: machine swift.example.com login token password <the publish token>
+swift package-registry publish acme.sdk 1.2.3 --url https://swift.example.com/ --metadata-path package-metadata.json --netrc --netrc-file publish.netrc --disable-keychain
+```
+
+`package-metadata.json` is optional: `description`, `author`, `licenseURL`, `readmeURL` and `repositoryURLs`, by which a customer who has the package as `.package(url:)` finds it with `--replace-scm-with-registry`.
+
+- **Immutable versions:** the same archive with the same metadata again is fine, any other content answers **409**. There is no delete. Clients pin the checksums of the archive and of each manifest, so these are served byte for byte as they were published.
+- **Complete or not at all:** a version is published in one request, and recorded only after its archive was checked. Of a refused or interrupted publish nothing stays, and any replica can take one.
+- **What an archive needs:** one folder with a `Package.swift` that begins with its `swift-tools-version`, as `swift` makes it. `Package@swift-6.0.swift` has to begin with the tools version of its name, as `swift` would not find it otherwise. Paths and symbolic links that lead out of the package, two files with one name (upper and lower case are the same on macOS) and encrypted or ZIP64 archives answer **422** with the reason.
+- **Signatures:** a signed publish (`--private-key-path`, `--cert-chain-paths` or `--signing-identity`) is served with its signature, which the clients check; the registry does not. A signature can be a header of several KB in the answer to the archive's request: a reverse proxy needs buffers for it. Unsigned packages are accepted with the warning `… is not signed`, unless the customer's settings refuse them.
+- **Versions** are semantic versions; one that ends with `.zip` or `.json`, which the protocol could not tell from an address, answers **400**.
+- **Hostile input:** archives are streamed and measured as they come; those larger than `maxArchiveBytes` (256 MiB) answer **413**, whether or not the request tells its size. Only manifests and symbolic links are unpacked, each up to a limit. The metadata may have 1 MiB, a signature 32 KiB.
+- Node ends a request after its server's `requestTimeout`, 5 minutes by default: raise it when large archives come over a slow line. A reverse proxy needs a body limit that fits `maxArchiveBytes`.
+
+#### Testing
+`MemorySwiftPackageStore` and `MemoryArtifactStorage` of `@telperion/nest-pack/swift-registry/testing` keep the packages in memory, for tests and local development:
+
+```typescript
+import { MemoryArtifactStorage, MemorySwiftPackageStore } from '@telperion/nest-pack/swift-registry/testing';
+
+const TestRegistry = createSwiftRegistry({ ...options, store: () => new MemorySwiftPackageStore(), artifacts: () => new MemoryArtifactStorage() });
+```
 
 ## Docker Registry
 

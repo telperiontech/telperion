@@ -16,6 +16,7 @@ export const GUIDE_CATALOG = [
 	{ id: 'spa', title: 'Single-page apps', summary: 'A UI\'s build served from the service\'s origin: pages without cache and with a strict CSP, hashed assets cached for good, a 404 page for browsers.' },
 	{ id: 'npm-registry', title: 'Private npm registry', summary: 'A product\'s private packages served from its own host, read with customers\' tokens and published once per version.' },
 	{ id: 'maven-registry', title: 'Private Maven repository', summary: 'A product\'s private AARs and JARs for Gradle and Maven: customers\' tokens, versions visible only when complete, and never changed.' },
+	{ id: 'swift-registry', title: 'Private Swift package registry', summary: 'A product\'s private Swift packages for SwiftPM and Xcode, XCFrameworks included: customers\' tokens, checked archives, and versions that never change.' },
 	{ id: 'docker-registry', title: 'Private container images', summary: 'A read-only gate in front of private images: docker login with a customer\'s token, released versions only, layers straight from the source.' },
 	{ id: 'service-cli', title: 'Service CLI', summary: 'Commands that run against the service\'s module without HTTP, e.g. inside its container.' },
 	{ id: 'vite', title: 'Building with Vite', summary: 'A service as ES modules for Node, with workspace libraries built in, and a restart after each build while watching.' },

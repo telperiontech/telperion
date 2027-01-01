@@ -1,7 +1,7 @@
 name: Nest Pack / Check
 
 # Lint, tests and build of libs/nest-pack, before a release tag needs them, with a real Gradle for the
-# Maven registry: it publishes a library and resolves it in another project.
+# Maven registry and a real swift for the Swift one: they publish libraries and resolve them in other projects.
 on:
   pull_request:
     paths:
@@ -37,8 +37,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Gradle and a JDK are part of the runner's image
+      # Gradle, a JDK and swift are part of the runner's image; the tests with swift are skipped without it
       - name: Lint, test and build
-        run: pnpm nx run-many -t lint,test,build -p nest-pack
+        run: SWIFT_BIN="$(command -v swift || true)" pnpm nx run-many -t lint,test,build -p nest-pack
         env:
           GRADLE_BIN: gradle

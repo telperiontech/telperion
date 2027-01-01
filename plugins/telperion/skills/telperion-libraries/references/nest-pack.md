@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a self-hosted Maven registry for Gradle and Maven, a gate for private container images, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a self-hosted Maven registry for Gradle and Maven, a self-hosted Swift package registry for SwiftPM and Xcode, a gate for private container images, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, maven, maven registry, maven repository, gradle, aar, docker, docker registry, container registry, oci, ghcr, container images, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, maven, maven registry, maven repository, gradle, aar, swift, swift package registry, swiftpm, xcode, xcframework, docker, docker registry, container registry, oci, ghcr, container images, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
 
 ## `@telperion/nest-pack/access`
 
@@ -118,10 +118,7 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 
 ## `@telperion/nest-pack/maven-registry`
 
-- `ArtifactRange` *interface* — A part of a stored file, in bytes counted from 0
-- `ArtifactStorage` *interface* — Where a registry keeps the files it serves (e.g. npm tarballs), independent of the package format. Keys are relative paths such as `npm/@acme/sdk/sdk-1.2.3.tgz`.
 - `createMavenRegistry` *function* — Creates a self-hosted Maven repository for a product's private packages, e.g. a commercial Android SDK that customers add to Gradle with a token as the password. The counterpart of `createNpmRegistry` for AARs and JARs.
-- `FilesystemArtifactStorage` *class* — Keeps a registry's files under a folder, e.g. a persistent volume mounted at `/data/registry`. A file is written next to its place and renamed into it, so readers never see a partly written file. Keys that could leave the folder (`..`, absolute paths, backslashes, `:`) are refused.
 - `MavenClient` *interface* — The client of a registry request
 - `MavenDownload` *interface* — A file a reader downloaded, for `downloaded`
 - `MavenFile` *interface* — A file of a published version, as a {@link MavenPackageStore} keeps it. The registry answers requests for its checksums (`….aar.sha256`) from the digests.
@@ -134,7 +131,6 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `MavenUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product. Gradle and Maven show them as the reason of the status, where only ASCII characters arrive.
 - `MavenVersion` *interface* — A published version of a package, as a {@link MavenPackageStore} keeps it
 - `MavenVersionExistsError` *class* — What {@link MavenPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
-- `StreamedArtifactStorage` *interface* — An {@link ArtifactStorage} that also takes files as streams and reads parts of them, so that a large file is never held in memory: what a registry of large files (`createMavenRegistry`) needs. `FilesystemArtifactStorage` and `MemoryArtifactStorage` are both.
 
 ## `@telperion/nest-pack/npm-registry`
 
@@ -216,6 +212,27 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `SpaAssetOptions` *type* — Options of `express.static`, for the assets of {@link createSpaController }
 - `SpaControllerOptions` *interface* — Options of {@link createSpaController }
 - `SpaControllerType` *interface* — The controller class {@link createSpaController } returns, with the handler of the app's assets
+
+## `@telperion/nest-pack/swift-registry`
+
+- `ArtifactRange` *interface* — A part of a stored file, in bytes counted from 0
+- `ArtifactStorage` *interface* — Where a registry keeps the files it serves (e.g. npm tarballs), independent of the package format. Keys are relative paths such as `npm/@acme/sdk/sdk-1.2.3.tgz`.
+- `createSwiftRegistry` *function* — Creates a self-hosted Swift package registry for a product's private packages, e.g. a commercial iOS SDK that customers add to Xcode with a token: the counterpart of `createNpmRegistry` and `createMavenRegistry` for `swift` and Xcode, by the Swift Package Registry protocol (SE-0292, SE-0321, SE-0378, SE-0391). A package can hold its XCFramework in its source archive, so nothing else is downloaded.
+- `FilesystemArtifactStorage` *class* — Keeps a registry's files under a folder, e.g. a persistent volume mounted at `/data/registry`. A file is written next to its place and renamed into it, so readers never see a partly written file. Keys that could leave the folder (`..`, absolute paths, backslashes, `:`) are refused.
+- `StreamedArtifactStorage` *interface* — An {@link ArtifactStorage} that also takes files as streams and reads parts of them, so that a large file is never held in memory: what a registry of large files (`createMavenRegistry`) needs. `FilesystemArtifactStorage` and `MemoryArtifactStorage` are both.
+- `SwiftClient` *interface* — The client of a registry request
+- `SwiftDownload` *interface* — A source archive a reader downloaded, for `downloaded`
+- `SwiftManifest` *interface* — A manifest of a published version, exactly as the archive holds it: clients pin its checksum
+- `SwiftPackageStore` *interface* — Where a registry keeps which versions its packages have, e.g. a Postgres table with the manifests and the metadata as JSON.
+- `SwiftRegistryConfigured` *type* — An option of `createSwiftRegistry` given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('SWIFT_MAX_ARCHIVE_BYTES')`
+- `SwiftRegistryError` *class* — An answer of the Swift registry that is not a success, written as problem details (RFC 9457), whose message `swift` and Xcode show. Throw it from the callbacks of `createSwiftRegistry` (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
+- `SwiftRegistryMiddleware` *interface* — An instance of the middleware class `createSwiftRegistry` returns, as the app injects it
+- `SwiftRegistryOptions` *interface* — Options of `createSwiftRegistry`
+- `SwiftRegistryType` *interface* — The middleware class `createSwiftRegistry` returns
+- `SwiftSignature` *interface* — The signature the publisher made of a source archive
+- `SwiftUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product. `swift` and Xcode show them.
+- `SwiftVersion` *interface* — A published version of a package, as a {@link SwiftPackageStore} keeps it
+- `SwiftVersionExistsError` *class* — What {@link SwiftPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
 
 ## `@telperion/nest-pack/validation`
 
