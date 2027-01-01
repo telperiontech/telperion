@@ -1,7 +1,4 @@
 import { createHash } from 'node:crypto';
-import { request as httpRequest } from 'node:http';
-import type { Readable } from 'node:stream';
-import { buffer } from 'node:stream/consumers';
 
 import { Controller, Get, type INestApplication, Injectable, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -10,29 +7,12 @@ import type { StreamedArtifactStorage } from '../../src/maven-registry/artifact-
 import { createMavenRegistry } from '../../src/maven-registry/create-maven-registry';
 import type { MavenRegistryOptions } from '../../src/maven-registry/maven-registry-options';
 import { MemoryArtifactStorage, MemoryMavenPackageStore } from '../../src/maven-registry/testing';
+import { type Answer, type CallOptions, RegistryClient } from '../registry/registry-client';
 
 /** A customer, as the product knows them */
 export interface Customer {
   id: string;
   packages: readonly string[];
-}
-
-/** What a request is answered with */
-export interface Answer {
-  status: number;
-  reason: string;
-  headers: Record<string, string | string[] | undefined>;
-  body: Buffer;
-  text: string;
-}
-
-/** How a request is sent */
-export interface CallOptions {
-  token?: string;
-  host?: string;
-  ip?: string;
-  headers?: Record<string, string>;
-  body?: string | Buffer | Readable;
 }
 
 export const PUBLISH_TOKEN = 'p'.repeat(32);
@@ -76,15 +56,15 @@ class ApiController {
 
 /** A service with a Maven registry on `maven.example.com`, and a client of it */
 export class MavenFixture {
-  static #ip = 0;
-  /** Each fixture is its own client, so the lockout of one does not reach the others */
-  readonly #client = `10.0.0.${++MavenFixture.#ip}`;
+  readonly #client: RegistryClient;
 
   private constructor(
     readonly app: INestApplication,
     readonly customers: Customers,
     readonly port: number,
-  ) {}
+  ) {
+    this.#client = new RegistryClient(port, 'maven.example.com');
+  }
 
   static async start(options: Partial<MavenRegistryOptions<Customer, readonly [typeof Customers]>> = {}, customers = new Customers()): Promise<MavenFixture> {
     const MavenRegistry = createMavenRegistry<Customer, readonly [typeof Customers]>({
@@ -114,10 +94,6 @@ export class MavenFixture {
     return new MavenFixture(app, customers, (app.getHttpServer() as { address(): { port: number } }).address().port);
   }
 
-  static basic(token: string): string {
-    return `Basic ${Buffer.from(`any:${token}`).toString('base64')}`;
-  }
-
   static digest(algorithm: string, content: string | Buffer): string {
     return createHash(algorithm).update(content).digest('hex');
   }
@@ -132,39 +108,8 @@ export class MavenFixture {
     return `<?xml version="1.0" encoding="UTF-8"?><metadata><groupId>${group}</groupId><artifactId>${artifact}</artifactId><versioning><versions>${versions.map(version => `<version>${version}</version>`).join('')}</versions></versioning></metadata>`;
   }
 
-  /** Sends a request with a Host header of its own (fetch does not allow one) and its path as it is */
-  call(method: string, path: string, { token, host = 'maven.example.com', ip = this.#client, headers = {}, body }: CallOptions = {}): Promise<Answer> {
-    return new Promise((resolve, reject) => {
-      const content = typeof body === 'string' ? Buffer.from(body) : body;
-      const request = httpRequest(
-        {
-          host: '127.0.0.1',
-          port: this.port,
-          method,
-          path,
-          headers: {
-            host,
-            'x-forwarded-for': ip,
-            ...(token ? { authorization: MavenFixture.basic(token) } : {}),
-            ...(Buffer.isBuffer(content) ? { 'content-length': String(content.length) } : {}),
-            ...headers,
-          },
-        },
-        response =>
-          void buffer(response)
-            .then(answer => resolve({ status: response.statusCode ?? 0, reason: response.statusMessage ?? '', headers: response.headers, body: answer, text: answer.toString('utf8') }), reject)
-            // An answer can come before the upload is sent: nobody is interested in the rest
-            .finally(() => request.destroy()),
-      );
-      request.on('error', reject);
-
-      if (content && !Buffer.isBuffer(content)) {
-        content.pipe(request);
-
-        return;
-      }
-      request.end(content);
-    });
+  call(method: string, path: string, options: CallOptions = {}): Promise<Answer> {
+    return this.#client.call(method, path, options);
   }
 
   get(path: string, options: CallOptions = {}): Promise<Answer> {
