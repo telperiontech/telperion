@@ -21,6 +21,7 @@ import serviceCli from './content/service-cli.md';
 import signIn from './content/sign-in.md';
 import signingKeys from './content/signing-keys.md';
 import spa from './content/spa.md';
+import swiftRegistry from './content/swift-registry.md';
 import vite from './content/vite.md';
 import webhooks from './content/webhooks.md';
 
@@ -42,6 +43,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	spa: { source: spa, demos: {} },
 	'npm-registry': { source: npmRegistry, demos: {} },
 	'maven-registry': { source: mavenRegistry, demos: {} },
+	'swift-registry': { source: swiftRegistry, demos: {} },
 	'docker-registry': { source: dockerRegistry, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },
 	vite: { source: vite, demos: {} },

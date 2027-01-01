@@ -6,6 +6,7 @@ import { Readable } from 'node:stream';
 
 import { FilesystemArtifactStorage } from './filesystem-artifact-storage';
 import { Customers, MavenFixture, PUBLISH_TOKEN } from '../../testing/maven-registry/maven-fixture';
+import { RegistryClient } from '../../testing/registry/registry-client';
 import { MavenVersionExistsError } from './maven-package-store';
 
 const SDK = '/com/acme/sdk';
@@ -280,7 +281,7 @@ describe('createMavenRegistry on a file system', () => {
       port: maven.port,
       method: 'PUT',
       path: `${PREFIX}.jar`,
-      headers: { host: 'maven.example.com', authorization: MavenFixture.basic(PUBLISH_TOKEN), 'content-length': '1000' },
+      headers: { host: 'maven.example.com', authorization: RegistryClient.basic(PUBLISH_TOKEN), 'content-length': '1000' },
     });
     request.on('error', () => undefined);
     request.write('the first part');

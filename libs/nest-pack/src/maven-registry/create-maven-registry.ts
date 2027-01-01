@@ -12,6 +12,7 @@ import { injectDependencies } from '../internal/inject-dependencies';
 import { describeRequestError } from '../internal/registry/describe-request-error';
 import { RegistryAddress } from '../internal/registry/registry-address';
 import { RegistryDownload } from '../internal/registry/registry-download';
+import { RegistryFailure } from '../internal/registry/registry-failure';
 import { type RegistryPrincipal, RegistryPublisher } from '../internal/registry/registry-publisher';
 import { RegistrySignIn } from '../internal/registry/registry-sign-in';
 import { RegistryUpload } from '../internal/registry/registry-upload';
@@ -169,33 +170,16 @@ export function createMavenRegistry<Reader, const Tokens extends readonly Inject
       return new MavenRegistryError(500, 'Internal registry error');
     }
 
-    /** Whether the client is gone: in the middle of its upload, or of the answer */
-    private static clientLeft(request: Request, response: Response, error: unknown): boolean {
-      return (request.destroyed && !request.complete) || (response.headersSent && (error as { code?: string }).code === 'ERR_STREAM_PREMATURE_CLOSE');
-    }
-
-    /** Answers an error, or ends the connection when the answer has started; a client that left needs neither */
     private static fail(request: Request, response: Response, error: unknown): void {
-      if (MavenRegistry.clientLeft(request, response, error)) {
-        response.destroy();
+      const send = () => {
+        const { status, message, headers } = MavenRegistry.answerOf(request, error);
 
-        return;
-      }
+        // Gradle and Maven show the reason phrase and not the body
+        response.statusMessage = message.replace(/[^\x20-\x7e]/g, '?');
+        response.status(status).set({ ...headers, 'Cache-Control': 'private, no-store' }).type('text/plain').send(message);
+      };
 
-      if (response.headersSent) {
-        MavenRegistry.logger.error(`${request.method} ${request.path} failed after the answer started: ${describeRequestError(request, error)}`);
-        response.destroy();
-
-        return;
-      }
-
-      const { status, message, headers } = MavenRegistry.answerOf(request, error);
-
-      // Gradle and Maven read the answer only once their upload is sent: its rest goes nowhere (Node ends it with its `requestTimeout`)
-      request.resume();
-      // Gradle and Maven show the reason phrase and not the body
-      response.statusMessage = message.replace(/[^\x20-\x7e]/g, '?');
-      response.status(status).set({ ...headers, 'Cache-Control': 'private, no-store' }).type('text/plain').send(message);
+      RegistryFailure.end(request, response, error, { logger: MavenRegistry.logger, send });
     }
 
     checkWritable(): Promise<void> {
