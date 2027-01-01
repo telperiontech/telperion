@@ -3,7 +3,6 @@ import { pipeline } from 'node:stream/promises';
 import { type INestApplicationContext, Injectable, type InjectionToken, Logger } from '@nestjs/common';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 import { concurrencyLimit } from '@telperion/js-utils/promise';
-import { safeEqual } from '@telperion/node-utils/crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
@@ -12,6 +11,7 @@ import type { NpmPrincipal, NpmRegistryMiddleware, NpmRegistryOptions, NpmRegist
 import { configured } from '../internal/configured';
 import { injectDependencies } from '../internal/inject-dependencies';
 import { RegistryAddress } from '../internal/registry/registry-address';
+import { RegistryPublisher } from '../internal/registry/registry-publisher';
 import { RegistrySignIn } from '../internal/registry/registry-sign-in';
 import { NpmHttp } from './npm-http';
 import { NpmNames } from './npm-names';
@@ -107,7 +107,6 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
 
     private readonly dependencies: InjectedDependencies<Tokens>;
     private readonly address: RegistryAddress;
-    private readonly publishToken: string | undefined;
     private readonly store: NpmPackageStore;
     private readonly artifacts: ArtifactStorage;
     /** The user name of the publisher */
@@ -139,8 +138,9 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     constructor(...dependencies: unknown[]) {
       this.dependencies = dependencies as InjectedDependencies<Tokens>;
 
+      const publisher = new RegistryPublisher(options.publishToken(...this.dependencies));
+
       this.address = new RegistryAddress(options.url(...this.dependencies));
-      this.publishToken = options.publishToken(...this.dependencies) || undefined;
       this.store = options.store(...this.dependencies);
       this.artifacts = options.artifacts(...this.dependencies);
       this.publisher = configured(options.publisher ?? 'publisher', ...this.dependencies);
@@ -149,25 +149,13 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       this.maxPublishBytes = configured(options.maxPublishBytes ?? createNpmRegistry.MAX_PUBLISH_BYTES, ...this.dependencies);
       this.signIn = new RegistrySignIn<NpmPrincipal<Reader>>({
         lockout: configured(options.lockout ?? {}, ...this.dependencies),
-        authenticate: async (credential, client) => {
-          if (this.publishToken !== undefined && safeEqual(credential, this.publishToken)) {
-            return { kind: 'publisher' };
-          }
-
-          const reader = await options.authenticate(credential, client, ...this.dependencies);
-
-          return reader === null || reader === undefined ? undefined : { kind: 'reader', reader };
-        },
+        authenticate: publisher.or((credential, client) => options.authenticate(credential, client, ...this.dependencies)),
         refusals: {
           locked: retryAfter => new NpmRegistryError(429, 'Too many failed authentication attempts', { 'Retry-After': String(retryAfter) }),
           missing: () => NpmRegistryError.unauthorized(this.realm, this.unauthorized.missing),
           invalid: () => NpmRegistryError.unauthorized(this.realm, this.unauthorized.invalid),
         },
       });
-
-      if ((this.publishToken?.length ?? Infinity) < createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH) {
-        throw new Error(`The registry's publish token must be a random value of at least ${createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH} characters`);
-      }
     }
 
     static handler(app: INestApplicationContext): RequestHandler {
@@ -395,4 +383,4 @@ createNpmRegistry.UNAUTHORIZED = {
 } as const satisfies Required<NpmUnauthorizedMessages>;
 
 /** The shortest publish token {@link createNpmRegistry} accepts */
-createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH = 32;
+createNpmRegistry.MIN_PUBLISH_TOKEN_LENGTH = RegistryPublisher.MIN_TOKEN_LENGTH;

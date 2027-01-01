@@ -1,15 +1,14 @@
 import { pipeline } from 'node:stream/promises';
 
 import { type INestApplicationContext, Injectable, type InjectionToken, Logger, type NestMiddleware } from '@nestjs/common';
-import { describeError } from '@telperion/js-utils/error/describe-error';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { DockerRegistryOptions, DockerRegistryType, DockerUnauthorizedMessages } from './docker-registry-options';
 import { configured } from '../internal/configured';
 import { injectDependencies } from '../internal/inject-dependencies';
+import { describeRequestError } from '../internal/registry/describe-request-error';
 import { RegistryAddress } from '../internal/registry/registry-address';
-import { RegistryCredential } from '../internal/registry/registry-credential';
 import { RegistrySignIn } from '../internal/registry/registry-sign-in';
 import { DockerRegistryError } from './docker-registry-error';
 import { type ImageSource, ImageSourceError } from './image-source';
@@ -150,26 +149,12 @@ export function createDockerRegistry<Reader, const Tokens extends readonly Injec
       DockerRegistry.send(response, status, { 'Content-Type': 'application/json', ...headers }, Buffer.from(JSON.stringify(body)));
     }
 
-    /**
-     * An error for the log, without what must not be in one: the client's credentials, and the query of links, where
-     * a signed link has its signature. The errors of this package hold neither; those of the product's callbacks and
-     * of other sources might.
-     */
-    private static describe(request: Request, error: unknown): string {
-      const authorization = request.get('authorization');
-
-      return [authorization?.trim().split(/\s+/)[1], RegistryCredential.of(authorization)]
-        .flatMap(secret => secret || [])
-        .reduce((text, secret) => text.replaceAll(secret, '[credentials]'), describeError(error))
-        .replace(/(https?:\/\/[^\s?#]+)[?#][^\s"'<>]*/g, '$1');
-    }
-
     /** The answer of an error: the protocol's as it is, the source's with its status, anything else **500** */
     private static answerOf(request: Request, error: unknown): DockerRegistryError {
       if (error instanceof DockerRegistryError) {
         return error;
       }
-      DockerRegistry.logger.error(`${request.method} ${request.path} failed: ${DockerRegistry.describe(request, error)}`);
+      DockerRegistry.logger.error(`${request.method} ${request.path} failed: ${describeRequestError(request, error)}`);
 
       return error instanceof ImageSourceError ? DockerRegistry.unavailable(error) : new DockerRegistryError(500, 'UNKNOWN', 'Internal registry error');
     }
@@ -198,7 +183,7 @@ export function createDockerRegistry<Reader, const Tokens extends readonly Injec
       }
 
       if (response.headersSent) {
-        DockerRegistry.logger.error(`${request.method} ${request.path} failed after the answer started: ${DockerRegistry.describe(request, error)}`);
+        DockerRegistry.logger.error(`${request.method} ${request.path} failed after the answer started: ${describeRequestError(request, error)}`);
         response.destroy();
 
         return;
@@ -306,7 +291,7 @@ export function createDockerRegistry<Reader, const Tokens extends readonly Injec
     private record({ request, reader, image: { name } }: DockerCall<Reader>, { tag: version, manifest: digest }: ReleasedItem): void {
       Promise.resolve({ name, version, digest, reader, ...RegistrySignIn.clientOf(request) })
         .then(download => downloaded(download, ...this.dependencies))
-        .catch((error: unknown) => DockerRegistry.logger.error(`The download of ${name}:${version} was not recorded: ${DockerRegistry.describe(request, error)}`));
+        .catch((error: unknown) => DockerRegistry.logger.error(`The download of ${name}:${version} was not recorded: ${describeRequestError(request, error)}`));
     }
   }
 
