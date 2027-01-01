@@ -119,32 +119,32 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 ## `@telperion/nest-pack/maven-registry`
 
 - `createMavenRegistry` *function* — Creates a self-hosted Maven repository for a product's private packages, e.g. a commercial Android SDK that customers add to Gradle with a token as the password. The counterpart of `createNpmRegistry` for AARs and JARs.
-- `MavenClient` *interface* — The client of a registry request
-- `MavenDownload` *interface* — A file a reader downloaded, for `downloaded`
+- `MavenClient` *type* — The client of a registry request
+- `MavenDownload` *interface* — A file a reader downloaded, for `downloaded`: AARs, JARs and sources
 - `MavenFile` *interface* — A file of a published version, as a {@link MavenPackageStore} keeps it. The registry answers requests for its checksums (`….aar.sha256`) from the digests.
 - `MavenPackageStore` *interface* — Where a registry keeps which versions its packages have, e.g. a Postgres table with the files as JSON.
 - `MavenRegistryConfigured` *type* — An option of `createMavenRegistry` given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('MAVEN_MAX_FILE_BYTES')`
 - `MavenRegistryError` *class* — An answer of the Maven registry that is not a success. The registry writes the message as plain text and, as Gradle and Maven show only that, as the reason phrase of the status. Throw it from the callbacks of `createMavenRegistry` (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
-- `MavenRegistryMiddleware` *interface* — An instance of the middleware class `createMavenRegistry` returns, as the app injects it
+- `MavenRegistryMiddleware` *type* — An instance of the middleware class `createMavenRegistry` returns, as the app injects it
 - `MavenRegistryOptions` *interface* — Options of `createMavenRegistry`
-- `MavenRegistryType` *interface* — The middleware class `createMavenRegistry` returns
-- `MavenUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product. Gradle and Maven show them as the reason of the status, where only ASCII characters arrive.
+- `MavenRegistryType` *type* — The middleware class `createMavenRegistry` returns
+- `MavenUnauthorizedMessages` *type* — The messages of the registry's **401** answers, e.g. naming the product. Gradle and Maven show them as the reason of the status, where only ASCII characters arrive.
 - `MavenVersion` *interface* — A published version of a package, as a {@link MavenPackageStore} keeps it
 - `MavenVersionExistsError` *class* — What {@link MavenPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
 
 ## `@telperion/nest-pack/npm-registry`
 
 - `createNpmRegistry` *function* — Creates a self-hosted npm registry for a product's private packages, e.g. a commercial SDK that customers install with a token: `.npmrc` routes the product's scope to the registry's URL, with the customer's token.
-- `NpmClient` *interface* — The client of a registry request
-- `NpmDownload` *interface* — A tarball a reader downloaded, for `downloaded`
+- `NpmClient` *type* — The client of a registry request
+- `NpmDownload` *type* — A tarball a reader downloaded, for `downloaded`
 - `NpmPackageStore` *interface* — Where a registry keeps the metadata of its packages: their versions and dist-tags, e.g. two Postgres tables.
 - `NpmPrincipal` *type* — Who a registry request signed in as: the publisher (with the publish token), or a reader `authenticate` accepted
-- `NpmRegistryConfigured` *type* — An option of {@link createNpmRegistry } given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES')`
+- `NpmRegistryConfigured` *type* — An option of `createNpmRegistry` given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('REGISTRY_MAX_PUBLISH_BYTES')`
 - `NpmRegistryError` *class* — An answer of the npm registry protocol that is not a success: the registry writes it as `{ "error": message }` with its `status` and `headers`. Throw it from the callbacks of {@link createNpmRegistry } (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
-- `NpmRegistryMiddleware` *interface* — An instance of the middleware class {@link createNpmRegistry } returns, as the app injects it
-- `NpmRegistryOptions` *interface* — Options of {@link createNpmRegistry }
-- `NpmRegistryType` *interface* — The middleware class {@link createNpmRegistry } returns
-- `NpmUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product: `'Add your Acme token to .npmrc'`
+- `NpmRegistryMiddleware` *type* — An instance of the middleware class `createNpmRegistry` returns, as the app injects it
+- `NpmRegistryOptions` *interface* — Options of `createNpmRegistry`
+- `NpmRegistryType` *type* — The middleware class `createNpmRegistry` returns
+- `NpmUnauthorizedMessages` *type* — The messages of the registry's **401** answers, e.g. naming the product: `'Add your Acme token to .npmrc'`
 - `NpmVersion` *interface* — A published version of a package, as an {@link NpmPackageStore} keeps it
 - `NpmVersionExistsError` *class* — What {@link NpmPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
 
@@ -220,17 +220,17 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `createSwiftRegistry` *function* — Creates a self-hosted Swift package registry for a product's private packages, e.g. a commercial iOS SDK that customers add to Xcode with a token: the counterpart of `createNpmRegistry` and `createMavenRegistry` for `swift` and Xcode, by the Swift Package Registry protocol (SE-0292, SE-0321, SE-0378, SE-0391). A package can hold its XCFramework in its source archive, so nothing else is downloaded.
 - `FilesystemArtifactStorage` *class* — Keeps a registry's files under a folder, e.g. a persistent volume mounted at `/data/registry`. A file is written next to its place and renamed into it, so readers never see a partly written file. Keys that could leave the folder (`..`, absolute paths, backslashes, `:`) are refused.
 - `StreamedArtifactStorage` *interface* — An {@link ArtifactStorage} that also takes files as streams and reads parts of them, so that a large file is never held in memory: what a registry of large files (`createMavenRegistry`) needs. `FilesystemArtifactStorage` and `MemoryArtifactStorage` are both.
-- `SwiftClient` *interface* — The client of a registry request
-- `SwiftDownload` *interface* — A source archive a reader downloaded, for `downloaded`
+- `SwiftClient` *type* — The client of a registry request
+- `SwiftDownload` *type* — A source archive a reader downloaded, for `downloaded`
 - `SwiftManifest` *interface* — A manifest of a published version, exactly as the archive holds it: clients pin its checksum
 - `SwiftPackageStore` *interface* — Where a registry keeps which versions its packages have, e.g. a Postgres table with the manifests and the metadata as JSON.
 - `SwiftRegistryConfigured` *type* — An option of `createSwiftRegistry` given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('SWIFT_MAX_ARCHIVE_BYTES')`
 - `SwiftRegistryError` *class* — An answer of the Swift registry that is not a success, written as problem details (RFC 9457), whose message `swift` and Xcode show. Throw it from the callbacks of `createSwiftRegistry` (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
-- `SwiftRegistryMiddleware` *interface* — An instance of the middleware class `createSwiftRegistry` returns, as the app injects it
+- `SwiftRegistryMiddleware` *type* — An instance of the middleware class `createSwiftRegistry` returns, as the app injects it
 - `SwiftRegistryOptions` *interface* — Options of `createSwiftRegistry`
-- `SwiftRegistryType` *interface* — The middleware class `createSwiftRegistry` returns
+- `SwiftRegistryType` *type* — The middleware class `createSwiftRegistry` returns
 - `SwiftSignature` *interface* — The signature the publisher made of a source archive
-- `SwiftUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product. `swift` and Xcode show them.
+- `SwiftUnauthorizedMessages` *type* — The messages of the registry's **401** answers, e.g. naming the product. `swift` and Xcode show them.
 - `SwiftVersion` *interface* — A published version of a package, as a {@link SwiftPackageStore} keeps it
 - `SwiftVersionExistsError` *class* — What {@link SwiftPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
 

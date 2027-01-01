@@ -1,18 +1,17 @@
 import { pipeline } from 'node:stream/promises';
 
-import { type INestApplicationContext, Injectable, type InjectionToken, Logger } from '@nestjs/common';
+import { Injectable, type InjectionToken, Logger } from '@nestjs/common';
 import { describeError } from '@telperion/js-utils/error/describe-error';
 import { concurrencyLimit } from '@telperion/js-utils/promise';
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { Request, Response } from 'express';
 
 import type { InjectedDependencies } from '../access/access-guard-options';
 import type { ArtifactStorage } from './artifact-storage';
-import type { NpmPrincipal, NpmRegistryMiddleware, NpmRegistryOptions, NpmRegistryType, NpmUnauthorizedMessages } from './npm-registry-options';
+import type { NpmDownload, NpmRegistryOptions, NpmRegistryType, NpmUnauthorizedMessages } from './npm-registry-options';
 import { configured } from '../internal/configured';
-import { injectDependencies } from '../internal/inject-dependencies';
-import { RegistryAddress } from '../internal/registry/registry-address';
-import { RegistryPublisher } from '../internal/registry/registry-publisher';
-import { RegistrySignIn } from '../internal/registry/registry-sign-in';
+import { RegistryMiddleware } from '../internal/registry/registry-middleware';
+import { registryMiddlewareType } from '../internal/registry/registry-middleware-type';
+import { type RegistryPrincipal, RegistryPublisher } from '../internal/registry/registry-publisher';
 import { NpmHttp } from './npm-http';
 import { NpmNames } from './npm-names';
 import { type NpmPackageStore, NpmVersionExistsError } from './npm-package-store';
@@ -97,27 +96,18 @@ interface NpmRoute {
  * @returns An injectable middleware class with `handler()`
  */
 export function createNpmRegistry<Reader, const Tokens extends readonly InjectionToken[] = []>(options: NpmRegistryOptions<Reader, Tokens>): NpmRegistryType {
-  const { inject = [], canRead = () => true, downloaded = () => undefined } = options;
+  const { inject = [] } = options;
   const names = new NpmNames(options.scopes);
   const scoped = '@[^/]+/[^/]+';
 
   @Injectable()
-  class NpmRegistry implements NpmRegistryMiddleware {
+  class NpmRegistry extends RegistryMiddleware<Reader, Tokens, NpmPackageStore, ArtifactStorage, NpmDownload<Reader>> {
     private static readonly logger = new Logger('NpmRegistry');
 
-    private readonly dependencies: InjectedDependencies<Tokens>;
-    private readonly address: RegistryAddress;
-    private readonly store: NpmPackageStore;
-    private readonly artifacts: ArtifactStorage;
     /** The user name of the publisher */
     private readonly publisher: string;
-    /** The realm of the challenge of **401** answers */
-    private readonly realm: string;
-    /** The messages of **401** answers */
-    private readonly unauthorized: Required<NpmUnauthorizedMessages>;
     /** The largest publish body in bytes */
     private readonly maxPublishBytes: number;
-    private readonly signIn: RegistrySignIn<NpmPrincipal<Reader>>;
     /** Publishes run one at a time, so the existence check, file write and record can't interleave (one replica) */
     private readonly publishes = concurrencyLimit(1);
 
@@ -136,32 +126,20 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
      * @param dependencies The `inject` providers
      */
     constructor(...dependencies: unknown[]) {
-      this.dependencies = dependencies as InjectedDependencies<Tokens>;
-
-      const publisher = new RegistryPublisher(options.publishToken(...this.dependencies));
-
-      this.address = new RegistryAddress(options.url(...this.dependencies));
-      this.store = options.store(...this.dependencies);
-      this.artifacts = options.artifacts(...this.dependencies);
-      this.publisher = configured(options.publisher ?? 'publisher', ...this.dependencies);
-      this.realm = configured(options.realm ?? 'npm', ...this.dependencies);
-      this.unauthorized = { ...createNpmRegistry.UNAUTHORIZED, ...configured(options.unauthorized ?? {}, ...this.dependencies) };
-      this.maxPublishBytes = configured(options.maxPublishBytes ?? createNpmRegistry.MAX_PUBLISH_BYTES, ...this.dependencies);
-      this.signIn = new RegistrySignIn<NpmPrincipal<Reader>>({
-        lockout: configured(options.lockout ?? {}, ...this.dependencies),
-        authenticate: publisher.or((credential, client) => options.authenticate(credential, client, ...this.dependencies)),
-        refusals: {
-          locked: retryAfter => new NpmRegistryError(429, 'Too many failed authentication attempts', { 'Retry-After': String(retryAfter) }),
-          missing: () => NpmRegistryError.unauthorized(this.realm, this.unauthorized.missing),
-          invalid: () => NpmRegistryError.unauthorized(this.realm, this.unauthorized.invalid),
+      super(
+        {
+          logger: NpmRegistry.logger,
+          Failure: NpmRegistryError,
+          realm: 'npm',
+          unauthorized: createNpmRegistry.UNAUTHORIZED,
+          tooLarge: () => 'Request body is too large',
+          send: (response, { status, message, headers }) => NpmHttp.json(response.set(headers), status, { error: message }),
         },
-      });
-    }
-
-    static handler(app: INestApplicationContext): RequestHandler {
-      const registry = app.get(NpmRegistry);
-
-      return (request, response, next) => registry.use(request, response, next);
+        options,
+        dependencies as InjectedDependencies<Tokens>,
+      );
+      this.publisher = configured(options.publisher ?? 'publisher', ...this.dependencies);
+      this.maxPublishBytes = configured(options.maxPublishBytes ?? createNpmRegistry.MAX_PUBLISH_BYTES, ...this.dependencies);
     }
 
     /** The path with its escapes (e.g. the scope's `%2f`) decoded, or **400** */
@@ -173,13 +151,6 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       }
     }
 
-    /** **403** unless the principal is the publisher */
-    private static requirePublisher(principal: NpmPrincipal<Reader>): void {
-      if (principal.kind !== 'publisher') {
-        throw new NpmRegistryError(403, 'This token cannot publish packages');
-      }
-    }
-
     /** **400** unless the dist-tag is valid */
     private static requireDistTag(tag: string): void {
       if (!NpmNames.isDistTag(tag)) {
@@ -187,44 +158,8 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
       }
     }
 
-    /** The answer of an error: a registry error as it is, anything else **500** (logged) */
-    private static answerOf(request: Request, error: unknown): NpmRegistryError {
-      return error instanceof NpmRegistryError
-        ? error
-        : (NpmRegistry.logger.error(`${request.method} ${request.path} failed: ${describeError(error)}`), new NpmRegistryError(500, 'Internal registry error'));
-    }
-
-    /** Answers an error, or ends the connection when the answer has started */
-    private static fail(request: Request, response: Response, error: unknown): void {
-      if (response.headersSent) {
-        NpmRegistry.logger.error(`${request.method} ${request.path} failed after the answer started: ${describeError(error)}`);
-        response.destroy();
-
-        return;
-      }
-
-      const answer = NpmRegistry.answerOf(request, error);
-      response.set(answer.headers);
-      NpmHttp.json(response, answer.status, { error: answer.message });
-    }
-
-    checkWritable(): Promise<void> {
-      return this.artifacts.checkWritable();
-    }
-
-    use(request: Request, response: Response, next: NextFunction): void {
-      const path = this.address.pathOf(request);
-
-      if (path === undefined) {
-        next();
-
-        return;
-      }
-      this.answer(request, response, path).catch((error: unknown) => NpmRegistry.fail(request, response, error));
-    }
-
     /** Answers with the route of the path and method: **405** for a path of another method, **404** for any other */
-    private answer(request: Request, response: Response, rawPath: string): Promise<void> {
+    protected override answer(request: Request, response: Response, rawPath: string): Promise<void> {
       return Promise.resolve(rawPath)
         .then(path => NpmRegistry.decode(path))
         .then(path => {
@@ -240,11 +175,9 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     }
 
     /** Who signed in, when they may read the package; **404** for a package of another scope or one they may not read */
-    private reading(request: Request, name: string): Promise<NpmPrincipal<Reader>> {
+    private reading(request: Request, name: string): Promise<RegistryPrincipal<Reader>> {
       return this.signIn.authenticate(request).then(principal =>
-        Promise.resolve(names.accepts(name) && (principal.kind === 'publisher' || canRead(principal.reader, name, ...this.dependencies))).then(readable =>
-          readable ? principal : Promise.reject(NpmRegistryError.notFound()),
-        ),
+        (names.accepts(name) ? this.mayRead(principal, name) : Promise.resolve(false)).then(readable => (readable ? principal : Promise.reject(NpmRegistryError.notFound()))),
       );
     }
 
@@ -276,16 +209,10 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
           throw NpmRegistryError.notFound(`${name}@${version} not found`);
         }
 
-        if (!(await this.artifacts.exists(record.storageKey))) {
-          NpmRegistry.logger.error(`Artifact ${record.storageKey} of ${name}@${version} is missing from storage`);
-
+        if (!(await this.isStored(record.storageKey, `${name}@${version}`))) {
           throw NpmRegistryError.notFound(`${name}@${version} is not available`);
         }
-        await (principal.kind === 'reader'
-          ? Promise.resolve()
-              .then(() => downloaded({ name, version, reader: principal.reader, ...RegistrySignIn.clientOf(request) }, ...this.dependencies))
-              .catch((error: unknown) => NpmRegistry.logger.error(`The download of ${name}@${version} was not recorded: ${describeError(error)}`))
-          : undefined);
+        await this.record(request, principal, { name, version }, `${name}@${version}`);
 
         response.status(200).set({ 'Content-Type': 'application/octet-stream', 'Content-Length': String(record.size), 'Cache-Control': 'private, max-age=0' });
         await pipeline(this.artifacts.createReadStream(record.storageKey), response);
@@ -295,7 +222,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private publish({ request, response, params: [name = ''] }: NpmCall): Promise<void> {
       return this.signIn.authenticate(request)
         .then(principal => {
-          NpmRegistry.requirePublisher(principal);
+          this.requirePublisher(principal);
 
           if (!names.accepts(name)) {
             throw NpmRegistryError.badRequest(`Only ${names.scopes.join(', ')} packages can be published here`);
@@ -303,13 +230,13 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
 
           return NpmHttp.readJson(request, this.maxPublishBytes);
         })
-        .then(body => this.publishes(() => this.record(NpmPublication.parse(name, body, new Date()))))
+        .then(body => this.publishes(() => this.add(NpmPublication.parse(name, body, new Date()))))
         .catch((error: unknown) => Promise.reject(error instanceof NpmVersionExistsError ? new NpmRegistryError(409, error.message) : error))
         .then(() => NpmHttp.json(response, 201, { ok: true, success: true }));
     }
 
     /** Stores the tarball, then records the version; removes the tarball again when the record fails */
-    private record({ version, tarball, tags }: NpmPublication): Promise<void> {
+    private add({ version, tarball, tags }: NpmPublication): Promise<void> {
       const { name, storageKey } = version;
 
       return this.store
@@ -336,7 +263,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private setDistTag({ request, response, params: [name = '', tag = ''] }: NpmCall): Promise<void> {
       return this.reading(request, name)
         .then(principal => {
-          NpmRegistry.requirePublisher(principal);
+          this.requirePublisher(principal);
           NpmRegistry.requireDistTag(tag);
 
           return NpmHttp.readJson(request, this.maxPublishBytes);
@@ -354,7 +281,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     private removeDistTag({ request, response, params: [name = '', tag = ''] }: NpmCall): Promise<void> {
       return this.reading(request, name)
         .then(principal => {
-          NpmRegistry.requirePublisher(principal);
+          this.requirePublisher(principal);
           NpmRegistry.requireDistTag(tag);
 
           if (tag === 'latest') {
@@ -368,9 +295,7 @@ export function createNpmRegistry<Reader, const Tokens extends readonly Injectio
     }
   }
 
-  injectDependencies(NpmRegistry, inject);
-
-  return NpmRegistry;
+  return registryMiddlewareType(NpmRegistry, inject);
 }
 
 /** The default largest publish body of {@link createNpmRegistry}: 50 MiB */
