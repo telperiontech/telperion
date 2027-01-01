@@ -16,6 +16,10 @@ live in sibling files:
   path, the changelog compiled from its releases
 - [design/step-logs.md](design/step-logs.md): a step's stage timeline, CI job progress, and the
   logs of CI jobs and deployments, streamed from the platforms
+- [design/deliveries.md](design/deliveries.md): one lifecycle for what waits on a review or an approval
+  (npm staged publishing, pull requests, stores), and plans that wait for it (2.0, not built)
+- [design/stores.md](design/stores.md): browser extension, mobile and desktop stores as deployment targets
+  (2.0, not built)
 
 ## Goals and limits
 

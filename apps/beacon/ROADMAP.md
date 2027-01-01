@@ -147,6 +147,41 @@ build is not re-run, until they are up to date for the commit.
 - Outbound CDEvents (Beacon as a producer); notifications when a gap gets old (finished runs are
   already reported to Alertmanager, `notify.alertmanager`).
 
+## Phase 6 (2.0): deliveries and stores
+
+See [design/deliveries.md](design/deliveries.md) and [design/stores.md](design/stores.md). Everything that
+is handed over and then waits (npm staged publishing, a pull request, a store review) shares one lifecycle,
+and plans can wait for it. Independent of phases 4 and 5.
+
+### 6.1: the lifecycle
+
+- Phases and who a delivery waits on, in `model`, the store and the observations; states, cells and gaps
+  derived from them.
+- Deploy targets by capability instead of Coolify checks; Coolify on the new adapter shape.
+- `needs` with a phase; `paused` for every wait, without locks; `waiting` runs; the slow polling tier.
+- A release step no longer adopts a tag that someone else created.
+- `waiting` in the API's `?wait`, the MCP tools and the CLI.
+- Notifications `your-turn`, `rejected`, `overdue`; "Your turn" on the overview.
+- **Check:** the pull request step behaves as before, on the new lifecycle.
+
+### 6.2: npm staged publishing
+
+- A staged version is `submitted` and waits on you, with a link to approve it.
+- **Check first:** whether a read-only token can list staged versions.
+
+Value: the model runs with real approvals before any store account is needed. 2.0 is released here.
+
+### 6.3: browser extension stores
+
+- The `github-release` artifact; streamed transfers outside the runner.
+- Chrome Web Store, then Edge Add-ons and Firefox Add-ons.
+- Replacing and withdrawing a version in review; `key_expires` and its notification.
+
+### 6.4: mobile and desktop stores
+
+- The `rollout` step; release notes per language from the repo.
+- Google Play, App Store and Mac App Store (with webhooks), Microsoft Store. Each when a product needs it.
+
 ## Later ideas
 
 - A "who uses which version of this library" view from Beacon's own observations of dependents'
