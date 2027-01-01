@@ -12,6 +12,7 @@ import health from './content/health.md';
 import host from './content/host.md';
 import jwtAuth from './content/jwt-auth.md';
 import licenseGate from './content/license-gate.md';
+import mavenRegistry from './content/maven-registry.md';
 import npmRegistry from './content/npm-registry.md';
 import oidcSignIn from './content/oidc-sign-in.md';
 import relay from './content/relay.md';
@@ -40,6 +41,7 @@ const CONTENT: Record<GuideId, { source: string; demos: Record<string, ReactNode
 	health: { source: health, demos: {} },
 	spa: { source: spa, demos: {} },
 	'npm-registry': { source: npmRegistry, demos: {} },
+	'maven-registry': { source: mavenRegistry, demos: {} },
 	'docker-registry': { source: dockerRegistry, demos: {} },
 	'service-cli': { source: serviceCli, demos: {} },
 	vite: { source: vite, demos: {} },

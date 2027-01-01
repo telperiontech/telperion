@@ -2,11 +2,11 @@
 
 # @telperion/nest-pack
 
-NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a gate for private container images, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
+NestJS utilities: JWT, bearer token, API key, recent sign-in and access guards, claim-bound token verification, an OpenID sign-in flow, host resolution, raw JSON bodies for webhooks, rotating signing keys, an outbox relay, service bootstrap, health checks and CLI commands, an offline license gate, a self-hosted npm registry, a self-hosted Maven registry for Gradle and Maven, a gate for private container images, a Vite build for services that restarts them while watching, single-page app serving, Nest on fetch runtimes, validation helpers and pagination
 
 Source and README: https://github.com/telperiontech/telperion/tree/main/libs/nest-pack
 
-Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, docker, docker registry, container registry, oci, ghcr, container images, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
+Keywords: nestjs, nest, guard, access control, authorization, permissions, decorator, class-transformer, class-validator, validation, trim, pagination, paging, dto, jwt, authentication, auth guard, bearer token, public route, bearer token guard, admin guard, csrf, max_age, static token, metrics endpoint, prometheus, claim binding, multi-tenant, tenant, host, subdomain, middleware, signing keys, key rotation, jwks, rs256, typeorm, cli, bootstrap, helmet, cors, cookie-parser, swagger, health check, spa, single-page app, static files, 404 page, not found, exception filter, content security policy, fetch, service worker, cloudflare workers, deno, bun, http adapter, api key, api key guard, recent sign-in, webhook, raw body, outbox, transactional outbox, outbox relay, license, license key, offline license, ed25519, npm, npm registry, private registry, self-hosted registry, packument, tarball, dist-tags, maven, maven registry, maven repository, gradle, aar, docker, docker registry, container registry, oci, ghcr, container images, vite, vite plugin, watch, restart, openid connect, oidc, sign-in, login, readiness
 
 ## `@telperion/nest-pack/access`
 
@@ -116,11 +116,29 @@ Keywords: nestjs, nest, guard, access control, authorization, permissions, decor
 - `LicenseRequirement` *interface* — What a service needs to run under an offline license (see `LicenseGate.run`): the key, whether one is required, and how to verify it (`trustedKeys`, `parse`, the `grace` period, and the re-check timer `recheckEvery` / `scheduler`).
 - `LicenseVerdict` *interface* — Where a service stands under its license: the status of its key, and why it may not run (`null`: it may)
 
+## `@telperion/nest-pack/maven-registry`
+
+- `ArtifactRange` *interface* — A part of a stored file, in bytes counted from 0
+- `ArtifactStorage` *interface* — Where a registry keeps the files it serves (e.g. npm tarballs), independent of the package format. Keys are relative paths such as `npm/@acme/sdk/sdk-1.2.3.tgz`.
+- `createMavenRegistry` *function* — Creates a self-hosted Maven repository for a product's private packages, e.g. a commercial Android SDK that customers add to Gradle with a token as the password. The counterpart of `createNpmRegistry` for AARs and JARs.
+- `FilesystemArtifactStorage` *class* — Keeps a registry's files under a folder, e.g. a persistent volume mounted at `/data/registry`. A file is written next to its place and renamed into it, so readers never see a partly written file. Keys that could leave the folder (`..`, absolute paths, backslashes, `:`) are refused.
+- `MavenClient` *interface* — The client of a registry request
+- `MavenDownload` *interface* — A file a reader downloaded, for `downloaded`
+- `MavenFile` *interface* — A file of a published version, as a {@link MavenPackageStore} keeps it. The registry answers requests for its checksums (`….aar.sha256`) from the digests.
+- `MavenPackageStore` *interface* — Where a registry keeps which versions its packages have, e.g. a Postgres table with the files as JSON.
+- `MavenRegistryConfigured` *type* — An option of `createMavenRegistry` given as a value, or read from the `inject` providers when the registry is created, e.g. `(config: ConfigService) => config.get('MAVEN_MAX_FILE_BYTES')`
+- `MavenRegistryError` *class* — An answer of the Maven registry that is not a success. The registry writes the message as plain text and, as Gradle and Maven show only that, as the reason phrase of the status. Throw it from the callbacks of `createMavenRegistry` (e.g. `authenticate`) to answer with a status of your own; any other error answers **500**.
+- `MavenRegistryMiddleware` *interface* — An instance of the middleware class `createMavenRegistry` returns, as the app injects it
+- `MavenRegistryOptions` *interface* — Options of `createMavenRegistry`
+- `MavenRegistryType` *interface* — The middleware class `createMavenRegistry` returns
+- `MavenUnauthorizedMessages` *interface* — The messages of the registry's **401** answers, e.g. naming the product. Gradle and Maven show them as the reason of the status, where only ASCII characters arrive.
+- `MavenVersion` *interface* — A published version of a package, as a {@link MavenPackageStore} keeps it
+- `MavenVersionExistsError` *class* — What {@link MavenPackageStore.addVersion} throws for a version that exists; the registry answers it with **409**
+- `StreamedArtifactStorage` *interface* — An {@link ArtifactStorage} that also takes files as streams and reads parts of them, so that a large file is never held in memory: what a registry of large files (`createMavenRegistry`) needs. `FilesystemArtifactStorage` and `MemoryArtifactStorage` are both.
+
 ## `@telperion/nest-pack/npm-registry`
 
-- `ArtifactStorage` *interface* — Where a registry keeps the files it serves (npm tarballs), independent of the package format. Keys are relative paths such as `npm/@acme/sdk/sdk-1.2.3.tgz`.
 - `createNpmRegistry` *function* — Creates a self-hosted npm registry for a product's private packages, e.g. a commercial SDK that customers install with a token: `.npmrc` routes the product's scope to the registry's URL, with the customer's token.
-- `FilesystemArtifactStorage` *class* — Keeps a registry's files under a folder, e.g. a persistent volume mounted at `/data/registry`. A file is written next to its place and renamed into it, so readers never see a partly written file. Keys that could leave the folder (`..`, absolute paths, backslashes, `:`) are refused.
 - `NpmClient` *interface* — The client of a registry request
 - `NpmDownload` *interface* — A tarball a reader downloaded, for `downloaded`
 - `NpmPackageStore` *interface* — Where a registry keeps the metadata of its packages: their versions and dist-tags, e.g. two Postgres tables.
