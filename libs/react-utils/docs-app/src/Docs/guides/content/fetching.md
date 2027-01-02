@@ -12,7 +12,7 @@ const user = await saveUser({ params: { id: 42 }, body: { name: 'Ada' } });
 
 - **URL parameters**: `{name}` placeholders are filled from `params`, URL-encoded. A missing one throws.
 - **Query**: `query` is appended as a search string.
-- **Body**: a plain object is sent as JSON with `Content-Type` and `Accept` set; `Blob`, `ArrayBuffer`, `FormData` and `URLSearchParams` go as they are.
+- **Body**: a plain object or an array is sent as JSON with `Content-Type` and `Accept` set; a string, `Blob`, `ArrayBuffer`, typed array, `FormData`, `URLSearchParams` and `ReadableStream` go as they are.
 - **Response**: a JSON response is parsed, anything else is read as text. A response that is not `ok` rejects with the `Response`, so `status` and the body are still there to read. Pass `handleResponse` to read it another way.
 
 Every option of the hook can be overridden per call: the call's `params`, `query`, `body` and headers win over the hook's.

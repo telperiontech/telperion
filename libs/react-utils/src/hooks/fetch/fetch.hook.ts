@@ -104,14 +104,12 @@ export function useFetch<
         ...headersToObject(overrides.headers),
       });
 
-      if (isBodyJson) {
-        if (!headers.has('Accept')) {
-          headers.set('Accept', 'application/json');
-        }
+      if ((isBodyJson || body == null) && !headers.has('Accept')) {
+        headers.set('Accept', 'application/json');
+      }
 
-        if (!headers.has('Content-Type')) {
-          headers.set('Content-Type', 'application/json');
-        }
+      if (isBodyJson && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
       }
 
       return fetch(
@@ -134,5 +132,12 @@ function headersToObject(headers: HeadersInit | undefined): Record<string, strin
 }
 
 function isJsonBody(body: BodyType): body is object {
-  return ![Blob, ArrayBuffer, FormData, URLSearchParams].some(type => body instanceof type);
+  return typeof body === 'object' && body !== null && !isNativeBody(body);
+}
+
+function isNativeBody(body: object): boolean {
+  // Not every runtime has `ReadableStream`
+  const streams = typeof ReadableStream === 'undefined' ? [] : [ReadableStream];
+
+  return ArrayBuffer.isView(body) || [Blob, ArrayBuffer, FormData, URLSearchParams, ...streams].some(type => body instanceof type);
 }
