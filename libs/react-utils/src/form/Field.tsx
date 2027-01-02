@@ -60,8 +60,10 @@ export default function Field<T = unknown>({ name, render, rules, required, defa
     parsedRules = applyRule(rules, parsedRules);
   } else if (Array.isArray(rules)) {
     parsedRules = rules.reduce((acc, rule) => applyRule(rule, acc)!, parsedRules);
-  } else if (rules?.extend) {
-    parsedRules = rules.extend.reduce((acc, rule) => applyRule(rule, acc)!, { ...rules, ...parsedRules });
+  } else if (rules) {
+    const { extend = [], ...own } = rules;
+
+    parsedRules = extend.reduce((acc, rule) => applyRule(rule, acc)!, { ...own, ...parsedRules });
   }
 
   return <Controller
@@ -79,7 +81,7 @@ function applyRule(type: PredefinedRules, rules: Rules): Rules {
       return {
         ...rules,
         validate: {
-          ...rules?.validate ?? {},
+          ...(typeof rules?.validate === 'function' ? { validate: rules.validate } : rules?.validate),
           email: (value) => /^\S+@\S+\.\S+$/.test(value) || 'Invalid email address',
         },
       };
